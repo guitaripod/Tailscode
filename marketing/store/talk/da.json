@@ -18,5 +18,21 @@
  "I put the runtime back and started the game to check. It is at the menu now.": "Jeg lagde runtimen tilbage og startede spillet for at tjekke. Det er i menuen nu.",
  "Flaky test": "Ustabil test",
  "Feed cache": "Feed-cache",
- "Backups": "Sikkerhedskopier"
+ "Backups": "Sikkerhedskopier",
+ "Two displays, one picture": "To skærme, ét billede",
+ "Both stood at the same spot, so they drew the same picture. The TV moved there when it woke up.": "Begge stod på samme plads, så de viste det samme. Tv’et flyttede sig derhen, da det vågnede.",
+ "Display": "Skærm",
+ "Was at": "Var på",
+ "Now at": "Nu på",
+ "Desk": "Bord",
+ "TV": "Tv",
+ "They are side by side again, and stay so after a restart.": "De står ved siden af hinanden igen, også efter en genstart.",
+ "Anything odd running": "Kører der noget mærkeligt",
+ "Check all my processes for anything weird.": "Tjek alle mine processer for noget mærkeligt.",
+ "One is odd: a **headless browser** left over from Tuesday’s tests, still drawing a page nobody sees. The rest belongs here.": "Én er mærkelig: en **usynlig browser** fra tirsdagens test tegner stadig en side, ingen ser. Resten hører til her.",
+ "Process": "Proces",
+ "Since": "Siden",
+ "Tuesday": "tirsdag",
+ "the restart": "genstarten",
+ "Shall I stop it?": "Skal jeg stoppe den?"
 }

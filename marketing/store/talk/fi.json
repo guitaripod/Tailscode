@@ -18,5 +18,20 @@
  "I put the runtime back and started the game to check. It is at the menu now.": "Palautin ajoympäristön ja käynnistin pelin varmistaakseni. Se on nyt valikossa.",
  "Flaky test": "Epävakaa testi",
  "Feed cache": "Syötteen välimuisti",
- "Backups": "Varmuuskopiot"
+ "Backups": "Varmuuskopiot",
+ "Two displays, one picture": "Kaksi näyttöä, yksi kuva",
+ "Both stood at the same spot, so they drew the same picture. The TV moved there when it woke up.": "Molemmat olivat samassa kohdassa, joten niissä näkyi sama kuva. TV siirtyi siihen herätessään.",
+ "Display": "Näyttö",
+ "Was at": "Oli",
+ "Now at": "Nyt",
+ "Desk": "Pöytä",
+ "They are side by side again, and stay so after a restart.": "Ne ovat taas vierekkäin, myös uudelleenkäynnistyksen jälkeen.",
+ "Anything odd running": "Onko käynnissä jotain outoa",
+ "Check all my processes for anything weird.": "Tarkista kaikki prosessini. Onko jotain outoa?",
+ "One is odd: a **headless browser** left over from Tuesday’s tests, still drawing a page nobody sees. The rest belongs here.": "Yksi on outo: tiistain testeistä jäänyt **näkymätön selain** piirtää yhä sivua, jota kukaan ei näe. Muut kuuluvat tänne.",
+ "Process": "Prosessi",
+ "Since": "Alkaen",
+ "Tuesday": "tiistai",
+ "the restart": "käynnistys",
+ "Shall I stop it?": "Pysäytänkö sen?"
 }

@@ -18,5 +18,21 @@
  "I put the runtime back and started the game to check. It is at the menu now.": "He repuesto el runtime y he abierto el juego para comprobarlo. Ya está en el menú.",
  "Flaky test": "Test inestable",
  "Feed cache": "Caché del feed",
- "Backups": "Copias"
+ "Backups": "Copias",
+ "Two displays, one picture": "Dos pantallas, una imagen",
+ "Both stood at the same spot, so they drew the same picture. The TV moved there when it woke up.": "Las dos estaban en el mismo sitio, así que mostraban lo mismo. La tele se movió ahí al encenderse.",
+ "Display": "Pantalla",
+ "Was at": "Estaba en",
+ "Now at": "Ahora en",
+ "Desk": "Mesa",
+ "TV": "Tele",
+ "They are side by side again, and stay so after a restart.": "Vuelven a estar una al lado de la otra, también tras reiniciar.",
+ "Anything odd running": "Algo raro en marcha",
+ "Check all my processes for anything weird.": "Revisa todos mis procesos por si hay algo raro.",
+ "One is odd: a **headless browser** left over from Tuesday’s tests, still drawing a page nobody sees. The rest belongs here.": "Hay uno raro: un **navegador sin ventana** que quedó de las pruebas del martes y sigue dibujando una página que nadie ve. El resto es normal.",
+ "Process": "Proceso",
+ "Since": "Desde",
+ "Tuesday": "martes",
+ "the restart": "el reinicio",
+ "Shall I stop it?": "¿Lo detengo?"
 }

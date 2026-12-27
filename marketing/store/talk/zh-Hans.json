@@ -18,5 +18,21 @@
  "I put the runtime back and started the game to check. It is at the menu now.": "我把运行库装回去，又启动游戏检查了一遍，现在已经进到菜单了。",
  "Flaky test": "不稳定的测试",
  "Feed cache": "信息流缓存",
- "Backups": "备份"
+ "Backups": "备份",
+ "Two displays, one picture": "两块屏幕，同一画面",
+ "Both stood at the same spot, so they drew the same picture. The TV moved there when it woke up.": "两块屏幕的位置重叠了，所以显示同样的画面。电视唤醒时移到了那里。",
+ "Display": "屏幕",
+ "Was at": "原位置",
+ "Now at": "现位置",
+ "Desk": "书桌",
+ "TV": "电视",
+ "They are side by side again, and stay so after a restart.": "现在又并排了，重启后也不会变。",
+ "Anything odd running": "有没有异常进程",
+ "Check all my processes for anything weird.": "检查我所有的进程，看看有没有异常。",
+ "One is odd: a **headless browser** left over from Tuesday’s tests, still drawing a page nobody sees. The rest belongs here.": "有一个异常：周二测试留下的**无界面浏览器**还在绘制没人看的页面。其余都正常。",
+ "Process": "进程",
+ "Since": "开始于",
+ "Tuesday": "周二",
+ "the restart": "重启时",
+ "Shall I stop it?": "要停掉它吗？"
 }

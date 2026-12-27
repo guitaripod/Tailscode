@@ -18,5 +18,19 @@
  "I put the runtime back and started the game to check. It is at the menu now.": "Jag lade tillbaka körmiljön och startade spelet för att kontrollera. Det är i menyn nu.",
  "Flaky test": "Instabilt test",
  "Feed cache": "Flödescache",
- "Backups": "Säkerhetskopior"
+ "Backups": "Säkerhetskopior",
+ "Two displays, one picture": "Två skärmar, en bild",
+ "Both stood at the same spot, so they drew the same picture. The TV moved there when it woke up.": "Båda låg på samma plats, så de visade samma bild. TV:n flyttade sig dit när den vaknade.",
+ "Display": "Skärm",
+ "Was at": "Låg på",
+ "Now at": "Nu på",
+ "Desk": "Bord",
+ "They are side by side again, and stay so after a restart.": "De ligger bredvid varandra igen, även efter en omstart.",
+ "Anything odd running": "Körs något konstigt",
+ "Check all my processes for anything weird.": "Kolla alla mina processer efter något konstigt.",
+ "One is odd: a **headless browser** left over from Tuesday’s tests, still drawing a page nobody sees. The rest belongs here.": "En är konstig: en **osynlig webbläsare** från tisdagens tester ritar fortfarande en sida som ingen ser. Resten hör hemma här.",
+ "Since": "Sedan",
+ "Tuesday": "tisdag",
+ "the restart": "omstarten",
+ "Shall I stop it?": "Ska jag stoppa den?"
 }

@@ -18,5 +18,21 @@
  "I put the runtime back and started the game to check. It is at the menu now.": "ランタイムを戻して、確認のためゲームを起動しました。今はメニュー画面です。",
  "Flaky test": "不安定なテスト",
  "Feed cache": "フィードのキャッシュ",
- "Backups": "バックアップ"
+ "Backups": "バックアップ",
+ "Two displays, one picture": "2つの画面に同じ表示",
+ "Both stood at the same spot, so they drew the same picture. The TV moved there when it woke up.": "2台が同じ位置に置かれていたので、同じ画面が出ていました。テレビがスリープ復帰時にそこへ移動していました。",
+ "Display": "画面",
+ "Was at": "前の位置",
+ "Now at": "今の位置",
+ "Desk": "デスク",
+ "TV": "テレビ",
+ "They are side by side again, and stay so after a restart.": "また横に並びました。再起動してもこのままです。",
+ "Anything odd running": "おかしなプロセス",
+ "Check all my processes for anything weird.": "プロセスを全部調べて。おかしなものはない？",
+ "One is odd: a **headless browser** left over from Tuesday’s tests, still drawing a page nobody sees. The rest belongs here.": "1つおかしなものがあります。火曜日のテストで残った**ヘッドレスブラウザ**が、誰も見ないページを描き続けています。ほかは正常です。",
+ "Process": "プロセス",
+ "Since": "開始",
+ "Tuesday": "火曜日",
+ "the restart": "再起動時",
+ "Shall I stop it?": "止めますか？"
 }

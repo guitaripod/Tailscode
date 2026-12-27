@@ -18,5 +18,21 @@
  "I put the runtime back and started the game to check. It is at the menu now.": "我把程式庫裝回去，再啟動遊戲檢查，現在已經進到選單了。",
  "Flaky test": "不穩定的測試",
  "Feed cache": "動態消息快取",
- "Backups": "備份"
+ "Backups": "備份",
+ "Two displays, one picture": "兩個螢幕，同一畫面",
+ "Both stood at the same spot, so they drew the same picture. The TV moved there when it woke up.": "兩個螢幕的位置重疊了，所以顯示同樣的畫面。電視喚醒時移到了那裡。",
+ "Display": "螢幕",
+ "Was at": "原位置",
+ "Now at": "現位置",
+ "Desk": "書桌",
+ "TV": "電視",
+ "They are side by side again, and stay so after a restart.": "現在又並排了，重新開機後也不會變。",
+ "Anything odd running": "有沒有異常程序",
+ "Check all my processes for anything weird.": "檢查我所有的程序，看看有沒有異常。",
+ "One is odd: a **headless browser** left over from Tuesday’s tests, still drawing a page nobody sees. The rest belongs here.": "有一個異常：週二測試留下的**無介面瀏覽器**還在繪製沒人看的頁面。其餘都正常。",
+ "Process": "程序",
+ "Since": "開始於",
+ "Tuesday": "週二",
+ "the restart": "重新開機",
+ "Shall I stop it?": "要停掉它嗎？"
 }

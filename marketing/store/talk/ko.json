@@ -18,5 +18,20 @@
  "I put the runtime back and started the game to check. It is at the menu now.": "런타임을 되돌려 놓고 게임을 실행해 확인했습니다. 지금 메뉴 화면입니다.",
  "Flaky test": "불안정한 테스트",
  "Feed cache": "피드 캐시",
- "Backups": "백업"
+ "Backups": "백업",
+ "Two displays, one picture": "두 화면, 같은 그림",
+ "Both stood at the same spot, so they drew the same picture. The TV moved there when it woke up.": "두 화면이 같은 위치에 있어서 똑같이 나왔습니다. TV가 켜지면서 그 자리로 옮겨 갔습니다.",
+ "Display": "화면",
+ "Was at": "이전 위치",
+ "Now at": "현재 위치",
+ "Desk": "책상",
+ "They are side by side again, and stay so after a restart.": "이제 다시 나란히 있고, 재시동해도 그대로입니다.",
+ "Anything odd running": "이상한 프로세스",
+ "Check all my processes for anything weird.": "프로세스를 전부 확인해서 이상한 게 있는지 봐 줘.",
+ "One is odd: a **headless browser** left over from Tuesday’s tests, still drawing a page nobody sees. The rest belongs here.": "하나가 이상합니다. 화요일 테스트에서 남은 **헤드리스 브라우저**가 아무도 보지 않는 페이지를 계속 그리고 있습니다. 나머지는 정상입니다.",
+ "Process": "프로세스",
+ "Since": "시작",
+ "Tuesday": "화요일",
+ "the restart": "재시동",
+ "Shall I stop it?": "중지할까요?"
 }

@@ -127,7 +127,7 @@ import TailscodeCore
         /// Answered by a model that runs on the machine it asks about.
         static let processes = FilmTalk(
             id: "processes", title: "Anything odd running", machine: "homelab", folder: "/home/demo", agent: .openCode,
-            model: "gemma4:27b", models: hosted + own, ask: "Check all my processes for anything weird.",
+            model: "gemma4:27b", models: hosted + own, ask: FilmWords.said("Check all my processes for anything weird."),
             steps: [
                 Step(
                     tool: "Bash", input: ["command": .string("ps -eo pid,lstart,%cpu,comm --sort=-%cpu"), "description": .string("List what is running")],
@@ -136,8 +136,13 @@ import TailscodeCore
                     tool: "Bash", input: ["command": .string("readlink /proc/41877/cwd"), "description": .string("See where it came from")],
                     title: "See where it came from", output: "/home/demo/dev/pulse"),
             ],
-            reply:
-                "One is odd: a **headless browser** left over from Tuesday’s tests, still drawing a page nobody sees. The rest belongs here.\n\n| Process | CPU | Since |\n|---|---|---|\n| headless_shell | **187%** | Tuesday |\n| postgres | 2% | the restart |\n| syncthing | 1% | the restart |\n\nShall I stop it?",
+            reply: FilmWords.said([
+                "One is odd: a **headless browser** left over from Tuesday’s tests, still drawing a page nobody sees. The rest belongs here.",
+                FilmWords.table([
+                    ["Process", "CPU", "Since"], ["headless_shell", "**187%**", "Tuesday"], ["postgres", "2%", "the restart"], ["syncthing", "1%", "the restart"],
+                ]),
+                "Shall I stop it?",
+            ]),
             seconds: 6.8)
 
         /// Every machine and what it can run, the one the chat is on first.
