@@ -3,6 +3,8 @@
 
     scripts/store/stage.py --made DIR     fills the folders from what compose.py wrote under DIR, then checks them
     scripts/store/stage.py --films DIR    puts moving.py's films from DIR beside their pictures, then checks everything
+    scripts/store/stage.py --preview ios DIR    puts film.py's previews from DIR where they are uploaded from, then checks
+    scripts/store/stage.py --preview macos DIR  the same with film-mac.py's
     scripts/store/stage.py                only checks
 
 `store/shots/<device>/<locale>/NN-name.jpg` is what `midgar shots` uploads: ten panels for every device in each of the
@@ -11,10 +13,13 @@ nearest to them. A panel is a photograph with an app on it, so it is a JPEG at q
 resolution, a quarter of what the same picture weighs as a PNG. `marketing/appstore/creative/<locale>/` is what
 `scripts/asc-creative.py` uploads: the search result of iOS 27 and the header, which Apple takes only as a PNG. The
 picture that has no words in it is there once, in English. A film stands in for the picture beside it.
+`store/previews/<platform>/<kind>.mp4` is the App Preview that `~/Dev/preview-kit/upload.sh` sends, in English, and a
+language that was filmed too has its own in a folder of its name beside it.
 
 The check is for what an upload would refuse or a reader would trip over: a size the panel was not laid out for, a
 transparent picture, a file too many or too few, an iPhone Duo set that leaves out one of the four shapes, a copy that
-is not its original's, a film that does not begin as its picture or is missing in one language.
+is not its original's, a film that does not begin as its picture or is missing in one language, a preview that is
+longer or shorter than the store takes, or silent.
 """
 
 import argparse
@@ -31,11 +36,12 @@ from languages import COPIES, LANGUAGES
 from layout import STORE, panels
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SHOTS, CREATIVE = ROOT / "store/shots", ROOT / "marketing/appstore/creative"
+SHOTS, CREATIVE, PREVIEWS = ROOT / "store/shots", ROOT / "marketing/appstore/creative", ROOT / "store/previews"
 DEVICES = ("iphone", "ipad", "duo", "mac")
 QUALITY, FAITHFUL, HEAVIEST = 92, 40.0, 8 * 1024 * 1024
 FILMS = json.loads((STORE / "moving.json").read_text())
 BEGINS_AS, SHORTEST, LONGEST = 28.0, {"search": 15, "header": 10}, 30
+PREVIEWED = {"ios": ("IPHONE_67.mp4", (886, 1920))}
 DUO_SHAPES = {(1398, 2034), (2034, 1398), (2007, 2853), (2853, 2007)}
 
 
@@ -105,13 +111,58 @@ def bring(films: pathlib.Path) -> list[str]:
     return wrong
 
 
+def previewed(platform: str, locale: str) -> pathlib.Path:
+    """Where a localization's preview is uploaded from: the English one stands for every language without its own."""
+    kind = PREVIEWED[platform][0]
+    return PREVIEWS / platform / kind if locale == "en-US" else PREVIEWS / platform / locale / kind
+
+
+def preview(platform: str, films: pathlib.Path) -> list[str]:
+    """Replaces the previews of a platform with those that were filmed, and says which frame stands for them."""
+    wrong = []
+    shutil.rmtree(PREVIEWS / platform, ignore_errors=True)
+    for locale, lang in ({lang: lang for lang in LANGUAGES} | {copy: source for copy, source in COPIES.items() if source != "en-US"}).items():
+        made, kept = films / f"{lang}.mp4", previewed(platform, locale)
+        if made.exists():
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(made, kept)
+        else:
+            wrong.append(f"{platform}/{locale}: no preview was made")
+    shutil.copyfile(films / "poster.txt", PREVIEWS / platform / "poster.txt")
+    return wrong
+
+
+def probed(path: pathlib.Path) -> tuple[dict, float, bool]:
+    """A film's picture as it is stored, how long it is, and whether there is any sound with it."""
+    told = json.loads(subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt:format=duration", "-of", "json", str(path)],
+        check=True, capture_output=True, text=True).stdout)
+    (picture,) = [stream for stream in told["streams"] if stream["codec_type"] == "video"]
+    return picture, float(told["format"]["duration"]), any(stream["codec_type"] == "audio" for stream in told["streams"])
+
+
+def shown(platform: str) -> list[str]:
+    """What an upload would refuse in a platform's previews, and which language has none."""
+    wrong, (_, size) = [], PREVIEWED[platform]
+    for locale in (*LANGUAGES, *(copy for copy, source in COPIES.items() if source != "en-US")):
+        path = previewed(platform, locale)
+        if not path.exists():
+            wrong.append(f"{path.relative_to(ROOT)} is not there")
+            continue
+        picture, length, heard = probed(path)
+        if ((picture["width"], picture["height"]), picture["r_frame_rate"], picture["pix_fmt"], picture["codec_name"]) != (size, "30/1", "yuv420p", "h264"):
+            wrong.append(f"{path.relative_to(ROOT)}: {picture}")
+        if not 15 <= length <= LONGEST or not heard:
+            wrong.append(f"{path.relative_to(ROOT)}: {length:.1f} s, {'with' if heard else 'without'} sound")
+    if not (PREVIEWS / platform / "poster.txt").exists():
+        wrong.append(f"store/previews/{platform}: poster.txt does not say which frame stands for them")
+    return wrong
+
+
 def played(path: pathlib.Path, told: dict) -> list[str]:
     """What an upload would refuse in one film, and whether it begins as the picture it stands in for."""
     label, wrong = path.relative_to(ROOT), []
-    probed = json.loads(subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height,r_frame_rate,pix_fmt:format=duration",
-         "-of", "json", str(path)], check=True, capture_output=True, text=True).stdout)
-    (stream,), length = probed["streams"], float(probed["format"]["duration"])
+    stream, length, _ = probed(path)
     if [stream["width"], stream["height"]] != told["size"] or stream["r_frame_rate"] != f"{told['rate']}/1" or stream["pix_fmt"] != "yuv420p":
         wrong.append(f"{label}: {stream}")
     if not SHORTEST[path.stem.split("-")[0]] <= length <= LONGEST or abs(length - told["length"]) > 0.1:
@@ -179,7 +230,7 @@ def check() -> list[str]:
         for name, told in FILMS.items():
             if (path := CREATIVE / lang / f"{name}.mp4").exists():
                 wrong += played(path, told)
-    return wrong
+    return wrong + [line for platform in PREVIEWED for line in shown(platform)]
 
 
 def main():
@@ -187,8 +238,12 @@ def main():
     ask = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ask.add_argument("--made", type=pathlib.Path)
     ask.add_argument("--films", type=pathlib.Path)
+    ask.add_argument("--preview", nargs=2, metavar=("PLATFORM", "DIR"), action="append", default=[])
     told = ask.parse_args()
-    wrong = (fill(told.made) if told.made else []) + (bring(told.films) if told.films else []) + check()
+    wrong = (fill(told.made) if told.made else []) + (bring(told.films) if told.films else [])
+    for platform, films in told.preview:
+        wrong += preview(platform, pathlib.Path(films))
+    wrong += check()
     print("\n".join(wrong) or "every device, size and language is there and right")
     sys.exit(1 if wrong else 0)
 

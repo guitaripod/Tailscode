@@ -8,6 +8,7 @@ can share the languages. `marketing/store/preview.json` says which scenes of `Fi
 between which of its moments it is cut: `["sent", -1.1]` is 1.1 seconds before the sentence was sent. A take goes to
 TAKES/LANG/SCENE.mov with its moments beside it in SCENE.json, and stays until it is named again; without a frame for
 every frame of the cut it is taken anew, slower than before, and it is not kept when the last try leaves one out too.
+A run that is stopped (SIGTERM) ends its recording and drops the take it was on, so the next one goes on from there.
 The kit's `preview.py` makes OUT/LANG.mp4 out of them, with its own check that nothing stalls, and OUT/poster.txt says
 which frame stands for it. The app is a debug build, for only that one plays scenes, optimized as a release is:
 `xcodebuild … -configuration Debug SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule`.
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable
 
 from languages import LANGUAGES, Language
 from shoot import STORE, Simulator, said, simctl, waited
@@ -38,8 +40,11 @@ def recorded(sim: Simulator, scene: dict, cues: pathlib.Path, take: pathlib.Path
         ["xcrun", "simctl", "io", sim.id, "recordVideo", "--codec=hevc", "--mask=ignored", "--force", str(take)],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     try:
-        while (line := camera.stdout.readline()) and "Recording started" not in line:
-            pass
+        told = ""
+        while "Recording started" not in told:
+            if not (line := camera.stdout.readline()):
+                sys.exit(f"{sim.id} cannot be recorded, start it anew: {told.strip().splitlines()[-1:]}")
+            told += line
         began = time.time()
         time.sleep(0.5)
         (cues / "roll").write_text(str(time.time()))
@@ -48,7 +53,7 @@ def recorded(sim: Simulator, scene: dict, cues: pathlib.Path, take: pathlib.Path
     finally:
         camera.send_signal(signal.SIGINT)
         camera.wait(60)
-    return {cue.name: float(cue.read_text()) - began for cue in cues.iterdir() if cue.name != "set"} if done and line else None
+    return {cue.name: float(cue.read_text()) - began for cue in cues.iterdir() if cue.name != "set"} if done else None
 
 
 def paces(scene: dict) -> list[dict]:
@@ -87,13 +92,34 @@ def cut(scene: dict, take: pathlib.Path) -> tuple[float, float, float]:
     return first, last, json.loads(take.with_suffix(".json").read_text())["slow"]
 
 
-def is_whole(speedup, scene: dict, take: pathlib.Path) -> bool:
-    """Whether the take holds a frame for every frame of the cut, and where it does not."""
+def is_whole(speedup, scene: dict, take: pathlib.Path, rate: int) -> bool:
+    """Whether the take holds a frame for every frame of the cut at so many a second, and where it does not."""
     first, last, slow = cut(scene, take)
-    gaps = speedup.repeats(speedup.frame_times(str(take)), slow, 60, first, last - first)
+    gaps = speedup.repeats(speedup.frame_times(str(take)), slow, rate, first, last - first)
     if gaps:
         print(f"    {take.stem} {slow} times slower: {len(gaps)} gaps, the worst " + ", ".join(f"{ms:.0f} ms at {at:.2f} s" for at, ms in sorted(gaps, key=lambda gap: -gap[1])[:4]), flush=True)
     return not gaps
+
+
+def kept(speedup, scene: dict, take: pathlib.Path, shot: Callable[[dict], bool], rate: int = 2 * RATE) -> bool:
+    """Films the scene with `shot` until a take is whole at `rate`: twice that of the film, where motion is as even as it can be,
+    if nothing else is asked for. On a Mac that others keep busy that may never come, so the last try is good when it is whole
+    at the film's own rate, which no frame repeats in either. Without one, and when the run ends on the way, nothing says that
+    there is a take."""
+    whole = False
+    try:
+        whole = any(
+            shot(slowed) and is_whole(speedup, slowed, take, RATE if left == 0 else rate)
+            for left, slowed in zip(reversed(range(TRIES)), paces(scene)))
+    finally:
+        if not whole:
+            take.with_suffix(".json").unlink(missing_ok=True)
+    return whole
+
+
+def ends_in_order():
+    """Has a run that is told to stop leave through its `finally` clauses, for a recording that outlives it spoils every later take."""
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))
 
 
 def poster(plan: dict, scenes: list[dict], takes: pathlib.Path) -> str:
@@ -121,6 +147,7 @@ def main():
     sys.path.insert(0, str(told.kit))
     import speedup
 
+    ends_in_order()
     plan = json.loads((STORE / "preview.json").read_text())
     scenes = [{"slow": plan["slow"], **scene} for scene in plan["scenes"]]
     sim, failed = Simulator("iphone", told.app, told.simulator), []
@@ -133,11 +160,9 @@ def main():
             sim.install()
         for scene in due:
             take = takes / f"{scene['film']}.mov"
-            fine = any(filmed(sim, LANGUAGES[lang], slowed, words, take) and is_whole(speedup, slowed, take) for slowed in paces(scene))
+            fine = kept(speedup, scene, take, lambda slowed: filmed(sim, LANGUAGES[lang], slowed, words, take))
             print(f"{lang}/{scene['film']}{'' if fine else '  FAILED'}", flush=True)
-            if not fine:
-                take.with_suffix(".json").unlink(missing_ok=True)
-                failed.append(f"{lang}/{scene['film']}")
+            failed += [] if fine else [f"{lang}/{scene['film']}"]
         if any(name.startswith(f"{lang}/") for name in failed):
             print(f"== {lang} not cut, {time.time() - began:.0f} s", flush=True)
             continue
