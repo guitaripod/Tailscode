@@ -24,7 +24,7 @@ import TailscodeCore
                     ],
                     title: "Edit Tests/PulseTests/ReconnectTests.swift", output: "Applied 1 edit"),
                 Step(
-                    tool: "Bash", input: ["command": .string("swift test --repeat 200"), "description": .string("Run it 200 times")],
+                    tool: "Bash", input: ["command": .string("swift test --repeat 200"), "description": .string(FilmWords.said("Run it 200 times"))],
                     title: "swift test --repeat 200", output: "Executed 200 runs, with 0 failures"),
             ],
             reply: FilmWords.said(

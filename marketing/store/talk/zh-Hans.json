@@ -5,6 +5,7 @@
  "Fix the race in the test": "修复测试里的竞态条件",
  "Run it 200 times": "运行 200 次",
  "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "找到了。调度器会在 400 毫秒的等待上再加最多 **40% 的抖动**，所以可能要 560 毫秒，而测试只等 500 毫秒。",
+ "The test sets its own jitter now, and the other 147 still pass.": "测试现在自己设定抖动，其他 147 个也照样通过。",
  "200 runs": "200 次运行",
  "Failed": "失败",
  "Before": "修复前",

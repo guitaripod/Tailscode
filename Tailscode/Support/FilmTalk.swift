@@ -91,7 +91,9 @@ import TailscodeCore
             return [MockScriptStep(.messageUpserted(question, replaceParts: true)), MockScriptStep(.status(.idle))]
         }
 
-        /// The answer as it streams: each step begun and then done, and the words at the pace of a fast model.
+        /// The answer as it streams: each step begun and then done, and the words at the pace of a fast model. The turn ends a
+        /// breath after its last word, for the card that sums it up would otherwise follow the words so closely that it looks
+        /// like a stall.
         private var turn: [MockScriptStep] {
             var script = echo + [
                 MockScriptStep(.messageUpserted(answer(streaming: true), replaceParts: true), delay: Self.paced(360)),
@@ -116,7 +118,7 @@ import TailscodeCore
                 if !plan.isEmpty { script.append(ticked(n == steps.count - 1 ? plan.count : n + 1, after: 60)) }
             }
             return script + words(reply, part: "reply") + [
-                MockScriptStep(.messageUpserted(answer(streaming: false), replaceParts: false), delay: Self.paced(120)),
+                MockScriptStep(.messageUpserted(answer(streaming: false), replaceParts: false), delay: Self.paced(350)),
                 MockScriptStep(.status(.idle), delay: Self.paced(60)),
             ]
         }

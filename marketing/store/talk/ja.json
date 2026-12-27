@@ -5,6 +5,7 @@
  "Fix the race in the test": "テストの競合状態を直す",
  "Run it 200 times": "200回実行する",
  "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "見つけました。400 msに最大**40%のジッター**が加わり、560 msになることもあります。テストは500 msです。",
+ "The test sets its own jitter now, and the other 147 still pass.": "テストは自分でジッターを決めるようになり、残りの147件も通っています。",
  "200 runs": "200回",
  "Failed": "失敗",
  "Before": "修正前",

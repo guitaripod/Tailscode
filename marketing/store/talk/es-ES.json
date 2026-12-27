@@ -5,6 +5,7 @@
  "Fix the race in the test": "Arreglar la carrera en el test",
  "Run it 200 times": "Ejecutarlo 200 veces",
  "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "Encontrada. El planificador suma hasta un **40 % de jitter** a los 400 ms: hasta 560. El test le da 500.",
+ "The test sets its own jitter now, and the other 147 still pass.": "El test fija ahora su propio jitter, y los otros 147 siguen pasando.",
  "200 runs": "200 veces",
  "Failed": "Fallos",
  "Before": "Antes",

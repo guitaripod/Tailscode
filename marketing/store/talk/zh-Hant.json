@@ -5,6 +5,7 @@
  "Fix the race in the test": "修正測試裡的競爭條件",
  "Run it 200 times": "執行 200 次",
  "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "找到了。排程器會在 400 毫秒的等待上再加最多 **40% 的抖動**，所以可能要 560 毫秒，而測試只等 500 毫秒。",
+ "The test sets its own jitter now, and the other 147 still pass.": "測試現在自己設定抖動，其他 147 個也照樣通過。",
  "200 runs": "200 次執行",
  "Failed": "失敗",
  "Before": "修正前",

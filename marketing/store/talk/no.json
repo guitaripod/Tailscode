@@ -5,6 +5,7 @@
  "Fix the race in the test": "Rett race condition-feilen i testen",
  "Run it 200 times": "Kjør den 200 ganger",
  "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "Fant den. Planleggeren legger opptil **40 % jitter** på 400 ms, så det kan ta 560. Testen gir den 500.",
+ "The test sets its own jitter now, and the other 147 still pass.": "Testen setter nå sin egen jitter, og de andre 147 går fortsatt gjennom.",
  "200 runs": "200 ganger",
  "Failed": "Feil",
  "Before": "Før",
