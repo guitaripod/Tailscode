@@ -181,7 +181,7 @@ final class ColosseumWindowController: NSWindowController, NSWindowDelegate {
     /// its window has to be on a screen.
     func reconcile() {
         guard let stage else { return }
-        let isSeen = visibilityOverride ?? (passage.isSettingOut(at: Date()) || DisplayGate.allowsColosseum(stage))
+        let isSeen = visibilityOverride ?? (passage.isSettingOut(at: Date()) || DisplayGate.isOnScreen(stage))
         if isSeen { resume() } else { suspend() }
     }
 

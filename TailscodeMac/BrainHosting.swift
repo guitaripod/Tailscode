@@ -113,7 +113,7 @@ final class BrainClock {
     static var now: Double { CACurrentMediaTime() }
 
     func run() {
-        guard link == nil, let view, view.window != nil, DisplayGate.allows(view) else { return }
+        guard link == nil, let view, view.window != nil, DisplayGate.isOnScreen(view) else { return }
         let made = view.displayLink(target: self, selector: #selector(step(_:)))
         made.preferredFrameRateRange = tempo == .activity ? .activityTempo : MidgarFrameRate.motion.range(on: view)
         made.add(to: .main, forMode: .common)
@@ -128,7 +128,7 @@ final class BrainClock {
     }
 
     @objc private func step(_ link: CADisplayLink) {
-        guard let view, DisplayGate.allows(view) else {
+        guard let view, DisplayGate.isOnScreen(view) else {
             stop()
             return
         }

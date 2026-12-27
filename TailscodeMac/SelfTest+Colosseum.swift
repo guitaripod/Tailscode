@@ -179,7 +179,7 @@ extension AgentsChecks {
         controller.reconcile()
         try expect(feed.isOpen && !stage.world.isUnseen, "uncovered it goes on")
         DisplayGate.assumesVisible = false
-        let covered = DisplayGate.allowsColosseum(stage)
+        let covered = DisplayGate.isOnScreen(stage)
         DisplayGate.assumesVisible = true
         try expect(!covered, "a window that is on no screen is not seen")
         controller.closeNow()

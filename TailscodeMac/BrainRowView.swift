@@ -154,7 +154,7 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
     var isShowingRows: Bool { row.showsRows }
 
     var isVisible: Bool {
-        guard window != nil, DisplayGate.allows(self) else { return false }
+        guard window != nil, DisplayGate.isOnScreen(self) else { return false }
         return !visibleRect.isEmpty
     }
 

@@ -10,7 +10,7 @@ enum BrainOwnChecks {
     static func run(_ expect: Expect) throws {
         let checks = [
             cards, liveCard, picture, layouts, shortPane, wordmark, moves, reduced, keys, leader, replyAndAsk, clocks,
-            lifetime, accessibility, streaming,
+            besideAnotherApp, lifetime, accessibility, streaming,
         ]
         for check in checks { try check(expect) }
     }
@@ -468,6 +468,38 @@ enum BrainOwnChecks {
         try expect(hidden.isRunning, "and starts when it can be seen")
         hidden.stop()
         try expect(!hidden.isRunning, "and stops")
+    }
+
+    /// A window left on screen beside the app somebody works in: its panes' states are drawn, the
+    /// running card's seconds go on, and a turn that ends there settles. What only decorates rests.
+    private static func besideAnotherApp(_ expect: Expect) throws {
+        DisplayGate.assumesInFront = false
+        defer { DisplayGate.assumesInFront = true }
+        let live = fixture(messages: runningMessages(), running: true)
+        defer { live.tearDown() }
+        try expect(
+            DisplayGate.isOnScreen(live.root) && !DisplayGate.allows(live.root),
+            "a window beside another app is on screen and not in front")
+        let clock = MacHostClock()
+        clock.host = live.root
+        clock.requestDrain()
+        try expect(clock.isTicking, "its panes are drawn while another app is in front")
+        DisplayGate.assumesVisible = false
+        let covered = MacHostClock()
+        covered.host = live.root
+        covered.requestDrain()
+        DisplayGate.assumesVisible = true
+        try expect(!covered.isTicking, "and the panes of a window nobody can see are not")
+        guard let newest = live.view(1) else {
+            try expect(false, "a running turn is a card")
+            return
+        }
+        try expect(
+            newest.card.isSeen && BrainLiveTick.shared.isRunning, "the running card's seconds go on beside another app")
+        live.replace(messages: NeuralDemo.buildFix(prefix: "a-") + NeuralDemo.turn(prefix: "b-"), running: false)
+        spin(0.05)
+        try expect(
+            newest.card.settleIsMoving || !ActivityPulse.motionAllowed, "a turn that ends there settles with a clock")
     }
 
     private static func lifetime(_ expect: Expect) throws {

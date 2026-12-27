@@ -180,7 +180,7 @@ final class BrainCardView: NSView {
 
 
     /// Whether anybody can see this card: its window is on screen and it is not scrolled away.
-    var isSeen: Bool { DisplayGate.allows(self) && !visibleRect.isEmpty }
+    var isSeen: Bool { DisplayGate.isOnScreen(self) && !visibleRect.isEmpty }
 
     /// One second of a live card: the counts and the silence move without anything arriving.
     func liveSecondPassed() {
@@ -217,6 +217,8 @@ final class BrainCardView: NSView {
     }
 
     var isSettling: Bool { settleClock.isSettling(now: CACurrentMediaTime()) }
+    /// Whether the clock that draws the settle is running, for the harness.
+    var settleIsMoving: Bool { settleTimerClock?.isRunning == true }
     var settleProgress: Double? {
         settleClock.isSettling(now: CACurrentMediaTime())
             ? settleClock.settle(now: CACurrentMediaTime(), reduceMotion: content?.reduceMotion ?? false).progress

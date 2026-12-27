@@ -97,16 +97,11 @@ final class MacHostClock: NSObject, HostClock, @unchecked Sendable {
 
     /// Whether the window the link would pace is one nobody can see: covered, minimised or in a hidden
     /// app. Such a window is not served frames, and a link left running for it would be woken for
-    /// nothing; the guard below drains what is pending on its own clock.
-    ///
-    /// A window that is on screen in an app that is not in front is NOT hidden: the person is looking
-    /// at it while they work in another app, and the compositor serves it frames. Asking for the app
-    /// to be in front as well (`DisplayGate.allows`) parked every pane's mailbox until the window was
-    /// clicked, so a running turn stayed frozen on screen while its states arrived.
-    /// `allowsColosseum` is the rule for a window that is drawn without being the front one.
+    /// nothing; the guard below drains what is pending on its own clock. A window on screen beside the
+    /// app in front is watched, so its panes stay live.
     @MainActor private var pacingIsHidden: Bool {
         guard let watching = pacing, watching.window != nil else { return false }
-        return !DisplayGate.allowsColosseum(watching)
+        return !DisplayGate.isOnScreen(watching)
     }
 
     @MainActor private func arm() {
