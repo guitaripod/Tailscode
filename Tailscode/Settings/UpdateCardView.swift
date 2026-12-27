@@ -398,7 +398,7 @@ final class UpdateCardView: UIView {
 
     private func tick() {
         guard let since = clockSince, let clockLabel else { return }
-        clockLabel.text = RelativeWhen.clock(Date().timeIntervalSince(since))
+        clockLabel.text = Elapsed.stopwatch(Date().timeIntervalSince(since))
     }
 
     private struct StepShape: Equatable {

@@ -279,8 +279,8 @@ struct DelegateReviewTests {
 
     @Test("Durations and titles are cut where a reader would cut them")
     func durationsAndTitles() {
-        #expect([0, 6_400, 9_960, 41_300, 59_700, 60_000, 162_200, 3_600_000, 3_840_000].map(DelegateWords.seconds)
-            == ["0.0s", "6.4s", "10s", "41s", "1m", "1m", "2m 42s", "1h", "1h 4m"])
+        #expect([0, 6_400, 9_960, 41_300, 59_700, 60_000, 162_200, 3_600_000, 3_840_000].map { Elapsed.precise(milliseconds: $0) }
+            == ["0.0s", "6.4s", "9s", "41s", "59s", "1m 00s", "2m 42s", "1h 00m", "1h 04m"])
         #expect(DelegateWords.headline("\n  Short goal.\nmore") == "Short goal.")
         let long = "Translate every pending string of the catalog. Each key of the answer is one string, and its value is an object with one entry per language."
         #expect(DelegateWords.headline(long) == "Translate every pending string of the catalog.")
@@ -343,7 +343,7 @@ struct DelegateReviewTests {
         let rail = story.rail
         #expect(rail.map(\.mark) == [.failed, .passed, .code])
         #expect(rail.map(\.isClimbed) == [true, false, false])
-        #expect(rail[0].lines.last?.text == "2 attempts · 1m")
+        #expect(rail[0].lines.last?.text == "2 attempts · 1m 00s")
         #expect(rail[2].trailing?.text == "beyond the ceiling")
         #expect(!rail[2].isInRange)
         #expect(rail[1].spoken == "Cheap cloud, passed, 1 attempt · 41s")

@@ -39,7 +39,7 @@ final class SidebarSplitTabCell: NSView {
         detail.lineBreakMode = .byTruncatingTail
         detail.translatesAutoresizingMaskIntoConstraints = false
         age.alignment = .right
-        age.textColor = MacTheme.Color.tertiaryLabel
+        age.textColor = MacTheme.Color.secondaryLabel
         age.setContentCompressionResistancePriority(.required, for: .horizontal)
         age.setContentHuggingPriority(.required, for: .horizontal)
         age.translatesAutoresizingMaskIntoConstraints = false
@@ -115,9 +115,9 @@ final class SidebarSplitTabCell: NSView {
             ChatRowInk.titleOpacity(emphasis))
         let facets = model.facets()
         detail.font = MacTheme.Ramp.font(.panelFootnote)
-        detail.stringValue = [facets.project, facets.origin].compactMap { $0 }
+        detail.stringValue = [facets.project, facets.origin, facets.moved].compactMap { $0 }
             .joined(separator: " · ")
-        age.stringValue = facets.age
+        age.stringValue = facets.figure
         age.font = .monospacedDigitSystemFont(
             ofSize: MacTheme.Ramp.font(.panelFootnote).pointSize, weight: .regular)
         for view in titleRow.arrangedSubviews.dropFirst() {

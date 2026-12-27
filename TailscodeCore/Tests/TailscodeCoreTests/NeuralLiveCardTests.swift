@@ -78,8 +78,8 @@ struct NeuralLiveCardTests {
         let reading = card.reading(now: start.addingTimeInterval(245))
         #expect(reading.counts == "4 steps \u{00B7} 1 said \u{00B7} 4m 05s")
         #expect(reading.elapsed == 245)
-        #expect(NeuralLiveCard.clock(42) == "42s" && NeuralLiveCard.clock(65) == "1m 05s")
-        #expect(NeuralLiveCard.clock(3_840) == "1h 04m" && NeuralLiveCard.clock(600) == "10m 00s")
+        #expect(Elapsed.running(42) == "42s" && Elapsed.running(65) == "1m 05s")
+        #expect(Elapsed.running(3_840) == "1h 04m" && Elapsed.running(600) == "10m 00s")
     }
 
     @Test("the NOW line is the step in flight in plain words, with its argument and its last output line")
@@ -147,9 +147,9 @@ struct NeuralLiveCardTests {
         #expect(!card.reading(now: seen.addingTimeInterval(39.9), lastActivity: seen).isSilent)
         #expect(NeuralLiveCard.silenceThreshold == 40)
         let compact = card.line(now: seen.addingTimeInterval(60), lastActivity: seen, compact: true)
-        #expect(compact.trailing == .silence("silent for 1m 0s"))
+        #expect(compact.trailing == .silence("silent for 1m 00s"))
         let fresh = card.line(now: seen.addingTimeInterval(60), lastActivity: seen.addingTimeInterval(59))
-        #expect(fresh.trailing != .silence("silent for 1m 0s"))
+        #expect(fresh.trailing != .silence("silent for 1m 00s"))
     }
 
     @Test("a stuck turn says how long")

@@ -472,12 +472,6 @@ public struct QuotaGlance: Sendable, Equatable {
     /// How long ago, in the same two-part shape the countdowns wear, so an age and a reset read as
     /// the same kind of number.
     public static func ageWords(_ interval: TimeInterval) -> String {
-        let seconds = Int(max(0, interval))
-        if seconds < 60 { return Localized.text("moments") }
-        let minutes = seconds / 60
-        if minutes < 60 { return "\(minutes)m" }
-        let hours = minutes / 60
-        if hours < 24 { return "\(hours)h \(minutes % 60)m" }
-        return "\(hours / 24)d \(hours % 24)h"
+        interval < 60 ? Localized.text("moments") : Elapsed.left(interval)
     }
 }

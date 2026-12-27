@@ -720,12 +720,7 @@ public enum ImageGenLibraryWords {
     }
 
     public static func ago(_ date: Date, now: Date = Date()) -> String {
-        let seconds = max(0, now.timeIntervalSince(date))
-        if seconds < 60 { return Localized.text("just now") }
-        if seconds < 3600 { return Localized.text("%@ min ago", "\(Int(seconds / 60))") }
-        if seconds < 86_400 { return Localized.text("%@ h ago", "\(Int(seconds / 3600))") }
-        let days = Int(seconds / 86_400)
-        return days == 1 ? Localized.text("yesterday") : Localized.text("%@ days ago", "\(days)")
+        now.timeIntervalSince(date) < 60 ? Localized.text("just now") : Elapsed.ago(date, asOf: now)
     }
 
     /// The day a picture was made, said the way a person says it.

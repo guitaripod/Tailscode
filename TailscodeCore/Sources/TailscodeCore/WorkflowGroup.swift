@@ -153,7 +153,7 @@ public struct WorkflowGroupReading: Sendable, Equatable {
         let agents = runs.reduce(0) { $0 + $1.agents.count }
         if agents > 0 { parts.append(agents == 1 ? Localized.text("1 agent") : Localized.text("%lld agents", agents)) }
         let time = Self.time(of: runs)
-        if time > 0 { parts.append(WorkflowRun.duration(time)) }
+        if time > 0 { parts.append(Elapsed.running(time)) }
         var stopped = 0
         var failed = 0
         for run in runs {

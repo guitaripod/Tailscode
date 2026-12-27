@@ -63,13 +63,12 @@ enum AgentsParts {
 
     /// How long ago, in the units the rest of the app uses, floored at a second.
     static func age(_ date: Date, now: Date) -> String {
-        StatusFacts.age(max(0, now.timeIntervalSince(date)))
+        Elapsed.age(of: date, asOf: now)
     }
 
     /// How long a clock has run: seconds under a minute, then minutes and seconds.
     static func clock(_ date: Date, now: Date) -> String {
-        let seconds = max(0, now.timeIntervalSince(date))
-        return seconds >= 3600 ? StatusFacts.age(seconds) : StatusFacts.clock(seconds)
+        Elapsed.running(now.timeIntervalSince(date))
     }
 
     /// The line under a dimmed card or row: the machine stopped answering, and since when.

@@ -58,7 +58,7 @@ public struct DelegateStatRow: Sendable, Hashable, Identifiable {
     public var rateText: String { attempts == 0 ? "–" : "\(Int((rate * 100).rounded()))%" }
 
     public var line: String {
-        Localized.text("%d of %d passed · %@ average", passes, attempts, DelegateWords.seconds(Int(averageMS)))
+        Localized.text("%d of %d passed · %@ average", passes, attempts, Elapsed.precise(milliseconds: Int(averageMS)))
     }
 }
 
@@ -248,7 +248,7 @@ public struct DelegateBoard: Sendable, Equatable {
         guard let stat = stats.first(where: { $0.taskClass == taskClass && $0.tier == tier }), stat.attempts > 0 else {
             return Localized.text("untried")
         }
-        return "\(Int((stat.passRate * 100).rounded()))% · \(DelegateWords.seconds(Int(stat.averageMS)))"
+        return "\(Int((stat.passRate * 100).rounded()))% · \(Elapsed.precise(milliseconds: Int(stat.averageMS)))"
     }
 
     /// The ladder as the composer draws it for one class: every tier, unlit, each with its note.

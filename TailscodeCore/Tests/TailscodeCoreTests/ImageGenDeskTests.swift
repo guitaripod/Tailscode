@@ -601,7 +601,7 @@ private struct DeskBench {
         let alone = bench.ask("a heron")[0]
         let notice = ImageGenArrival(
             ImageGenLanding(job: alone, picture: DeskBench.picture(alone), data: Data(), left: 0))
-        #expect(notice.body == "Painted in 12 s on arch")
+        #expect(notice.body == "Painted in 12s on arch")
         #expect(notice.answers == [.save, .again, .edit] && notice.owner == alone.owner)
         #expect(notice.answers.filter(\.opensApp) == [.edit])
         let verbs: [ImageGenAction] = [.save, .again, .reference]

@@ -98,36 +98,32 @@ extension HomeViewController {
         dataSource.apply(current, animatingDifferences: false)
     }
 
-    /// Whether a drawn card's own clock has moved on since it was worded. An age reads in seconds
+    /// Whether a drawn card's own clock has moved on since it was worded. A time reads in seconds
     /// under a minute and in whole minutes above it, so most cards say the same words for a
     /// minute: asking first costs one string and saves rebuilding the row and its facts.
     private func needsRetiming(_ item: HomeItem, at now: Date) -> Bool {
         switch item {
         case .chat(let card):
             guard card.row.entry.session.backgroundWork == nil else { return true }
-            return age(card, at: now)
+            return timeMoved(card.row, at: now)
         case .ask(let card):
             guard card.row.entry.session.backgroundWork == nil else { return true }
-            return age(card.row, card.facts.age, at: now)
+            return timeMoved(card.row, at: now)
         case .saved(let card):
-            return SessionRowModel.age(of: card.chat.updatedAt, asOf: now) != card.facts.age
+            return SessionRowTime(movedAt: card.chat.updatedAt, asOf: now).figure != card.facts.figure
         default:
             return false
         }
     }
 
-    private func age(_ card: ChatRowCard, at now: Date) -> Bool {
-        age(card.row, card.facts.age, at: now)
-    }
-
-    private func age(_ row: SessionRowModel, _ drawn: String, at now: Date) -> Bool {
+    private func timeMoved(_ row: SessionRowModel, at now: Date) -> Bool {
         let reference: Date
         if row.state == .offline {
             reference = viewModel.observedAt[row.entry.profileID] ?? now
         } else {
             reference = now
         }
-        return SessionRowModel.age(of: row.entry.session.updatedAt, asOf: reference) != drawn
+        return SessionRowTime(row.entry.session, asOf: reference) != row.time
     }
 
     /// The same card, worded against `now`. A row's age and the duration of work it carries are

@@ -79,7 +79,7 @@ public struct CompactionStory: Sendable, Hashable {
 
     /// The ticking line under a running card, regenerated each second by the client's own clock.
     public static func elapsedLine(startedAt: Date, now: Date = Date()) -> String {
-        Localized.text("Running for %@", StatusFacts.clock(max(0, now.timeIntervalSince(startedAt))))
+        Localized.text("Running for %@", Elapsed.running(max(0, now.timeIntervalSince(startedAt))))
     }
 
     /// The line above the summary in its reader: the trade restated where the prose begins.
@@ -94,7 +94,7 @@ public struct CompactionStory: Sendable, Hashable {
             parts.append(Localized.text("%@%% freed", "\(Int((reduction * 100).rounded()))"))
         }
         if let duration = compaction.duration, duration >= 1 {
-            parts.append(StatusFacts.clock(duration))
+            parts.append(Elapsed.running(duration))
         }
         guard !parts.isEmpty else {
             return Localized.text("What the agent carries forward from here.")
@@ -113,7 +113,7 @@ public struct CompactionStory: Sendable, Hashable {
             parts.append(Localized.text("%@ tokens in context", StatusFacts.tokens(after)))
         }
         if let duration = compaction.duration, duration >= 1 {
-            parts.append(StatusFacts.clock(duration))
+            parts.append(Elapsed.running(duration))
         }
         guard !parts.isEmpty else {
             return Localized.text("The conversation so far was replaced by a summary of it.")
@@ -211,7 +211,7 @@ public struct CompactPreflight: Sendable, Hashable {
         var text = Localized.text(
             "Last time: %@ → %@ tokens", StatusFacts.tokens(before), StatusFacts.tokens(after))
         if let duration = compaction.duration, duration >= 1 {
-            text += " " + Localized.text("in %@", StatusFacts.clock(duration))
+            text += " " + Localized.text("in %@", Elapsed.running(duration))
         }
         return text + "."
     }

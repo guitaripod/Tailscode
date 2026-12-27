@@ -51,7 +51,7 @@ public enum NeuralNoticeLine {
     /// The whole sentence: the count and the time, then what the work did.
     public static func sentence(_ counts: NeuralNoticeCounts, seconds: TimeInterval?) -> String {
         let count = countText(tools: counts.tools, steps: counts.steps)
-        let head = seconds.map { Localized.text("%1$@ in %2$@", count, duration($0)) } ?? count
+        let head = seconds.map { Localized.text("%1$@ in %2$@", count, Elapsed.running($0)) } ?? count
         guard let body = clauses(counts) else { return head }
         return Localized.text("%1$@: %2$@", head, body)
     }
@@ -113,14 +113,6 @@ public enum NeuralNoticeLine {
         case 1: return Localized.text("1 step")
         default: return Localized.text("%lld steps", steps)
         }
-    }
-
-    /// "8m 25s", "42s", "1h 5m".
-    public static func duration(_ seconds: TimeInterval) -> String {
-        let whole = max(0, Int(seconds.rounded()))
-        if whole < 60 { return Localized.text("%llds", whole) }
-        if whole < 3_600 { return Localized.text("%1$lldm %2$llds", whole / 60, whole % 60) }
-        return Localized.text("%1$lldh %2$lldm", whole / 3_600, whole % 3_600 / 60)
     }
 
     /// "+5 −2" for what a turn wrote, nil when it wrote nothing.

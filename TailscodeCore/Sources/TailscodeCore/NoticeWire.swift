@@ -282,7 +282,7 @@ public enum NoticeWords {
     public static func turnFacts(_ wire: NoticeWire) -> [String] {
         var facts: [String] = []
         if let seconds = wire.seconds, seconds >= durationFloor {
-            facts.append(duration(TimeInterval(seconds)))
+            facts.append(Elapsed.running(TimeInterval(seconds)))
         }
         switch wire.tools ?? 0 {
         case 0: break
@@ -290,19 +290,6 @@ public enum NoticeWords {
         case let count: facts.append(Localized.text("%lld tools", count))
         }
         return facts
-    }
-
-    public static func duration(_ seconds: TimeInterval) -> String {
-        if seconds < 60 {
-            return Localized.text("%@s", "\(Int(seconds.rounded()))")
-        }
-        if seconds < 3_600 {
-            return Localized.text("%@m", "\(Int((seconds / 60).rounded()))")
-        }
-        let hours = seconds / 3_600
-        return hours < 10
-            ? Localized.text("%@h", String(format: "%.1f", hours))
-            : Localized.text("%@h", "\(Int(hours.rounded()))")
     }
 
     /// A word as the first of a sentence.

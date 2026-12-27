@@ -195,9 +195,13 @@ public struct SessionRowModel: Equatable, Sendable {
     public let serverName: String
     public let backendName: String
     public let backendShortName: String
-    /// How long ago it last moved, in the compact form the age column draws; a calendar's row says
-    /// the clock time that put it on its day instead (``stamped(_:)``).
-    public private(set) var age: String
+    /// How long the agent has worked in it and when it last moved.
+    public let time: SessionRowTime
+    /// What the column at the row's end says: ``SessionRowTime/figure``, or, on a calendar's row, the
+    /// clock time that put it on its day (``stamped(_:)``).
+    public private(set) var figure: String
+    /// When a chat at rest last moved, said among the row's words; nil where it is not.
+    public private(set) var moved: String?
     /// What the agent is working on, when it is working — the line a busy row leads with.
     public let snippet: String?
     /// What the answer that closed the last turn began with, when the server quotes it. A row
@@ -240,18 +244,18 @@ public struct SessionRowModel: Equatable, Sendable {
         self.serverName = entry.profileName
         self.backendName = ServerLabel.agent(of: entry.session, on: entry.backendType)
         self.backendShortName = ServerLabel.compactAgent(of: entry.session, on: entry.backendType)
-        self.age = Self.age(
-            of: entry.session.updatedAt,
-            asOf: unreachable ? (observedAt ?? now) : now)
-        self.detail = [
-            project, ServerLabel.display(name: entry.profileName, agent: backendShortName), age,
-        ].compactMap { $0 }.joined(separator: " · ")
         self.state = Self.resolvedState(entry: entry, unreachable: unreachable, presence: presence)
+        self.time = SessionRowTime(entry.session, asOf: unreachable ? (observedAt ?? now) : now)
+        self.figure = time.figure
+        self.moved = time.movedBeside(atWork: state.isInFlight)
+        self.detail = [
+            project, ServerLabel.display(name: entry.profileName, agent: backendShortName), moved, figure,
+        ].compactMap { $0 }.joined(separator: " · ")
         self.listedQuestion =
             state == .awaitingApproval && presence != .awaitingApproval
             ? entry.session.openQuestion?.text : nil
         self.lastWords = entry.session.lastWords.flatMap { $0.isEmpty ? nil : $0 }
-        self.lastHeard = unreachable ? observedAt.map { Self.age(of: $0, asOf: now) } : nil
+        self.lastHeard = unreachable ? observedAt.map { Elapsed.age(of: $0, asOf: now) } : nil
         let snippet: String?
         switch presence {
         case .running(let step) where step?.isEmpty == false:
@@ -269,12 +273,13 @@ public struct SessionRowModel: Equatable, Sendable {
         self.effortFacet = ChatModelFacet.effort(of: run)
     }
 
-    /// The same row with its age column saying something else: a calendar's day says when on that
+    /// The same row with its column saying something else: a calendar's day says when on that
     /// day the chat moved (17:42) or began (began 10:16) rather than how long ago.
     public func stamped(_ stamp: String) -> SessionRowModel {
-        guard stamp != age else { return self }
+        guard stamp != figure else { return self }
         var copy = self
-        copy.age = stamp
+        copy.figure = stamp
+        copy.moved = nil
         copy.detail = [
             project, ServerLabel.display(name: entry.profileName, agent: backendShortName), stamp,
         ].compactMap { $0 }.joined(separator: " · ")
@@ -304,7 +309,7 @@ public struct SessionRowModel: Equatable, Sendable {
     /// The task in the agent's own words and how long the machine has been at it, nil when the
     /// server said neither.
     public static func backgroundWords(_ work: BackgroundWork) -> String? {
-        let running: String? = work.since.map { Localized.text("for %@", Self.age(of: $0)) }
+        let running: String? = work.since.map { Localized.text("for %@", Elapsed.age(of: $0)) }
         let words: [String] = [work.task, running].compactMap { $0 }
         return words.isEmpty ? nil : words.joined(separator: " · ")
     }
@@ -323,7 +328,7 @@ public struct SessionRowModel: Equatable, Sendable {
         let named: String? = server ?? agent
         let leadProject = vocabulary.namesProject || named == nil ? project : nil
         if server == nil, agent == nil, leadProject == nil { server = serverName }
-        return SessionRowFacets(project: leadProject, server: server, agent: agent, age: age)
+        return SessionRowFacets(project: leadProject, server: server, agent: agent, moved: moved, figure: figure)
     }
 
     /// Whether this row's origin is where its agent is said: a chat with an agent its server
@@ -383,9 +388,6 @@ public struct SessionRowModel: Equatable, Sendable {
         return .idle
     }
 
-    /// Compact and monospace-friendly, so a column of them lines up: seconds, minutes, hours, days.
-    public static func age(of date: Date) -> String { age(of: date, asOf: Date()) }
-
     /// The project a chat's folder names, nil for a folder that is no project of the person's:
     /// the working folder a server gave every chat nobody pointed anywhere. A chat there reads as
     /// one on the machine, like a Claude Code chat started with no folder, and not as a project
@@ -408,20 +410,6 @@ public struct SessionRowModel: Equatable, Sendable {
         while trimmed.utf8.count > 1, trimmed.hasSuffix("/") { trimmed = trimmed.dropLast() }
         guard trimmed != "/", let slash = trimmed.lastIndex(of: "/") else { return String(trimmed) }
         return String(trimmed[trimmed.index(after: slash)...])
-    }
-
-    /// `reference` is the instant the age is measured against — this device's now while the row's
-    /// server is answering, and the moment it was last heard from once it is not. Skew clamps at
-    /// zero: a session stamped into this device's future is two clocks disagreeing, not a negative
-    /// age.
-    public static func age(of date: Date, asOf reference: Date) -> String {
-        let seconds = max(0, Int(reference.timeIntervalSince(date)))
-        switch seconds {
-        case ..<60: return "\(seconds)s"
-        case ..<3600: return "\(seconds / 60)m"
-        case ..<86400: return "\(seconds / 3600)h"
-        default: return "\(seconds / 86400)d"
-        }
     }
 }
 

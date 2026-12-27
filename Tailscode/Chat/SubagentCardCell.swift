@@ -36,10 +36,10 @@ struct SubagentCard: Hashable {
         if isActive { return progress ?? String(localized: "Working") }
         if isCompleted {
             return String(
-                localized: "Finished \(updatedAt.formatted(.relative(presentation: .named)))")
+                localized: "Finished \(Elapsed.ago(updatedAt))")
         }
         return String(
-            localized: "Idle since \(updatedAt.formatted(.relative(presentation: .named)))")
+            localized: "Idle since \(Elapsed.ago(updatedAt))")
     }
 
     var statusColor: UIColor {

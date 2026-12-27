@@ -1,5 +1,9 @@
 import Foundation
 
+#if !NOTICE_EXTENSION
+    import TailscodeCore
+#endif
+
 enum UsageGaugeFormat {
     static func percentText(fraction: Double) -> String {
         if fraction >= 1.0 { return String(localized: "Used up") }
@@ -8,7 +12,7 @@ enum UsageGaugeFormat {
 
     static func resetCaption(resetsAt: Date?, trustedReset: Bool) -> String {
         guard let resetsAt else { return "" }
-        let remaining = remaining(until: resetsAt)
+        let remaining = Elapsed.left(resetsAt.timeIntervalSinceNow)
         return trustedReset
             ? String(localized: "resets \(remaining)")
             : String(localized: "~resets \(remaining)")
@@ -32,14 +36,6 @@ enum UsageGaugeFormat {
         case "Monthly": return String(localized: "Monthly")
         default: return label
         }
-    }
-
-    private static func remaining(until date: Date) -> String {
-        let minutes = Int(max(0, date.timeIntervalSinceNow) / 60)
-        if minutes < 60 { return "\(minutes)m" }
-        let hours = minutes / 60
-        if hours < 24 { return "\(hours)h \(minutes % 60)m" }
-        return "\(hours / 24)d \(hours % 24)h"
     }
 }
 

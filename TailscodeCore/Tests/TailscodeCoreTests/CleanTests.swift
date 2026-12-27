@@ -850,8 +850,7 @@ private let reply = CleanFixtures.reply
         #expect(CleanReceipt.seconds(reading: 0) == 0)
         #expect(CleanReceipt.seconds(reading: 238) == 60)
         #expect(CleanReceipt.duration(reading: 100).hasSuffix("s"))
-        #expect(!CleanReceipt.duration(reading: 100).contains("min"))
-        #expect(CleanReceipt.duration(reading: 476).contains("min"))
+        #expect(CleanReceipt.duration(reading: 476) == "2m")
     }
 }
 

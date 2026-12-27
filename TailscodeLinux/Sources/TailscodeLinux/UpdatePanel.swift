@@ -312,7 +312,7 @@ final class UpdateCardView: @unchecked Sendable {
 
     private func tickClock() {
         guard let since = clockSince, let clockLabel else { return }
-        gtk_label_set_text(op(clockLabel), RelativeWhen.clock(Date().timeIntervalSince(since)))
+        gtk_label_set_text(op(clockLabel), Elapsed.stopwatch(Date().timeIntervalSince(since)))
     }
 
     private func renderNotes(_ card: UpdateCard) {

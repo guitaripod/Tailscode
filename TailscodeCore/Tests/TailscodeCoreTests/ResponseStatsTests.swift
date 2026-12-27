@@ -159,10 +159,10 @@ struct ResponseStatsTests {
 
     @Test("A turn's clock keeps the second it took")
     func clockPrecision() {
-        #expect(ResponseStats.clock(1.44) == "1.4s")
-        #expect(ResponseStats.clock(11.6) == "12s")
-        #expect(ResponseStats.clock(95) == "1m 35s")
-        #expect(ResponseStats.clock(3600) == "1h")
+        #expect(Elapsed.precise(1.44) == "1.4s")
+        #expect(Elapsed.precise(11.6) == "11s")
+        #expect(Elapsed.precise(95) == "1m 35s")
+        #expect(Elapsed.precise(3600) == "1h 00m")
     }
 }
 

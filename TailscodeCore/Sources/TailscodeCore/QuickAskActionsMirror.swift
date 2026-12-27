@@ -98,7 +98,7 @@ public enum QuickAskActionsMirror {
         let age = now.timeIntervalSince(source.at)
         guard age >= 60 else { return Localized.text("From %@ · just now", source.machine) }
         return Localized.text(
-            "From %@ · %@ ago", source.machine, SessionRowModel.age(of: source.at, asOf: now))
+            "From %@ · %@ ago", source.machine, Elapsed.age(of: source.at, asOf: now))
     }
 }
 

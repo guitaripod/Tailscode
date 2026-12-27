@@ -85,7 +85,7 @@ extension SessionPresence {
 /// The row models of the last pass, kept by session, so a pass over a thousand chats rebuilds the
 /// few whose inputs moved. A model is derived from the listing's entry, the flags the stores hold
 /// and what this device is watching, and each of those is compared before a model is trusted;
-/// the age is compared as the string the row draws, so a column that ticks over still redraws.
+/// its times are compared as the words the row draws, so a column that ticks over still redraws.
 public struct SessionRowModelCache: Sendable {
     private struct Slot: Sendable {
         var entry: SessionEntry
@@ -94,7 +94,7 @@ public struct SessionRowModelCache: Sendable {
         var saved: Bool
         var pinned: Bool
         var presence: SessionPresence
-        var age: String
+        var time: SessionRowTime
         var heard: String?
         var question: AskedQuestion?
         var pass: Int
@@ -102,15 +102,15 @@ public struct SessionRowModelCache: Sendable {
 
         /// Whether the model kept here was made from exactly these inputs. Asked of the slot where
         /// it lies, because copying it out to ask copied two whole sessions per row per pass. The
-        /// last-heard figure of an offline row is an input like the age: it grows while the age
-        /// column stands still, and a row that missed it would say "Last heard 5m ago" for good. So
+        /// last-heard figure of an offline row is an input like its times: it grows while they
+        /// stand still, and a row that missed it would say "Last heard 5m ago" for good. So
         /// is the question the listing carries, which a skip takes away without the listing moving.
         func holds(
             _ entry: SessionEntry, unreachable: Bool, unread: Bool, saved: Bool, pinned: Bool,
-            presence: SessionPresence, age: String, heard: String?
+            presence: SessionPresence, time: SessionRowTime, heard: String?
         ) -> Bool {
             self.unreachable == unreachable && self.unread == unread && self.saved == saved
-                && self.pinned == pinned && self.presence == presence && self.age == age
+                && self.pinned == pinned && self.presence == presence && self.time == time
                 && self.heard == heard && self.entry.profileName == entry.profileName && self.entry.host == entry.host
                 && self.entry.backendType == entry.backendType && self.entry.session == entry.session
                 && question == entry.session.openQuestion
@@ -148,13 +148,12 @@ public struct SessionRowModelCache: Sendable {
         pinned: Bool, presence: SessionPresence, observedAt: Date?, now: Date = Date()
     ) -> SessionRowModel {
         let reading = presence.sidebarReading
-        let age = SessionRowModel.age(
-            of: entry.session.updatedAt, asOf: unreachable ? (observedAt ?? now) : now)
-        let heard = unreachable ? observedAt.map { SessionRowModel.age(of: $0, asOf: now) } : nil
+        let time = SessionRowTime(entry.session, asOf: unreachable ? (observedAt ?? now) : now)
+        let heard = unreachable ? observedAt.map { Elapsed.age(of: $0, asOf: now) } : nil
         if entry.session.backgroundWork?.since == nil, let index = slots.index(forKey: key),
             slots.values[index].holds(
                 entry, unreachable: unreachable, unread: unread, saved: saved, pinned: pinned,
-                presence: reading, age: age, heard: heard)
+                presence: reading, time: time, heard: heard)
         {
             slots.values[index].pass = pass
             hits += 1
@@ -165,7 +164,7 @@ public struct SessionRowModelCache: Sendable {
             presence: presence, observedAt: observedAt, now: now)
         slots[key] = Slot(
             entry: entry, unreachable: unreachable, unread: unread, saved: saved, pinned: pinned,
-            presence: reading, age: age, heard: heard, question: entry.session.openQuestion, pass: pass,
+            presence: reading, time: time, heard: heard, question: entry.session.openQuestion, pass: pass,
             model: model)
         rebuilt.insert(key)
         misses += 1

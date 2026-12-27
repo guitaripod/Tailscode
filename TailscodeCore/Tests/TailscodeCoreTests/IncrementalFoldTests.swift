@@ -332,11 +332,13 @@ struct TurnScanTests {
     private static func referenceTurnStart(_ state: ConversationState) -> Date? {
         guard state.status == .running || state.compaction?.isRunning == true else { return nil }
         var opener: ChatMessage?
+        var woken: ChatMessage?
         for message in state.messages.reversed() {
             if message.role == .assistant, isSettled(message, before: opener) { break }
             if message.role == .user { opener = message }
+            if message.role == .assistant, message.agentType != .openCode { woken = message }
         }
-        return (opener ?? state.messages.last(where: { $0.role == .user }))?.createdAt
+        return (opener ?? woken ?? state.messages.last(where: { $0.role == .user }))?.createdAt
     }
 
     private static func isSettled(_ message: ChatMessage, before later: ChatMessage?) -> Bool {

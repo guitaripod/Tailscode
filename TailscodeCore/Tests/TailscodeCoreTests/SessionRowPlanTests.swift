@@ -30,7 +30,7 @@ struct SessionRowPlanTests {
                 if let chip = meta.chip { words.append(meta.saysEffort ? "\(chip.name) \(chip.effort ?? "")" : chip.name) }
                 return Double(words.joined(separator: " · ").count)
             },
-            age: Double(age.count + 2), projectFloor: 6)
+            figure: Double(age.count + 2), projectFloor: 6)
     }
 
     @Test("Standard says every fact; Compact keeps the news and the place and gives up the chrome")
@@ -119,7 +119,7 @@ struct SessionRowPlanTests {
     func largeType() {
         let plan = plan()
         let fitted = plan.fitted(contentWidth: 120, largeType: true, measure: measure(plan))
-        #expect(fitted.ageInline)
+        #expect(fitted.figureInline)
         #expect(fitted.meta.chip == nil)
         #expect(fitted.meta.project == "pulse" && fitted.meta.agent == "Claude")
         #expect(fitted.newsLines == 4)

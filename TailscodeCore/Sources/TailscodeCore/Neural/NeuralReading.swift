@@ -77,7 +77,7 @@ public enum NeuralReading {
             tools: census.tools,
             count: countText(census, steps: turn.steps.count),
             toolMix: census.mixText,
-            duration: seconds.map { duration($0) },
+            duration: seconds.map { Elapsed.running($0) },
             thoughts: census.thoughts == 0
                 ? nil
                 : census.thoughts == 1
@@ -99,7 +99,7 @@ public enum NeuralReading {
         var parts: [String] = []
         let count = countText(census, steps: turn.steps.count)
         if let seconds = elapsed(turn, now: now) {
-            parts.append(Localized.text("%1$@ in %2$@", count, spokenDuration(seconds)))
+            parts.append(Localized.text("%1$@ in %2$@", count, Elapsed.spoken(seconds)))
         } else {
             parts.append(count)
         }
@@ -213,31 +213,6 @@ public enum NeuralReading {
             : Localized.text("Show the plain rows instead of Ironwit")
     }
     public static var noNotification: String { Localized.text("No notification while it works") }
-
-    /// "8m 25s", "42s", "1h 5m".
-    public static func duration(_ seconds: TimeInterval) -> String {
-        NeuralNoticeLine.duration(seconds)
-    }
-
-    /// "8 minutes 25 seconds".
-    public static func spokenDuration(_ seconds: TimeInterval) -> String {
-        let whole = max(0, Int(seconds.rounded()))
-        let hours = whole / 3_600
-        let minutes = whole % 3_600 / 60
-        let rest = whole % 60
-        var parts: [String] = []
-        if hours > 0 {
-            parts.append(hours == 1 ? Localized.text("1 hour") : Localized.text("%lld hours", hours))
-        }
-        if minutes > 0 {
-            parts.append(
-                minutes == 1 ? Localized.text("1 minute") : Localized.text("%lld minutes", minutes))
-        }
-        if rest > 0 || parts.isEmpty {
-            parts.append(rest == 1 ? Localized.text("1 second") : Localized.text("%lld seconds", rest))
-        }
-        return parts.dropFirst().reduce(parts.first ?? "") { Localized.text("%1$@ %2$@", $0, $1) }
-    }
 
     /// A message's wall clock, "14:02:52", counted rather than formatted: a formatter costs more
     /// than the line, and every step of a turn wears one. The moment is rounded to the nearest

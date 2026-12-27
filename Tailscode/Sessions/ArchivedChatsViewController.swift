@@ -102,7 +102,7 @@ final class ArchivedChatsViewController: UIViewController {
             if let dir = entry.session.directory {
                 parts.append((dir as NSString).lastPathComponent)
             }
-            parts.append(SessionRowModel.age(of: entry.session.updatedAt))
+            parts.append(Elapsed.ago(entry.session.updatedAt))
             content.secondaryText = parts.joined(separator: " · ")
             content.secondaryTextProperties.font = Theme.Ramp.font(.panelFootnote)
             content.secondaryTextProperties.color = Theme.Color.tertiaryLabel

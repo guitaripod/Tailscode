@@ -31,19 +31,7 @@ public enum PeerReading {
     public static func clock(_ run: PeerRun, now: Date) -> String {
         if run.state == .waitsForPerson { return Localized.text("waits for you") }
         let end = run.settledAt ?? now
-        return elapsed(max(0, end.timeIntervalSince(run.startedAt)))
-    }
-
-    /// A duration as a card counts it: "42s", "3:07", "1:02:07".
-    public static func elapsed(_ seconds: TimeInterval) -> String {
-        let whole = Int(seconds.rounded(.down))
-        guard whole >= 60 else { return "\(whole)s" }
-        let hours = whole / 3600
-        let minutes = (whole % 3600) / 60
-        let rest = whole % 60
-        return hours > 0
-            ? String(format: "%d:%02d:%02d", hours, minutes, rest)
-            : String(format: "%d:%02d", minutes, rest)
+        return Elapsed.running(end.timeIntervalSince(run.startedAt))
     }
 
     /// What the run has spent: free for a local model, an estimate otherwise, nothing before the
@@ -66,8 +54,8 @@ public enum PeerReading {
             guard let ask = run.asks?.first else { return Localized.text("Waits for you") }
             return ask.question == true ? Localized.text("%@ asks you", run.name) : ask.title
         case .waitingForMachine:
-            let waited = elapsed(min(awayLimit, max(0, now.timeIntervalSince(run.awaySince ?? now))))
-            return Localized.text("Waiting for %@ · %@ of %@", run.machine, waited, elapsed(awayLimit))
+            let waited = Elapsed.running(min(awayLimit, max(0, now.timeIntervalSince(run.awaySince ?? now))))
+            return Localized.text("Waiting for %@ · %@ of %@", run.machine, waited, Elapsed.brief(awayLimit))
         case .waitingForChange:
             return Localized.text("Waiting for a change to check")
         case .checking:

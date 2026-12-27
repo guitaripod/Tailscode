@@ -5,9 +5,8 @@ import Foundation
 ///
 /// Four facts at one weight is a line that has to be read; the same four given three weights and
 /// a column is a line that is scanned. The project is what a person recognises a conversation by,
-/// the origin is only ever used to tell two machines apart, and the age belongs in a column of its
-/// own down the right edge — a number that means "how stale is this" is worthless when it sits at
-/// the end of a sentence whose length changes every row.
+/// the origin is only ever used to tell two machines apart, and the time worked belongs in a column
+/// of its own down the right edge, where the figures of a list are compared with one another.
 public struct SessionRowFacets: Equatable, Sendable {
     /// The directory the conversation is in, which is the name people actually use for it.
     public let project: String?
@@ -16,14 +15,18 @@ public struct SessionRowFacets: Equatable, Sendable {
     /// Which agent answers, omitted when the machine already implies it. Kept apart from the
     /// machine because a narrow row gives the agent up first and the machine after it.
     public let agent: String?
-    /// How long ago it last moved, compact enough to line up as a column.
-    public let age: String
+    /// How long ago a chat at rest last moved, said among the words. Nil on one that is at work, and
+    /// where ``figure`` says it.
+    public let moved: String?
+    /// What stands in the column at the line's end (``SessionRowTime/figure``).
+    public let figure: String
 
-    public init(project: String?, server: String?, agent: String?, age: String) {
+    public init(project: String?, server: String?, agent: String?, moved: String? = nil, figure: String) {
         self.project = project
         self.server = server
         self.agent = agent
-        self.age = age
+        self.moved = moved
+        self.figure = figure
     }
 
     /// Which machine and which agent as one run of words, for a line with room for both.
@@ -36,10 +39,10 @@ public struct SessionRowFacets: Equatable, Sendable {
         }
     }
 
-    /// The two left-hand facts as one string, for the clients and surfaces that only have room
+    /// The left-hand facts as one string, for the clients and surfaces that only have room
     /// for a single label.
     public var lead: String {
-        [project, origin].compactMap { $0 }.joined(separator: " · ")
+        [project, origin, moved].compactMap { $0 }.joined(separator: " · ")
     }
 }
 

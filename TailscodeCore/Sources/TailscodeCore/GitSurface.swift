@@ -557,9 +557,7 @@ public struct GitState: Sendable, Equatable {
     public static func age(_ date: Date, now: Date = Date()) -> String {
         let seconds = now.timeIntervalSince(date)
         if seconds < 60 { return Localized.text("just now") }
-        if seconds < 3600 { return Localized.text("%dm ago", Int(seconds / 60)) }
-        if seconds < 86400 { return Localized.text("%dh ago", Int(seconds / 3600)) }
-        if seconds < 86400 * 30 { return Localized.text("%dd ago", Int(seconds / 86400)) }
+        if seconds < 86400 * 30 { return Elapsed.ago(date, asOf: now) }
         let formatter = DateFormatter()
         formatter.dateFormat = "d MMM yyyy"
         return formatter.string(from: date)

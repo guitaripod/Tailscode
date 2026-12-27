@@ -68,7 +68,7 @@ public struct WorkflowAgentWindow: Sendable, Hashable {
             guard let elapsed = agent.elapsed(at: now, in: run) else {
                 return "\(icon.glyph)  \(title)"
             }
-            return "\(icon.glyph)  \(title)  ·  \(WorkflowRun.duration(elapsed))"
+            return "\(icon.glyph)  \(title)  ·  \(Elapsed.running(elapsed))"
         }
         .joined(separator: "\n")
     }

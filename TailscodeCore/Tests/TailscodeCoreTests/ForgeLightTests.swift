@@ -164,7 +164,7 @@ struct ForgeLightTests {
         job.delivered(asset, at: began.addingTimeInterval(95))
         let here = try #require(ForgeArrival(job, on: "arch"))
         #expect(here.title == "a cat" && here.asset == asset && here.id == "clip-p")
-        #expect(here.body == "Rendered in 1 min 35 s on arch")
+        #expect(here.body == "Rendered in 1m 35s on arch")
         job.recovered()
         #expect(ForgeArrival(job, on: "arch")?.body == "The clip is here")
         job.failed("out of memory")

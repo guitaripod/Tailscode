@@ -149,7 +149,7 @@ final class CompactionCell: UICollectionViewCell {
             parts.append(StatusFacts.tokens(after))
         }
         if let duration = compaction.duration, duration >= 1 {
-            parts.append(StatusFacts.clock(duration))
+            parts.append(Elapsed.running(duration))
         }
         return parts.joined(separator: " · ")
     }

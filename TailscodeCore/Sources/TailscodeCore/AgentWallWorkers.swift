@@ -51,7 +51,7 @@ public struct WallWorker: Sendable, Equatable, Identifiable {
         case .working:
             return Localized.text("Working")
         case .quiet(let since):
-            return Localized.text("quiet for %@", AgentFinish.clock(max(0, now.timeIntervalSince(since))))
+            return Localized.text("quiet for %@", Elapsed.age(max(0, now.timeIntervalSince(since))))
         case .background(let stuck):
             return stuck ? Localized.text("stuck") : Localized.text("in the background")
         case .finished:

@@ -51,7 +51,7 @@ enum WorkflowCardView {
         headline.isHidden = run == nil
         header.addArrangedSubview(headline)
         let elapsed = RowKit.label(
-            (run?.elapsed(at: now)).map(WorkflowRun.duration) ?? "",
+            (run?.elapsed(at: now)).map(Elapsed.running) ?? "",
             font: MacTheme.Ramp.font(.workflowMeter), color: MacTheme.Color.secondaryLabel)
         elapsed.isHidden = run?.elapsed(at: now) == nil
         header.addArrangedSubview(elapsed)
@@ -90,7 +90,7 @@ enum WorkflowCardView {
             color: run.map(headlineColor) ?? MacTheme.Color.tertiaryLabel)
         head[3].isHidden = run == nil
         let elapsed = run?.elapsed(at: now)
-        setLabel(head[4], text: elapsed.map(WorkflowRun.duration) ?? "")
+        setLabel(head[4], text: elapsed.map(Elapsed.running) ?? "")
         head[4].isHidden = elapsed == nil
 
         guard let body = row.bodyView else { return true }
@@ -164,7 +164,7 @@ enum WorkflowCardView {
         setLabel(head[1], text: tool ?? "")
         head[1].isHidden = tool == nil
         let elapsed = agent.elapsed(at: now, in: run)
-        setLabel(head[2], text: elapsed.map(WorkflowRun.duration) ?? "")
+        setLabel(head[2], text: elapsed.map(Elapsed.running) ?? "")
         head[2].isHidden = elapsed == nil
         return true
     }
@@ -360,7 +360,7 @@ enum WorkflowCardView {
         tool.isHidden = working == nil
         header.addArrangedSubview(tool)
         let elapsed = RowKit.label(
-            agent.elapsed(at: now, in: run).map(WorkflowRun.duration) ?? "",
+            agent.elapsed(at: now, in: run).map(Elapsed.running) ?? "",
             font: MacTheme.Ramp.font(.workflowMeter), color: MacTheme.Color.secondaryLabel)
         elapsed.isHidden = agent.elapsed(at: now, in: run) == nil
         header.addArrangedSubview(elapsed)

@@ -412,7 +412,7 @@ public struct DelegateRunStory: Sendable, Hashable {
                 parts.append(DelegateWords.status(status))
             }
             if escalations > 0 { parts.append(DelegateWords.escalations(escalations)) }
-            parts.append(DelegateWords.seconds(duration))
+            parts.append(Elapsed.precise(milliseconds: duration))
             if let said = DelegateWords.summaryClaim(summary, status: status) { parts.append(said) }
             return DelegateStoryLine(seq: seq, tier: passed, text: parts.joined(separator: " · "), tone: DelegateWords.tone(status))
         case .unknown:
@@ -452,7 +452,7 @@ public struct DelegateRunStory: Sendable, Hashable {
                 : Localized.text("changed %d files outside its paths", outcome.scopeViolations.count)
         case .error: detail = Localized.text("never started")
         }
-        return "\(mark) \(names[outcome.tier] ?? outcome.tier) · \(Localized.text("attempt %d", outcome.attempt)) · \(detail) · \(DelegateWords.seconds(outcome.durationMS))"
+        return "\(mark) \(names[outcome.tier] ?? outcome.tier) · \(Localized.text("attempt %d", outcome.attempt)) · \(detail) · \(Elapsed.precise(milliseconds: outcome.durationMS))"
     }
 
     public var ladder: DelegateLadder {

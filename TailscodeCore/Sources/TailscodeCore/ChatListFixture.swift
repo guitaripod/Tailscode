@@ -67,7 +67,8 @@ public enum ChatListFixture {
         let day: TimeInterval = 86_400
         func entry(
             _ id: String, _ title: String, project: String, on machine: String, model: String,
-            effort: String, ago: TimeInterval, said: String? = nil, carrying: BackgroundWork? = nil,
+            effort: String, ago: TimeInterval, worked: TimeInterval?, since: TimeInterval? = nil,
+            said: String? = nil, carrying: BackgroundWork? = nil,
             pull: (number: Int, checks: PullRequest.Checks?, review: PullRequest.Review?)? = nil
         ) -> SessionEntry {
             SessionEntry(
@@ -83,7 +84,8 @@ public enum ChatListFixture {
                                 url: "https://github.com/demo/\(project)/pull/\($0.number)", repository: "demo/\(project)",
                                 number: $0.number, state: .open, checks: $0.checks, review: $0.review)
                         ]
-                    }))
+                    },
+                    workedSeconds: worked, turnStartedAt: since.map { now.addingTimeInterval(-$0) }))
         }
         func row(
             _ entry: SessionEntry, unread: Bool = false, saved: Bool = false, pinned: Bool = false,
@@ -97,75 +99,75 @@ public enum ChatListFixture {
             row(
                 entry(
                     "fx-asking", "Cut the 2.4 release branch", project: "pulse-server", on: "studio",
-                    model: "claude-opus-5", effort: "xhigh", ago: 3 * minute),
+                    model: "claude-opus-5", effort: "xhigh", ago: 3 * minute, worked: 26 * minute, since: 5 * minute),
                 presence: .awaitingApproval),
             row(
                 entry(
                     openSessionID, "Fix the flaky WebSocket reconnect test", project: "pulse-server",
-                    on: "studio", model: "claude-opus-5", effort: "ultracode", ago: 12),
+                    on: "studio", model: "claude-opus-5", effort: "ultracode", ago: 12, worked: 64 * minute, since: 4 * minute),
                 presence: .running("Running swift test --filter Reconnect")),
             row(
                 entry(
                     "fx-carrying", "Backtest the pricing model", project: "acme-pricing",
-                    on: "workshop", model: "claude-opus-5", effort: "high", ago: 4 * minute,
+                    on: "workshop", model: "claude-opus-5", effort: "high", ago: 4 * minute, worked: 2 * hour + 38 * minute,
                     carrying: BackgroundWork(
                         tasks: 1, task: "cargo test --release", since: now.addingTimeInterval(-4 * minute))),
                 pinned: true),
             row(
                 entry(
                     "fx-pinned", "Dark mode for the settings screen", project: "pulse-ios", on: "studio",
-                    model: "claude-opus-5", effort: "ultracode", ago: 54 * minute,
+                    model: "claude-opus-5", effort: "ultracode", ago: 54 * minute, worked: 51 * minute,
                     said:
                         "Dark mode is in for Settings: every row reads from the palette now, and the two hard-coded greys are gone."),
                 unread: true, pinned: true),
             row(
                 entry(
                     "fx-saved-1", "Migrate CI to self-hosted runners", project: "pulse-infra",
-                    on: "studio", model: "claude-opus-5", effort: "ultracode", ago: 6 * day),
+                    on: "studio", model: "claude-opus-5", effort: "ultracode", ago: 6 * day, worked: 7 * hour + 4 * minute),
                 saved: true),
             row(
                 entry(
                     "fx-saved-2", "Hunt the memory leak in ImagePipeline", project: "acme-ios",
-                    on: "workshop", model: "claude-opus-5", effort: "xhigh", ago: 19 * day),
+                    on: "workshop", model: "claude-opus-5", effort: "xhigh", ago: 19 * day, worked: 128 * hour),
                 saved: true),
             row(
                 entry(
                     "fx-said", "Redesign the composer and its send button", project: "pulse-ios",
-                    on: "studio", model: "claude-opus-5", effort: "ultracode", ago: 41 * minute,
+                    on: "studio", model: "claude-opus-5", effort: "ultracode", ago: 41 * minute, worked: 3 * hour + 12 * minute,
                     said: "Three directions are on the board; the docked one keeps Send under the thumb.",
                     pull: (412, .passing, .approved)),
                 unread: true),
             row(
                 entry(
                     "fx-read-1", "Write the v2.3 release notes", project: "acme-api", on: "studio",
-                    model: "claude-fable-5", effort: "ultracode", ago: hour, pull: (87, .failing, nil))),
+                    model: "claude-fable-5", effort: "ultracode", ago: hour, worked: 9 * minute, pull: (87, .failing, nil))),
             row(
                 entry(
                     "fx-failed", "Ship the pricing page A/B test", project: "acme-web", on: "studio",
-                    model: "claude-opus-5", effort: "high", ago: hour + 4 * minute),
+                    model: "claude-opus-5", effort: "high", ago: hour + 4 * minute, worked: 47 * minute),
                 unread: true, presence: .failed),
             row(
                 entry(
                     "fx-mute", "Explain the auth token refresh flow", project: "pulse-server",
-                    on: "studio", model: "claude-opus-5", effort: "xhigh", ago: hour + 20 * minute),
+                    on: "studio", model: "claude-opus-5", effort: "xhigh", ago: hour + 20 * minute, worked: 48),
                 unread: true),
             row(
                 entry(
                     "fx-read-2", "Refactor the auth module to async/await", project: "acme-api",
-                    on: "studio", model: "claude-opus-5", effort: "ultracode", ago: 2 * hour)),
+                    on: "studio", model: "claude-opus-5", effort: "ultracode", ago: 2 * hour, worked: 2 * hour)),
             row(
                 entry(
                     "fx-away", "What is eating my GPU memory?", project: "demo", on: "workshop",
-                    model: "claude-sonnet-5", effort: "high", ago: 3 * hour),
+                    model: "claude-sonnet-5", effort: "high", ago: 3 * hour, worked: 14 * minute),
                 unreachable: true),
             row(
                 entry(
                     "fx-yesterday", "Add the jitter bound test", project: "acme-api", on: "studio",
-                    model: "claude-opus-5", effort: "xhigh", ago: 26 * hour)),
+                    model: "claude-opus-5", effort: "xhigh", ago: 26 * hour, worked: 33 * minute)),
             row(
                 entry(
                     "fx-week", "Benchmark the new tokenizer", project: "acme-ml", on: "workshop",
-                    model: "claude-opus-5", effort: "high", ago: 4 * day)),
+                    model: "claude-opus-5", effort: "high", ago: 4 * day, worked: nil)),
         ]
     }
 }

@@ -98,7 +98,7 @@ enum SidebarRow {
         gtk_box_append(
             ptr(column),
             Gtk.label(
-                "\(item.body) · \(StatusFacts.age(Date().timeIntervalSince(item.at))) ago",
+                "\(item.body) · \(Elapsed.age(Date().timeIntervalSince(item.at))) ago",
                 css: "row-detail", selectable: false))
         gtk_widget_set_hexpand(column, 1)
 
@@ -402,7 +402,7 @@ enum SidebarRow {
         let plan = SessionRowPlan(
             preset: full.preset, marks: full.marks, master: full.master, news: nil, project: full.project,
             server: full.server, agent: full.agent, chip: full.chip, chipSpoken: full.chipSpoken,
-            age: "")
+            moved: full.moved == nil ? nil : "", figure: "")
         let count = model.entry.session.activeAgents ?? 0
         return Face(
             state: model.state, column: model.columnMark, crest: AgentCrest.read(model.entry), title: model.title, emphasis: model.emphasis,
@@ -417,7 +417,8 @@ enum SidebarRow {
     enum Words {
         static let button = "row-open"
         static let news = "row-news-words"
-        static let age = "row-age-words"
+        static let figure = "row-figure-words"
+        static let moved = "row-moved-words"
         static let column = "row-column"
         static let title = "row-title-words"
         static let master = "row-master-mark"
@@ -429,7 +430,7 @@ enum SidebarRow {
         static func mark(_ mark: ChatRowInk.TitleMark) -> String { "row-mark-\(mark)" }
     }
 
-    /// Sets the words of a row whose face has not changed: the news line, its tooltip, the age and
+    /// Sets the words of a row whose face has not changed: the news line, its tooltip, its times and
     /// what the row is called aloud. Says false when a part it needs is not where it was left, and
     /// the caller builds the row instead.
     static func patchWords(
@@ -437,7 +438,7 @@ enum SidebarRow {
         news: ChatRowNews?
     ) -> Bool {
         guard let button = Gtk.descendant(of: holder, named: Words.button),
-            let age = Gtk.descendant(of: holder, named: Words.age)
+            let figure = Gtk.descendant(of: holder, named: Words.figure)
         else { return false }
         let label = Gtk.descendant(of: holder, named: Words.news)
         guard (label != nil) == (news != nil) else { return false }
@@ -451,9 +452,18 @@ enum SidebarRow {
             }
             Tip.set(label, words.joined(separator: " "))
         }
-        gtk_label_set_text(op(age), model.age)
+        gtk_label_set_text(op(figure), model.figure)
+        Tip.set(figure, model.time.spoken)
+        let moved = Gtk.descendant(of: holder, named: Words.moved)
+        guard (moved != nil) == (model.moved != nil) else { return false }
+        if let moved, let words = model.moved { gtk_label_set_text(op(moved), movedWords(words, after: plan)) }
         tailscode_set_accessible_label(button, spoken(model, plan: plan, news: news))
         return true
+    }
+
+    /// When a chat last moved, as it reads after where the chat is.
+    private static func movedWords(_ words: String, after plan: SessionRowPlan) -> String {
+        plan.project == nil && plan.server == nil && plan.agent == nil ? words : "· \(words)"
     }
 
     /// What the row is called aloud (``SessionRowSpoken``), with the news the list decided for it:
@@ -473,7 +483,7 @@ enum SidebarRow {
     static func fit(_ holder: UnsafeMutablePointer<GtkWidget>, plan: SessionRowPlan, listWidth: Double) {
         guard listWidth > 0, let column = Gtk.descendant(of: holder, named: Words.column),
             let title = Gtk.descendant(of: holder, named: Words.title),
-            let age = Gtk.descendant(of: holder, named: Words.age)
+            let figure = Gtk.descendant(of: holder, named: Words.figure)
         else { return }
         let marks = plan.marks.compactMap { mark in
             Gtk.descendant(of: holder, named: Words.mark(mark)).map { (mark, $0) }
@@ -481,11 +491,13 @@ enum SidebarRow {
         let master = plan.master ? Gtk.descendant(of: holder, named: Words.master) : nil
         let project = Gtk.descendant(of: holder, named: Words.project)
         let origin = Gtk.descendant(of: holder, named: Words.origin)
+        let moved = Gtk.descendant(of: holder, named: Words.moved)
         let chip = Gtk.descendant(of: holder, named: Words.chip)
         let agents = Gtk.descendant(of: holder, named: Words.agents)
         for (_, widget) in marks { gtk_widget_set_visible(widget, 1) }
         if let master { gtk_widget_set_visible(master, 1) }
         if let project { gtk_widget_set_visible(project, 1) }
+        if let moved { gtk_widget_set_visible(moved, 1) }
 
         let chrome = natural(holder) - natural(column)
         let gap = 6.0
@@ -493,6 +505,7 @@ enum SidebarRow {
         for (mark, widget) in marks { markWidth[mark] = natural(widget) + gap }
         let masterWidth = master.map { natural($0) + gap } ?? 0
         let projectWidth = project.map(natural) ?? 0
+        let movedWidth = moved.map(natural) ?? 0
         let agentsWidth = agents.map { natural($0) + gap } ?? 0
         let measure = SessionRowPlan.Measure(
             title: natural(title),
@@ -505,12 +518,13 @@ enum SidebarRow {
                 if let words = line.origin, let origin {
                     parts.append(textWidth(origin, text: line.project == nil ? words : "· \(words)"))
                 }
+                if line.moved != nil { parts.append(movedWidth) }
                 if let shown = line.chip, let chip {
                     parts.append(textWidth(chip, markup: modelMarkup(shown, effort: line.saysEffort)))
                 }
                 return parts.reduce(0, +) + gap * Double(max(0, parts.count - 1))
             },
-            age: natural(age) + gap * 2 + agentsWidth,
+            figure: natural(figure) + gap * 2 + agentsWidth,
             projectFloor: project.map { textWidth($0, text: "Abc…") } ?? 0)
         let fitted = plan.fitted(contentWidth: listWidth - chrome, largeType: false, measure: measure)
 
@@ -522,6 +536,7 @@ enum SidebarRow {
             gtk_label_set_text(op(origin), words.map { fitted.meta.project == nil ? $0 : "· \($0)" } ?? "")
             gtk_widget_set_visible(origin, words == nil ? 0 : 1)
         }
+        if let moved { gtk_widget_set_visible(moved, fitted.meta.moved == nil ? 0 : 1) }
         if let chip {
             if let shown = fitted.meta.chip {
                 gtk_label_set_markup(op(chip), modelMarkup(shown, effort: fitted.meta.saysEffort))
@@ -600,13 +615,15 @@ enum SidebarRow {
         gtk_box_append(ptr(detail), lead)
         if let origin = facets.origin {
             let label = Gtk.label("· \(origin)", css: "row-detail", selectable: false)
-            gtk_widget_set_hexpand(label, 1)
             gtk_box_append(ptr(detail), label)
+        }
+        if let moved = facets.moved {
+            gtk_box_append(ptr(detail), Gtk.label("· \(moved)", css: "row-detail", selectable: false))
         }
         let spacer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_widget_set_hexpand(spacer, 1)
         gtk_box_append(ptr(detail), spacer)
-        let age = Gtk.label(facets.age, css: "row-age", selectable: false)
+        let age = Gtk.label(facets.figure, css: "row-age", selectable: false)
         gtk_label_set_ellipsize(op(age), PANGO_ELLIPSIZE_NONE)
         gtk_label_set_xalign(op(age), 1)
         gtk_widget_set_size_request(age, 30, -1)
@@ -708,12 +725,12 @@ enum SidebarRow {
         rowButton(0, in: widget)
     }
 
-    /// The last line, read as three things rather than one: what the conversation is in and where
-    /// it lives, what it runs on, and how long ago it moved. Who and where lead because the
+    /// The last line, read as three things rather than one: where the conversation is and when it
+    /// last moved, what it runs on, and how long its agent has worked. Who and where lead because the
     /// project is what a person recognises a chat by, and the model follows them a step back on a
-    /// row at rest. The age is pinned to the trailing edge in monospace so it forms a straight
-    /// column down the list — a staleness that has to be found at the end of a sentence of varying
-    /// length is a fact nobody reads.
+    /// row at rest. The time worked is pinned to the trailing edge in monospace so it forms a
+    /// straight column down the list — a figure that has to be found at the end of a sentence of
+    /// varying length is a fact nobody reads.
     private static func detailRow(
         _ model: SessionRowModel, plan: SessionRowPlan,
         onAgents: (@Sendable () -> Void)?
@@ -731,6 +748,11 @@ enum SidebarRow {
             gtk_widget_set_name(label, Words.origin)
             gtk_box_append(ptr(line), label)
         }
+        if let moved = plan.moved {
+            let label = Gtk.label(movedWords(moved, after: plan), css: "row-detail", selectable: false)
+            gtk_widget_set_name(label, Words.moved)
+            gtk_box_append(ptr(line), label)
+        }
         if let chip = meta.chip {
             let label = modelLabel(chip)
             gtk_widget_set_name(label, Words.chip)
@@ -744,8 +766,9 @@ enum SidebarRow {
         let spacer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_widget_set_hexpand(spacer, 1)
         gtk_box_append(ptr(line), spacer)
-        let age = Gtk.label(plan.age, css: "row-age", selectable: false)
-        gtk_widget_set_name(age, Words.age)
+        let age = Gtk.label(plan.figure, css: "row-age", selectable: false)
+        gtk_widget_set_name(age, Words.figure)
+        Tip.set(age, model.time.spoken)
         gtk_label_set_ellipsize(op(age), PANGO_ELLIPSIZE_NONE)
         gtk_label_set_xalign(op(age), 1)
         gtk_widget_set_size_request(age, 30, -1)

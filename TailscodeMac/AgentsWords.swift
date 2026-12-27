@@ -23,15 +23,6 @@ enum AgentsWords {
         }
     }
 
-    /// A span said the short way a clock says it: seconds, then minutes, then hours and minutes.
-    static func elapsed(_ seconds: TimeInterval) -> String {
-        let total = max(0, Int(seconds.rounded(.down)))
-        if total < 60 { return "\(total)s" }
-        let minutes = total / 60
-        if minutes < 60 { return "\(minutes)m" }
-        return "\(minutes / 60)h \(minutes % 60)m"
-    }
-
     static func stopQuestion(_ title: String) -> String {
         Localized.text("Stop “%@”?", title)
     }
@@ -86,7 +77,7 @@ enum AgentsWords {
         var parts = [row.title]
         if let crest = row.crest { parts.append(crest.spoken) }
         parts.append(state(word: row.word, section: section))
-        if let started = row.startedAt { parts.append(elapsed(now.timeIntervalSince(started))) }
+        if let started = row.startedAt { parts.append(Elapsed.running(now.timeIntervalSince(started))) }
         if let line = row.line, !line.isEmpty { parts.append(line) }
         if showsMachine { parts.append(row.machine) }
         if let chip = row.chip { parts.append([chip.name, chip.effort].compactMap { $0 }.joined(separator: " ")) }

@@ -41,7 +41,7 @@ struct NeuralEntityHeaderTests {
         let account = A.account(A.model())
         let vitals = account.vitals(now: ended.addingTimeInterval(389))
         #expect(vitals.statusLine == "Finished, 6m 29s ago")
-        #expect(vitals.elapsedWords == "8s")
+        #expect(vitals.elapsedWords == "7s")
         #expect(vitals.counts == "2 said · 9 steps · 1 error")
         #expect(vitals.silentFor == nil && !vitals.isSilent && vitals.silentWords == nil)
     }

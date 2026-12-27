@@ -19,7 +19,7 @@ extension DemoWorld {
             .merging(swarmScripts) { current, _ in current },
         replyTurns: [claudeReplyA, claudeReplyB],
         interactive: true,
-        sessions: [
+        sessions: counted([
             AgentSession(
                 id: "demo-c1", agentType: .claudeCode, title: "Fix the flaky WebSocket reconnect test",
                 directory: "/Users/demo/dev/pulse-server", createdAt: ago(400), updatedAt: ago(120),
@@ -59,7 +59,7 @@ extension DemoWorld {
                 id: "demo-c4", agentType: .claudeCode, title: "Explain the auth token refresh flow",
                 directory: "/Users/demo/dev/pulse-server", createdAt: ago(95_500), updatedAt: ago(94_000),
                 model: "claude-haiku-4-5", reasoningEffort: "low"),
-        ] + swarmSessions + rangeSessions + chapterSessions + everydayClaudeSessions,
+        ] + swarmSessions + rangeSessions + chapterSessions + everydayClaudeSessions),
         models: [
             ModelInfo(
                 id: "claude-fable-5", name: "Fable 5", providerID: "anthropic",

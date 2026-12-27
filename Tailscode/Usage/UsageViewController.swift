@@ -240,7 +240,7 @@ final class UsageViewController: UIViewController {
             age < 60
             ? String(localized: "Updated just now")
             : String(
-                localized: "Updated \(lastRefreshed.formatted(.relative(presentation: .named)))")
+                localized: "Updated \(Elapsed.ago(lastRefreshed))")
         if refreshing { text += " · " + String(localized: "refreshing") }
         titleView.subtitle = text
     }

@@ -116,7 +116,7 @@ final class ParkedFaceView: NSView {
         tailLabel.stringValue = words
         tailLabel.isHidden = words.isEmpty
         if let readAt, !words.isEmpty {
-            ageLabel.stringValue = SessionRowModel.age(of: readAt)
+            ageLabel.stringValue = Elapsed.age(of: readAt)
             ageLabel.isHidden = false
         } else {
             ageLabel.isHidden = true

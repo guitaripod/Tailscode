@@ -213,24 +213,8 @@ public struct NeuralLiveCard: Sendable, Equatable {
     static func countsWords(steps: Int, said: Int, elapsed: TimeInterval?) -> String {
         var parts = [NeuralNoticeLine.countText(tools: 0, steps: steps)]
         if said > 0 { parts.append(Localized.text("%lld said", said)) }
-        if let elapsed { parts.append(clock(elapsed)) }
+        if let elapsed { parts.append(Elapsed.running(elapsed)) }
         return parts.dropFirst().reduce(parts[0]) { Localized.text("%1$@ · %2$@", $0, $1) }
-    }
-
-    /// A running clock: "42s", "4m 05s", "1h 04m".
-    public static func clock(_ seconds: TimeInterval) -> String {
-        let whole = max(0, Int(seconds))
-        let hours = whole / 3_600
-        let minutes = whole % 3_600 / 60
-        let rest = whole % 60
-        func padded(_ value: Int) -> String { value < 10 ? "0\(value)" : "\(value)" }
-        if hours > 0 {
-            return Localized.text("%@h", "\(hours)") + " " + Localized.text("%@m", padded(minutes))
-        }
-        if minutes > 0 {
-            return Localized.text("%@m", "\(minutes)") + " " + Localized.text("%@s", padded(rest))
-        }
-        return Localized.text("%@s", "\(rest)")
     }
 
     /// How long nothing has arrived: since the client last saw anything, else since the last
@@ -252,7 +236,7 @@ public struct NeuralLiveCard: Sendable, Equatable {
             (word, tone, glyph) = (NeuralReading.verdictWaiting, .attention, .pauseBars)
         case .stuck:
             (word, tone, glyph) = (
-                Localized.text("Stuck for %@", NeuralReading.duration(silent)), .attention, .dashedClock
+                Localized.text("Stuck for %@", Elapsed.running(silent)), .attention, .dashedClock
             )
         case .working where hasFreshError:
             (word, tone, glyph) = (
@@ -287,7 +271,7 @@ public struct NeuralLiveCard: Sendable, Equatable {
         let silent = silentFor(now: now, lastActivity: lastActivity)
         let trailing: Trailing
         if silent >= Self.silenceThreshold, !isWaiting {
-            trailing = .silence(Localized.text("silent for %@", NeuralReading.duration(silent)))
+            trailing = .silence(Localized.text("silent for %@", Elapsed.running(silent)))
         } else if !compact, let line = flight?.lastLine {
             trailing = .output(text: line.text, tone: line.tone == .dim ? .quiet : .attention)
         } else {

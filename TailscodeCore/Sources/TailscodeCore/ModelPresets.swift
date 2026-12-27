@@ -349,7 +349,7 @@ public enum EffortHistory {
 
     public static func line(level: String?, messages: [ChatMessage]) -> String? {
         guard let level, let found = seconds(level: level, messages: messages) else { return nil }
-        let clock = ResponseStats.clock(found.average)
+        let clock = Elapsed.precise(found.average)
         return found.turns == 1
             ? Localized.text("your last turn at this level took %@", clock)
             : Localized.text("your last %d turns at this level averaged %@", found.turns, clock)

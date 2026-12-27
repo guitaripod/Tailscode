@@ -113,18 +113,6 @@ final class CallFaceMark: @unchecked Sendable {
     }
 }
 
-/// How long a call has lasted, in the one shape a clock is read in.
-enum CallClock {
-    static func text(_ seconds: TimeInterval) -> String {
-        let whole = max(0, Int(seconds))
-        let hours = whole / 3600
-        let minutes = (whole % 3600) / 60
-        let rest = whole % 60
-        if hours > 0 { return String(format: "%d:%02d:%02d", hours, minutes, rest) }
-        return String(format: "%d:%02d", minutes, rest)
-    }
-}
-
 /// The call, docked directly above the composer: the face, its word and a clock, what you said as it
 /// was heard, the agent's own account, mute and hang up, and the beta mark at the edge. The voice
 /// model never speaks, so there is no line for it.
@@ -326,7 +314,7 @@ final class CallStripView: @unchecked Sendable {
 
     private static func clockText(_ snapshot: VoiceCallSnapshot) -> String {
         guard let started = snapshot.startedAt else { return "" }
-        return CallClock.text(Date().timeIntervalSince(started))
+        return Elapsed.stopwatch(Date().timeIntervalSince(started))
     }
 
     /// The agent's own account, wearing the face its state already has in the chat's status line.

@@ -339,20 +339,9 @@ final class CallStripView: NSView {
     }
 
     private func refreshTimer() {
-        let text = Self.clock(startedAt.map { Date().timeIntervalSince($0) } ?? 0)
+        let text = Elapsed.stopwatch(startedAt.map { Date().timeIntervalSince($0) } ?? 0)
         guard timer.stringValue != text else { return }
         timer.stringValue = text
         titles.setAccessibilityValue(text)
-    }
-
-    /// Minutes and seconds, in the tabular figures of the type ramp so a second that ticks never
-    /// moves the words beside it.
-    static func clock(_ interval: TimeInterval) -> String {
-        let seconds = max(0, Int(interval))
-        let hours = seconds / 3600
-        let minutes = (seconds % 3600) / 60
-        let rest = seconds % 60
-        return hours > 0
-            ? String(format: "%d:%02d:%02d", hours, minutes, rest) : String(format: "%d:%02d", minutes, rest)
     }
 }

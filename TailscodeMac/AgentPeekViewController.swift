@@ -256,10 +256,10 @@ final class AgentPeekViewController: NSViewController {
     func tick(now: Date) {
         if let subject, let elapsed {
             let start = facts?.startedAt ?? subject.startedAt
-            elapsed.stringValue = start.map { AgentsWords.elapsed(now.timeIntervalSince($0)) } ?? ""
+            elapsed.stringValue = start.map { Elapsed.age(now.timeIntervalSince($0)) } ?? ""
         }
         if let since = askSince {
-            askHeading.stringValue = askLead + " · " + AgentsWords.waiting(AgentsWords.elapsed(now.timeIntervalSince(since)))
+            askHeading.stringValue = askLead + " · " + AgentsWords.waiting(Elapsed.age(now.timeIntervalSince(since)))
         }
         for row in stepRows { row.tick(now: now) }
         for row in childRows { row.tick(now: now) }

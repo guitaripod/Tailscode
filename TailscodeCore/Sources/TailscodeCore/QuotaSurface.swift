@@ -487,11 +487,7 @@ public enum QuotaSurface {
     }
 
     public static func countdown(to date: Date, now: Date = Date()) -> String {
-        let minutes = Int(max(0, date.timeIntervalSince(now)) / 60)
-        if minutes < 60 { return "\(minutes)m" }
-        let hours = minutes / 60
-        if hours < 24 { return "\(hours)h \(minutes % 60)m" }
-        return "\(hours / 24)d \(hours % 24)h"
+        Elapsed.left(date.timeIntervalSince(now))
     }
 
     private static func providerHint(in message: String) -> String? {

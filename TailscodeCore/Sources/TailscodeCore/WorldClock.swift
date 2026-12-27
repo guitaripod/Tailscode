@@ -47,16 +47,12 @@ public enum ClockFormat {
         "\(time(interval.start, in: zone, style: style))\u{2013}\(time(interval.end, in: zone, style: style))"
     }
 
-    /// `+6 h`, `\u{2212}10 h`, `+5 h 30 m`: how far a place is from here. A true minus sign, because
+    /// `+6h`, `\u{2212}10h`, `+5h 30m`: how far a place is from here. A true minus sign, because
     /// a hyphen at 12 px reads as a dash between two numbers.
     public static func offset(_ seconds: Int) -> String {
         guard seconds != 0 else { return Localized.text("same time") }
         let sign = seconds > 0 ? "+" : "\u{2212}"
-        let total = abs(seconds) / 60
-        let hours = total / 60
-        let minutes = total % 60
-        return minutes == 0
-            ? "\(sign)\(hours) h" : hours == 0 ? "\(sign)\(minutes) m" : "\(sign)\(hours) h \(minutes) m"
+        return sign + Elapsed.brief(TimeInterval(abs(seconds)))
     }
 
     /// `UTC+3`, `UTC+5:30`, `UTC`.
@@ -69,30 +65,15 @@ public enum ClockFormat {
             ? "UTC\(sign)\(total / 60)" : "UTC\(sign)\(total / 60):\(String(format: "%02d", minutes))"
     }
 
-    /// `2 h 45 m`, `12 m`, `1 d 3 h`: how long until something, in the two units that matter.
+    /// `2h 45m`, `12m`, `1d 3h`: how long until something, in the two units that matter.
     public static func span(_ seconds: TimeInterval) -> String {
-        let total = max(0, Int(seconds.rounded()))
-        if total >= 86_400 {
-            let hours = (total % 86_400) / 3600
-            return hours == 0 ? "\(total / 86_400) d" : "\(total / 86_400) d \(hours) h"
-        }
-        if total >= 3600 {
-            let minutes = (total % 3600) / 60
-            return minutes == 0 ? "\(total / 3600) h" : "\(total / 3600) h \(minutes) m"
-        }
-        if total >= 60 { return "\(total / 60) m" }
-        return "\(total) s"
+        let whole = max(0, seconds.rounded())
+        return whole < 60 ? Elapsed.brief(whole) : Elapsed.left(whole)
     }
 
-    /// How far a clock is from true, to the second: `+8 s`, `47 s`.
+    /// How far a clock is from true, to the second: `8s`, `1m 47s`.
     public static func skewSpan(_ seconds: TimeInterval) -> String {
-        let total = Int(abs(seconds).rounded())
-        if total >= 3600 { return span(Double(total)) }
-        if total >= 60 {
-            let remainder = total % 60
-            return remainder == 0 ? "\(total / 60) m" : "\(total / 60) m \(remainder) s"
-        }
-        return "\(total) s"
+        Elapsed.still(abs(seconds))
     }
 
     public static func dayWord(_ instant: Date, in zone: TimeZone, relativeTo viewer: TimeZone)

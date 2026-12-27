@@ -73,7 +73,7 @@ struct SessionRowSpokenTests {
     func age() {
         let date = F.now.addingTimeInterval(-600)
         let words = SessionRowSpoken.when(date, now: F.now)
-        #expect(words != SessionRowModel.age(of: date, asOf: F.now))
+        #expect(words != Elapsed.age(of: date, asOf: F.now))
         #expect(!words.isEmpty)
         #expect(SessionRowSpoken.when(date, now: F.now.addingTimeInterval(7200)) != words)
     }

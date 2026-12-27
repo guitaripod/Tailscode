@@ -68,8 +68,7 @@ public enum PreviewCompareReading {
         let ago: String
         switch seconds {
         case ..<5: ago = Localized.text("Now")
-        case ..<90: ago = Localized.text("%@ s ago", String(seconds))
-        default: ago = Localized.text("%@ min ago", String(seconds / 60))
+        default: ago = Elapsed.ago(shot.at, asOf: now)
         }
         guard let path = shot.path else { return ago }
         return "\(PreviewReading.words(for: path)) · \(ago)"

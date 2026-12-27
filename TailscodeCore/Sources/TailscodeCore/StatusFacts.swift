@@ -494,7 +494,7 @@ public struct StatusFacts: Sendable {
         id: String = "phase"
     ) -> Segment {
         var text = activity.icon.glyph + " " + activity.bandWord
-        if let elapsed { text += " · " + Self.clock(elapsed) }
+        if let elapsed { text += " · " + Elapsed.running(elapsed) }
         return Segment(
             id: id, text: text, css: activity.icon.bandCSS, kind: kind, icon: activity.icon)
     }
@@ -535,7 +535,7 @@ public struct StatusFacts: Sendable {
         rows += restShown.map { agent in
             let glyph = agent.isCompleted ? StatusMark.done : StatusMark.idle
             let name = agent.agentType ?? SubagentSummary.untitled
-            let age = Self.age(readAt.timeIntervalSince(agent.updatedAt))
+            let age = Elapsed.age(readAt.timeIntervalSince(agent.updatedAt))
             let state = agent.isCompleted
                 ? Localized.text("done · %@ ago", age) : Localized.text("idle · %@ ago", age)
             return Segment.Row(
@@ -577,7 +577,7 @@ public struct StatusFacts: Sendable {
             parts.append(String(current.prefix(48)))
         }
         if let elapsed = agent.elapsed(at: now, under: hold) {
-            parts.append(Self.clock(elapsed))
+            parts.append(Elapsed.running(elapsed))
         }
         return parts.isEmpty ? Localized.text("working") : parts.joined(separator: " · ")
     }
@@ -616,16 +616,6 @@ public struct StatusFacts: Sendable {
         return "\(Int(points.rounded()))%"
     }
 
-    /// An age reads in the largest sensible unit — "2m", "3h", "2d" — where a stopwatch reading
-    /// of "1789m 34s" would be noise.
-    public static func age(_ interval: TimeInterval) -> String {
-        let seconds = Int(max(0, interval))
-        if seconds < 60 { return "\(seconds)s" }
-        if seconds < 3600 { return "\(seconds / 60)m" }
-        if seconds < 86_400 { return "\(seconds / 3600)h" }
-        return "\(seconds / 86_400)d"
-    }
-
     /// A clock for a connection phase, shown only once the phase has lasted long enough to be
     /// worth reading. A healthy dial is over in a fraction of a second and a counter that flashes
     /// up and vanishes is noise; a dial that is still going after `dialPatience` is the thing the
@@ -636,23 +626,6 @@ public struct StatusFacts: Sendable {
     }
 
     static let dialPatience: TimeInterval = 2
-
-    /// A running span in words: "42s", "4m 12s", and past the hour "2h 03m", where "123m 12s"
-    /// would leave the reader to do the sum.
-    public static func clock(_ interval: TimeInterval) -> String {
-        let seconds = max(0, Int(interval))
-        guard seconds >= 3600 else {
-            return seconds >= 60 ? "\(seconds / 60)m \(seconds % 60)s" : "\(seconds)s"
-        }
-        return "\(seconds / 3600)h " + String(format: "%02dm", seconds % 3600 / 60)
-    }
-
-    /// A running span on a stopwatch's face: "4:05", and past the hour "2:03:12", never "123:12".
-    public static func stopwatch(_ interval: TimeInterval) -> String {
-        let seconds = max(0, Int(interval))
-        guard seconds >= 3600 else { return String(format: "%d:%02d", seconds / 60, seconds % 60) }
-        return String(format: "%d:%02d:%02d", seconds / 3600, seconds % 3600 / 60, seconds % 60)
-    }
 
     public enum Action: Equatable, Sendable {
         case stop

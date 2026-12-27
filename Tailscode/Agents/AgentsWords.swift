@@ -14,12 +14,12 @@ enum AgentsWords {
 
     static func elapsed(since start: Date?, now: Date) -> String {
         guard let start else { return "" }
-        return StatusFacts.age(now.timeIntervalSince(start))
+        return Elapsed.age(now.timeIntervalSince(start))
     }
 
     static func ago(_ date: Date, now: Date) -> String {
         let seconds = now.timeIntervalSince(date)
-        return seconds < 3 ? String(localized: "now") : StatusFacts.age(seconds)
+        return seconds < 3 ? String(localized: "now") : Elapsed.age(seconds)
     }
 
     static func spokenAge(_ date: Date, now: Date) -> String {
@@ -27,18 +27,18 @@ enum AgentsWords {
     }
 
     static func spokenDuration(_ seconds: TimeInterval) -> String {
-        spoken.string(from: max(1, seconds.rounded())) ?? StatusFacts.age(seconds)
+        spoken.string(from: max(1, seconds.rounded())) ?? Elapsed.age(seconds)
     }
 
     static func waiting(since date: Date?, now: Date) -> String? {
         guard let date else { return nil }
-        return String(localized: "waiting \(StatusFacts.age(now.timeIntervalSince(date)))")
+        return String(localized: "waiting \(Elapsed.age(now.timeIntervalSince(date)))")
     }
 
     static func lastSeen(_ date: Date?, now: Date) -> String {
         guard let date else { return String(localized: "Not answering") }
         return String(
-            localized: "Not answering · last seen \(StatusFacts.age(now.timeIntervalSince(date))) ago")
+            localized: "Not answering · last seen \(Elapsed.age(now.timeIntervalSince(date))) ago")
     }
 
     static func agents(_ count: Int) -> String {

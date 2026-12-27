@@ -49,7 +49,7 @@ extension MatrixStylesheet {
         .row-detail { \(t(.rowDetail)) opacity: 0.55; }
         .row-model { \(t(.rowMeta)) }
         .row-project { \(t(.rowMeta)) opacity: 0.9; color: \(text); }
-        .row-age { \(t(.rowStamp)) opacity: 0.45; color: \(text); }
+        .row-age { \(t(.rowStamp)) opacity: 0.7; color: \(text); }
         .row-focused .row-project, .row-focused .row-age { opacity: 1; }
         .row-note { color: \(accent); \(t(.rowNote)) opacity: 0.55; }
         .section-header {

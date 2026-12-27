@@ -340,10 +340,9 @@ extension ChatViewController {
             setNavStatusText(lastStatusPhaseText)
             return
         }
-        let seconds = Int(Date().timeIntervalSince(started))
-        let elapsed = seconds >= 60 ? StatusFacts.stopwatch(Double(seconds)) : "\(seconds)s"
+        let elapsed = Date().timeIntervalSince(started)
         setNavStatusText(
-            seconds >= 3 ? "\(lastStatusPhaseText) · \(elapsed)" : lastStatusPhaseText)
+            elapsed >= 3 ? "\(lastStatusPhaseText) · \(Elapsed.running(elapsed))" : lastStatusPhaseText)
     }
 
     private func setNavStatusText(_ text: String) {

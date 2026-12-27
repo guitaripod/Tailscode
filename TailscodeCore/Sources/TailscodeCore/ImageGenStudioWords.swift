@@ -42,7 +42,7 @@ public enum ImageGenStudioWords {
     public static func clockLine(since started: Date?, ahead: Int?, now: Date = Date()) -> String {
         var parts: [String] = []
         if let started {
-            parts.append(StatusFacts.stopwatch(now.timeIntervalSince(started).rounded()))
+            parts.append(Elapsed.stopwatch(now.timeIntervalSince(started).rounded()))
         }
         if let ahead {
             parts.append(

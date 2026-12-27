@@ -307,7 +307,7 @@ public enum TrophyRoom {
             return Localized.text("%d of %d hours", Int(value), Int(target))
         case .minutes:
             return Localized.text(
-                "%@ of %@", SessionSpend.duration(value), SessionSpend.duration(target))
+                "%@ of %@", Elapsed.brief(value), Elapsed.brief(target))
         }
     }
 }

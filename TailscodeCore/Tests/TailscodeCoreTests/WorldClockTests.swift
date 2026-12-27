@@ -113,15 +113,15 @@ struct WorldClockTests {
 
     @Test("Offsets, spans and times are written the same everywhere")
     func formats() {
-        #expect(ClockFormat.offset(6 * 3600) == "+6 h")
-        #expect(ClockFormat.offset(-10 * 3600) == "\u{2212}10 h")
-        #expect(ClockFormat.offset(19_800) == "+5 h 30 m")
+        #expect(ClockFormat.offset(6 * 3600) == "+6h")
+        #expect(ClockFormat.offset(-10 * 3600) == "\u{2212}10h")
+        #expect(ClockFormat.offset(19_800) == "+5h 30m")
         #expect(ClockFormat.utc(3 * 3600) == "UTC+3")
         #expect(ClockFormat.utc(19_800) == "UTC+5:30")
         #expect(ClockFormat.utc(0) == "UTC")
-        #expect(ClockFormat.span(2 * 3600 + 45 * 60) == "2 h 45 m")
-        #expect(ClockFormat.span(12 * 60) == "12 m")
-        #expect(ClockFormat.span(27 * 3600) == "1 d 3 h")
+        #expect(ClockFormat.span(2 * 3600 + 45 * 60) == "2h 45m")
+        #expect(ClockFormat.span(12 * 60) == "12m")
+        #expect(ClockFormat.span(27 * 3600) == "1d 3h")
         let at = instant("2026-10-16T14:07:00+03:00")
         #expect(ClockFormat.time(at, in: Self.helsinki, style: .h24) == "14:07")
         #expect(ClockFormat.time(at, in: Self.helsinki, style: .h12) == "2:07 PM")
@@ -206,12 +206,12 @@ struct WorldClockTests {
                 MachineClock(name: "box", skew: -47),
                 MachineClock(name: "mini", skew: nil),
             ], now: now, viewer: Self.helsinki, style: .h24)
-        #expect(readings.map(\.status) == ["in sync", "+8 s", "47 s behind", "no reading"])
+        #expect(readings.map(\.status) == ["in sync", "+8s", "47s behind", "no reading"])
         #expect(readings.map(\.tone) == [.ok, .ok, .warn, .quiet])
         #expect(readings[2].time == "14:06")
         #expect(readings[3].time == nil)
         let warning = MachineClocks.warning(for: readings)
-        #expect(warning == "box runs 47 s behind. Chats dated by that machine will read early.")
+        #expect(warning == "box runs 47s behind. Chats dated by that machine will read early.")
         #expect(MachineClocks.warning(for: Array(readings.prefix(2))) == nil)
     }
 
@@ -221,9 +221,9 @@ struct WorldClockTests {
         let readings = MachineClocks.readings(
             [MachineClock(name: "a", skew: 120), MachineClock(name: "b", skew: -20)], now: now,
             viewer: Self.helsinki, style: .h24)
-        #expect(readings[0].status == "2 m ahead")
+        #expect(readings[0].status == "2m ahead")
         let warning = MachineClocks.warning(for: readings) ?? ""
-        #expect(warning.hasPrefix("a runs 2 m ahead."))
+        #expect(warning.hasPrefix("a runs 2m ahead."))
         #expect(warning.contains("1 more are off too."))
         #expect(warning.contains("future"))
     }
@@ -251,7 +251,7 @@ struct WorldClockTests {
         ]
         let found = ClockResets.upcoming(holdings: holdings, now: now)
         #expect(found.map(\.window) == ["5-hour", "Daily"])
-        #expect(found[0].countdown(now: now) == "2 h 45 m")
+        #expect(found[0].countdown(now: now) == "2h 45m")
         #expect(found[0].note == "This window starts over then")
         #expect(found[0].alarmNote == "Claude window reopens")
         let wall = ClockResets.upcoming(
@@ -302,8 +302,8 @@ struct WorldClockTests {
         #expect(reading.zones.map(\.name) == ["Helsinki", "Tokyo", "San Francisco"])
         #expect(reading.zones.map(\.time) == ["14:07", "20:07", "04:07"])
         #expect(reading.zones[0].detail == "You")
-        #expect(reading.zones[1].detail == "+6 h \u{00B7} today")
-        #expect(reading.zones[2].detail == "\u{2212}10 h \u{00B7} today")
+        #expect(reading.zones[1].detail == "+6h \u{00B7} today")
+        #expect(reading.zones[2].detail == "\u{2212}10h \u{00B7} today")
         #expect(reading.zones.map(\.isUp) == [true, false, false])
         #expect(reading.zones[0].marker > 0.58 && reading.zones[0].marker < 0.60)
         #expect(reading.suggestions.isEmpty)
@@ -345,7 +345,7 @@ struct WorldClockTests {
             locale: Self.posix)
         #expect(!scrubbed.isFollowingNow)
         #expect(scrubbed.head == "17:30")
-        #expect(scrubbed.delta == "In 3 h 23 m")
+        #expect(scrubbed.delta == "In 3h 23m")
         #expect(scrubbed.lanes.map(\.time) == ["17:30", "23:30", "07:30"])
         #expect(scrubbed.lanes.map(\.isUp) == [true, false, true])
         #expect(scrubbed.canNotify)
@@ -354,7 +354,7 @@ struct WorldClockTests {
         let earlier = MeridianBoard.make(
             now: now, scrubMinute: 9 * 60, preferences: prefs, viewer: Self.helsinki,
             locale: Self.posix)
-        #expect(earlier.delta == "5 h 7 m ago")
+        #expect(earlier.delta == "5h 07m ago")
         #expect(!earlier.canNotify)
     }
 
@@ -451,7 +451,7 @@ struct WorldClockTests {
         let at = instant("2026-10-16T16:52:00+03:00")
         book.add(at: at, zoneID: "Europe/Helsinki", now: now)
         let late = book.collectDue(now: at.addingTimeInterval(600))
-        #expect(late[0].notice(now: at.addingTimeInterval(600), style: .h24).body.hasPrefix("10 m ago"))
+        #expect(late[0].notice(now: at.addingTimeInterval(600), style: .h24).body.hasPrefix("10m ago"))
         var stale = ClockAlarmBook()
         stale.add(at: at, zoneID: "Europe/Helsinki", now: now)
         #expect(stale.collectDue(now: at.addingTimeInterval(7_200)).isEmpty)
@@ -478,7 +478,7 @@ struct WorldClockTests {
         #expect(!found.contains { $0.id == "tokyo" })
         let toronto = found.first { $0.id == "toronto" }
         #expect(toronto?.time == "07:07")
-        #expect(toronto?.offset == "\u{2212}7 h")
+        #expect(toronto?.offset == "\u{2212}7h")
         #expect(toronto?.detail == "Canada \u{00B7} UTC\u{2212}4")
         #expect(toronto?.dayWord == "today")
         #expect(

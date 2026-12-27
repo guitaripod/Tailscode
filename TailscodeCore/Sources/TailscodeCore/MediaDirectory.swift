@@ -169,11 +169,7 @@ public enum MediaFormat {
     public static func uptime(since start: Date, now: Date = Date()) -> String? {
         let seconds = Int(now.timeIntervalSince(start))
         guard seconds >= 60 else { return nil }
-        let minutes = seconds / 60
-        if minutes < 60 { return Localized.text("%@m", "\(minutes)") }
-        let hours = minutes / 60
-        if hours < 24 { return Localized.text("%@h %@m", "\(hours)", "\(minutes % 60)") }
-        return Localized.text("%@d %@h", "\(hours / 24)", "\(hours % 24)")
+        return Elapsed.left(TimeInterval(seconds))
     }
 
     /// A count of subscribers or followers, when a source hands one over — same shorthand, said as

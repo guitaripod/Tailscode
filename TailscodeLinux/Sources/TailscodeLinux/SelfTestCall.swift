@@ -346,8 +346,8 @@ extension SelfTest {
     private static func checkCallStrip(
         _ expect: (Bool, String) throws -> Void, _ pump: (Double, () -> Bool) -> Bool
     ) throws {
-        let clocks = CallClock.text(0) == "0:00" && CallClock.text(65) == "1:05" && CallClock.text(3725) == "1:02:05"
-        try expect(clocks && CallClock.text(-4) == "0:00", "the timer reads m:ss and h:mm:ss")
+        let clocks = Elapsed.stopwatch(0) == "0:00" && Elapsed.stopwatch(65) == "1:05" && Elapsed.stopwatch(3725) == "1:02:05"
+        try expect(clocks && Elapsed.stopwatch(-4) == "0:00", "the timer reads m:ss and h:mm:ss")
 
         let tally = CallTally()
         let strip = CallStripView(

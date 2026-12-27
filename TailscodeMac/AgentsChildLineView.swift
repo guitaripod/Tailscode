@@ -126,7 +126,7 @@ final class AgentsChildLineView: NSView {
     }
 
     func tick(now: Date) {
-        let text = startedAt.map { AgentsWords.elapsed(now.timeIntervalSince($0)) } ?? ""
+        let text = startedAt.map { Elapsed.age(now.timeIntervalSince($0)) } ?? ""
         if age.stringValue != text { age.stringValue = text }
     }
 }

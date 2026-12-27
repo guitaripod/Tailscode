@@ -38,6 +38,18 @@ public enum DemoWorld {
     static let readsEverything = ModelCapabilities(
         attachment: true, imageInput: true, pdfInput: true)
     static func ago(_ seconds: TimeInterval) -> Date { now.addingTimeInterval(-seconds) }
+    /// The time each chat's agent has worked, as a server that counts it would send it: most of the time
+    /// from its first word to its last, and a turn still going counted from when the chat last moved.
+    static func counted(_ sessions: [AgentSession]) -> [AgentSession] {
+        sessions.map { session in
+            var counted = session
+            let span = max(0, session.updatedAt.timeIntervalSince(session.createdAt))
+            counted.workedSeconds = session.workedSeconds ?? (min(span, 14_000) * 0.7).rounded()
+            if session.isActive == true { counted.turnStartedAt = session.turnStartedAt ?? session.updatedAt }
+            return counted
+        }
+    }
+
     static func hence(_ seconds: TimeInterval) -> Date { now.addingTimeInterval(seconds) }
 
     static func step(_ event: BackendEvent, ms: Int = 10) -> MockScriptStep {

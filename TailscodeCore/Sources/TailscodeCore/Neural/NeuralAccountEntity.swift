@@ -241,7 +241,7 @@ extension NeuralAccount {
                 ?? NeuralReading.verdictWorking
         case .needsYou: line = NeuralReading.verdictWaiting
         case .stuck:
-            line = Localized.text("Stuck for %@", NeuralReading.duration(silent ?? 0))
+            line = Localized.text("Stuck for %@", Elapsed.running(silent ?? 0))
         case .done, .doneAfterErrors, .failed, .stopped, .didntAnswer:
             let word =
                 header.verdict == .done || header.isFinishedWell
@@ -249,7 +249,7 @@ extension NeuralAccount {
             if let ended = header.endedAt {
                 line = Localized.text(
                     "%1$@, %2$@ ago", word,
-                    NeuralReading.duration(max(0, now.timeIntervalSince(ended))))
+                    Elapsed.running(max(0, now.timeIntervalSince(ended))))
             } else {
                 line = word
             }
@@ -260,16 +260,16 @@ extension NeuralAccount {
         if !header.isRunning, header.verdict != .needsYou,
             header.verdict != .failed || elapsed != nil || left != nil
         {
-            let inTime = elapsed.map { Localized.text("in %@", NeuralReading.duration($0)) }
+            let inTime = elapsed.map { Localized.text("in %@", Elapsed.running($0)) }
             sentence = [inTime, header.clause ?? left].compactMap { $0 }.joined(separator: " \u{00B7} ")
             if sentence.isEmpty { sentence = line }
         }
         return Vitals(
             statusLine: line, sentence: sentence,
-            lastOutputWords: silent.map { Localized.text("last output %@ ago", NeuralReading.duration($0)) },
-            elapsed: elapsed, elapsedWords: elapsed.map(NeuralReading.duration),
+            lastOutputWords: silent.map { Localized.text("last output %@ ago", Elapsed.running($0)) },
+            elapsed: elapsed, elapsedWords: elapsed.map(Elapsed.running),
             counts: counts, silentFor: silent, isSilent: isSilent,
-            silentWords: isSilent ? silent.map { Localized.text("silent for %@", NeuralReading.duration($0)) } : nil)
+            silentWords: isSilent ? silent.map { Localized.text("silent for %@", Elapsed.running($0)) } : nil)
     }
 
     /// "3 said \u{00B7} 18 steps \u{00B7} 4 errors": the header's counts.

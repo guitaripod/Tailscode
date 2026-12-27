@@ -67,10 +67,10 @@ public struct ResponseStats: Sendable, Hashable {
                     generation != nil
                     ? Localized.text(
                         "%@ tokens written in %@ of generation, measured from the first output token so the prompt being read does not count against the model.",
-                        StatusFacts.tokens(usage.written), Self.clock(measured))
+                        StatusFacts.tokens(usage.written), Elapsed.precise(measured))
                     : Localized.text(
                         "%@ tokens written in %@ — the tokens the model produced, over the whole wait.",
-                        StatusFacts.tokens(usage.written), Self.clock(measured))
+                        StatusFacts.tokens(usage.written), Elapsed.precise(measured))
                 let ledger = ModelSpeedLedger.shared
                 ledger.record(
                     turnID: turn.id, model: turn.modelID ?? "", tokens: usage.written,
@@ -89,7 +89,7 @@ public struct ResponseStats: Sendable, Hashable {
             facts.append(
                 ResponseStat(
                     kind: .firstToken, symbol: "bolt", glyph: "⚡",
-                    value: Self.clock(firstToken),
+                    value: Elapsed.precise(firstToken),
                     label: Localized.text("to first token"),
                     detail: Localized.text(
                         "From the prompt going out to the first token the model wrote — the queue and the prompt being read, before any generating began.")))
@@ -98,7 +98,7 @@ public struct ResponseStats: Sendable, Hashable {
         if let elapsed {
             facts.append(
                 ResponseStat(
-                    kind: .elapsed, symbol: "clock", glyph: "◷", value: Self.clock(elapsed),
+                    kind: .elapsed, symbol: "clock", glyph: "◷", value: Elapsed.precise(elapsed),
                     label: Localized.text("elapsed"),
                     detail: Localized.text(
                         "From the moment the prompt went out to the last thing this turn wrote.")))
@@ -231,18 +231,6 @@ public struct ResponseStats: Sendable, Hashable {
         value < 10 ? String(format: "%.1f", value) : String(format: "%.0f", value)
     }
 
-    /// A turn's clock, which is finer than a conversation's: seconds matter here, and a turn that
-    /// took eleven and a half seconds must not read the same as one that took eleven.
-    static func clock(_ interval: TimeInterval) -> String {
-        let seconds = max(0, interval)
-        if seconds < 10 { return String(format: "%.1fs", seconds) }
-        if seconds < 60 { return String(format: "%.0fs", seconds) }
-        let whole = Int(seconds.rounded())
-        if whole < 3600 { return "\(whole / 60)m \(whole % 60)s" }
-        let hours = whole / 3600
-        let minutes = (whole % 3600) / 60
-        return minutes == 0 ? "\(hours)h" : "\(hours)h \(minutes)m"
-    }
 }
 
 /// One number in the strip, with everything three clients need to draw it and nothing about how.

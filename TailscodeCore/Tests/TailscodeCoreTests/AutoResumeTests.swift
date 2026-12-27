@@ -243,7 +243,7 @@ struct AutoResumeTests {
         let first = ResumeReading.caption(plan(), now: now)
         #expect(first.contains("Claude"))
         #expect(first.contains("Session"))
-        #expect(first.contains("1h 0m"))
+        #expect(first.contains("1h"))
         #expect(!first.contains("try"))
         let again = ResumeReading.caption(plan(attempt: 2), now: now)
         #expect(again.contains("still used up"))

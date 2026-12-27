@@ -95,7 +95,7 @@ final class ParkedFace: @unchecked Sendable {
         gtk_label_set_text(op(tail), words)
         gtk_widget_set_visible(tail, words.isEmpty ? 0 : 1)
         if let readAt, !words.isEmpty {
-            gtk_label_set_text(op(age), SessionRowModel.age(of: readAt))
+            gtk_label_set_text(op(age), Elapsed.age(of: readAt))
             gtk_widget_set_visible(age, 1)
         } else {
             gtk_widget_set_visible(age, 0)

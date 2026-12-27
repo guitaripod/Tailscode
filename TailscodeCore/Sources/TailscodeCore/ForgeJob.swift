@@ -428,10 +428,7 @@ public struct ForgeJob: Sendable, Equatable {
         guard let startedAt else { return nil }
         let seconds = Int((endedAt ?? now).timeIntervalSince(startedAt).rounded())
         guard seconds >= 0 else { return nil }
-        if seconds < 60 { return Localized.text("%@s", "\(seconds)") }
-        let minutes = seconds / 60
-        let rest = seconds % 60
-        return Localized.text("%@m %@s", "\(minutes)", "\(rest)")
+        return Elapsed.running(TimeInterval(seconds))
     }
 
     /// When it should be done, from the estimate and when the machine began on it.

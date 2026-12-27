@@ -117,7 +117,7 @@ final class SidebarSessionCell: NSView {
         detail.cell?.usesSingleLineMode = true
 
         age.font = .monospacedDigitSystemFont(ofSize: MacTheme.Ramp.font(.panelFootnote).pointSize, weight: .regular)
-        age.textColor = MacTheme.Color.tertiaryLabel
+        age.textColor = MacTheme.Color.secondaryLabel
         age.alignment = .right
 
         actions.orientation = .horizontal
@@ -364,11 +364,12 @@ final class SidebarSessionCell: NSView {
         metaLadder = plan.metaLadder
         detailFits = metaLadder.map { Self.detailLine($0, strength: strength) }
         detail.attributedStringValue = detailFits.first ?? NSAttributedString()
-        age.stringValue = plan.age
+        age.stringValue = plan.figure
+        age.toolTip = model.time.spoken
         let ageFace = NSFont.monospacedDigitSystemFont(
             ofSize: MacTheme.Ramp.font(.panelFootnote).pointSize, weight: .regular)
         age.font = ageFace
-        age.textColor = MacTheme.Color.tertiaryLabel
+        age.textColor = MacTheme.Color.secondaryLabel
         measure(metaLadder, ageFace: ageFace)
 
         spokenFacts = SessionRowSpoken(row: model, plan: plan, master: master?.master.name)
@@ -385,7 +386,7 @@ final class SidebarSessionCell: NSView {
         measured.ageBaseline = SidebarRowMetrics.baseline(age: ageFace)
         measured.glyph = SidebarRowMetrics.lineHeight(glyph.font ?? MacTheme.Ramp.font(.panelLabel))
         measured.details = zip(ladder, detailFits).map { meta, line in
-            (ceil(line.size().width) + padding, SidebarRowMetrics.detailBaseline(chip: meta.chip != nil))
+            (ceil(line.size().width) + padding, SidebarRowMetrics.detailBaseline())
         }
         let floor = NSAttributedString(
             string: "Abc\u{2026}", attributes: [.font: MacTheme.Ramp.font(.panelFootnote)])
@@ -595,7 +596,7 @@ final class SidebarSessionCell: NSView {
                 guard let index = ladder.firstIndex(of: meta), index < widths.count else { return .infinity }
                 return Double(widths[index])
             },
-            age: Double(columnWidth - room), projectFloor: Double(measured.projectFloor))
+            figure: Double(columnWidth - room), projectFloor: Double(measured.projectFloor))
         return plan.fitted(contentWidth: Double(columnWidth), largeType: false, measure: measure)
     }
 
@@ -608,7 +609,7 @@ final class SidebarSessionCell: NSView {
         else {
             if detail.attributedStringValue.length > 0 { detail.attributedStringValue = NSAttributedString() }
             detail.toolTip = detailFits.first?.string
-            return (0, SidebarRowMetrics.detailBaseline(chip: false))
+            return (0, SidebarRowMetrics.detailBaseline())
         }
         let pick = detailFits[index]
         if detail.attributedStringValue != pick {
@@ -620,7 +621,7 @@ final class SidebarSessionCell: NSView {
 
     /// One saying of the last line: the project, the machine and the agent, then the model.
     static func detailLine(_ meta: SessionRowPlan.Meta, strength: Double) -> NSAttributedString {
-        let whole = detailText(SessionRowFacets(project: meta.project, server: meta.server, agent: meta.agent, age: ""))
+        let whole = detailText(SessionRowFacets(project: meta.project, server: meta.server, agent: meta.agent, moved: meta.moved, figure: ""))
         let gap = NSAttributedString(string: "  ", attributes: [.font: MacTheme.Ramp.font(.panelFootnote)])
         let text = NSMutableAttributedString()
         let chip = meta.chip.map { chipText($0, strength: strength, effort: meta.saysEffort) }
@@ -815,6 +816,12 @@ final class SidebarSessionCell: NSView {
             text.append(
                 NSAttributedString(
                     string: text.length == 0 ? origin : " · \(origin)",
+                    attributes: [.font: font, .foregroundColor: MacTheme.Color.tertiaryLabel]))
+        }
+        if let moved = facets.moved {
+            text.append(
+                NSAttributedString(
+                    string: text.length == 0 ? moved : " · \(moved)",
                     attributes: [.font: font, .foregroundColor: MacTheme.Color.tertiaryLabel]))
         }
         return text

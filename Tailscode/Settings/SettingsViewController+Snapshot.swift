@@ -405,7 +405,6 @@ extension SettingsViewController {
     /// A moment already past, never "in 0 seconds": a check that landed while this line was being
     /// written is stamped a hair after the clock it is read against.
     static func relative(_ date: Date) -> String {
-        let now = Date()
-        return RelativeDateFormat.string(for: min(date, now), relativeTo: now, style: .full)
+        Elapsed.ago(date)
     }
 }

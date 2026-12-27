@@ -121,7 +121,7 @@ struct ChatCalendarTests {
         #expect(sections.count == 1)
         #expect(sections[0].0 == .day(ChatDay(year: 2026, month: 11, day: 23)))
         #expect(sections[0].1.map(\.entry.session.id) == ["late", "early", "began"])
-        #expect(sections[0].1.map(\.age) == ["17:42", "11:40", "began 10:16"])
+        #expect(sections[0].1.map(\.figure) == ["17:42", "11:40", "began 10:16"])
         let oldest = ChatCalendarFiling.sections(
             rows, focus: focus, now: now, calendar: calendar, order: .oldestFirst)
         #expect(oldest[0].1.map(\.entry.session.id) == ["began", "early", "late"])
@@ -141,7 +141,7 @@ struct ChatCalendarTests {
         #expect(keys == ["out", "spans", "into"])
         #expect(Set(keys).count == keys.count, "no chat is two rows at once")
         #expect(sections.map(\.0.key) == ["d-2026-11-28", "d-2026-11-20", "d-2026-11-02"])
-        #expect(sections[0].1[0].age == "began 14:00")
+        #expect(sections[0].1[0].figure == "began 14:00")
         #expect(ChatCalendarFiling.sections(rows, focus: ChatCalendarFocus(mode: .year, month: focus.month), now: now, calendar: calendar).isEmpty)
     }
 

@@ -126,7 +126,7 @@ import Testing
         let reading = WorkflowGroupReading(group, runs: runs)
         #expect(reading.title == "4 workflows")
         #expect(WorkflowGroupReading.time(of: runs) == 20 * 60)
-        #expect(reading.detail == WorkflowRun.duration(1200) + " \u{00B7} 1 stopped")
+        #expect(reading.detail == Elapsed.running(1200) + " \u{00B7} 1 stopped")
         #expect(reading.names == "a, b and 2 more")
         #expect(reading.icon == .finished, "one run that was stopped is a word and never the mark")
         let stopped = WorkflowGroupReading(group, runs: [runs[2]])
@@ -171,6 +171,6 @@ import Testing
             agents: []
         )[0]
         #expect(run.elapsed(at: Self.at(600)) == 270, "from its own call and not from its message")
-        #expect(!run.headline(at: Self.at(600)).contains(WorkflowRun.duration(270)))
+        #expect(!run.headline(at: Self.at(600)).contains(Elapsed.running(270)))
     }
 }

@@ -126,7 +126,7 @@ extension DelegateRunStory {
             var lines: [DelegateRailRung.Line] = []
             if let model = rung.model { lines.append(DelegateRailRung.Line(DelegateWords.shortModel(model), isCode: true)) }
             if !tries.isEmpty {
-                lines.append(DelegateRailRung.Line("\(DelegateWords.attempts(tries.count)) · \(DelegateWords.seconds(spent))"))
+                lines.append(DelegateRailRung.Line("\(DelegateWords.attempts(tries.count)) · \(Elapsed.precise(milliseconds: spent))"))
             }
             let next = ladder.rungs.indices.contains(index + 1) ? ladder.rungs[index + 1].state : nil
             let climbed = rung.state == .failed || rung.state == .skipped

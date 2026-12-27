@@ -92,7 +92,7 @@ struct WorkflowAgentWindowTests {
             .split(separator: "\n")
         #expect(lines.count == 660)
         #expect(lines[0].contains("Translate batch 0"))
-        #expect(lines[0].contains("1m00s"))
+        #expect(lines[0].contains("1m 00s"))
     }
 
     @Test("Folding a wide run stays cheap")

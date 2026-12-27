@@ -262,15 +262,6 @@ public struct SessionSpend: Sendable, Equatable {
         return (estimated ? "~" : "") + Self.money(costUSD)
     }
 
-    public static func duration(_ interval: TimeInterval) -> String {
-        let seconds = Int(max(0, interval))
-        if seconds < 60 { return "\(seconds)s" }
-        if seconds < 3600 { return "\(seconds / 60)m" }
-        let hours = seconds / 3600
-        let minutes = (seconds % 3600) / 60
-        return minutes == 0 ? "\(hours)h" : "\(hours)h \(minutes)m"
-    }
-
     /// The lines the panel's header states, in the order they answer "so what?": what it cost, over
     /// how many turns, in how long, at what rate.
     public var headline: [(String, String)] {
@@ -280,7 +271,7 @@ public struct SessionSpend: Sendable, Equatable {
             rows.append((Localized.text("Each"), Self.money(averageUSD)))
         }
         if let span, span > 0 {
-            rows.append((Localized.text("Over"), Self.duration(span)))
+            rows.append((Localized.text("Over"), Elapsed.brief(span)))
         }
         if let perHourUSD {
             rows.append((Localized.text("An hour"), Self.money(perHourUSD)))

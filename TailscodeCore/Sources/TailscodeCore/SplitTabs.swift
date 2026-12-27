@@ -80,9 +80,9 @@ public struct SplitTabRow: Equatable, Sendable {
         members.contains(where: \.pinned)
     }
 
-    /// The freshest member's age: the whole row moved when any pane in it did.
-    public var age: String {
-        members.map(\.entry.session.updatedAt).max().map(SessionRowModel.age) ?? "—"
+    /// The pane that moved last, whose times are the ones the row says.
+    private var freshest: SessionRowModel? {
+        members.max { $0.entry.session.updatedAt < $1.entry.session.updatedAt }
     }
 
     /// The left-hand fact: what the row is, the shape drawn small, how many chats are in it, and
@@ -108,7 +108,8 @@ public struct SplitTabRow: Equatable, Sendable {
     }
 
     public func facets() -> SessionRowFacets {
-        SessionRowFacets(project: lead, server: origin, agent: nil, age: age)
+        SessionRowFacets(
+            project: lead, server: origin, agent: nil, moved: freshest?.moved, figure: freshest?.figure ?? "\u{2014}")
     }
 
     /// What a screen reader is told the row is, before it is told what is in it.

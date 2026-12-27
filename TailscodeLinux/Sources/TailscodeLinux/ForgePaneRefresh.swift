@@ -130,7 +130,7 @@ extension ForgePane {
                 StudioTile(
                     id: entry.id,
                     badge: entry.asset == nil
-                        ? entry.badge : StudioWords.duration(entry.recipe.seconds),
+                        ? entry.badge : Elapsed.stopwatch(TimeInterval(entry.recipe.seconds)),
                     glyph: entry.isPlayable ? "▶" : "✕",
                     words: StudioWords.shelfTileLabel(words: entry.title, facts: entry.detail),
                     tooltip: "\(ago) · \(entry.detail)"))

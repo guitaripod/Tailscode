@@ -98,7 +98,7 @@ final class SubagentListViewController: UIViewController {
                 parts.append(
                     String(
                         localized:
-                            "finished \(agent.updatedAt.formatted(.relative(presentation: .named)))"
+                            "finished \(Elapsed.ago(agent.updatedAt))"
                     ))
             } else if live {
                 parts.append(String(localized: "working"))
@@ -106,7 +106,7 @@ final class SubagentListViewController: UIViewController {
                 parts.append(
                     String(
                         localized:
-                            "idle since \(agent.updatedAt.formatted(.relative(presentation: .named)))"
+                            "idle since \(Elapsed.ago(agent.updatedAt))"
                     ))
             }
             if let type = agent.agentType { parts.append(type) }

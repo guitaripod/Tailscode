@@ -17,7 +17,7 @@ extension SelfTest {
 
         func entry(
             _ id: String, title: String = "Quick Ask: fix input focus and visuals",
-            active: Bool = false, said: String? = nil
+            active: Bool = false, said: String? = nil, worked: TimeInterval? = nil
         ) -> SessionEntry {
             SessionEntry(
                 profileID: "probe", profileName: "macbook", host: "macbook",
@@ -26,7 +26,7 @@ extension SelfTest {
                     id: id, agentType: .claudeCode, title: title, directory: "/tmp/Tailscode",
                     createdAt: Date().addingTimeInterval(-900), updatedAt: Date().addingTimeInterval(-600),
                     isActive: active, model: "claude-opus-5", reasoningEffort: "ultracode",
-                    lastWords: said))
+                    lastWords: said, workedSeconds: worked))
         }
         func row(
             _ entry: SessionEntry, unread: Bool = false, pinned: Bool = false, saved: Bool = false,
@@ -152,11 +152,20 @@ extension SelfTest {
         try claim(
             whole.hasSuffix("ultracode"),
             "with room to spare the last line says who, where and with what in full")
-        var last = whole
+        try claim(
+            read.reading.age == Localized.text("%@ ago", Elapsed.brief(600)),
+            "a chat nobody counts says when it moved, as an age")
+        let counted = cell(row(entry("counted", worked: 3_900)), wide: 480).reading
+        try claim(
+            counted.age == Elapsed.brief(3_900)
+                && counted.detail.string.contains(Localized.text("%@ ago", Elapsed.brief(600))),
+            "a counted one says how long its agent worked in the column, and when it moved beside where it is")
+        func facts(_ line: String) -> [Substring] { line.split(whereSeparator: { " ·".contains($0) }) }
+        var last = counted.detail.string
         for narrow in stride(from: CGFloat(300), through: 120, by: -20) {
-            let said = cell(row(entry("fit-\(Int(narrow))")), wide: narrow).reading.detail.string
+            let said = cell(row(entry("fit-\(Int(narrow))", worked: 3_900)), wide: narrow).reading.detail.string
             try claim(
-                said == last || (said.count < last.count && whole.hasPrefix(said)),
+                said == last || (said.count < last.count && Set(facts(said)).isSubset(of: facts(last))),
                 "a narrower row says a shorter line, never a different one (\(Int(narrow)) pt)")
             try claim(
                 !said.hasSuffix("ultracod") && !said.contains("ultrac…"),

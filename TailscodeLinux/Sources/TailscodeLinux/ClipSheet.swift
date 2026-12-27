@@ -403,7 +403,7 @@ final class ClipSheet: @unchecked Sendable {
         guard length > 0 else { return }
         let target = gtk_range_get_value(ptr(bar)) * length
         MediaDeck.command(player, ["seek", String(format: "%.3f", target), seekFlag])
-        gtk_label_set_text(op(positionLabel), MediaTileReading.clock(target))
+        gtk_label_set_text(op(positionLabel), Elapsed.stopwatch(target))
     }
 
     private func stepSpeed(by step: Int) {
@@ -490,10 +490,10 @@ final class ClipSheet: @unchecked Sendable {
                 let length = tailscode_mpv_number(player, "duration")
                 if length > 0 {
                     if self.duration == nil { self.duration = length }
-                    gtk_label_set_text(op(self.lengthLabel), MediaTileReading.clock(length.rounded()))
+                    gtk_label_set_text(op(self.lengthLabel), Elapsed.stopwatch(length.rounded()))
                 }
                 if position >= 0 {
-                    gtk_label_set_text(op(self.positionLabel), MediaTileReading.clock(position))
+                    gtk_label_set_text(op(self.positionLabel), Elapsed.stopwatch(position))
                     self.settingBar = true
                     gtk_range_set_value(
                         ptr(self.bar), MediaTileReading.fraction(at: position, of: length > 0 ? length : nil))

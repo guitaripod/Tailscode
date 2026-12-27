@@ -24,7 +24,7 @@ public struct DelegateRunRow: Sendable, Equatable, Identifiable {
         detail = story.subtitle
         repo = run.map { DelegateWords.repoName($0.repo) } ?? story.packet?.repo.map(DelegateWords.repoName) ?? ""
         let stamp = run?.finished ?? run?.created
-        age = stamp.map { SessionRowModel.age(of: $0, asOf: now) } ?? ""
+        age = stamp.map { Elapsed.age(of: $0, asOf: now) } ?? ""
         badge = story.badge
         tone = story.tone
         activity = story.activity
@@ -110,7 +110,7 @@ public struct DelegateBoardRung: Sendable, Hashable, Identifiable {
             let passes = mine.reduce(0) { $0 + $1.passes }
             let weighted = mine.reduce(0.0) { $0 + $1.averageMS * Double($1.attempts) } / Double(attempts)
             rate = "\(Int((Double(passes) / Double(attempts) * 100).rounded()))%"
-            record = Localized.text("%d of %d passed · %@ average", passes, attempts, DelegateWords.seconds(Int(weighted)))
+            record = Localized.text("%d of %d passed · %@ average", passes, attempts, Elapsed.precise(milliseconds: Int(weighted)))
         } else {
             rate = nil
             record = nil
@@ -315,7 +315,7 @@ public struct DelegateRunReading: Sendable, Equatable {
     public func facts(now: Date) -> String {
         guard let startedAt else { return facts }
         let elapsed = Int(max(0, now.timeIntervalSince(startedAt)))
-        return [facts, DelegateWords.elapsed(elapsed)].filter { !$0.isEmpty }.joined(separator: " · ")
+        return [facts, Elapsed.running(TimeInterval(elapsed))].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     public static func == (lhs: DelegateRunReading, rhs: DelegateRunReading) -> Bool {
@@ -334,7 +334,7 @@ public struct DelegateRunReading: Sendable, Equatable {
         if story.mode != .normal { parts.append(DelegateWords.mode(story.mode).lowercased()) }
         let repo = run?.repo ?? story.packet?.repo ?? ""
         if !repo.isEmpty { parts.append(DelegateWords.repoName(repo)) }
-        if let duration = story.durationMS ?? Self.duration(run) { parts.append(DelegateWords.seconds(duration)) }
+        if let duration = story.durationMS ?? Self.duration(run) { parts.append(Elapsed.precise(milliseconds: duration)) }
         let tokens = story.tokensIn + story.tokensOut
         if tokens > 0 { parts.append(Localized.text("%@ tokens", DelegateWords.tokens(tokens))) }
         return parts.joined(separator: " · ")

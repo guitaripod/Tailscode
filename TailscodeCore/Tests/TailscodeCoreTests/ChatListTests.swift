@@ -246,8 +246,8 @@ struct ChatListTests {
     @Test("The age is its own fact, not the tail of a sentence")
     func facetsCarryTheAge() {
         let recent = row(entry(updated: Date(timeIntervalSinceNow: -7200)))
-        #expect(recent.facets().age == "2h")
-        #expect(recent.age == recent.facets().age)
+        #expect(recent.facets().figure == "2h ago")
+        #expect(recent.figure == recent.facets().figure)
     }
 
     @Test("A server that already names its agent does not say it twice")

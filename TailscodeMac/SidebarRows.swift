@@ -359,7 +359,7 @@ final class SidebarMissedCell: NSView {
         detail.font = MacTheme.Ramp.font(.panelFootnote)
         detail.stringValue = Localized.text(
             "%@ · %@ ago", item.kindLabel,
-            StatusFacts.age(Date().timeIntervalSince(item.at)))
+            Elapsed.age(Date().timeIntervalSince(item.at)))
         setAccessibilityLabel(Localized.text("%@ — %@", item.title, item.kindLabel))
     }
 }

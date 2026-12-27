@@ -406,7 +406,7 @@ extension SelfTest {
 
         call.status = .completed
         let settled = drawn(call, at: now, in: context)
-        guard settled.hasSuffix("4m 0s") else {
+        guard settled.hasSuffix("4m 00s") else {
             throw SelfTestFailure("a card under an ended call: \(settled)")
         }
         guard drawn(call, at: aWeekOn, in: context) == settled else {

@@ -663,7 +663,7 @@ extension DeviceStores {
                     target: "1.10.0", landed: "1.10.0", finishedAt: now.addingTimeInterval(-600))))
         let fresh = UpdateCard(reading, now: now)
         #expect(fresh.stage == .updated)
-        #expect(fresh.message == "Installed on its own 10 minutes ago.")
+        #expect(fresh.message == "Installed on its own 10m ago.")
         #expect(UpdateCard(reading, now: now.addingTimeInterval(2 * 86400)).stage != .updated)
     }
 

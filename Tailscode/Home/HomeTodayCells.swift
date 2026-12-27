@@ -94,8 +94,7 @@ final class QuotaCardCell: ContentCardCell {
         guard let session = quota.gauges.first(where: { $0.trustedReset }),
             let resetsAt = session.resetsAt, resetsAt > Date()
         else { return nil }
-        let minutes = max(1, Int(resetsAt.timeIntervalSinceNow / 60))
-        return minutes < 60 ? "\(minutes)m" : "\(minutes / 60)h \(minutes % 60)m"
+        return Elapsed.left(max(60, resetsAt.timeIntervalSinceNow))
     }
 }
 
@@ -222,8 +221,8 @@ final class AskCardCell: ContentCardCell {
         leadLabel.textColor = Theme.Color.secondaryLabel
         leadLabel.numberOfLines = 2
 
-        ageLabel.font = Theme.Ramp.font(.rowStamp)
-        ageLabel.textColor = Theme.Color.tertiaryLabel
+        ageLabel.font = ChatRowContentView.figureFont
+        ageLabel.textColor = Theme.Color.secondaryLabel
         ageLabel.setContentHuggingPriority(.required, for: .horizontal)
         ageLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
@@ -317,7 +316,7 @@ final class AskCardCell: ContentCardCell {
         tile.backgroundColor = facts.icon.tone.color.withAlphaComponent(0.14)
         badge.show(facts.icon, spoken: nil)
         titleLabel.text = facts.title
-        ageLabel.text = facts.age
+        ageLabel.text = facts.figure
         if let news = facts.news {
             leadLabel.text = news.lead
             commandLabel.text = news.object

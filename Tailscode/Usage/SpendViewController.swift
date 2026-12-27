@@ -306,7 +306,7 @@ final class SpendViewController: UIViewController {
             SessionSpend.money(turn.costUSD),
             String(localized: "\(StatusFacts.tokens(turn.tokens)) tokens"),
         ]
-        if let seconds = turn.seconds { parts.append(SessionSpend.duration(seconds)) }
+        if let seconds = turn.seconds { parts.append(Elapsed.brief(seconds)) }
         if let prompt = turn.prompt { parts.append(prompt) }
         return parts.joined(separator: ", ")
     }

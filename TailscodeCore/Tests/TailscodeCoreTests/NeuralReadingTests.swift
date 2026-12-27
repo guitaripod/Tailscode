@@ -102,7 +102,7 @@ enum ReadingFixtures {
         var turn = ReadingFixtures.buildFix(outcome: .running)
         turn.endedAt = nil
         let now = ReadingFixtures.start.addingTimeInterval(65)
-        #expect(NeuralReading.line(for: turn, now: now).duration == "1m 5s")
+        #expect(NeuralReading.line(for: turn, now: now).duration == "1m 05s")
     }
 
     @Test func stepTimesStandInWhenTheTurnHasNoClock() {
@@ -151,12 +151,12 @@ enum ReadingFixtures {
     }
 
     @Test func durationsRead() {
-        #expect(NeuralReading.duration(42) == "42s")
-        #expect(NeuralReading.duration(505) == "8m 25s")
-        #expect(NeuralReading.duration(3_900) == "1h 5m")
-        #expect(NeuralReading.spokenDuration(61) == "1 minute 1 second")
-        #expect(NeuralReading.spokenDuration(3_725) == "1 hour 2 minutes 5 seconds")
-        #expect(NeuralReading.spokenDuration(0) == "0 seconds")
+        #expect(Elapsed.running(42) == "42s")
+        #expect(Elapsed.running(505) == "8m 25s")
+        #expect(Elapsed.running(3_900) == "1h 05m")
+        #expect(Elapsed.spoken(61) == "1 minute 1 second")
+        #expect(Elapsed.spoken(3_725) == "1 hour 2 minutes 5 seconds")
+        #expect(Elapsed.spoken(0) == "0 seconds")
     }
 
     @Test func cardCarriesPlaceMessageClockAndTie() {

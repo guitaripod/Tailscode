@@ -34,12 +34,13 @@ public enum ChatRowPreset: String, CaseIterable, Codable, Sendable {
 /// shorter way of saying it.
 ///
 /// A narrow list loses whole facts rather than the ends of words, in one order on every client:
-/// the master's mark, the bookmark, the schedule, then the effort, the model, the agent and the
-/// machine, and only then is the project cut — and dropped whole once there is no room for more
-/// than a few letters of it. The age never goes, and the pin never does. The plan is decided where
-/// the news is (``eligible(_:preset:vocabulary:section:news:chip:)``) and fitted on each layout
-/// pass (``fitted(contentWidth:largeType:measure:)``); it never rides on the cached row model,
-/// because a width is not a fact about a conversation.
+/// the master's mark, the bookmark, the schedule, then when it last moved, the effort, the model,
+/// the agent and the machine, and only then is the project cut — and dropped whole once there is no
+/// room for more than a few letters of it. The time in the column never goes, and the
+/// pin never does. The plan is decided where the news is
+/// (``eligible(_:preset:vocabulary:section:news:chip:)``) and fitted on each layout pass
+/// (``fitted(contentWidth:largeType:measure:)``); it never rides on the cached row model, because a
+/// width is not a fact about a conversation.
 public struct SessionRowPlan: Hashable, Sendable {
     public let preset: ChatRowPreset
     /// The marks after the title the row may wear, in the order they are drawn.
@@ -56,7 +57,10 @@ public struct SessionRowPlan: Hashable, Sendable {
     public let chip: ModelChip?
     /// The model's full name before the row drops a brand its agent already wears.
     public let chipSpoken: String?
-    public let age: String
+    /// When a chat at rest last moved (``SessionRowModel/moved``).
+    public let moved: String?
+    /// What the column at the row's end says (``SessionRowModel/figure``).
+    public let figure: String
 
     /// The narrowest a title is let get before the marks after it give way.
     public static let titleFloor: Double = 90
@@ -66,6 +70,7 @@ public struct SessionRowPlan: Hashable, Sendable {
         case master
         case saved
         case scheduled
+        case moved
         case effort
         case chip
         case agent
@@ -75,7 +80,7 @@ public struct SessionRowPlan: Hashable, Sendable {
     public init(
         preset: ChatRowPreset, marks: [ChatRowInk.TitleMark], master: Bool, news: ChatRowNews?,
         project: String?, server: String?, agent: String?, chip: ModelChip?,
-        chipSpoken: String? = nil, age: String, pullRequest: PullRequestFace? = nil
+        chipSpoken: String? = nil, moved: String? = nil, figure: String, pullRequest: PullRequestFace? = nil
     ) {
         self.preset = preset
         self.marks = marks
@@ -87,7 +92,8 @@ public struct SessionRowPlan: Hashable, Sendable {
         self.agent = agent
         self.chip = chip
         self.chipSpoken = chipSpoken ?? chip?.name
-        self.age = age
+        self.moved = moved
+        self.figure = figure
     }
 
     /// - Parameter chip: the model as this device reads it (`ModelBadge.chip(for:)`), left unsaid
@@ -106,7 +112,7 @@ public struct SessionRowPlan: Hashable, Sendable {
             master: !compact && row.entry.session.expertID?.isEmpty == false, news: news,
             project: facets.project, server: server, agent: agent,
             chip: fullChip.map { rowChip($0, agent: agent) }, chipSpoken: fullChip?.name,
-            age: facets.age, pullRequest: PullRequestFace(row.entry.session))
+            moved: facets.moved, figure: facets.figure, pullRequest: PullRequestFace(row.entry.session))
     }
 
     /// A row never prints the brand twice across its two weights: an agent called DeepSeek beside
@@ -133,17 +139,18 @@ public struct SessionRowPlan: Hashable, Sendable {
         public let master: Bool
     }
 
-    /// The last line at one length, the age apart.
+    /// The last line at one length, the column at its end apart.
     public struct Meta: Hashable, Sendable {
         public let project: String?
         public let server: String?
         public let agent: String?
         public let chip: ModelChip?
         public let saysEffort: Bool
+        public var moved: String? = nil
 
         /// Which machine and which agent as one run of words.
         public var origin: String? {
-            SessionRowFacets(project: nil, server: server, agent: agent, age: "").origin
+            SessionRowFacets(project: nil, server: server, agent: agent, figure: "").origin
         }
     }
 
@@ -168,8 +175,13 @@ public struct SessionRowPlan: Hashable, Sendable {
     public var metaLadder: [Meta] {
         var ladder: [Meta] = []
         var meta = Meta(
-            project: project, server: server, agent: agent, chip: chip, saysEffort: chip?.effort != nil)
+            project: project, server: server, agent: agent, chip: chip, saysEffort: chip?.effort != nil,
+            moved: moved)
         ladder.append(meta)
+        if meta.moved != nil {
+            meta.moved = nil
+            ladder.append(meta)
+        }
         if meta.saysEffort {
             meta = Meta(project: project, server: server, agent: agent, chip: chip, saysEffort: false)
             ladder.append(meta)
@@ -189,7 +201,7 @@ public struct SessionRowPlan: Hashable, Sendable {
         return ladder
     }
 
-    /// The last line with nothing but the age left on it.
+    /// The last line with nothing but its column left on it.
     static let bare = Meta(project: nil, server: nil, agent: nil, chip: nil, saysEffort: false)
 
     /// What a client measures to fit a row: each in the points it would draw.
@@ -200,20 +212,20 @@ public struct SessionRowPlan: Hashable, Sendable {
         public var marks: (Title) -> Double
         /// The width of the last line's left-hand words.
         public var meta: (Meta) -> Double
-        /// The age's width, the gap before it included.
-        public var age: Double
+        /// The width of the column at the row's end, the gap before it included.
+        public var figure: Double
         /// The least room a project is cut into rather than dropped: a few letters and the
         /// ellipsis.
         public var projectFloor: Double
 
         public init(
             title: Double, marks: @escaping (Title) -> Double, meta: @escaping (Meta) -> Double,
-            age: Double, projectFloor: Double
+            figure: Double, projectFloor: Double
         ) {
             self.title = title
             self.marks = marks
             self.meta = meta
-            self.age = age
+            self.figure = figure
             self.projectFloor = projectFloor
         }
     }
@@ -222,34 +234,34 @@ public struct SessionRowPlan: Hashable, Sendable {
     public struct Fitted: Hashable, Sendable {
         public let title: Title
         public let meta: Meta
-        /// At the largest sizes the age is said in the last line's words rather than in a column.
-        public let ageInline: Bool
+        /// At the largest sizes the figure is said in the last line's words rather than in a column.
+        public let figureInline: Bool
         /// How many lines the news may take.
         public let newsLines: Int
     }
 
     /// The longest saying of each line that fits. At the largest type every line wraps, so the
-    /// chrome — the model and its effort — goes first and the age joins the words of the last
+    /// chrome — the model and its effort — goes first and the figure joins the words of the last
     /// line instead of holding a column it would crowd.
     public func fitted(contentWidth: Double, largeType: Bool, measure: Measure) -> Fitted {
         let lines = news.map { ChatRowInk.newsLines($0.voice, preset: preset, largeType: largeType) } ?? 0
         if largeType {
             return Fitted(
                 title: titleLadder[0],
-                meta: Meta(project: project, server: server, agent: agent, chip: nil, saysEffort: false),
-                ageInline: true, newsLines: lines)
+                meta: Meta(project: project, server: server, agent: agent, chip: nil, saysEffort: false, moved: moved),
+                figureInline: true, newsLines: lines)
         }
         let titleRoom = min(measure.title, Self.titleFloor)
         let ladder = titleLadder
         let title =
             ladder.first { contentWidth - measure.marks($0) >= titleRoom } ?? ladder[ladder.count - 1]
-        let room = contentWidth - measure.age
+        let room = contentWidth - measure.figure
         let metas = metaLadder
         if let fit = metas.first(where: { measure.meta($0) <= room }) {
-            return Fitted(title: title, meta: fit, ageInline: false, newsLines: lines)
+            return Fitted(title: title, meta: fit, figureInline: false, newsLines: lines)
         }
         let shortest = metas.last ?? Self.bare
         let meta = room < measure.projectFloor ? Self.bare : shortest
-        return Fitted(title: title, meta: meta, ageInline: false, newsLines: lines)
+        return Fitted(title: title, meta: meta, figureInline: false, newsLines: lines)
     }
 }

@@ -135,7 +135,7 @@ extension SelfTest {
         guard card.reason == "Rate limited by the provider." else {
             throw SelfTestFailure("the provider's own words lead the card")
         }
-        guard card.attemptLine.contains("3"), card.attemptLine.contains("1 min") else {
+        guard card.attemptLine.contains("3"), card.attemptLine.contains("1m") else {
             throw SelfTestFailure("the attempt line names the attempt and the wait: \(card.attemptLine)")
         }
         guard card.remedy?.label == "Open billing", card.remedy?.link?.absoluteString.isEmpty == false

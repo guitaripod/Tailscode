@@ -10,7 +10,7 @@ import Foundation
 public struct GlanceReading: Sendable, Equatable {
     /// The longest tail a reading keeps, which is also what `tail` is cut to.
     public static let tailLimit = 600
-    /// How far back the turn's start and its model are looked for before the reading stops asking.
+    /// How far back the turn's model is looked for before the reading stops asking.
     static let turnScanLimit = 64
     /// How much of the newest message's text is read; a tile never shows more than a few lines.
     static let sourceLimit = 4000
@@ -53,7 +53,7 @@ public struct GlanceReading: Sendable, Equatable {
     public init(state: ConversationState, queued: Int = 0, step: String? = nil) {
         let messages = state.messages
         let recent = messages.suffix(3)
-        let turn = Self.turnFacts(messages, running: state.status == .running)
+        let turn = Self.turnFacts(messages)
         self.init(
             activity: ActivityKind.inFlight(in: state),
             session: SessionPresence.reading(state, step: step),
@@ -61,7 +61,7 @@ public struct GlanceReading: Sendable, Equatable {
             question: Self.question(state, recent: recent),
             model: turn.model,
             effort: turn.effort,
-            turnStartedAt: turn.startedAt,
+            turnStartedAt: StatusFacts.turnStart(in: state),
             queued: queued,
             background: state.backgroundWork)
     }
@@ -87,30 +87,22 @@ public struct GlanceReading: Sendable, Equatable {
     }
 
     private struct TurnFacts {
-        var startedAt: Date?
         var model: String?
         var effort: String?
     }
 
-    /// The running turn's start and the model answering, found within `turnScanLimit` messages of
-    /// the end. A turn longer than that has no start this reading can afford to find.
-    private static func turnFacts(_ messages: [ChatMessage], running: Bool) -> TurnFacts {
+    /// The model answering, found within `turnScanLimit` messages of the end.
+    private static func turnFacts(_ messages: [ChatMessage]) -> TurnFacts {
         var facts = TurnFacts()
-        var foundStart = !running
         var index = messages.endIndex
         let floor = max(messages.startIndex, messages.endIndex - turnScanLimit)
         while index > floor {
             index -= 1
             let message = messages[index]
-            if facts.model == nil, message.role == .assistant, let model = message.modelID {
-                facts.model = model
-                facts.effort = message.reasoningEffort
-            }
-            if !foundStart, message.role == .user {
-                facts.startedAt = message.createdAt
-                foundStart = true
-            }
-            if foundStart, facts.model != nil { break }
+            guard message.role == .assistant, let model = message.modelID else { continue }
+            facts.model = model
+            facts.effort = message.reasoningEffort
+            break
         }
         return facts
     }

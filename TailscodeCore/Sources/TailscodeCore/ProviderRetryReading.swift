@@ -72,18 +72,6 @@ public enum ProviderRetryReading {
 
     /// A wait of seconds, minutes or hours in the fewest words that still say it exactly enough.
     static func countdown(_ seconds: Int) -> String {
-        if seconds < 60 { return Localized.text("%@ s", "\(seconds)") }
-        let minutes = seconds / 60
-        if minutes < 60 {
-            let rest = seconds % 60
-            return rest == 0
-                ? Localized.text("%@ min", "\(minutes)")
-                : Localized.text("%1$@ min %2$@ s", "\(minutes)", "\(rest)")
-        }
-        let hours = minutes / 60
-        let rest = minutes % 60
-        return rest == 0
-            ? Localized.text("%@ h", "\(hours)")
-            : Localized.text("%1$@ h %2$@ min", "\(hours)", "\(rest)")
+        Elapsed.running(TimeInterval(seconds))
     }
 }

@@ -136,7 +136,7 @@ public enum QuickAskMenu {
                         QuickAskMenuItem(
                             kind: .recent(entry), id: "recent:" + entry.session.id, glyph: "↻",
                             symbol: "arrow.counterclockwise", title: title(of: entry), detail: "",
-                            badge: SessionRowModel.age(of: entry.session.updatedAt), digit: nil)
+                            badge: Elapsed.age(of: entry.session.updatedAt), digit: nil)
                     }))
         }
         return sections
@@ -153,7 +153,7 @@ public enum QuickAskMenu {
                         kind: .session(entry), id: "session:" + entry.session.id, glyph: "↪",
                         symbol: "arrow.turn.down.right", title: title(of: entry),
                         detail: ServerLabel.agent(of: entry.session, on: entry.backendType) + " · " + entry.profileName,
-                        badge: SessionRowModel.age(of: entry.session.updatedAt),
+                        badge: Elapsed.age(of: entry.session.updatedAt),
                         digit: digit(at: index))
                 })
         ]

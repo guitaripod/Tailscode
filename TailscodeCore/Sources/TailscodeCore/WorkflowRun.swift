@@ -241,15 +241,6 @@ public struct WorkflowRun: Sendable, Hashable, Identifiable {
             return reason
         }
     }
-
-    public static func duration(_ interval: TimeInterval) -> String {
-        let seconds = Int(interval.rounded())
-        if seconds >= 3600 {
-            return "\(seconds / 3600)h\(String(format: "%02d", (seconds % 3600) / 60))m"
-        }
-        if seconds >= 60 { return "\(seconds / 60)m\(String(format: "%02d", seconds % 60))s" }
-        return "\(seconds)s"
-    }
 }
 
 /// Folds a conversation's Workflow tool calls and the agents trailing them into runs. Workflow

@@ -50,8 +50,8 @@ extension StudioCheck {
                 && StudioClipShelf.neighbour(of: StudioClipShelf.jobID, step: -1, in: merged) == "a",
             "and with a render on the stage they walk in from the end the hand came from")
         expect(
-            StudioClipTime.badge(seconds: 5) == "0:05" && StudioClipTime.badge(seconds: 75) == "1:15"
-                && StudioClipTime.badge(seconds: 600) == "10:00" && StudioClipTime.badge(seconds: -3) == "0:00",
+            Elapsed.stopwatch(TimeInterval(5)) == "0:05" && Elapsed.stopwatch(TimeInterval(75)) == "1:15"
+                && Elapsed.stopwatch(TimeInterval(600)) == "10:00" && Elapsed.stopwatch(TimeInterval(-3)) == "0:00",
             "a clip's length is minutes and two-digit seconds")
     }
 
@@ -212,7 +212,7 @@ extension StudioCheck {
         board.learned(clock)
         let estimate = StudioVideoChips.estimate(board: board)
         expect(
-            estimate.contains("1280×704") && estimate.contains("5 s") && estimate.hasPrefix(Localized.text("about %@", "1 min 15 s")),
+            estimate.contains("1280×704") && estimate.contains("5 s") && estimate.hasPrefix(Localized.text("about %@", Elapsed.still(75))),
             "once timed it prices the clip in the machine's own measure at the shape asked for")
         expect(
             StudioVideoChips.read(board: board).first { $0.kind == .forge(.seconds) }?.value

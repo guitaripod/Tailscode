@@ -380,7 +380,7 @@ private func state(
     }
 
     @Test func theFinishLineCountsWhatItDid() {
-        #expect(AgentFinish.line(outcome: .done, duration: 372, tools: 14, files: 3) == "Done in 6m · 14 tools · edited 3 files")
+        #expect(AgentFinish.line(outcome: .done, duration: 372, tools: 14, files: 3) == "Done in 6m 12s · 14 tools · edited 3 files")
         #expect(AgentFinish.line(outcome: .done, duration: 40, tools: 0, files: 1) == "Done in 40s · edited 1 file")
         #expect(AgentFinish.line(outcome: .failed, duration: 5, tools: 1, files: 0, failure: "build exited 1") == "Failed: build exited 1")
         #expect(AgentFinish.line(outcome: .stopped, duration: nil, tools: 0, files: 0) == "Stopped")

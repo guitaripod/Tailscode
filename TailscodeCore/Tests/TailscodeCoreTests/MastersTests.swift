@@ -131,19 +131,19 @@ struct MasterPageTests {
             last: ExpertGuardRun(at: now, passed: true, seconds: 180, value: 46))
         let row = MasterReading.guardRow(passed, calendar: utc, now: now)
         #expect(row.detail == MasterLine("46 ms · at most 100 ms", .quiet))
-        #expect(row.trailing == "3 min")
+        #expect(row.trailing == "3m")
         let over = ExpertGuard(
             name: "Resize", command: "b", metric: metric,
             last: ExpertGuardRun(at: now, passed: false, seconds: 12, value: 450, failure: .metric))
         #expect(MasterReading.guardRow(over, calendar: utc, now: now).detail.text.hasPrefix("450 ms · over its 100 ms line"))
-        #expect(MasterReading.duration(3_580) == "1 h")
-        #expect(MasterReading.duration(3_500) == "58 min")
+        #expect(MasterReading.duration(3_580) == "59m")
+        #expect(MasterReading.duration(3_500) == "58m")
         let failing = failingGuard(since: now.addingTimeInterval(-9 * 3_600))
         let failed = MasterReading.guardRow(failing, calendar: utc, now: now)
         #expect(failed.detail.tone == .failing)
         #expect(failed.detail.text.hasPrefix("Failed · exit 65 · since today"))
         let timeout = ExpertGuard(name: "Slow", command: "b", last: ExpertGuardRun(at: now, passed: false, seconds: 1_800, failure: .timeout))
-        #expect(MasterReading.guardRow(timeout, calendar: utc, now: now).detail.text.hasPrefix("Stopped after 30 min"))
+        #expect(MasterReading.guardRow(timeout, calendar: utc, now: now).detail.text.hasPrefix("Stopped after 30m"))
         let running = ExpertGuard(name: "R", command: "b", running: true)
         #expect(MasterReading.guardRow(running, calendar: utc, now: now).detail.tone == .active)
     }

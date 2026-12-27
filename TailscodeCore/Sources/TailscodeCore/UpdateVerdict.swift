@@ -78,32 +78,7 @@ public enum UpdateDoubt: Sendable, Equatable, Codable {
 public enum RelativeWhen {
     public static func ago(_ date: Date, now: Date = Date()) -> String {
         let seconds = now.timeIntervalSince(date)
-        guard seconds >= 0 else { return Localized.text("just now") }
-        if seconds < 90 { return Localized.text("just now") }
-        if seconds < 3600 {
-            let minutes = Int(seconds / 60)
-            return minutes == 1
-                ? Localized.text("a minute ago") : Localized.text("%@ minutes ago", String(minutes))
-        }
-        if seconds < 86400 {
-            let hours = Int(seconds / 3600)
-            return hours == 1
-                ? Localized.text("an hour ago") : Localized.text("%@ hours ago", String(hours))
-        }
-        let days = Int(seconds / 86400)
-        return days == 1 ? Localized.text("a day ago") : Localized.text("%@ days ago", String(days))
-    }
-
-    /// A duration on a clock that is running, as a stepper shows it: `0:42`, `3:05`, `1:02:10`.
-    public static func clock(_ seconds: TimeInterval) -> String {
-        let total = max(0, Int(seconds))
-        let hours = total / 3600
-        let minutes = (total % 3600) / 60
-        let rest = total % 60
-        guard hours == 0 else {
-            return String(format: "%d:%02d:%02d", hours, minutes, rest)
-        }
-        return String(format: "%d:%02d", minutes, rest)
+        return seconds < 90 ? Localized.text("just now") : Elapsed.ago(date, asOf: now)
     }
 }
 

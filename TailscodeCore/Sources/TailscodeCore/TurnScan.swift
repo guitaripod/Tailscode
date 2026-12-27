@@ -23,6 +23,7 @@ struct TurnScan: Sendable {
         var searchingStart = wantsStart
         var searchingPrompt = true
         var openerAt: Date?
+        var wokenAt: Date?
         var hasOpener = false
         for message in messages.reversed() {
             if searchingTool {
@@ -38,9 +39,11 @@ struct TurnScan: Sendable {
             if searchingStart {
                 if message.role == .assistant, Self.isSettled(message, hasOpener: hasOpener) {
                     searchingStart = false
-                } else if message.role == .user {
+                } else if message.role == .user || message.opensHarnessTurn {
                     openerAt = message.createdAt
                     hasOpener = true
+                } else if message.opensUnasked {
+                    wokenAt = message.createdAt
                 }
             }
             if searchingPrompt, message.role == .user {
@@ -49,7 +52,7 @@ struct TurnScan: Sendable {
             }
             if !searchingTool, !searchingStart, !searchingPrompt { break }
         }
-        if wantsStart { scan.turnStart = openerAt ?? scan.lastPromptAt }
+        if wantsStart { scan.turnStart = openerAt ?? wokenAt ?? scan.lastPromptAt }
         return scan
     }
 
@@ -62,6 +65,13 @@ struct TurnScan: Sendable {
         if message.completedAt != nil { return true }
         return !message.isStreaming && hasOpener
     }
+}
+
+extension ChatMessage {
+    /// Whether this answer, standing after one that is over with nothing between them, is a turn the
+    /// agent began by itself. opencode closes an answer at every step of one turn, so there it is only
+    /// the next step.
+    fileprivate var opensUnasked: Bool { role == .assistant && agentType != .openCode }
 }
 
 extension MessagePart.Kind {

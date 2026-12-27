@@ -275,7 +275,7 @@ final class ColosseumComposer {
     /// One that is back at the camp: how it ended, what it was, and how long ago.
     private func came(_ chip: WallChip, in rect: ColosseumRect, base: Double, slot: Int) {
         let key = "camp/" + chip.id, mark = base * 0.86, ink = Self.ink(chip.outcome, inks)
-        let age = chip.at.map { AgentFinish.clock(max(0, brief.now.timeIntervalSince($0))) } ?? ""
+        let age = chip.at.map { Elapsed.age(max(0, brief.now.timeIntervalSince($0))) } ?? ""
         let when = ColosseumLine([ColosseumRun(age, inks.dim, .medium)], size: base * 0.94, width: base * 4, alignment: .trailing)
         let took = measure(when)
         let line = ColosseumLine(
@@ -374,7 +374,7 @@ final class ColosseumComposer {
 
     /// How long ago one in the stands ended; nil while it still runs.
     private func age(of chip: WallChip) -> String? {
-        chip.outcome == nil ? nil : chip.at.map { AgentFinish.clock(max(0, brief.now.timeIntervalSince($0))) }
+        chip.outcome == nil ? nil : chip.at.map { Elapsed.age(max(0, brief.now.timeIntervalSince($0))) }
     }
 
     /// What one in the stands is at, and how many it has working for it.

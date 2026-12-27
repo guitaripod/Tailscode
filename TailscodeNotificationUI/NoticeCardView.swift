@@ -197,7 +197,7 @@ struct NoticeCardView: View {
     private func stats(_ wire: NoticeWire) -> AnyView? {
         var tiles: [(String, String, Color?)] = []
         if let seconds = wire.seconds, seconds >= NoticeWords.durationFloor {
-            tiles.append((NoticeWords.duration(TimeInterval(seconds)), String(localized: "Time"), nil))
+            tiles.append((Elapsed.running(TimeInterval(seconds)), String(localized: "Time"), nil))
         }
         if let tools = wire.tools, tools > 0 {
             tiles.append(("\(tools)", String(localized: "Tools"), nil))

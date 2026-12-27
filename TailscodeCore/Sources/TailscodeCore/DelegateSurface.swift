@@ -116,25 +116,6 @@ public enum DelegateWords {
         }
     }
 
-    /// How long something took, at the grain a person reads it: a tenth under ten seconds, whole
-    /// seconds under a minute, then minutes and hours — "6.4s", "41s", "2m 42s", "1h 4m".
-    public static func seconds(_ milliseconds: Int) -> String {
-        let tenths = (Double(max(milliseconds, 0)) / 100).rounded() / 10
-        if tenths < 10 { return String(format: "%.1fs", tenths) }
-        let whole = Int((Double(milliseconds) / 1000).rounded())
-        if whole < 60 { return "\(whole)s" }
-        if whole < 3600 {
-            return whole % 60 == 0 ? "\(whole / 60)m" : "\(whole / 60)m \(whole % 60)s"
-        }
-        let minutes = whole / 60
-        return minutes % 60 == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h \(minutes % 60)m"
-    }
-
-    /// A clock that is still running, in whole seconds so it ticks once and never flickers.
-    public static func elapsed(_ seconds: Int) -> String {
-        seconds < 10 ? "\(seconds)s" : Self.seconds(seconds * 1000)
-    }
-
     /// The names a ladder's rungs are spoken by, from the labels the machine's own config gives
     /// them. Two rungs that share a label keep their codes, or a sentence could mean either.
     public static func tierNames(_ tiers: [DelegateTier]) -> [String: String] {

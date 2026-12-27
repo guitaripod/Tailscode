@@ -83,10 +83,8 @@ extension HomeViewController {
                 title: String(localized: "Ask on \(profile.name)"),
                 subtitle: ServerLabel.kind(profile), symbol: profile.symbolName)
         }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .short
         let chats = recent.prefix(6).map { entry in
-            let when = formatter.localizedString(for: entry.session.updatedAt, relativeTo: Date())
+            let when = Elapsed.ago(entry.session.updatedAt)
             let title = entry.session.title.isEmpty ? String(localized: "Untitled chat") : entry.session.title
             return HandoffSheetViewController.Place(
                 destination: .chat(sessionID: entry.session.id), title: title,

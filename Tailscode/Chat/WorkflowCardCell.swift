@@ -244,7 +244,7 @@ final class WorkflowCardCell: UICollectionViewCell {
             expanded ? String(localized: "Expanded") : String(localized: "Collapsed")
         titleLabel.text = run.name
         headlineLabel.text = run.headline(at: now)
-        elapsedLabel.text = run.elapsed(at: now).map(WorkflowRun.duration)
+        elapsedLabel.text = run.elapsed(at: now).map(Elapsed.running)
         elapsedLabel.isHidden = elapsedLabel.text == nil
         wearEnding(of: run)
         if expanded { writeBody(run, at: now) }
@@ -458,7 +458,7 @@ final class WorkflowCardCell: UICollectionViewCell {
         handle.live.text = tool
         handle.live.isHidden = tool == nil
         let elapsed = agent.elapsed(at: now, in: run)
-        handle.time.text = elapsed.map(WorkflowRun.duration)
+        handle.time.text = elapsed.map(Elapsed.running)
         handle.time.isHidden = elapsed == nil
     }
 

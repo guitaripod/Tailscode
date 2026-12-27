@@ -210,7 +210,7 @@ private func tile(_ wall: AgentWall, _ id: String) -> WallTile? {
                 finish("f", .failed, ago: 10, reason: "build exited 1"),
             ])
         #expect(tile(read, "d")?.state == .finished(.done))
-        #expect(tile(read, "d")?.words == "Done in 6m · 14 tools · edited 3 files")
+        #expect(tile(read, "d")?.words == "Done in 6m 12s · 14 tools · edited 3 files")
         #expect(tile(read, "d")?.detail == nil)
         #expect(tile(read, "s")?.words == "Stopped")
         #expect(tile(read, "f")?.words == "build exited 1")

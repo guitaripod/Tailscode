@@ -294,7 +294,7 @@ final class SpendPanelViewController: NSViewController {
             SessionSpend.money(turn.costUSD),
             Localized.text("%@ tokens", StatusFacts.tokens(turn.tokens)),
         ]
-        if let seconds = turn.seconds { parts.append(SessionSpend.duration(seconds)) }
+        if let seconds = turn.seconds { parts.append(Elapsed.brief(seconds)) }
         if let model = turn.model { parts.append(ModelBadge.shortName(model)) }
         if let prompt = turn.prompt { parts.append(prompt) }
         return parts.joined(separator: " · ")

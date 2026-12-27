@@ -92,11 +92,7 @@ enum UsageFormat {
     static func countdown(to date: Date) -> String {
         let interval = date.timeIntervalSinceNow
         guard interval > 0 else { return Localized.text("moments") }
-        let days = Int(interval) / 86400
-        let hours = (Int(interval) % 86400) / 3600
-        let minutes = (Int(interval) % 3600) / 60
-        if days > 0 { return "\(days)d \(hours)h" }
-        return hours > 0 ? "\(hours)h \(minutes)m" : "\(minutes)m"
+        return Elapsed.left(interval)
     }
 }
 

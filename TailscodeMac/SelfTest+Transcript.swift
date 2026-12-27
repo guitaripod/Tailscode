@@ -327,13 +327,13 @@ extension SelfTest {
         }
 
         try expect(
-            reading(.running, errand, read: over) == StatusFacts.clock(252),
+            reading(.running, errand, read: over) == Elapsed.running(252),
             "an agent still out under a running call is timed to the moment its facts arrived")
         try expect(
             reading(.running, errand, read: week) != reading(.running, errand, read: over),
             "which is what makes it a clock while the work holding it is still going")
         try expect(
-            reading(.running, settled, read: week) == StatusFacts.clock(252),
+            reading(.running, settled, read: week) == Elapsed.running(252),
             "an agent that reported finishing keeps its own length, however long the call runs on")
         try expect(
             reading(.completed, errand, read: week) == Localized.text("done"),

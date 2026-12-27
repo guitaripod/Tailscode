@@ -482,7 +482,7 @@ extension AgentFinish {
             return Localized.text("Finished")
         case .done:
             var parts = [Localized.text("Done")]
-            if let duration, duration >= 1 { parts[0] = Localized.text("Done in %@", clock(duration)) }
+            if let duration, duration >= 1 { parts[0] = Localized.text("Done in %@", Elapsed.running(duration)) }
             if tools > 0 { parts.append(Localized.text("%lld tools", tools)) }
             if files > 0 {
                 parts.append(
@@ -493,11 +493,4 @@ extension AgentFinish {
         }
     }
 
-    static func clock(_ seconds: TimeInterval) -> String {
-        let total = Int(seconds.rounded())
-        if total < 60 { return "\(total)s" }
-        let minutes = total / 60
-        if minutes < 60 { return "\(minutes)m" }
-        return "\(minutes / 60)h \(minutes % 60)m"
-    }
 }

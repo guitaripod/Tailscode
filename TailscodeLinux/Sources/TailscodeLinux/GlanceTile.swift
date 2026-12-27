@@ -248,7 +248,7 @@ final class GlanceTile: @unchecked Sendable {
             return
         }
         gtk_widget_set_visible(clockLabel, 1)
-        gtk_label_set_text(op(clockLabel), Self.elapsed(since: started))
+        gtk_label_set_text(op(clockLabel), Elapsed.running(Date().timeIntervalSince(started)))
         guard !clockRunning, gtk_widget_get_mapped(widget) != 0, Seatbelts.shared.level < .critical
         else { return }
         clockRunning = true
@@ -269,16 +269,6 @@ final class GlanceTile: @unchecked Sendable {
     }
 
     var ownsClock: Bool { clockRunning }
-
-    static func elapsed(since start: Date, now: Date = Date()) -> String {
-        let seconds = max(0, Int(now.timeIntervalSince(start)))
-        let hours = seconds / 3600
-        let minutes = (seconds % 3600) / 60
-        let rest = seconds % 60
-        return hours > 0
-            ? String(format: "%d:%02d:%02d", hours, minutes, rest)
-            : String(format: "%d:%02d", minutes, rest)
-    }
 
     /// The characters the tail has room for: the columns a line of its face holds times the lines
     /// the tile can show before its footer would be pushed out of its rectangle. The lines are

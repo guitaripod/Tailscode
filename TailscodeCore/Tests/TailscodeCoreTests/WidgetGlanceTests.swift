@@ -73,7 +73,7 @@ struct WidgetGlanceTests {
         #expect(row.value == "Used up")
         #expect(row.tone == .danger)
         #expect(reading.verdict.contains("used up"))
-        #expect(reading.verdict.contains("2h 0m"))
+        #expect(reading.verdict.contains("2h"))
     }
 
     @Test("The headline is short enough for a header, and says only what needs saying")
@@ -219,7 +219,7 @@ struct WidgetGlanceTests {
         let old = glance([quota("Claude", [("5-hour", 0.4)])], age: 3_600)
         #expect(old.freshness.isStale)
         #expect(old.freshness.badge == "CACHED")
-        #expect(old.freshness.note.contains("1h 0m"))
+        #expect(old.freshness.note.contains("1h"))
     }
 
     @Test("An estimate names itself rather than borrowing a live badge")
@@ -239,7 +239,7 @@ struct WidgetGlanceTests {
     @Test("The inline accessory carries who, how full, and how long")
     func inlineSaysTheWholeThing() {
         let reading = glance([quota("Claude", [("5-hour", 0.47)])])
-        #expect(reading.inlineText == "Claude 47% · 2h 0m")
+        #expect(reading.inlineText == "Claude 47% · 2h")
     }
 
     @Test("A narrow column keeps a window's identity rather than cutting it in half")
@@ -254,7 +254,7 @@ struct WidgetGlanceTests {
     @Test("A screen reader gets the row as a sentence")
     func rowsSpeak() {
         let reading = glance([quota("Claude", [("Weekly", 0.62)])])
-        #expect(reading.rows[0].spoken == "Claude Weekly 62%, resets in 2h 0m")
+        #expect(reading.rows[0].spoken == "Claude Weekly 62%, resets in 2h")
         #expect(glance([balance(0)]).rows[0].spoken.contains("balance is empty"))
     }
 }

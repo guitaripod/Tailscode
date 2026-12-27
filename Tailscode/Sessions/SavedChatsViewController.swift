@@ -217,12 +217,12 @@ final class SavedChatsViewController: UIViewController {
         case .offline:
             return String(
                 localized:
-                    "\(row.chat.profileName) unreachable · saved \(row.chat.savedAt.formatted(.relative(presentation: .named)))"
+                    "\(row.chat.profileName) unreachable · saved \(Elapsed.ago(row.chat.savedAt))"
             )
         case .live, .unknown:
             var parts = [row.chat.profileName]
             if let project = row.chat.projectName { parts.append(project) }
-            parts.append(row.chat.updatedAt.formatted(.relative(presentation: .named)))
+            parts.append(Elapsed.ago(row.chat.updatedAt))
             return parts.joined(separator: " · ")
         }
     }

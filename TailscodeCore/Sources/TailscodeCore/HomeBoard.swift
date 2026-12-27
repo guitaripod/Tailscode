@@ -101,7 +101,7 @@ public struct HomeStatus: Equatable, Sendable {
             if let last = lastSettled {
                 parts.append(
                     Localized.text(
-                        "last finished %@ ago", SessionRowModel.age(of: last, asOf: now)))
+                        "last finished %@ ago", Elapsed.age(of: last, asOf: now)))
             }
         }
         if finishedToday > 0, waiting > 0 || working > 0 {

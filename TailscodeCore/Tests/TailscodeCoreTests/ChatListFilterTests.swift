@@ -245,7 +245,7 @@ struct ChatRowNewsTruthTests {
         let heard = F.now.addingTimeInterval(-300)
         let entry = F.entry("away", ago: 7200)
         let row = F.row(entry, unreachable: true, observedAt: heard, at: F.now)
-        #expect(row.age == "1h", "the age column freezes at the last reading")
+        #expect(row.figure == "1h ago", "the age column freezes at the last reading")
         #expect(row.lastHeard == "5m")
         #expect(ChatRowNews.reading(for: row)?.lead == "Last heard 5m ago")
 
@@ -260,7 +260,7 @@ struct ChatRowNewsTruthTests {
             presence: .unobserved, observedAt: heard, now: F.now.addingTimeInterval(3600))
         #expect(first.lastHeard == "5m")
         #expect(later.lastHeard == "1h", "a cached row must not say 5m ago for good")
-        #expect(later.age == first.age)
+        #expect(later.figure == first.figure)
 
         let unknown = F.row(entry, unreachable: true, observedAt: nil)
         #expect(unknown.lastHeard == nil)

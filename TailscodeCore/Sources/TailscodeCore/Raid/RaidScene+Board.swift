@@ -127,7 +127,7 @@ extension RaidScene {
         let made = battle.spoils, row = (board.screen.isShort ? 17.0 : 23) * board.screen.textScale, half = min(130 * board.screen.textScale, sight.title.width * 0.44)
         let lines: [(String, String)] = [
             (RaidWord.calls, String(made.calls)), (RaidWord.files, String(made.files)), (RaidWord.commands, String(made.commands)), (RaidWord.turns, String(made.turns)),
-            (RaidWord.time, Self.clock(made.seconds)),
+            (RaidWord.time, Elapsed.stopwatch(made.seconds)),
         ].filter { $0.0 == RaidWord.calls || $0.0 == RaidWord.time || $0.1 != "0" }
         let first = top + (measure(RaidWord.victory)?.height ?? 40) * 0.5 + row * 0.9
         let points = Float(board.screen.scale), high = row * Double(lines.count) + 16, back = ColosseumMath.smooth((age - 0.6) / 0.3) * gone
@@ -150,10 +150,5 @@ extension RaidScene {
             say(RaidWord.digit(figure), x: at - wide / 2, y: y, alpha: alpha)
             at -= wide
         }
-    }
-
-    static func clock(_ seconds: Double) -> String {
-        let whole = Int(max(0, min(359_999, seconds)))
-        return whole >= 3600 ? String(format: "%d:%02d:%02d", whole / 3600, whole / 60 % 60, whole % 60) : String(format: "%d:%02d", whole / 60, whole % 60)
     }
 }

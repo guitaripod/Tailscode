@@ -2,7 +2,7 @@ import Foundation
 
 /// What a screen reader is told about one chat row, the same sentence on every client: the title,
 /// the state and the news, whether it is unread, its marks and the master that runs it, then where
-/// it is, who runs it and when it last moved.
+/// it is, who runs it, how long it was worked in and when it last moved.
 ///
 /// Every fact the row's preset and the list's vocabulary let it say is said, whatever the list's
 /// width drew: a fact a narrow sidebar dropped is still a fact about the chat. The marks are all of
@@ -22,13 +22,15 @@ public struct SessionRowSpoken: Hashable, Sendable {
     public var server: String?
     public var agent: String?
     public var model: String?
+    /// "worked 1 hour 5 minutes" (``SessionRowTime/spoken``).
+    public var worked: String?
     public var updatedAt: Date
 
     public init(
         title: String, state: String? = nil, news: String? = nil, unread: Bool = false,
         marks: [ChatRowInk.TitleMark] = [], master: String? = nil, project: String? = nil,
         server: String? = nil, agent: String? = nil, model: String? = nil, updatedAt: Date,
-        pullRequest: String? = nil
+        pullRequest: String? = nil, worked: String? = nil
     ) {
         self.title = title
         self.state = state
@@ -41,6 +43,7 @@ public struct SessionRowSpoken: Hashable, Sendable {
         self.server = server
         self.agent = agent
         self.model = model
+        self.worked = worked
         self.updatedAt = updatedAt
     }
 
@@ -56,10 +59,11 @@ public struct SessionRowSpoken: Hashable, Sendable {
             project: plan.project, server: plan.server,
             agent: plan.agent == nil ? nil : row.backendName,
             model: plan.chip == nil ? nil : plan.chipSpoken,
-            updatedAt: row.entry.session.updatedAt, pullRequest: plan.pullRequest?.spoken)
+            updatedAt: row.entry.session.updatedAt, pullRequest: plan.pullRequest?.spoken,
+            worked: row.time.spoken)
     }
 
-    /// The sentence, its facts in the order the row draws them, the age last.
+    /// The sentence, its facts in the order the row draws them, the times last.
     public func sentence(now: Date = Date()) -> String {
         var parts = [title]
         if let state { parts.append(state) }
@@ -67,13 +71,13 @@ public struct SessionRowSpoken: Hashable, Sendable {
         if unread { parts.append(Localized.text("Unread")) }
         parts.append(contentsOf: marks.map { $0 == .pullRequest ? pullRequest ?? $0.spoken : $0.spoken })
         if let master { parts.append(Localized.text("A task of %@", master)) }
-        parts.append(contentsOf: [project, server, agent, model].compactMap { $0 })
+        parts.append(contentsOf: [project, server, agent, model, worked].compactMap { $0 })
         parts.append(Self.when(updatedAt, now: now))
         return parts.joined(separator: ", ")
     }
 
     /// How long ago `date` was, as words in the person's language ("10 minutes ago", "yesterday").
-    /// The age column's "10m" is for an eye; read aloud it is a letter. Foundation's relative style
+    /// The row's "10m" is for an eye; read aloud it is a letter. Foundation's relative style
     /// always measures from the clock, so the distance from `now` is carried over to it.
     public static func when(_ date: Date, now: Date = Date()) -> String {
         relative.format(Date().addingTimeInterval(date.timeIntervalSince(now)))

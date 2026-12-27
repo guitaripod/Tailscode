@@ -327,7 +327,7 @@ final class UpdateCardView: NSView {
 
     private func tick() {
         guard let since = clockSince, let clockLabel else { return }
-        clockLabel.stringValue = RelativeWhen.clock(Date().timeIntervalSince(since))
+        clockLabel.stringValue = Elapsed.stopwatch(Date().timeIntervalSince(since))
     }
 
     private func write(_ label: NSTextField, _ text: String?) {

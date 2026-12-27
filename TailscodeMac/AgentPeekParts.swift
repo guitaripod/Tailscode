@@ -192,7 +192,7 @@ final class AgentsStepRow: NSView {
     }
 
     func tick(now: Date) {
-        let text = seenAt.map { Localized.text("seen %@ ago", AgentsWords.elapsed(now.timeIntervalSince($0))) } ?? ""
+        let text = seenAt.map { Localized.text("seen %@ ago", Elapsed.age(now.timeIntervalSince($0))) } ?? ""
         if seen.stringValue != text { seen.stringValue = text }
     }
 }

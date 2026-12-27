@@ -121,8 +121,8 @@ struct StatusBandSlotsTests {
         #expect(ids.allSatisfy { $0 == ["phase", "context", "cost"] })
         let phases = Set(steps.compactMap { $0.segments.first?.text })
         #expect(phases.count == steps.count)
-        let clocks = steps.compactMap(\.elapsed).map { StatusFacts.clock($0) }
-        #expect(clocks == ["58s", "1m 2s", "9m 59s", "10m 0s", "22m 52s", "22m 53s"])
+        let clocks = steps.compactMap(\.elapsed).map { Elapsed.running($0) }
+        #expect(clocks == ["58s", "1m 02s", "9m 59s", "10m 00s", "22m 52s", "22m 53s"])
         #expect(steps.compactMap { $0.context?.fraction != nil ? 1 : nil }.count == 5)
         let counts = steps.compactMap(\.lastTurnTokens).map { StatusFacts.tokens($0) }
         #expect(counts == ["999", "1.0k", "12.4k", "205.2k", "1.0M", "999"])

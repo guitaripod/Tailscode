@@ -139,21 +139,21 @@ public struct WallTile: Sendable, Equatable, Identifiable {
         switch state {
         case .working:
             guard let startedAt else { return Localized.text("Working") }
-            return Localized.text("Working · %@", AgentFinish.clock(max(0, now.timeIntervalSince(startedAt))))
+            return Localized.text("Working · %@", Elapsed.age(max(0, now.timeIntervalSince(startedAt))))
         case .thinking:
             guard let startedAt else { return Localized.text("Thinking") }
-            return Localized.text("Thinking · %@", AgentFinish.clock(max(0, now.timeIntervalSince(startedAt))))
+            return Localized.text("Thinking · %@", Elapsed.age(max(0, now.timeIntervalSince(startedAt))))
         case .needsYou:
-            return Localized.text("waiting %@", AgentFinish.clock(max(0, now.timeIntervalSince(stateSince ?? now))))
+            return Localized.text("waiting %@", Elapsed.age(max(0, now.timeIntervalSince(stateSince ?? now))))
         case .retrying(let attempt):
             return Localized.text("Waiting on the provider · try %d", attempt)
         case .quiet(let since):
-            return Localized.text("quiet for %@", AgentFinish.clock(max(0, now.timeIntervalSince(since))))
+            return Localized.text("quiet for %@", Elapsed.age(max(0, now.timeIntervalSince(since))))
         case .background(let stuck):
             if stuck { return Localized.text("stuck") }
             guard let startedAt else { return Localized.text("in the background") }
             return Localized.text(
-                "in the background · %@", AgentFinish.clock(max(0, now.timeIntervalSince(startedAt))))
+                "in the background · %@", Elapsed.age(max(0, now.timeIntervalSince(startedAt))))
         case .finished(let outcome):
             switch outcome {
             case .done: return Localized.text("Done")
@@ -163,7 +163,7 @@ public struct WallTile: Sendable, Equatable, Identifiable {
             }
         case .away(let lastSeen):
             return Localized.text(
-                "last seen %@ ago", AgentFinish.clock(max(0, now.timeIntervalSince(lastSeen))))
+                "last seen %@ ago", Elapsed.age(max(0, now.timeIntervalSince(lastSeen))))
         }
     }
 }

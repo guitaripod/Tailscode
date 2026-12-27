@@ -382,27 +382,14 @@ public enum InterruptedTurnReading {
 
     /// How long the turn ran before it was cut off.
     static func span(from: Date, to: Date) -> String {
-        duration(max(0, to.timeIntervalSince(from)))
+        Elapsed.brief(max(0, to.timeIntervalSince(from)))
     }
 
     /// How long ago something was noticed, in the same words.
     static func elapsed(from: Date, to: Date) -> String {
         let seconds = max(0, to.timeIntervalSince(from))
         guard seconds >= 60 else { return Localized.text("just now") }
-        return Localized.text("%@ ago", duration(seconds))
-    }
-
-    static func duration(_ seconds: TimeInterval) -> String {
-        if seconds < 60 {
-            return Localized.text("%@s", "\(Int(seconds.rounded()))")
-        }
-        if seconds < 3_600 {
-            return Localized.text("%@m", "\(Int((seconds / 60).rounded()))")
-        }
-        let hours = seconds / 3_600
-        return hours < 10
-            ? Localized.text("%@h", String(format: "%.1f", hours))
-            : Localized.text("%@h", "\(Int(hours.rounded()))")
+        return Localized.text("%@ ago", Elapsed.brief(seconds))
     }
 }
 
@@ -433,7 +420,7 @@ public enum InterruptedTurnCheck {
         expect(!card.isResumed, "and knows it has not been picked up")
         expect(card.state == .waiting, "an undecided card says it is undecided")
         expect(card.acceptsPress, "and takes a press")
-        expect(card.detail.contains("6m"), "it says how long the turn had been running")
+        expect(card.detail.contains("5m"), "it says how long the turn had been running")
         expect(card.detail.contains("2m ago"), "and when it was noticed")
         expect(card.progress.contains { $0.contains("7") }, "the tools are counted")
         expect(
@@ -590,8 +577,8 @@ public enum InterruptedTurnCheck {
         expect(
             InterruptedTurnReading.list(["a", "b", "c", "d"]).contains("1 more"),
             "a long list counts its tail")
-        expect(InterruptedTurnReading.duration(45).contains("45"), "seconds under a minute")
-        expect(InterruptedTurnReading.duration(3_600 * 3).contains("3.0"), "hours past an hour")
+        expect(Elapsed.brief(45).contains("45"), "seconds under a minute")
+        expect(Elapsed.brief(3_600 * 3).contains("3h"), "hours past an hour")
         expect(
             InterruptedTurnReading.elapsed(from: started, to: started) == Localized.text("just now"),
             "no time at all is just now")

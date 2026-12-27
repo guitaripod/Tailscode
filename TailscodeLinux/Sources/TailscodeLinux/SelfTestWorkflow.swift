@@ -328,7 +328,7 @@ extension SelfTest {
     /// invented here.
     static func clocks(of run: WorkflowRun, at now: Date) -> String {
         "clocks="
-            + run.agents.map { $0.elapsed(at: now, in: run).map(WorkflowRun.duration) ?? "" }
+            + run.agents.map { $0.elapsed(at: now, in: run).map(Elapsed.running) ?? "" }
             .joined(separator: ",")
     }
 

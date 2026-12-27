@@ -90,7 +90,7 @@ struct NoticeReadingTests {
     func durationFact() {
         let long = NoticeReader.turnEnded(
             in: Self.state(.idle, [Self.prompt(), Self.answer([Self.text("Yes.")], duration: 222)]))
-        #expect(long.facts.first == "4m")
+        #expect(long.facts.first == "3m 42s")
         let short = NoticeReader.turnEnded(
             in: Self.state(.idle, [Self.prompt(), Self.answer([Self.text("Yes.")], duration: 3)]))
         #expect(short.facts.isEmpty)

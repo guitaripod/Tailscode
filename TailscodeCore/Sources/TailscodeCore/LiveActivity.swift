@@ -295,9 +295,11 @@ public struct LiveActivityReading: Sendable, Equatable {
         return calls.reversed()
     }
 
-    /// Where the running turn began. An answer the machine opened on its own — background work
-    /// ending, with nothing typed — is a turn of its own, so an open answer outranks the prompt.
+    /// Where the turn began, a running one as ``StatusFacts/turnStart(in:)`` has it. An answer the
+    /// machine opened on its own — background work ending, with nothing typed — is a turn of its own,
+    /// so an open answer outranks the prompt.
     static func turnStart(in state: ConversationState) -> Date? {
+        if let running = StatusFacts.turnStart(in: state) { return running }
         var opened: Date?
         for message in state.messages.reversed() {
             if message.role == .user { return opened ?? message.createdAt }

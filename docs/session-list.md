@@ -24,7 +24,7 @@ Ranked by what it costs a person looking for the chat that needs them.
 - **Three rungs of ink.** Waiting on you and unread are semibold at full strength. Working is regular at full strength. Read is regular one step back (84% title, 62% chip). Read must still pass for body text: the mocks tried 68% and it greys the nine rows in ten a person scans to resume something.
 - **A row with news says it, in words, on its own line.** What a waiting turn wants, what a working one is on, that it failed, that its machine went quiet, and for a finished turn nobody has seen: the first words of the answer. A read row at rest says nothing and stays two lines, so height itself is a signal.
 - **The title has its line to itself.** No pills. State is the mark in the column plus the news line. Pinned and saved are a small glyph, drawn only where the heading does not already say it (a pinned chat listed under WORKING).
-- **Who and where, then with what.** The last line leads with the project a person recognises the chat by, then the machine, then the model chip, then the age in its column. The chip keeps its hues and steps back with the row.
+- **Who and where, then with what.** The last line leads with the project a person recognises the chat by, then the machine, then, at rest, when it last moved, then the model chip, then how long its agent has worked in it, in a column of its own. The chip keeps its hues and steps back with the row.
 - **Time has landmarks.** RECENT becomes Today, Yesterday, Previous 7 days, Previous 30 days, then months, then years.
 - **A heading counts only what is acted on.** NEEDS YOU and WORKING keep their totals. Every other heading says how many of its rows are new, and nothing when none are.
 - **One grammar on three desks.** The face is lit and badged only when there is something to know, on the phone and the desktops alike.
@@ -36,7 +36,7 @@ Ranked by what it costs a person looking for the chat that needs them.
 | State column | The agent's face, 24 pt on the Mac (`AgentFaceView.Size.list`) and 33 px on Linux (`AgentsFace.Size.list`), where it is centred on the row's words and its square's margin lies over the row's gaps, so the size moves neither the words nor the row's height. Its corner: activity badge, else the accent dot when unread, else empty and the face dimmed | The face, a 30 pt tile that grows to 44 with the type. Same corner, same dimming |
 | Line 1 | Title, then pin / bookmark / clock glyphs | Same |
 | Line 2, only with news | One line; an unread answer may take two | Up to two lines |
-| Last line | project · machine, chip, age right-aligned (hover verbs replace the age on the Mac) | Same |
+| Last line | project · machine · 3h ago, chip, time worked right-aligned (hover verbs replace it on the Mac) | Same |
 
 News, in the order it is decided (`ChatRowNews.reading`):
 
@@ -50,6 +50,12 @@ News, in the order it is decided (`ChatRowNews.reading`):
 | Offline | "Last heard 3h ago", from when the machine last answered (`lastHeard`), so it keeps growing | secondary |
 | Unread, finished | the answer's first words (`lastWords`); nothing on a server that cannot quote it | label at 80% |
 | Read, at rest | no line | |
+
+## Time
+
+The figure at the row's end is how long the agent has worked in the chat, every turn added together (`SessionRowTime`). Time between turns and time a question stood unanswered are not in it. The server counts it (`workedSeconds`, with `turnStartedAt` while a turn runs, on a row of `GET /sessions`; added to and never renamed) and the device adds the running turn's own clock, so a working row ticks between two listings. When the chat last moved is an ordinary fact of the last line and is always said as an age, "3h ago"; a chat at work leaves it out. A server that does not count yet leaves the column to that same "3h ago", so a bare figure is always work. A machine that stopped answering stops its rows' clocks at the moment it was last heard.
+
+Every length of time in the app is written by `Elapsed` (Core), and which of its ways is used says what kind of time it is: `brief` "1h 05m" altogether, `running` "4m 05s" one piece of work, `stopwatch` "4:05" what is played or spoken, `age` "3h" since, `left` "2h 05m" until. A figure is cut, never rounded up, and its smaller unit has two digits. A client formats no time of its own; a widget's or a Live Activity's ticking clock is the system's, which reads as the stopwatch does. A turn's start is `StatusFacts.turnStart(in:)` everywhere.
 
 ## What the agent said
 
@@ -70,7 +76,7 @@ News, in the order it is decided (`ChatRowNews.reading`):
 
 ## What the real clients changed
 
-- **The last line sheds whole facts.** At a 240 pt Mac sidebar the first build cut the chip mid-word ("ult…"). Every client now holds every length the row can be said in (`SessionRowPlan`) and draws the longest that fits: the master's mark, saved, scheduled, the effort, the model, the agent and the machine go in that order, then the project is cut; the age never goes.
+- **The last line sheds whole facts.** At a 240 pt Mac sidebar the first build cut the chip mid-word ("ult…"). Every client now holds every length the row can be said in (`SessionRowPlan`) and draws the longest that fits: the master's mark, saved, scheduled, when it last moved, the effort, the model, the agent and the machine go in that order, then the project is cut; the time worked never goes.
 - **The last line is written tight.** Dense rows name an agent by its short brand (`ServerLabel.compactHosted`: "DeepSeek", "Gemini", "Copilot", "Claude", "omp") and drop a brand the model chip already begins with, so DeepSeek Harness on DeepSeek-V4.1-Flash reads "DeepSeek  V4.1-Flash" rather than repeating it. A project every row in the list shares is left off when the machine or agent already says where, as the server and agent already are; search, voice, tooltips and agent screens keep the full names.
 - **A turn in flight is never weighted for being unread.** Its clock moves with every token, so it is unread for as long as it runs; weighting it weighted the whole WORKING section.
 - **The phone's working words take the badge's tone.** A green tile over blue words read as two states.

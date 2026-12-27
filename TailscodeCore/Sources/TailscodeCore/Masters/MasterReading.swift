@@ -59,7 +59,7 @@ public enum MasterReading {
     public static func state(_ master: MachineExpert, calendar: Calendar = .current, now: Date = Date()) -> MasterLine {
         if let task = master.task {
             return MasterLine(
-                Localized.text("Working on “%@” · %@", task.title, SessionRowModel.age(of: task.updatedAt, asOf: now)),
+                Localized.text("Working on “%@” · %@", task.title, Elapsed.age(of: task.updatedAt, asOf: now)),
                 .active)
         }
         if master.pending > 0 {
@@ -272,7 +272,7 @@ public enum MasterReading {
     }
 
     public static func taskRow(_ task: ExpertTaskRef, now: Date = Date()) -> MasterRowReading {
-        let age = SessionRowModel.age(of: task.updatedAt, asOf: now)
+        let age = Elapsed.age(of: task.updatedAt, asOf: now)
         let line: MasterLine
         if task.active {
             line = MasterLine(Localized.text("Working · %@", age), .active)
@@ -399,10 +399,7 @@ public enum MasterReading {
     }
 
     public static func duration(_ seconds: Double) -> String {
-        let whole = Int(seconds.rounded())
-        if whole < 60 { return Localized.text("%d s", whole) }
-        if whole < 3_570 { return Localized.text("%d min", (whole + 30) / 60) }
-        return Localized.text("%d h", max(1, (whole + 1_800) / 3_600))
+        Elapsed.brief(seconds.rounded())
     }
 
     /// A measured number with no more digits than it has: 2.4, 46, 0.05.

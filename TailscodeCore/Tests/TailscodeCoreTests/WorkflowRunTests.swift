@@ -660,9 +660,9 @@ struct WorkflowRunTests {
 
     @Test("Durations read as a person would say them")
     func durationFormatting() {
-        #expect(WorkflowRun.duration(9) == "9s")
-        #expect(WorkflowRun.duration(84) == "1m24s")
-        #expect(WorkflowRun.duration(3_725) == "1h02m")
+        #expect(Elapsed.running(9) == "9s")
+        #expect(Elapsed.running(84) == "1m 24s")
+        #expect(Elapsed.running(3_725) == "1h 02m")
     }
 
     private static let startedAt = Date(timeIntervalSince1970: 1_700_000_000)

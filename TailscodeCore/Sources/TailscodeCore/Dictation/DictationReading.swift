@@ -269,7 +269,7 @@ public enum DictationReading {
     /// place from the first moment, so the words beside it never move over for it.
     public static func elapsed(_ snapshot: DictationSnapshot, _ now: TimeInterval) -> String? {
         guard let seconds = secondsOpen(snapshot, now) else { return snapshot.isOpen ? "0:00" : nil }
-        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+        return Elapsed.stopwatch(TimeInterval(seconds))
     }
 
     /// Whole seconds since the microphone opened, for whoever only has to know whether the time has moved on.

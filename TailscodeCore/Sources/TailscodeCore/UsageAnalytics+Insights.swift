@@ -54,7 +54,7 @@ extension UsageAnalytics {
                 Record(
                     id: "longestTurn", symbolName: "hourglass", glyph: "◷",
                     title: Localized.text("Longest turn"),
-                    value: SessionSpend.duration(seconds),
+                    value: Elapsed.brief(seconds),
                     detail: turn.prompt))
         }
         if streak >= 2 {

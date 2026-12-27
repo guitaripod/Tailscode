@@ -1,14 +1,6 @@
 import Foundation
 import TailscodeCore
 
-/// A clip's length as a clip says it: minutes and two-digit seconds, the way a player does.
-enum StudioClipTime {
-    static func badge(seconds: Int) -> String {
-        let whole = max(0, seconds)
-        return "\(whole / 60):" + (whole % 60 < 10 ? "0" : "") + "\(whole % 60)"
-    }
-}
-
 /// Which tile the shelf marks and which clip a landed render is, read once from the job so the
 /// shelf, the stage and the arrows can never disagree about them.
 enum StudioVideoSelection {
@@ -86,7 +78,7 @@ enum StudioClipShelf {
             items.append(
                 StudioShelfItem(
                     id: entry.id, words: entry.recipe.prompt, kind: .clip, madeAt: entry.finishedAt,
-                    badge: entry.isPlayable ? StudioClipTime.badge(seconds: entry.recipe.seconds) : nil,
+                    badge: entry.isPlayable ? Elapsed.stopwatch(TimeInterval(entry.recipe.seconds)) : nil,
                     isMissing: !entry.isPlayable || missing.contains(entry.id)))
         }
         return items

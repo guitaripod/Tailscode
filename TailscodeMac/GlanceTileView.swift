@@ -291,7 +291,7 @@ final class GlanceTileView: NSView, KeyRevealing {
             return
         }
         clockLabel.isHidden = false
-        clockLabel.stringValue = Self.elapsed(since: started)
+        clockLabel.stringValue = Elapsed.running(Date().timeIntervalSince(started))
         guard clock == nil, window != nil, !isHiddenOrHasHiddenAncestor,
             MotionBudget.level < .critical
         else { return }
@@ -309,16 +309,6 @@ final class GlanceTileView: NSView, KeyRevealing {
     }
 
     var ownsClock: Bool { clock != nil }
-
-    static func elapsed(since start: Date, now: Date = Date()) -> String {
-        let seconds = max(0, Int(now.timeIntervalSince(start)))
-        let hours = seconds / 3600
-        let minutes = (seconds % 3600) / 60
-        let rest = seconds % 60
-        return hours > 0
-            ? String(format: "%d:%02d:%02d", hours, minutes, rest)
-            : String(format: "%d:%02d", minutes, rest)
-    }
 
     /// The characters the tail has room for: the columns a line of the body face holds times the
     /// lines between the header and the footer.

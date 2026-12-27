@@ -52,6 +52,18 @@ struct WorkBackTurnTests {
         let groups = NeuralTurnCache.groups(of: [asked, answer, moved, reply])
         #expect(groups.map { $0.map(\.id) } == [["a1", "n2", "a2"]])
     }
+
+    @Test("its clock starts at the report that woke the agent, not at the prompt before it")
+    func clock() {
+        func start(_ messages: [ChatMessage]) -> Date? {
+            StatusFacts.turnStart(
+                in: ConversationState(
+                    messages: messages, status: .running, connection: .live, hasLoadedTranscript: true))
+        }
+        #expect(start([asked, answer, report]) == report.createdAt)
+        #expect(start([asked, answer, report, reply]) == report.createdAt)
+        #expect(start([asked]) == asked.createdAt)
+    }
 }
 
 @Suite("opencode's note that work ended stays inside the turn that is still running")

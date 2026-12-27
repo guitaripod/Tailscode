@@ -332,9 +332,9 @@ import Testing
 
 @Suite struct MediaTileReadingTests {
     @Test func clocksReadTheWayPlayersPrintThem() {
-        #expect(MediaTileReading.clock(6) == "0:06")
-        #expect(MediaTileReading.clock(754.9) == "12:34")
-        #expect(MediaTileReading.clock(3723) == "1:02:03")
+        #expect(Elapsed.stopwatch(6) == "0:06")
+        #expect(Elapsed.stopwatch(754.9) == "12:34")
+        #expect(Elapsed.stopwatch(3723) == "1:02:03")
         #expect(MediaTileReading.progress(at: nil, of: 7.98) == "0:08")
         #expect(MediaTileReading.progress(at: 2.6, of: 7.98) == "0:02 / 0:08")
         #expect(MediaTileReading.progress(at: 9, of: 7.98) == "0:08 / 0:08")

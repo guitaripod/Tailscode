@@ -108,22 +108,6 @@ extension SessionListViewController {
             ? String(localized: "Empty conversation") : String(localized: "New conversation")
     }
 
-    private static func relativeDate(_ date: Date) -> String {
-        let now = Date()
-        let calendar = Calendar.current
-        if calendar.isDateInToday(date) {
-            let diff = now.timeIntervalSince(date)
-            if diff < 60 { return String(localized: "Just now") }
-            if diff < 3600 { return String(localized: "\(Int(diff / 60))m ago") }
-            return date.formatted(.dateTime.hour().minute())
-        }
-        if calendar.isDateInYesterday(date) { return String(localized: "Yesterday") }
-        if calendar.isDate(date, equalTo: now, toGranularity: .weekOfYear) {
-            return date.formatted(.dateTime.weekday(.wide))
-        }
-        return date.formatted(.dateTime.month(.abbreviated).day())
-    }
-
     @objc func refresh() { Task { await viewModel.load() } }
 
     /// A server is asked which folder; the model inside the device works in none, so its chat opens at once.

@@ -58,11 +58,9 @@ extension CleanReceipt {
         Int((Double(words) / readingWordsPerMinute * 60).rounded())
     }
 
-    /// A reading time as a person says it: "45 s", "3 min 10 s".
+    /// A reading time as a person says it: "45s", "3m 10s".
     public static func duration(reading words: Int) -> String {
-        let seconds = seconds(reading: words)
-        return seconds < 60
-            ? Localized.text("%ld s", seconds) : Localized.text("%ld min %ld s", seconds / 60, seconds % 60)
+        Elapsed.brief(TimeInterval(seconds(reading: words)))
     }
 
     /// Minutes of reading the last seven days spared, at least one when any word was.

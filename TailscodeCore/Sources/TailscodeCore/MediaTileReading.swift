@@ -8,17 +8,6 @@ public enum MediaTileReading {
         file.filename ?? file.path.map(PictureShowing.basename) ?? Localized.text("file")
     }
 
-    /// A length or a position as a player shows it: `0:06`, `12:34`, `1:02:03`.
-    public static func clock(_ seconds: Double) -> String {
-        guard seconds.isFinite, seconds >= 0 else { return "0:00" }
-        let whole = Int(seconds.rounded(.down))
-        let hours = whole / 3600
-        let minutes = (whole % 3600) / 60
-        let rest = whole % 60
-        let two = { (value: Int) in value < 10 ? "0\(value)" : "\(value)" }
-        return hours > 0 ? "\(hours):\(two(minutes)):\(two(rest))" : "\(minutes):\(two(rest))"
-    }
-
     /// Where a playing file is against its length (`0:12 / 1:03`), its length alone before it
     /// plays, or nil while neither is known.
     ///
@@ -26,9 +15,9 @@ public enum MediaTileReading {
     /// seconds is an eight-second song. A position counts whole seconds gone.
     public static func progress(at position: Double?, of duration: Double?) -> String? {
         let length = duration.flatMap { $0.isFinite && $0 > 0 ? $0.rounded() : nil }
-        guard let position, position.isFinite, position >= 0 else { return length.map(clock) }
-        guard let length else { return clock(position) }
-        return "\(clock(min(position, length))) / \(clock(length))"
+        guard let position, position.isFinite, position >= 0 else { return length.map(Elapsed.stopwatch) }
+        guard let length else { return Elapsed.stopwatch(position) }
+        return "\(Elapsed.stopwatch(min(position, length))) / \(Elapsed.stopwatch(length))"
     }
 
     /// How far through its length a playing file is, from 0 to 1.

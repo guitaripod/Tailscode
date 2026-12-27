@@ -439,9 +439,9 @@ final class BrainFooterView: NSView {
         }
         let text: String
         if playing {
-            text = model.replayTime(now: now).map { NeuralReading.duration($0) } ?? ""
+            text = model.replayTime(now: now).map { Elapsed.running($0) } ?? ""
         } else if settled {
-            text = model.line.duration ?? NeuralReading.duration(model.timeline.duration)
+            text = model.line.duration ?? Elapsed.running(model.timeline.duration)
         } else {
             text = ""
         }

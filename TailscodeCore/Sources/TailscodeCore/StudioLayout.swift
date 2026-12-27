@@ -465,12 +465,6 @@ public enum StudioWords {
     /// What the sound chip says before anything is asked for: the model decides.
     public static var soundAuto: String { Localized.text("Auto") }
 
-    /// A clip's length as a clock, which is how a poster wears it: 0:05, 1:12.
-    public static func duration(_ seconds: Int) -> String {
-        let whole = max(0, seconds)
-        return String(format: "%d:%02d", whole / 60, whole % 60)
-    }
-
     public static var dragOutHint: String { Localized.text("Drag out to save") }
 
     public static var startFromTitle: String { Localized.text("Start from") }
@@ -552,9 +546,9 @@ public enum StudioLayoutCheck {
             strip.stage.height == 700 - StudioMetrics.pane.toolbarHeight - 132 - StudioMetrics.pane.stripHeight,
             "a strip takes its height from the stage, and a rail its width")
 
-        expect(StudioWords.duration(5) == "0:05", "a five second clip wears 0:05")
-        expect(StudioWords.duration(72) == "1:12", "and a minute and twelve wears 1:12")
-        expect(StudioWords.duration(-3) == "0:00", "a length is never negative")
+        expect(Elapsed.stopwatch(5) == "0:05", "a five second clip wears 0:05")
+        expect(Elapsed.stopwatch(72) == "1:12", "and a minute and twelve wears 1:12")
+        expect(Elapsed.stopwatch(-3) == "0:00", "a length is never negative")
 
         let forged = StudioChips.forge(for: ForgeBoard(recipe: ForgeRecipe(prompt: "a cat", seconds: 5)))
         expect(

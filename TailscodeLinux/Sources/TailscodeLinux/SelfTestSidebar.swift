@@ -103,7 +103,7 @@ extension SelfTest {
         for width in stride(from: 900.0, through: 80, by: -10) {
             SidebarRow.fit(row, plan: face.plan, listWidth: width)
             try expect(shown(SidebarRow.Words.title), "the title stays at \(Int(width))")
-            try expect(shown(SidebarRow.Words.age), "the age stays at \(Int(width))")
+            try expect(shown(SidebarRow.Words.figure), "the time stays at \(Int(width))")
             try expect(shown(SidebarRow.Words.mark(.pinned)), "the pin stays at \(Int(width))")
             for part in parts {
                 let now = shown(part)

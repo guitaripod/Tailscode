@@ -74,7 +74,7 @@ struct CompactionStoryTests {
     func summaryHeader() {
         let header = CompactionStory.summaryHeader(
             Compaction(tokensBefore: 100_000, tokensAfter: 10_000, duration: 61))
-        #expect(header == "100.0k → 10.0k tokens · 90% freed · 1m 1s — this is what the agent carries forward.")
+        #expect(header == "100.0k → 10.0k tokens · 90% freed · 1m 01s — this is what the agent carries forward.")
         #expect(
             CompactionStory.summaryHeader(Compaction())
                 == "What the agent carries forward from here.")

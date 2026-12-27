@@ -47,7 +47,7 @@ enum WorkflowCardView {
         gtk_widget_set_visible(headline, run == nil ? 0 : 1)
         gtk_box_append(ptr(header), headline)
         let elapsed = Gtk.label(
-            (run?.elapsed(at: now)).map(WorkflowRun.duration) ?? "",
+            (run?.elapsed(at: now)).map(Elapsed.running) ?? "",
             css: "workflow-elapsed", selectable: false)
         gtk_widget_set_visible(elapsed, run?.elapsed(at: now) == nil ? 0 : 1)
         gtk_box_append(ptr(header), elapsed)
@@ -127,7 +127,7 @@ enum WorkflowCardView {
         setExclusiveClass(head[3], among: Self.headlineClasses, to: run.map(headlineClass) ?? "dim")
         gtk_widget_set_visible(head[3], run == nil ? 0 : 1)
         let elapsed = run?.elapsed(at: now)
-        setLabel(head[4], text: elapsed.map(WorkflowRun.duration) ?? "")
+        setLabel(head[4], text: elapsed.map(Elapsed.running) ?? "")
         gtk_widget_set_visible(head[4], elapsed == nil ? 0 : 1)
 
         guard let body = gtk_widget_get_next_sibling(button) else { return true }
@@ -203,7 +203,7 @@ enum WorkflowCardView {
         setLabel(head[2], text: tool ?? "")
         gtk_widget_set_visible(head[2], tool == nil ? 0 : 1)
         let elapsed = agent.elapsed(at: now, in: run)
-        setLabel(head[3], text: elapsed.map(WorkflowRun.duration) ?? "")
+        setLabel(head[3], text: elapsed.map(Elapsed.running) ?? "")
         gtk_widget_set_visible(head[3], elapsed == nil ? 0 : 1)
         return true
     }
@@ -380,7 +380,7 @@ enum WorkflowCardView {
         gtk_box_append(ptr(header), tool)
         let out = agent.elapsed(at: now, in: run)
         let elapsed = Gtk.label(
-            out.map(WorkflowRun.duration) ?? "", css: "workflow-elapsed", selectable: false)
+            out.map(Elapsed.running) ?? "", css: "workflow-elapsed", selectable: false)
         gtk_widget_set_visible(elapsed, out == nil ? 0 : 1)
         gtk_box_append(ptr(header), elapsed)
 

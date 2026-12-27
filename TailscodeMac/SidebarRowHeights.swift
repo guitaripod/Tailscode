@@ -185,16 +185,14 @@ enum SidebarRowMetrics {
         return offset
     }
 
-    /// Where the last line's baseline sits under the top of its label, with the model chip's face
-    /// in the line or without it.
-    static func detailBaseline(chip: Bool) -> CGFloat {
+    /// Where the last line's baseline sits under the top of its label. The model chip's face stands
+    /// no taller than the line's own, so it does not move it, whatever AppKit answers for the two
+    /// together.
+    static func detailBaseline() -> CGFloat {
         let footnote = MacTheme.Ramp.font(.panelFootnote)
-        let meta = MacTheme.Ramp.font(.rowMeta)
-        let key = "detail-baseline|\(chip)|\(footnote.pointSize)|\(meta.pointSize)"
+        let key = "detail-baseline|\(footnote.pointSize)"
         if let offset = lines[key] { return offset }
-        let line = NSMutableAttributedString(string: "Ag", attributes: [.font: footnote])
-        if chip { line.append(NSAttributedString(string: " Ag", attributes: [.font: meta])) }
-        ruler.attributedStringValue = line
+        ruler.attributedStringValue = NSAttributedString(string: "Ag", attributes: [.font: footnote])
         let offset = ruler.firstBaselineOffsetFromTop
         lines[key] = offset
         return offset

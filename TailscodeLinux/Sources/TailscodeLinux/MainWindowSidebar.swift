@@ -582,16 +582,19 @@ extension MainWindow {
         Gtk.removeChildren(of: sidebarBanner)
         Gtk.removeChildren(of: sidebarList)
         let vocabulary = ChatListFixture.vocabulary()
+        let width = sidebarRowWidth()
         for section in sections {
             gtk_box_append(ptr(sidebarList), SidebarRow.header(section.heading).row)
             for row in section.rows {
-                gtk_box_append(
-                    ptr(sidebarList),
-                    SidebarRow.make(
-                        row.model,
-                        focused: row.model.entry.session.id == ChatListFixture.openSessionID,
-                        vocabulary: vocabulary, section: row.section, news: row.news,
-                        onOpen: {}, onMenu: { _, _, _ in }))
+                let focused = row.model.entry.session.id == ChatListFixture.openSessionID
+                let widget = SidebarRow.make(
+                    row.model, focused: focused, vocabulary: vocabulary, section: row.section, news: row.news,
+                    onOpen: {}, onMenu: { _, _, _ in })
+                gtk_box_append(ptr(sidebarList), widget)
+                let face = SidebarRow.face(
+                    row.model, focused: focused, marked: false, vocabulary: vocabulary, section: row.section,
+                    news: row.news)
+                SidebarRow.fit(widget, plan: face.plan, listWidth: width)
             }
         }
     }

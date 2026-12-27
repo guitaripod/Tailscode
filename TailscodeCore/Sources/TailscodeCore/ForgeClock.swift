@@ -61,14 +61,10 @@ public struct ForgeClock: Sendable, Codable, Equatable {
     }
 
     /// Seconds as a person would say them: under a minute in seconds, otherwise minutes with the
-    /// seconds only while there are fewer than ten minutes.
+    /// seconds only while there are some and fewer than ten minutes.
     public static func words(_ seconds: TimeInterval) -> String {
-        let whole = Int(seconds.rounded())
-        if whole < 60 { return Localized.text("%@ s", "\(max(whole, 1))") }
-        let minutes = whole / 60
-        let rest = whole % 60
-        if minutes >= 10 || rest == 0 { return Localized.text("%@ min", "\(minutes)") }
-        return Localized.text("%@ min %@ s", "\(minutes)", "\(rest)")
+        let whole = max(1, seconds.rounded())
+        return whole < 600 ? Elapsed.still(whole) : Elapsed.brief(whole)
     }
 
     /// The line under a draft: what the render should cost before it is pressed.

@@ -93,10 +93,10 @@ struct NoticeWireTests {
             text: "**Done.** I added a [link](http://x.y) and `code`.\n```\nhidden\n```\nSecond line")
         let reading = NoticeWords.reading(wire)
         #expect(reading.headline == "Finished")
-        #expect(reading.facts == ["4m", "12 tools", "+24 \u{2212}6"])
+        #expect(reading.facts == ["3m 42s", "12 tools", "+24 \u{2212}6"])
         #expect(reading.excerpt == "Done. I added a link and code. Second line")
         #expect(reading.replyPlaceholder == "Message your agent…")
-        #expect(reading.lead == "Finished · 4m · 12 tools · +24 \u{2212}6")
+        #expect(reading.lead == "Finished · 3m 42s · 12 tools · +24 \u{2212}6")
     }
 
     @Test("A short turn of one tool says one tool, and a done notice with no numbers has no facts")
@@ -113,7 +113,7 @@ struct NoticeWireTests {
             NoticeWire(
                 kind: .failed, seconds: 70, tools: 3, text: "boom   happened", prompt: "  fix it "))
         #expect(reading.headline == "Failed")
-        #expect(reading.facts == ["1m", "3 tools"])
+        #expect(reading.facts == ["1m 10s", "3 tools"])
         #expect(reading.excerpt == "boom happened")
         #expect(reading.retryPrompt == "fix it")
     }
@@ -227,13 +227,13 @@ struct NoticeWireTests {
         #expect(reading.passage == reading.excerpt)
     }
 
-    @Test("Durations read in seconds, minutes and hours, with one decimal under ten hours")
+    @Test("Durations read in seconds, minutes and hours, two of them at a time")
     func durations() {
-        #expect(NoticeWords.duration(59) == "59s")
-        #expect(NoticeWords.duration(60) == "1m")
-        #expect(NoticeWords.duration(222) == "4m")
-        #expect(NoticeWords.duration(3600) == "1.0h")
-        #expect(NoticeWords.duration(40000) == "11h")
+        #expect(Elapsed.running(59) == "59s")
+        #expect(Elapsed.running(60) == "1m 00s")
+        #expect(Elapsed.running(222) == "3m 42s")
+        #expect(Elapsed.running(3600) == "1h 00m")
+        #expect(Elapsed.running(40000) == "11h 06m")
     }
 
     @Test("Each kind of notice wears the category, symbol and tone of its alert face")

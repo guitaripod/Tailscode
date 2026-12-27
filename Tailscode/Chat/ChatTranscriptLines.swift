@@ -20,7 +20,7 @@ enum ChatTranscriptLines {
     static func workflow(_ run: WorkflowRun, at now: Date = Date()) -> String {
         var line = "**" + String(localized: "Workflow · \(run.name)") + "**"
             + " — " + run.headline(at: now)
-        if let elapsed = run.elapsed(at: now) { line += " · " + WorkflowRun.duration(elapsed) }
+        if let elapsed = run.elapsed(at: now) { line += " · " + Elapsed.running(elapsed) }
         if let result = WorkflowAnswer.text(run.result, limit: 240),
             let said = sentence(result, limit: 200), !said.hasPrefix("{"), !said.hasPrefix("[")
         {

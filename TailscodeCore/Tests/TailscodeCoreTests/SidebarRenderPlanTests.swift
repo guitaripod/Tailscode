@@ -155,9 +155,9 @@ struct SidebarRenderPlanTests {
                 presence: .unobserved, observedAt: nil,
                 now: Date(timeIntervalSince1970: seconds))
         }
-        #expect(model(at: 1_030).age == "30s")
-        #expect(model(at: 1_031).age == "31s")
-        #expect(model(at: 1_031).age == "31s")
+        #expect(model(at: 1_030).figure == "30s ago")
+        #expect(model(at: 1_031).figure == "31s ago")
+        #expect(model(at: 1_031).figure == "31s ago")
         #expect(cache.hits == 1)
     }
 

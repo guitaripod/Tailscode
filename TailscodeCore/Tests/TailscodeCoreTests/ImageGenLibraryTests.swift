@@ -299,7 +299,7 @@ struct ImageGenLibraryTests {
         #expect(ImageGenLibraryWords.line(count: 0, staleSince: nil) == ImageGenLibraryWords.count(0))
         #expect(
             ImageGenLibraryWords.line(count: 3, staleSince: now.addingTimeInterval(-120), now: now)
-                == "3 pictures · as of 2 min ago")
+                == "3 pictures · as of 2m ago")
         #expect(ImageGenLibraryWords.day(now, now: now) == "Today")
         #expect(ImageGenLibraryWords.day(now.addingTimeInterval(-86_400), now: now) == "Yesterday")
         #expect(!ImageGenLibraryWords.day(now.addingTimeInterval(-86_400 * 9), now: now).isEmpty)

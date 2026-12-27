@@ -277,7 +277,7 @@ extension SelfTest {
                 of: WorkflowCardView.make(call, key: "wf", context: context))
         }
         try expect(
-            clock(.running, ending: nil, read: over) == "clocks=" + WorkflowRun.duration(252),
+            clock(.running, ending: nil, read: over) == "clocks=" + Elapsed.running(252),
             "an agent still out under a run that is going is timed to the reader's clock")
         try expect(
             clock(.running, ending: nil, read: week) != clock(.running, ending: nil, read: over),
@@ -285,7 +285,7 @@ extension SelfTest {
         for ending in [WorkflowRun.State.finished, .stopped("stopped"), .failed("broke")] {
             try expect(
                 clock(ending, ending: over, read: over) == "clocks="
-                    + WorkflowRun.duration(252),
+                    + Elapsed.running(252),
                 "an ended run credits its rows with the errand they ran, not the sidecar's own"
                     + " half hour past it")
             try expect(

@@ -27,7 +27,11 @@ struct ChatRowFacts: Equatable {
     private var said: SessionRowSpoken
 
     var news: ChatRowNews? { plan.news }
-    var age: String { plan.age }
+    var figure: String { plan.figure }
+    /// The column's figure as it reads among other words, where a bare length would not say of what.
+    var inlineFigure: String { saysWorked ? Localized.text("worked %@", plan.figure) : plan.figure }
+    /// Whether the figure is the time worked, and not when the chat last moved.
+    private let saysWorked: Bool
 
     /// What a screen reader is told, put together only when one asks: the relative date in it is
     /// an ICU call, and a row's facts are built for every card on every rebuild.
@@ -67,6 +71,7 @@ struct ChatRowFacts: Equatable {
         self.mark = row.columnMark
         self.emphasis = row.emphasis
         self.plan = plan
+        self.saysWorked = row.time.worked == plan.figure
         self.master = master
         self.said = SessionRowSpoken(row: row, plan: plan, master: master?.master.name, title: title)
     }
@@ -84,7 +89,8 @@ struct ChatRowFacts: Equatable {
         self.plan = SessionRowPlan(
             preset: ChatListSettingsStore.current.preset, marks: [], master: false, news: nil,
             project: chat.projectName, server: chat.profileName, agent: nil, chip: nil,
-            age: SessionRowModel.age(of: chat.updatedAt))
+            figure: SessionRowTime(movedAt: chat.updatedAt).figure)
+        self.saysWorked = false
         self.master = nil
         self.said = SessionRowSpoken(
             title: chat.displayTitle, unread: unread, marks: [.saved], project: chat.projectName,
@@ -109,15 +115,15 @@ struct ChatRowFacts: Equatable {
         return hasher.finalize()
     }
 
-    /// The row as far as its height goes. On one line a title, a meta line and an age take the
+    /// The row as far as its height goes. On one line a title, a meta line and a time take the
     /// same room whatever they say (only whether they say anything), so a clock that only moved
-    /// the age leaves a card the height it was measured at; at the accessibility sizes every line
+    /// the time leaves a card the height it was measured at; at the accessibility sizes every line
     /// wraps, so every word counts, and so do the marks that share the title's line.
     func layoutKey(large: Bool) -> LayoutKey {
         func room(_ words: String) -> String { large || words.isEmpty ? words : " " }
         return LayoutKey(
             large: large, title: room(title), emphasis: emphasis, news: news, preset: plan.preset,
-            words: large ? [plan.project, plan.server, plan.agent, plan.age].map { $0 ?? "" } : [],
+            words: large ? [plan.project, plan.server, plan.agent, plan.moved, plan.figure].map { $0 ?? "" } : [],
             marks: large ? plan.marks : [], master: large && master != nil, peerLine: news == nil && peerLine != nil)
     }
 
@@ -144,14 +150,16 @@ struct ChatRowFacts: Equatable {
     /// The last line's words at one length of the ladder: the project a step up from the machine
     /// and the agent, and the model after them in its own tint.
     ///
-    /// - Parameter age: the age said among the words, at the sizes where it gives up its column.
+    /// - Parameter figure: the time worked said among the words, at the sizes where it gives up its
+    ///   column.
     static func metaText(
-        _ meta: SessionRowPlan.Meta, age: String? = nil, chipTrails: Bool = true, strength: Double = 1
+        _ meta: SessionRowPlan.Meta, figure: String? = nil, chipTrails: Bool = true, strength: Double = 1
     ) -> NSAttributedString {
         var pieces: [(text: String, color: UIColor)] = []
         if let project = meta.project { pieces.append((project, Theme.Color.secondaryLabel)) }
         if let origin = meta.origin { pieces.append((origin, Theme.Color.tertiaryLabel)) }
-        if let age { pieces.append((age, Theme.Color.tertiaryLabel)) }
+        if let figure { pieces.append((figure, Theme.Color.tertiaryLabel)) }
+        if let moved = meta.moved { pieces.append((moved, Theme.Color.tertiaryLabel)) }
         let chip = meta.chip.map { chip in
             meta.saysEffort ? chip : ModelChip(name: chip.name, family: chip.family, effort: nil)
         }
@@ -197,7 +205,7 @@ final class ChatRowContentView: UIView, UIContentView {
         .pinned: UIImageView(), .saved: UIImageView(), .scheduled: UIImageView(), .pullRequest: UIImageView(),
     ]
     private let masterMark = MasterMarkView(side: ChatRowContentView.masterSide)
-    private let ageLabel = UILabel()
+    private let figureLabel = UILabel()
     private let titleRow = UIStackView()
     private let text = UIStackView()
     private var leastHeight: NSLayoutConstraint?
@@ -308,15 +316,15 @@ final class ChatRowContentView: UIView, UIContentView {
         metaLabel.lineBreakMode = .byTruncatingTail
         metaLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        ageLabel.font = Theme.Ramp.font(.rowStamp)
-        ageLabel.textColor = Theme.Color.tertiaryLabel
-        ageLabel.setContentHuggingPriority(.required, for: .horizontal)
-        ageLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        figureLabel.font = Self.figureFont
+        figureLabel.textColor = Theme.Color.secondaryLabel
+        figureLabel.setContentHuggingPriority(.required, for: .horizontal)
+        figureLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        let metaRow = UIStackView(arrangedSubviews: [metaLabel, ageLabel])
+        let metaRow = UIStackView(arrangedSubviews: [metaLabel, figureLabel])
         metaRow.axis = .horizontal
         metaRow.alignment = .firstBaseline
-        metaRow.spacing = Self.ageGap
+        metaRow.spacing = Self.figureGap
 
         [titleRow, newsLabel, metaRow].forEach(text.addArrangedSubview)
         text.axis = .vertical
@@ -341,7 +349,11 @@ final class ChatRowContentView: UIView, UIContentView {
 
     private var textLead: NSLayoutConstraint?
 
-    private static let ageGap: CGFloat = Theme.Spacing.xs + 2
+    /// The last line's own face with every digit one width, so the figures stand in a column.
+    static var figureFont: UIFont {
+        .monospacedDigitSystemFont(ofSize: Theme.Ramp.font(.panelFootnote).pointSize, weight: .regular)
+    }
+    private static let figureGap: CGFloat = Theme.Spacing.xs + 2
 
     /// Stands `made` at the row's leading edge, in place of the face that was there, centred on the
     /// row's words: the face has no tile to square up with the title any more, and a character
@@ -479,7 +491,7 @@ final class ChatRowContentView: UIView, UIContentView {
             drawMarks()
         }
         metaLabel.numberOfLines = large ? 0 : 1
-        ageLabel.text = facts.age
+        figureLabel.text = facts.figure
         fittedFor = nil
         fit(width: bounds.width)
     }
@@ -497,7 +509,7 @@ final class ChatRowContentView: UIView, UIContentView {
         var spelled: [SessionRowPlan.Meta: NSAttributedString] = [:]
         func spell(_ meta: SessionRowPlan.Meta) -> NSAttributedString {
             if let known = spelled[meta] { return known }
-            let words = ChatRowFacts.metaText(meta, age: large ? facts.age : nil, strength: strength)
+            let words = ChatRowFacts.metaText(meta, figure: large ? facts.inlineFigure : nil, strength: strength)
             spelled[meta] = words
             return words
         }
@@ -514,7 +526,7 @@ final class ChatRowContentView: UIView, UIContentView {
                     + (line.master && hasMaster ? gap + Double(Self.masterSide) : 0)
             },
             meta: { meta in Double(ceil(spell(meta).size().width)) },
-            age: Double(ceil(ageLabel.intrinsicContentSize.width + Self.ageGap)),
+            figure: Double(ceil(figureLabel.intrinsicContentSize.width + Self.figureGap)),
             projectFloor: Double(ceil(("Abc\u{2026}" as NSString).size(withAttributes: [.font: metaFont]).width)))
         let fitted = facts.plan.fitted(contentWidth: room, largeType: large, measure: measure)
         let previous = fittedFor?.fitted
@@ -525,7 +537,7 @@ final class ChatRowContentView: UIView, UIContentView {
         }
         masterMark.isHidden = !(fitted.title.master && hasMaster)
         metaLabel.attributedText = spell(fitted.meta)
-        ageLabel.isHidden = fitted.ageInline
+        figureLabel.isHidden = fitted.figureInline
     }
 
     override var accessibilityLabel: String? {

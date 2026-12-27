@@ -21,7 +21,7 @@ struct RowAgeClockTests {
         let row = SessionRowModel(
             entry: entry(updated: Date().addingTimeInterval(-90)), unreachable: false,
             unread: false, saved: false)
-        #expect(row.age == "1m")
+        #expect(row.figure == "1m ago")
         #expect(row.state == .live)
     }
 
@@ -32,7 +32,7 @@ struct RowAgeClockTests {
         let row = SessionRowModel(
             entry: entry(updated: updated), unreachable: true, unread: false, saved: false,
             observedAt: observed)
-        #expect(row.age == "30s")
+        #expect(row.figure == "30s ago")
         #expect(row.state == .offline)
     }
 
@@ -43,10 +43,10 @@ struct RowAgeClockTests {
             SessionRowModel(
                 entry: entry(updated: epoch), unreachable: true, unread: false, saved: false,
                 observedAt: observed
-            ).age
+            ).figure
         }
         #expect(draw() == draw())
-        #expect(draw() == "45s")
+        #expect(draw() == "45s ago")
     }
 
     @Test("An unreachable server never heard from falls back to this device's clock")
@@ -54,19 +54,19 @@ struct RowAgeClockTests {
         let row = SessionRowModel(
             entry: entry(updated: Date().addingTimeInterval(-120)), unreachable: true,
             unread: false, saved: false)
-        #expect(row.age == "2m")
+        #expect(row.figure == "2m ago")
     }
 
     @Test("Clock skew clamps at zero rather than counting backwards")
     func skewClamps() {
-        #expect(SessionRowModel.age(of: epoch.addingTimeInterval(5), asOf: epoch) == "0s")
+        #expect(Elapsed.age(of: epoch.addingTimeInterval(5), asOf: epoch) == "0s")
     }
 
     @Test("The age column scales from seconds to days")
     func scales() {
-        #expect(SessionRowModel.age(of: epoch, asOf: epoch.addingTimeInterval(9)) == "9s")
-        #expect(SessionRowModel.age(of: epoch, asOf: epoch.addingTimeInterval(600)) == "10m")
-        #expect(SessionRowModel.age(of: epoch, asOf: epoch.addingTimeInterval(7_200)) == "2h")
-        #expect(SessionRowModel.age(of: epoch, asOf: epoch.addingTimeInterval(172_800)) == "2d")
+        #expect(Elapsed.age(of: epoch, asOf: epoch.addingTimeInterval(9)) == "9s")
+        #expect(Elapsed.age(of: epoch, asOf: epoch.addingTimeInterval(600)) == "10m")
+        #expect(Elapsed.age(of: epoch, asOf: epoch.addingTimeInterval(7_200)) == "2h")
+        #expect(Elapsed.age(of: epoch, asOf: epoch.addingTimeInterval(172_800)) == "2d")
     }
 }
