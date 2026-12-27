@@ -1,15 +1,17 @@
 import CGtkShim
 import CodingAgentKit
+import CodingAgentKitApple
 import Foundation
 import TailscodeCore
 
 /// The videos and songs this desk's transcripts name (`MediaMentions`): where each can be played
 /// from, how long it is, its first frame, and the one song playing.
 ///
-/// A file is read once per row: a bridge hands a ticket URL libmpv can stream and seek in, and a
-/// server without tickets has the whole file streamed into the cache first. A video's first frame
-/// and every file's length come from a headless libmpv probe off the main thread, the frame decoded
-/// into the device's picture store like any transcript picture. Rows are rebuilt all the time, so
+/// A file is read once per row: one on this machine is played from the disk, a bridge elsewhere hands
+/// a ticket URL libmpv can stream and seek in, and a server without tickets has the whole file
+/// streamed into the cache first. A press plays as soon as that is known; the picture may come later.
+/// A video's first frame and every file's length come from a headless libmpv probe off the main
+/// thread, the frame decoded into the device's picture store like any transcript picture. Rows are rebuilt all the time, so
 /// nothing here lives in a widget: a row reads its state and the panes listening redraw it when
 /// what it is changes. A playing song's line is the exception: its time, its bar and its button are
 /// moved where they stand twice a second (`attach`), so a drag on the bar is never rebuilt away.
@@ -25,7 +27,7 @@ final class MediaDeck: @unchecked Sendable {
     }
 
     struct Ready: Sendable, Equatable {
-        /// What a player opens: a ticket URL, or a file in this desk's cache.
+        /// What a player opens: a file on this machine, a ticket URL, or a file in this desk's cache.
         let source: String
         let duration: Double?
         /// The first frame on disk, for a video whose probe wrote one.
@@ -74,6 +76,8 @@ final class MediaDeck: @unchecked Sendable {
         var muted = false
         var startAt: Double?
         var started = false
+        /// When the press that started it was made, until the clip runs.
+        var pressed: gint64 = 0
         var duration: Double?
 
         init(
@@ -153,7 +157,7 @@ final class MediaDeck: @unchecked Sendable {
     /// costs nothing, so every rebuild of every row may ask. `force` reads a failed one again.
     func read(
         _ reference: FileReference, key: String, backend: (any CodingAgentBackend)?,
-        force: Bool = false
+        server: ConnectionProfile? = nil, force: Bool = false
     ) {
         let url = reference.url ?? ""
         if let known = states[key], known.url == url {
@@ -167,14 +171,15 @@ final class MediaDeck: @unchecked Sendable {
         pruneOnce()
         tailscode_mpv_numeric_locale()
         let cache = Self.cacheDirectory
-        Task.detached(priority: .utility) { [weak self] in
-            let outcome = await Self.resolve(reference, kind: kind, backend: backend, cache: cache)
-            switch outcome {
-            case .success: MediaMisses.hold(reference)
-            case .failure(.missing): MediaMisses.note(reference)
-            case .failure: break
+        Task.detached(priority: .userInitiated) { [weak self] in
+            switch await Self.locate(reference, server: server, backend: backend, cache: cache) {
+            case .failure(let failure):
+                if failure == .missing { MediaMisses.note(reference) }
+                Gtk.onMain { [weak self] in self?.settle(key, url: url, .failure(failure)) }
+            case .success(let source):
+                MediaMisses.hold(reference)
+                await self?.look(into: source, reference, kind: kind, key: key, url: url, cache: cache)
             }
-            Gtk.onMain { [weak self] in self?.settle(key, url: url, outcome) }
         }
     }
 
@@ -185,9 +190,44 @@ final class MediaDeck: @unchecked Sendable {
             states[key] = (url, .ready(ready))
             if let poster = ready.poster { restorePoster(key, from: poster) }
         case .failure(let failure):
+            guard inline?.key != key, playingKey != key else { return }
             states[key] = (url, .failed(failure))
         }
         announce(key)
+    }
+
+    /// How long a tile waits for its picture before it can be pressed without one. An idle machine
+    /// has the picture in a quarter of a second, and the row is then built once.
+    private static let patience: Duration = .milliseconds(400)
+    /// How long after a look that ran out of time the file is looked at again, in seconds.
+    private static let lookAgain: [UInt64] = [20, 60]
+
+    /// Reads a file's length and first frame, which a press need not wait for: the row is ready to
+    /// play once `patience` is over. A look that ran out of time says the machine is busy and nothing
+    /// about the file, so the row stays ready and is looked at again; it used to be called unplayable,
+    /// for good, on a machine under load.
+    private func look(
+        into source: String, _ reference: FileReference, kind: MediaKind, key: String, url: String, cache: URL
+    ) async {
+        let plain = Ready(source: source, duration: nil, poster: nil)
+        let offer = Task { [weak self] in
+            try await Task.sleep(for: Self.patience)
+            Gtk.onMain { [weak self] in
+                guard let self, let held = self.states[key], held.url == url, held.state == .reading
+                else { return }
+                self.settle(key, url: url, .success(plain))
+            }
+        }
+        defer { offer.cancel() }
+        for wait in [0] + Self.lookAgain {
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            guard let outcome = await Self.inspect(source, reference, kind: kind, cache: cache) else {
+                AppLog.write(.ui, "no picture of \(MediaTileReading.name(of: reference)) yet: the look ran out of time")
+                continue
+            }
+            Gtk.onMain { [weak self] in self?.settle(key, url: url, outcome) }
+            return
+        }
     }
 
     /// The first frame back in the picture store, for a row whose frame was shed while nothing
@@ -216,28 +256,32 @@ final class MediaDeck: @unchecked Sendable {
         announce(key)
     }
 
-    /// Where a file is played from, its length, and for a video its first frame.
-    private static func resolve(
-        _ reference: FileReference, kind: MediaKind, backend: any CodingAgentBackend, cache: URL
-    ) async -> Result<Ready, NamedMediaFailure> {
-        let source: String
+    /// Where a file is played from.
+    private static func locate(
+        _ reference: FileReference, server: ConnectionProfile?, backend: any CodingAgentBackend, cache: URL
+    ) async -> Result<String, NamedMediaFailure> {
         do {
-            if let local = CarriedMedia.file(of: reference) {
-                source = local.path
-            } else if let streaming = backend as? any MediaStreamingBackend,
+            if let local = CarriedMedia.file(of: reference) { return .success(local.path) }
+            if let local = MediaSourcing.localPath(of: reference, on: server) { return .success(local) }
+            if let streaming = backend as? any MediaStreamingBackend,
                 let stream = try await streaming.mediaStream(for: reference, playback: .any)
             {
-                source = stream.url.absoluteString
-            } else {
-                let file = cache.appendingPathComponent(cacheName(reference))
-                if !FileManager.default.fileExists(atPath: file.path) {
-                    try await backend.fetchFile(reference, to: file)
-                }
-                source = file.path
+                return .success(stream.url.absoluteString)
             }
+            let file = cache.appendingPathComponent(cacheName(reference))
+            if !FileManager.default.fileExists(atPath: file.path) {
+                try await backend.fetchFile(reference, to: file)
+            }
+            return .success(file.path)
         } catch {
             return .failure(MediaTileReading.failure(error))
         }
+    }
+
+    /// A file's length and for a video its first frame, or nil when mpv had no time to say.
+    private static func inspect(
+        _ source: String, _ reference: FileReference, kind: MediaKind, cache: URL
+    ) async -> Result<Ready, NamedMediaFailure>? {
         guard tailscode_mpv_available() != 0 else {
             return .success(Ready(source: source, duration: nil, poster: nil))
         }
@@ -251,7 +295,10 @@ final class MediaDeck: @unchecked Sendable {
         let (opened, duration) = await probe(source, posters: posterDirectory?.path)
         let poster = posterDirectory?.appendingPathComponent("00000001.jpg").path
         let wrote = poster.map { FileManager.default.fileExists(atPath: $0) } ?? false
-        guard opened == 0 || wrote else { return .failure(.unplayable) }
+        if opened != 0, !wrote {
+            if opened == TAILSCODE_MPV_PROBE_LATE { return nil }
+            return .failure(opened == TAILSCODE_MPV_PROBE_UNREAD ? .unreachable : .unplayable)
+        }
         return .success(
             Ready(source: source, duration: duration > 0 ? duration : nil, poster: wrote ? poster : nil))
     }
@@ -567,6 +614,7 @@ final class MediaDeck: @unchecked Sendable {
     private func playInline() {
         guard let inline, let player = inline.player, !inline.started else { return }
         inline.started = true
+        inline.pressed = g_get_monotonic_time()
         tailscode_mpv_play(player, inline.source)
         refreshInline()
         tickInline()
@@ -739,7 +787,11 @@ final class MediaDeck: @unchecked Sendable {
         let position = tailscode_mpv_number(player, "time-pos")
         let length = tailscode_mpv_number(player, "duration")
         if length > 0 { inline.duration = length }
-        guard position >= 0 else { return }
+        guard position >= 0 else {
+            if inline.started { gtk_label_set_text(op(controls.position), Localized.text("Loading…")) }
+            return
+        }
+        noteInlineStart(inline)
         gtk_label_set_text(
             op(controls.position),
             MediaTileReading.progress(
@@ -749,6 +801,15 @@ final class MediaDeck: @unchecked Sendable {
             ptr(controls.bar),
             MediaTileReading.fraction(at: position, of: length > 0 ? length : inline.duration))
         settingInlineBar = false
+    }
+
+    /// Says once in the log how long a pressed clip took to run, and from where it was read.
+    private func noteInlineStart(_ inline: Inline) {
+        guard inline.pressed > 0 else { return }
+        let waited = (g_get_monotonic_time() - inline.pressed) / 1000
+        inline.pressed = 0
+        let place = inline.source.hasPrefix("/") ? "disk" : "server"
+        AppLog.write(.ui, "inline clip \(inline.name) ran after \(waited) ms, from the \(place)")
     }
 
     private func heardInline(_ event: String, _ payload: String) {

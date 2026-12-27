@@ -1,6 +1,8 @@
+import AgentTestSupport
 import CAdw
 import CGtkShim
 import CodingAgentKit
+import CodingAgentKitApple
 import Foundation
 import TailscodeCore
 
@@ -209,6 +211,41 @@ extension SelfTest {
             "a second press stands the first clip down: one plays at a time")
         MediaDeck.shared.stopInline()
         try expect(MediaDeck.shared.inlineKey == nil, "stopping lets the player go")
+        try checkSlowLook(at: path, expect: expect, pump: pump)
         return checks
+    }
+
+    /// A clip can be pressed before mpv has said anything about it, and one on this machine is played
+    /// from the disk. A pipe nobody writes to stands for a file a busy machine is slow to read: mpv
+    /// waits on it, and the row must not.
+    private static func checkSlowLook(
+        at path: String, expect: (Bool, String) throws -> Void, pump: (Double, () -> Bool) -> Bool
+    ) throws {
+        let deck = MediaDeck.shared
+        let backend = MockBackend(agentType: .claudeCode)
+        let here = ConnectionProfile(
+            id: "selftest", name: "here", backend: .claudeCode, baseURL: URL(string: "http://127.0.0.1:4096")!)
+        func ready(_ key: String, _ file: FileReference) -> MediaDeck.Ready? {
+            guard case .ready(let ready)? = deck.state(key, url: file.url) else { return nil }
+            return ready
+        }
+        let pipe = NSTemporaryDirectory() + "tailscode-selftest-\(getpid()).mp4"
+        guard mkfifo(pipe, 0o600) == 0 else { throw SelfTestFailure("inline video: no pipe to wait on") }
+        defer { unlink(pipe) }
+        let slow = ServerFile.reference(path: pipe, mime: "video/mp4", revision: nil)
+        deck.read(slow, key: "selftest:slow", backend: backend, server: here)
+        let offered = pump(3) { ready("selftest:slow", slow) != nil }
+        let writer = open(pipe, O_WRONLY | O_NONBLOCK)
+        if writer >= 0 { close(writer) }
+        try expect(offered, "a clip mpv has not answered for can be pressed")
+        try expect(ready("selftest:slow", slow)?.poster == nil, "and it has no picture yet")
+
+        let named = ServerFile.reference(path: path, mime: "video/mp4", revision: nil)
+        deck.read(named, key: "selftest:named", backend: backend, server: here)
+        try expect(
+            pump(20) { ready("selftest:named", named)?.poster != nil }, "a named clip's picture arrives")
+        try expect(ready("selftest:named", named)?.source == path, "and it is played from this disk")
+        deck.forget("selftest:slow")
+        deck.forget("selftest:named")
     }
 }

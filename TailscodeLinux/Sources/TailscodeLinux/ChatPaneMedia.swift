@@ -1,8 +1,15 @@
 import CodingAgentKit
+import CodingAgentKitApple
 import Foundation
 import TailscodeCore
 
 extension ChatPane {
+    /// The server whose files this chat names.
+    var mediaServer: ConnectionProfile? {
+        guard let id = entry?.profileID else { return nil }
+        return host?.fleetProfiles().first { $0.id == id }
+    }
+
     /// A press on a named video's tile or a song's button, or a hand on a song's bar: the video
     /// plays where its tile stands (and the sheet is the second press's business), the song plays,
     /// pauses or moves where it is. A file not yet read, or read and failed, is read again.
@@ -10,7 +17,7 @@ extension ChatPane {
         let deck = MediaDeck.shared
         guard let kind = MediaKind.of(reference), kind != .picture else { return }
         guard case .ready(let ready)? = deck.state(key, url: reference.url) else {
-            deck.read(reference, key: key, backend: backend, force: true)
+            deck.read(reference, key: key, backend: backend, server: mediaServer, force: true)
             return
         }
         let name = MediaTileReading.name(of: reference)
@@ -33,7 +40,7 @@ extension ChatPane {
         let deck = MediaDeck.shared
         guard let kind = MediaKind.of(reference), kind == .video else { return }
         guard case .ready(let ready)? = deck.state(key, url: reference.url) else {
-            deck.read(reference, key: key, backend: backend, force: true)
+            deck.read(reference, key: key, backend: backend, server: mediaServer, force: true)
             return
         }
         let at = deck.handSheet()
@@ -94,7 +101,7 @@ extension ChatPane {
         _ reference: FileReference, key: String, _ act: (ChatPane, MediaDeck.Ready) -> Void
     ) {
         guard case .ready(let ready)? = MediaDeck.shared.state(key, url: reference.url) else {
-            MediaDeck.shared.read(reference, key: key, backend: backend, force: true)
+            MediaDeck.shared.read(reference, key: key, backend: backend, server: mediaServer, force: true)
             host?.toast(PictureDesk.stillLoading)
             return
         }

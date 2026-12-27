@@ -646,7 +646,7 @@ extension ChatPane {
         context.requestMedia = { [weak self] reference, key, force in
             Gtk.onMain { [weak self] in
                 guard let self else { return }
-                MediaDeck.shared.read(reference, key: key, backend: self.backend, force: force)
+                MediaDeck.shared.read(reference, key: key, backend: self.backend, server: self.mediaServer, force: force)
             }
         }
         context.playMedia = { [weak self] reference, key in

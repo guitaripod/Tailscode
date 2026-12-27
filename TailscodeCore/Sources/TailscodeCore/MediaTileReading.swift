@@ -1,4 +1,5 @@
 import CodingAgentKit
+import CodingAgentKitApple
 import Foundation
 
 /// What a video or a song an agent named says in a transcript, in the same words on every desk.
@@ -84,6 +85,33 @@ public enum MediaTileReading {
         case .unplayable: return unplayable(name)
         case .unreachable: return unreachable(name)
         }
+    }
+}
+
+/// Where a named video or song is played from.
+public enum MediaSourcing {
+    /// The file itself, when the server that named it is this machine and the file can be read here.
+    ///
+    /// Asking the server for it would send every byte through a process that keeps out of the way of
+    /// the person's own programs, so a busy machine starves the clip on it first. Nil for a server
+    /// elsewhere, a path that is not absolute, and a file that cannot be read, which are the server's
+    /// to answer.
+    public static func localPath(
+        of file: FileReference, on server: ConnectionProfile?,
+        isThisMachine: (ConnectionProfile) -> Bool = QuickAskLocal.isThisMachine,
+        isReadable: (String) -> Bool = isReadableFile
+    ) -> String? {
+        guard let server, let path = ServerFile.path(of: file) ?? file.path, path.hasPrefix("/"),
+            isThisMachine(server), isReadable(path)
+        else { return nil }
+        return path
+    }
+
+    public static func isReadableFile(_ path: String) -> Bool {
+        var isDirectory: ObjCBool = false
+        let manager = FileManager.default
+        return manager.fileExists(atPath: path, isDirectory: &isDirectory) && !isDirectory.boolValue
+            && manager.isReadableFile(atPath: path)
     }
 }
 

@@ -805,6 +805,7 @@ GtkWidget *tailscode_mpv_area(TailscodeMpv *player);
 /// A property as mpv prints it, in a buffer the next call overwrites; empty when it has none.
 const char *tailscode_mpv_text(TailscodeMpv *player, const char *name);
 void tailscode_mpv_take_render_stats(TailscodeMpv *player, guint64 *renders, gint64 *total_us, gint64 *max_us);
+/// Opens `url`, at once or as soon as the player has something to draw into.
 void tailscode_mpv_play(TailscodeMpv *player, const char *url);
 
 /// A NULL-terminated mpv command, exactly as `VideoCommand.mpvCommand` states it.
@@ -821,7 +822,11 @@ void tailscode_mpv_numeric_locale(void);
 
 /// Opens a file or URL headlessly and reads its length; with `poster_dir`, also writes one frame a
 /// tenth of the way in as `00000001.jpg` there. Blocks for up to `timeout` seconds, so it runs off
-/// the main thread. Returns 0 when the file opened.
+/// the main thread. Returns 0 when the file opened, `TAILSCODE_MPV_PROBE_LATE` when the time ran out
+/// before mpv could say, `TAILSCODE_MPV_PROBE_UNREAD` when its bytes could not be had, and -1 for a
+/// file mpv does not play.
+#define TAILSCODE_MPV_PROBE_LATE -2
+#define TAILSCODE_MPV_PROBE_UNREAD -3
 int tailscode_mpv_probe(const char *url, const char *poster_dir, double timeout, double *duration);
 /// One exact frame of a clip as a PNG at `out_path`, the last one where `at` is negative. Blocking,
 /// so never on the main thread. Returns 0 once the file is written.

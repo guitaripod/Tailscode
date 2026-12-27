@@ -3469,6 +3469,9 @@ struct TailscodeMpv {
     GtkWidget *picture;
     GtkWidget *probe;
     int context_state;
+    /// What to open once the frame thread has its context, and the turn of the main loop that opens it.
+    char *held_url;
+    guint pending_open;
     gboolean stop;
     gboolean wake;
     gboolean redraw;
@@ -3590,9 +3593,31 @@ static gboolean tailscode_mpv_drain(gpointer raw) {
     return G_SOURCE_REMOVE;
 }
 
+/// mpv's events outrank the frame clock, as everything `tailscode_on_main` carries does: at idle
+/// priority a window that paints without a pause, which is every window on a machine drawing in
+/// software, never came to them, so a clip that had opened was never told so.
 static void tailscode_mpv_wakeup(void *raw) {
     TailscodeMpv *player = raw;
-    tailscode_mpv_ask(player, &player->pending_events, G_PRIORITY_DEFAULT_IDLE, tailscode_mpv_drain);
+    tailscode_mpv_ask(player, &player->pending_events, G_PRIORITY_DEFAULT, tailscode_mpv_drain);
+}
+
+/// Whether the GL context current here is drawn by the processor.
+static gboolean tailscode_mpv_draws_in_software(void) {
+    const char *renderer = (const char *)glGetString(GL_RENDERER);
+    if (!renderer) return FALSE;
+    static const char *const names[] = {"llvmpipe", "softpipe", "swrast", "Software Rasterizer"};
+    for (gsize index = 0; index < G_N_ELEMENTS(names); index++) {
+        if (strstr(renderer, names[index])) return TRUE;
+    }
+    return FALSE;
+}
+
+/// Without a GPU mpv's own scaling is what a clip costs: at its defaults one 1080p60 clip took
+/// fourteen cores, and on three it drew 8 frames a second where the plain scalers draw 46.
+static void tailscode_mpv_spare_processor(TailscodeMpv *player) {
+    if (!tailscode_mpv_draws_in_software()) return;
+    const char *command[] = {"apply-profile", "fast", NULL};
+    mpv_command_async(player->mpv, 0, command);
 }
 
 /// The tiling rebuilds its widget tree whenever a pane opens or closes, and GTK unrealizes every
@@ -3612,6 +3637,7 @@ static void tailscode_mpv_realize(GtkGLArea *area, gpointer raw) {
         mpv_render_context_free(player->render);
         player->render = NULL;
     }
+    tailscode_mpv_spare_processor(player);
     mpv_opengl_init_params gl = {.get_proc_address = tailscode_mpv_proc};
     int advanced = 0;
     mpv_render_param params[] = {
@@ -3984,6 +4010,35 @@ static gboolean tailscode_mpv_frames_context(TailscodeMpv *player, EGLContext *m
     return TRUE;
 }
 
+static void tailscode_mpv_load(TailscodeMpv *player, const char *url) {
+    const char *command[] = {"loadfile", url, "replace", NULL};
+    mpv_command_async(player->mpv, 0, command);
+}
+
+/// On GTK's thread, once the frame thread knows whether it has a context: what was asked for in the
+/// meantime is opened, or refused. A context that could not be had moves later players to a GL area.
+static gboolean tailscode_mpv_frames_opened(gpointer raw) {
+    TailscodeMpv *player = raw;
+    g_mutex_lock(&player->sync->lock);
+    player->pending_open = 0;
+    int state = player->context_state;
+    g_mutex_unlock(&player->sync->lock);
+    char *url = player->held_url;
+    player->held_url = NULL;
+    if (player->disposed) {
+        g_free(url);
+        return G_SOURCE_REMOVE;
+    }
+    if (state != 1) {
+        tailscode_mpv_frames_ok = 0;
+        tailscode_mpv_report(player, "error", "mpv could not use this pane's OpenGL");
+    } else if (url) {
+        tailscode_mpv_load(player, url);
+    }
+    g_free(url);
+    return G_SOURCE_REMOVE;
+}
+
 /// The frame thread: mpv's GL context lives here, so drawing a frame — and waiting for the moment
 /// it is due, which mpv does inside the render call — never holds GTK's thread. Each frame is drawn
 /// into a free buffer, finished on the GPU, and handed to GTK as the newest one.
@@ -4010,7 +4065,9 @@ static gpointer tailscode_mpv_frames_run(gpointer raw) {
     }
     g_mutex_lock(&player->sync->lock);
     player->context_state = made ? 1 : -1;
-    g_cond_broadcast(&player->sync->cond);
+    if (!player->stop) {
+        player->pending_open = g_idle_add_full(G_PRIORITY_DEFAULT, tailscode_mpv_frames_opened, player, NULL);
+    }
     g_mutex_unlock(&player->sync->lock);
     if (made) mpv_render_context_set_update_callback(render, tailscode_mpv_frames_update, player);
     while (made) {
@@ -4101,20 +4158,28 @@ static void tailscode_mpv_frames_resize(GtkDrawingArea *area, int width, int hei
 }
 
 /// The frame thread is started when the pane first exists on screen, as a GL area made its context
-/// then, and the caller waits for it: mpv opens a video only into a render context that is there.
+/// then. mpv opens a video only into a render context that is there, so what is played before the
+/// thread has one is held for it (`tailscode_mpv_play`) and nobody waits: GTK's thread used to stand
+/// still here for up to three seconds, and a machine too busy to make a context in that time had its
+/// clip called unplayable while the context was still being made.
 static void tailscode_mpv_frames_realize(GtkWidget *widget, gpointer raw) {
     (void)widget;
     TailscodeMpv *player = raw;
     if (player->thread) return;
     player->thread = g_thread_new("tailscode-mpv", tailscode_mpv_frames_run, player);
-    gint64 until = g_get_monotonic_time() + 3 * G_TIME_SPAN_SECOND;
+}
+
+/// Keeps `url` for a frame thread that is still making its context. A player whose area was never on
+/// screen has no thread and holds nothing: that is a song, which needs no context.
+static gboolean tailscode_mpv_frames_hold(TailscodeMpv *player, const char *url) {
+    if (!player->frames || !player->thread) return FALSE;
     g_mutex_lock(&player->sync->lock);
-    while (player->context_state == 0) {
-        if (!g_cond_wait_until(&player->sync->cond, &player->sync->lock, until)) break;
-    }
-    int state = player->context_state;
+    gboolean waiting = player->context_state == 0 || player->pending_open;
     g_mutex_unlock(&player->sync->lock);
-    if (state != 1) tailscode_mpv_report(player, "error", "mpv could not use this pane's OpenGL");
+    if (!waiting) return FALSE;
+    g_free(player->held_url);
+    player->held_url = g_strdup(url);
+    return TRUE;
 }
 
 TailscodeMpv *tailscode_mpv_new(
@@ -4212,8 +4277,7 @@ GtkWidget *tailscode_mpv_area(TailscodeMpv *player) { return player ? player->ar
 
 void tailscode_mpv_play(TailscodeMpv *player, const char *url) {
     if (!player || !player->mpv) return;
-    const char *command[] = {"loadfile", url, "replace", NULL};
-    mpv_command_async(player->mpv, 0, (const char **)command);
+    if (!tailscode_mpv_frames_hold(player, url)) tailscode_mpv_load(player, url);
     player->playing = TRUE;
 }
 
@@ -4281,7 +4345,7 @@ int tailscode_mpv_probe(const char *url, const char *poster_dir, double timeout,
     }
     const char *command[] = {"loadfile", url, "replace", NULL};
     mpv_command(mpv, command);
-    int status = -1;
+    int status = TAILSCODE_MPV_PROBE_LATE;
     gint64 deadline = g_get_monotonic_time() + (gint64)(timeout * G_USEC_PER_SEC);
     while (g_get_monotonic_time() < deadline) {
         mpv_event *event = mpv_wait_event(mpv, 0.25);
@@ -4295,7 +4359,9 @@ int tailscode_mpv_probe(const char *url, const char *poster_dir, double timeout,
             if (!poster_dir) break;
         } else if (event->event_id == MPV_EVENT_END_FILE) {
             mpv_event_end_file *end = event->data;
-            if (end && end->reason == MPV_END_FILE_REASON_ERROR) status = -1;
+            if (end && end->reason == MPV_END_FILE_REASON_ERROR) {
+                status = end->error == MPV_ERROR_LOADING_FAILED ? TAILSCODE_MPV_PROBE_UNREAD : -1;
+            }
             break;
         } else if (event->event_id == MPV_EVENT_SHUTDOWN) {
             break;
@@ -4366,6 +4432,11 @@ static void tailscode_mpv_frames_free(TailscodeMpv *player) {
     g_mutex_unlock(&player->sync->lock);
     if (player->thread) g_thread_join(player->thread);
     player->thread = NULL;
+    if (player->pending_open) {
+        g_source_remove(player->pending_open);
+        player->pending_open = 0;
+    }
+    g_clear_pointer(&player->held_url, g_free);
     if (player->pending_present) {
         g_source_remove(player->pending_present);
         player->pending_present = 0;

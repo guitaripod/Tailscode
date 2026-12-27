@@ -1,4 +1,5 @@
 import CodingAgentKit
+import CodingAgentKitApple
 import Foundation
 import Testing
 
@@ -348,6 +349,26 @@ import Testing
         #expect(MediaTileReading.failure(URLError(.timedOut)) == .unreachable)
         #expect(NamedMediaFailure.unreachable.isRetryable)
         #expect(!NamedMediaFailure.missing.isRetryable)
+    }
+
+    @Test func aFileOnThisMachineIsPlayedFromTheDisk() throws {
+        let server = ConnectionProfile(
+            id: "desk", name: "desk", backend: .claudeCode,
+            baseURL: try #require(URL(string: "http://desk:4096")))
+        let named = ServerFile.reference(path: "/clips/a b.mp4", mime: "video/mp4", revision: nil)
+        func path(
+            _ file: FileReference, on profile: ConnectionProfile?, here: Bool = true, readable: Bool = true
+        ) -> String? {
+            MediaSourcing.localPath(
+                of: file, on: profile, isThisMachine: { _ in here }, isReadable: { _ in readable })
+        }
+        #expect(path(named, on: server) == "/clips/a b.mp4")
+        #expect(path(FileReference(path: "/clips/c.mp4"), on: server) == "/clips/c.mp4")
+        #expect(path(named, on: server, here: false) == nil)
+        #expect(path(named, on: server, readable: false) == nil)
+        #expect(path(named, on: nil) == nil)
+        #expect(path(FileReference(path: "clips/c.mp4"), on: server) == nil)
+        #expect(!MediaSourcing.isReadableFile("/tmp"))
     }
 }
 
