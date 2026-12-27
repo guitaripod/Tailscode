@@ -38,6 +38,7 @@ extension TranscriptViewController {
         }
         canvasRiseDeadline = nil
         let clip = scrollView.contentView
+        canvasViewport = clip.bounds.size
         canvasHold = (block.minY, block.height)
         followsBottom = false
         canvasPadding = freshCanvasRoom(promptTop: block.minY)
@@ -146,7 +147,9 @@ extension TranscriptViewController {
     }
 
     /// The answer growing under the prompt takes the room back, until what is under the prompt
-    /// fills the window on its own and ordinary following resumes. The block is measured again
+    /// fills the window on its own and ordinary following resumes: what filled it may be a table or a
+    /// block of code that came in one piece, so whoever was still held is followed on, however far
+    /// below the window that piece ends. The block is measured again
     /// every time — its top as well as its height — because the echo is one card and the server's
     /// account of the same send is a row per picture and one for the words, and a hold frozen at
     /// the place the echo stood counts the room from somewhere the prompt no longer is.
@@ -155,8 +158,9 @@ extension TranscriptViewController {
         canvasHold = (block.minY, block.height)
         let room = freshCanvasRoom(promptTop: block.minY)
         guard canvasRising || FreshCanvas.holds(room: room) else {
+            let held = canvasPinned
             releaseFreshCanvas(animated: false)
-            setFollowing(isNearBottom())
+            setFollowing(held || isNearBottom())
             return
         }
         canvasPadding = room

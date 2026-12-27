@@ -245,12 +245,26 @@ extension TranscriptViewController {
     /// the end of the *visible* range: short of it is a hand on the page, at it is the room being
     /// taken back. An answer is laid out whole and revealed a glyph at a time, so the laid-out
     /// end runs past the pin by the text nobody has been shown yet, and a pin measured against it
-    /// let go on the first frame of the answer.
+    /// let go on the first frame of the answer. A pane that changed its size is no hand either.
     private func letGoOfThePinForAHand() {
-        guard scrollView.contentView.bounds.origin.y < visibleScrollOrigin() - 1 else { return }
+        let clip = scrollView.contentView
+        guard clip.bounds.size == canvasViewport else { return keepThePinThroughAResize(to: clip.bounds.size) }
+        guard !canvasResizing, clip.bounds.origin.y < visibleScrollOrigin() - 1 else { return }
         canvasPinned = false
         canvasRising = false
         canvasRiseDeadline = nil
+    }
+
+    /// The page under a new window is laid out again by the end of this turn, and until then it scrolls where it has to.
+    private func keepThePinThroughAResize(to viewport: NSSize) {
+        canvasViewport = viewport
+        guard !canvasResizing else { return }
+        canvasResizing = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            canvasResizing = false
+            recomputeFreshCanvas()
+        }
     }
 
     @objc private func scrollBoundsChanged() {

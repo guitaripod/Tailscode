@@ -615,6 +615,10 @@ final class TranscriptViewController: NSViewController {
     /// every reason the one motion misses — a row measured after it is drawn, the room allocated a
     /// pass late, the server's rows replacing this device's — happens after the motion is over.
     var canvasPinned = false
+    /// The window onto the page while the prompt is held. A pane that is split or pulled gets another, and the scroll that comes
+    /// with it is nobody's hand.
+    var canvasViewport = NSSize.zero
+    var canvasResizing = false
     /// Guards the pin against the layout its own scroll provokes.
     var isPinningCanvas = false
     var canvasRiseDeadline: CFTimeInterval?

@@ -151,6 +151,26 @@ extension ChatChecks {
         try expect(
             held.jumpControl.text != Localized.text("Needs you"),
             "and stops saying it once nothing waits")
+        let table = "\n\n| Run | Failed |\n|---|---|\n" + (1...30).map { "| \($0) | 0 |" }.joined(separator: "\n")
+        held.show(state: ConversationState(messages: [asked], status: .running, connection: .live, hasLoadedTranscript: true))
+        held.view.layoutSubtreeIfNeeded()
+        held.canvasKey = held.renderedRows.first { $0.isPromptBlock }?.key
+        held.canvasViewport = held.scrollView.contentView.bounds.size
+        held.canvasHold = (0, 0)
+        held.canvasPinned = true
+        held.recomputeFreshCanvas()
+        try expect(held.canvasHold != nil && held.canvasPadding > 0, "a question alone on the page is held at its top")
+        heldWindow.setContentSize(NSSize(width: 450, height: 300))
+        held.view.layoutSubtreeIfNeeded()
+        try expect(held.canvasPinned, "a pane that is split keeps the question where it was")
+        let tabled = message("b", .assistant, [MessagePart(id: "t", kind: .text("Counted." + table))])
+        held.show(
+            state: ConversationState(messages: [asked, tabled], status: .idle, connection: .live, hasLoadedTranscript: true))
+        held.view.layoutSubtreeIfNeeded()
+        held.recomputeFreshCanvas()
+        try expect(
+            held.canvasHold == nil && held.followsBottom && held.isNearBottom(),
+            "and a table that fills the page in one piece is followed to its end")
         heldWindow.contentView = nil
         windows.removeAll { $0 === heldWindow }
 
