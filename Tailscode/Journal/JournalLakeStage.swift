@@ -107,12 +107,16 @@ final class JournalLakeStage: UIView, UIGestureRecognizerDelegate {
     private static let pillLine: CGFloat = 0.755
     private static let tickLine: CGFloat = 0.672
 
-    func show(_ reading: JournalReading) {
+    /// Whether the land under the sky is already this page's.
+    func holds(_ reading: JournalReading) -> Bool { span == reading.span && page == reading.page }
+
+    /// - Parameter drawn: the page's land, where it was drawn away from the interface's thread.
+    func show(_ reading: JournalReading, drawn: JournalLake? = nil) {
         let isNew = span != reading.span
         if isNew || page != reading.page {
             span = reading.span
             page = reading.page
-            land = reading.page.map(JournalLake.init) ?? JournalLake(waiting: reading.span)
+            land = drawn ?? reading.page.map(JournalLake.init) ?? JournalLake(waiting: reading.span)
         }
         isGathering = reading.phase == .gathering
         if isNew {

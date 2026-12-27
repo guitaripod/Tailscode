@@ -293,22 +293,25 @@ extension JournalWindowController {
         }
     }
 
-    /// Lays a reading out away from the interface's thread. A model hands over a word at a time,
+    /// Lays a reading out, and draws its land, away from the interface's thread. A model hands over a word at a time,
     /// and a page is drawn no more often than an eye can tell: what comes between is let go of.
     private func take(_ next: JournalReading) async {
         let open = openChapters, device = NeuralGistDeviceWords.thisMac
-        let board = await Task.detached(priority: .userInitiated) { JournalBoard(next, open: open, device: device) }.value
+        let page = stage.holds(next) ? nil : next.page
+        let (board, land) = await Task.detached(priority: .userInitiated) {
+            (JournalBoard(next, open: open, device: device), page.map(JournalLake.init))
+        }.value
         guard !Task.isCancelled, next.span == span else { return }
-        show(next, board)
+        show(next, board, land)
         try? await Task.sleep(for: .milliseconds(40))
     }
 
     private func show(_ next: JournalReading) { show(next, JournalBoard(next, open: openChapters, device: NeuralGistDeviceWords.thisMac)) }
 
-    private func show(_ next: JournalReading, _ board: JournalBoard) {
+    private func show(_ next: JournalReading, _ board: JournalBoard, _ land: JournalLake? = nil) {
         let was = reading
         reading = next
-        stage.show(next)
+        stage.show(next, drawn: land)
         if let was, was.span == next.span, was.telling != next.telling, next.phase == .writing { stage.stroke() }
         guard board != self.board else { return }
         self.board = board

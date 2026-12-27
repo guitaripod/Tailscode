@@ -78,6 +78,14 @@ its own. The questions that wait fold the same way, and a long question is cut a
 The days are listed newest first with their bars on one scale and one left edge. The pill over the lake, the
 haptic and VoiceOver's step go a day at a time there, not one of 168 hours.
 
+A page is laid out, and its land drawn, away from the interface's thread, and however many blocks arrive at once they
+cost one layout of the page. Measured on 2026-12-27 on an iPhone XS in an optimized build with the `busy` week, in
+time of the interface's own thread: a page arriving on an open Journal went from 2,592 ms to 142, opening one that is
+already counted from 515 ms to 185, and the page from 3,524 layers to 617.
+
+A row that is pressed is a plain `UIControl`, which says `touchUpInside` and never `primaryActionTriggered`: only a
+button says that. `JournalPressTests` presses one of each kind.
+
 ## 3. The lake
 
 Over the page is a lake made of the page (`JournalLake`, `TailscodeMetal/Lake`): a ridge as high at every hour as

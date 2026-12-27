@@ -224,13 +224,16 @@ extension JournalViewController {
         follow(JournalDemo.desk(), sources: [])
     }
 
-    /// Lays a reading out away from the interface's thread. A model hands over a word at a time,
+    /// Lays a reading out, and draws its land, away from the interface's thread. A model hands over a word at a time,
     /// and a page is drawn no more often than an eye can tell: what comes between is let go of.
     private func take(_ next: JournalReading) async {
         let open = openChapters, device = Self.device
-        let board = await Task.detached(priority: .userInitiated) { JournalBoard(next, open: open, device: device) }.value
+        let page = stage.holds(next) ? nil : next.page
+        let (board, land) = await Task.detached(priority: .userInitiated) {
+            (JournalBoard(next, open: open, device: device), page.map(JournalLake.init))
+        }.value
         guard !Task.isCancelled, next.span == span else { return }
-        show(next, board)
+        show(next, board, land)
         try? await Task.sleep(for: .milliseconds(40))
     }
 
@@ -242,10 +245,10 @@ extension JournalViewController {
         show(next, JournalBoard(next, open: openChapters, device: Self.device))
     }
 
-    private func show(_ next: JournalReading, _ board: JournalBoard) {
+    private func show(_ next: JournalReading, _ board: JournalBoard, _ land: JournalLake? = nil) {
         let was = reading
         reading = next
-        stage.show(next)
+        stage.show(next, drawn: land)
         if let was, was.span == next.span, was.telling != next.telling, next.phase == .writing { stage.stroke() }
         guard board != self.board else { return }
         self.board = board
@@ -271,27 +274,33 @@ extension JournalViewController {
             view.removeFromSuperview()
             views[id] = nil
         }
+        var arrived: [UIView] = []
         for (index, block) in next.enumerated() {
             let view = views[block.id] ?? make(block)
             view.show(block)
             if views[block.id] == nil {
                 views[block.id] = view
                 blocks.insertArrangedSubview(view, at: index)
-                enter(view, moves: moves)
+                arrived.append(view)
             } else if blocks.arrangedSubviews.indices.contains(index), blocks.arrangedSubviews[index] !== view {
                 blocks.insertArrangedSubview(view, at: index)
             }
         }
+        if moves, !arrived.isEmpty { enter(arrived) }
     }
 
-    private func enter(_ view: UIView, moves: Bool) {
-        guard moves else { return }
+    /// Brings new blocks in together, over one layout of the page however many they are.
+    private func enter(_ arrived: [UIView]) {
         UIView.performWithoutAnimation { self.view.layoutIfNeeded() }
-        view.alpha = 0
-        view.transform = CGAffineTransform(translationX: 0, y: 14)
+        for view in arrived {
+            view.alpha = 0
+            view.transform = CGAffineTransform(translationX: 0, y: 14)
+        }
         UIView.animate(withDuration: 0.55, delay: 0.05, usingSpringWithDamping: 0.9, initialSpringVelocity: 0, options: .allowUserInteraction) {
-            view.alpha = 1
-            view.transform = .identity
+            for view in arrived {
+                view.alpha = 1
+                view.transform = .identity
+            }
         }
     }
 
