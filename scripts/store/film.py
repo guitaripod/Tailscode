@@ -79,8 +79,7 @@ def day_clock(folder: pathlib.Path, *sdk: str) -> dict[str, str]:
 
 
 def filmed(sim: Simulator, day: dict, tongue: Language, scene: dict, told: dict, take: pathlib.Path) -> bool:
-    """One scene launched, set, recorded and kept with its moments and with how slowly it was played, once the Mac is `calm`."""
-    calm()
+    """One scene launched, set, recorded and kept with its moments and with how slowly it was played."""
     env = {**day, "MIDGAR_FILM_SLOW": str(scene["slow"]), **({"TAILSCODE_FILM_END": scene["end"]} if "end" in scene else {})}
     with tempfile.TemporaryDirectory(prefix="film-cues.") as folder:
         cues = pathlib.Path(folder)
@@ -169,6 +168,7 @@ def main():
         ask.add_argument(f"--{name}", type=lambda path: pathlib.Path(path).expanduser().resolve(), required=True)
     ask.add_argument("--lang", action="append")
     ask.add_argument("--simulator", metavar="NAME", help="film on a simulator of this name, so that two runs can share the languages")
+    ask.add_argument("--busy", action="store_true", help="wait for no calm Mac, and keep the first take that is whole at the film's own rate")
     ask.add_argument("again", nargs="*", metavar="SCENE", help="scenes to film anew")
     told = ask.parse_args()
     sys.path.insert(0, str(told.kit))
@@ -188,7 +188,13 @@ def main():
             sim.install()
         for scene in due:
             take = takes / f"{scene['film']}.mov"
-            fine = kept(speedup, scene, take, lambda slowed: filmed(sim, day, LANGUAGES[lang], slowed, words, take))
+
+            def shot(slowed: dict) -> bool:
+                if not told.busy:
+                    calm()
+                return filmed(sim, day, LANGUAGES[lang], slowed, words, take)
+
+            fine = kept(speedup, scene, take, shot, RATE if told.busy else 2 * RATE)
             print(f"{lang}/{scene['film']}{'' if fine else '  FAILED'}", flush=True)
             failed += [] if fine else [f"{lang}/{scene['film']}"]
         if any(name.startswith(f"{lang}/") for name in failed):
