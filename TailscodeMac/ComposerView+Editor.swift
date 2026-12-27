@@ -5,6 +5,10 @@ import TailscodeCore
 extension ComposerView {
     func configureEditor() {
         editor.onPaste = { [weak self] in self?.takeClipboard() ?? false }
+        // AppKit enables Paste only for a pasteboard a plain text view can take, and a screenshot or a copied
+        // picture is none: without this answer ⌘V is dead on a clipboard that holds only a picture, while
+        // `takeClipboard` (the paste itself) already turns it into an attachment chip.
+        editor.onCanPaste = { PasteboardPicture.holds(.general) }
         editor.onChanged = { [weak self] in self?.editorContentChanged() }
         wireVim()
         editor.onChipPressed = { [weak self] location in self?.openChipMenu(at: location) }
