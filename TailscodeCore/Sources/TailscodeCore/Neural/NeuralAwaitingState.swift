@@ -18,7 +18,7 @@ extension NeuralAwaiting {
             answers: Set(state.pendingQuestions.map(\.id)))
         if let interruption = state.interruption {
             interrupted.insert(interruption.turnID)
-            if let last = state.messages.last(where: { $0.role == .assistant }) {
+            if interruption.resumedAt == nil, let last = state.messages.last(where: { $0.role == .assistant }) {
                 interrupted.insert(last.id)
             }
         }

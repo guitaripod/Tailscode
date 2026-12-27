@@ -31,8 +31,8 @@ public struct InterruptedTurn: Sendable, Hashable {
     public let title: String
     /// One sentence: what happened, and when it was noticed.
     public let detail: String
-    /// What the turn had already done, one line each, in the order a person triages in. Empty when
-    /// the turn was cut off before it did anything, which is a fact worth its own line.
+    /// What the turn had already done, one line each, in the order a person triages in. It is there
+    /// to decide by, so a turn already picked back up carries none.
     public let progress: [String]
     /// Prompts that were waiting behind the interrupted turn and never ran.
     public let queued: [String]
@@ -50,7 +50,7 @@ public struct InterruptedTurn: Sendable, Hashable {
     public let state: State
 
     /// Whether the server itself has said the work is going again — the card stays, saying so,
-    /// until the resumed turn produces something, because a card that vanishes on the press leaves
+    /// until the resumed turn produces something (`InterruptedTurnReading.read(_:now:)`), because a card that vanishes on the press leaves
     /// a person with no idea whether it worked.
     public var isResumed: Bool { state == .resumed }
     /// Whether a button may still be pressed. A press already in flight is not a second press.
@@ -119,6 +119,36 @@ public enum InterruptedTurnConflict: Sendable, Hashable {
 }
 
 public enum InterruptedTurnReading {
+    /// The card for a conversation as it stands, or `nil` when there is nothing to say.
+    ///
+    /// The server keeps a resumed record until the whole resumed turn ends, so that a second stop
+    /// is still known to be one. The card has less to say than that: once the agent has produced
+    /// anything since, the work itself shows that it is going, and a card docked under an hour of
+    /// new work reads as a resume that never took.
+    public static func read(_ state: ConversationState, now: Date = Date()) -> InterruptedTurn? {
+        guard let cutOff = state.interruption, !isMovingAgain(cutOff, in: state.messages) else { return nil }
+        return read(cutOff, now: now)
+    }
+
+    /// Whether the agent has produced anything since the turn was picked back up: an answer begun
+    /// after that moment, or one standing behind the line that asked for it.
+    static func isMovingAgain(_ cutOff: TurnInterruption, in messages: [ChatMessage]) -> Bool {
+        guard let resumedAt = cutOff.resumedAt else { return false }
+        var isAnswered = false
+        for message in messages.reversed() {
+            if message.role == .assistant {
+                guard !message.parts.isEmpty else { continue }
+                if message.createdAt > resumedAt { return true }
+                isAnswered = true
+            } else if message.createdAt >= resumedAt {
+                if isAnswered { return true }
+            } else {
+                return false
+            }
+        }
+        return false
+    }
+
     /// Reads what the server reported into the card, or `nil` when there is nothing to say.
     public static func read(_ cutOff: TurnInterruption?, now: Date = Date()) -> InterruptedTurn? {
         guard let cutOff else { return nil }
@@ -130,7 +160,7 @@ public enum InterruptedTurnReading {
                     "This turn had been running %@ when the machine running it stopped. It was noticed %@, when the server came back — nothing was wrong with what you asked.",
                     span(from: cutOff.startedAt, to: cutOff.detectedAt),
                     elapsed(from: cutOff.detectedAt, to: now)),
-            progress: progressLines(cutOff.progress),
+            progress: state == .resumed ? [] : progressLines(cutOff.progress),
             queued: cutOff.queued,
             state: state,
             holdsUnattendedWork: cutOff.holdsUnattendedWork)
@@ -315,10 +345,10 @@ public enum InterruptedTurnReading {
                     "Wrote to %@", list(progress.filesTouched.map { name(of: $0) })))
         }
         if !progress.commands.isEmpty {
-            lines.append(Localized.text("Ran %@", list(progress.commands)))
+            lines.append(Localized.text("Ran %@", list(progress.commands.map { glance($0) })))
         }
         if let partial = progress.partialAnswer, !partial.isEmpty {
-            lines.append(Localized.text("Had started answering: “%@”", partial))
+            lines.append(Localized.text("Had started answering: “%@”", tail(of: partial)))
         }
         return lines
     }
@@ -329,6 +359,21 @@ public enum InterruptedTurnReading {
         let shown = items.prefix(limit).joined(separator: ", ")
         guard items.count > limit else { return shown }
         return Localized.text("%@ and %@ more", shown, "\(items.count - limit)")
+    }
+
+    /// A command as the start of its first line: enough to know it by, never the whole script.
+    static func glance(_ command: String, limit: Int = 48) -> String {
+        let line = command.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+        guard line.count > limit else { return line }
+        return line.prefix(limit).trimmingCharacters(in: .whitespaces) + "…"
+    }
+
+    /// The last words of an answer that was cut off, begun at a whole word.
+    static func tail(of answer: String, limit: Int = 160) -> String {
+        guard answer.count > limit else { return answer }
+        let end = answer.suffix(limit)
+        let start = end.firstIndex(where: \.isWhitespace) ?? end.startIndex
+        return "…" + end[start...].trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     static func name(of path: String) -> String {
@@ -508,6 +553,39 @@ public enum InterruptedTurnCheck {
         expect(going?.state == .resumed, "in the state the server put it in")
         expect(going?.acceptsPress == false, "which takes no further press")
         expect(going?.cost == nil, "and no longer charges for standing")
+
+        expect(going?.progress.isEmpty == true, "and no longer accounts for what is being carried on")
+
+        var conversation = ConversationState()
+        conversation.interruption = resumed
+        func said(_ id: String, _ role: MessageRole, _ at: TimeInterval) -> ChatMessage {
+            ChatMessage(
+                id: id, role: role, agentType: .claudeCode, parts: [MessagePart(id: "p", kind: .text("x"))],
+                createdAt: now.addingTimeInterval(at))
+        }
+        conversation.messages = [said("u", .user, -400), said("a", .assistant, -300)]
+        expect(
+            InterruptedTurnReading.read(conversation, now: now)?.isResumed == true,
+            "what was said before the stop does not take the card down")
+        conversation.messages.append(said("r", .user, 0.1))
+        expect(
+            InterruptedTurnReading.read(conversation, now: now) != nil,
+            "nor does the line that asked for the rest")
+        conversation.messages.append(said("b", .assistant, 9))
+        expect(
+            InterruptedTurnReading.read(conversation, now: now) == nil,
+            "the first thing the resumed turn produces takes it down")
+        conversation.interruption = busy
+        expect(
+            InterruptedTurnReading.read(conversation, now: now)?.state == .waiting,
+            "an undecided card stands whatever is said after it")
+
+        expect(
+            InterruptedTurnReading.glance(String(repeating: "a", count: 90) + "\nb").count == 49,
+            "a long command is known by its start")
+        expect(
+            InterruptedTurnReading.tail(of: String(repeating: "word ", count: 90)).hasPrefix("…word"),
+            "a long answer is quoted by its end, from a whole word")
 
         expect(
             InterruptedTurnReading.list(["a", "b", "c", "d"]).contains("1 more"),

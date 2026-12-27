@@ -116,7 +116,7 @@ extension ChatPane {
     /// still waiting on the answer to. The press is dropped the instant the server's own account
     /// says something — which is what stops a button sitting in flight forever.
     func interruptedCard(_ state: ConversationState) -> InterruptedTurn? {
-        guard let card = InterruptedTurnReading.read(state.interruption) else {
+        guard let card = InterruptedTurnReading.read(state) else {
             interruptedPress = nil
             return nil
         }

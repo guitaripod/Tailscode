@@ -276,7 +276,7 @@ extension ChatViewController {
     /// press is dropped the moment the server's own account says anything, which is what stops a
     /// button sitting in flight after the thing it asked for has happened.
     func interruptedCard(_ state: ConversationState) -> InterruptedTurn? {
-        guard let card = InterruptedTurnReading.read(state.interruption) else { return nil }
+        guard let card = InterruptedTurnReading.read(state) else { return nil }
         guard let press = viewModel.interruptionPress, card.acceptsPress else { return card }
         return InterruptedTurnReading.pressed(card, press)
     }
