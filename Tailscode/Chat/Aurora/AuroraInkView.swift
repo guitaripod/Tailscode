@@ -71,7 +71,7 @@ final class AuroraInkView: UIView {
     private var bandTiles: Set<Int> = []
     private var keptInks: KeptInks?
     private var scrolling: NSKeyValueObservation?
-    private var committing = false
+    private var commitWatch: UIUpdateLink?
     private var repaintsOnReturn = false
     private var saidRefusal = false
     private(set) var isEngaged = false
@@ -284,6 +284,11 @@ final class AuroraInkView: UIView {
         return screen > 0 ? screen : 2
     }
 
+    /// Whether the glyphs read last are the ones the text view would show now.
+    private var holdsCurrentWords: Bool {
+        dirtyFrom == nil && bounds.width == capturedWidth && scale == capturedScale
+    }
+
     private func refresh() {
         let scale = self.scale
         if bounds.width != capturedWidth || scale != capturedScale {
@@ -364,8 +369,15 @@ final class AuroraInkView: UIView {
         return bottom >= near.lowerBound && top <= near.upperBound
     }
 
+    /// A list scrolls in the same turn it gives a row new words, before it lays the row out for
+    /// them, and a tile drawn then shows the old words or none at all. Such a row waits for its
+    /// layout, which reads the words and draws them.
     private func scrolled() {
         guard isEngaged, !tiles.isEmpty else { return }
+        guard holdsCurrentWords else {
+            setNeedsLayout()
+            return
+        }
         layoutTiles()
         let pending = tiles.indices.filter { !tiles[$0].drawn && isNear(tiles[$0]) }
         if !pending.isEmpty { draw(pending, synced: true) }
@@ -543,15 +555,31 @@ final class AuroraInkView: UIView {
     /// for before the transaction holding the others is committed waits on the main thread for a
     /// commit that cannot come until it stops waiting, so a list reconfiguring one row several
     /// times in a turn held the screen for a second a tile.
+    ///
+    /// UIKit says when that is. The commit comes with the display's next update, which can be well
+    /// after the run loop's next turn, and a tile drawn again before it presented its second picture
+    /// from inside the commit still holding the first, where it was never shown: a prompt sent into
+    /// a row the list was reusing stayed an empty bubble. The link asks for updates until the first
+    /// one, because a transaction flushed by hand leaves no other to wait for.
     private func afterCommit() {
-        guard !committing else { return }
-        committing = true
-        RunLoopTurn.next { [weak self] in
-            guard let self else { return }
-            committing = false
-            for tile in tiles { tile.awaitingCommit = false }
-            if tiles.contains(where: { !$0.drawn }) { setNeedsLayout() }
+        let watch = commitWatch ?? makeCommitWatch()
+        commitWatch = watch
+        if !watch.isEnabled { watch.isEnabled = true }
+    }
+
+    private func makeCommitWatch() -> UIUpdateLink {
+        let watch = UIUpdateLink(view: self)
+        watch.addAction(to: .afterCATransactionCommit) { [weak self] link, _ in
+            link.isEnabled = false
+            self?.committed()
         }
+        watch.requiresContinuousUpdates = true
+        return watch
+    }
+
+    private func committed() {
+        for tile in tiles { tile.awaitingCommit = false }
+        if tiles.contains(where: { !$0.drawn }) { setNeedsLayout() }
     }
 
     private func uniforms() -> AuroraInkUniforms {

@@ -130,6 +130,105 @@ struct AuroraInkTests {
         #expect(Self.shownTiles(ink) > 0)
     }
 
+    /// A prompt is sent into a row the list is reusing, and the list scrolls before the row is laid
+    /// out: the tile was drawn with no words and then, before that picture was committed, with them,
+    /// and the screen never showed the second one. On an iPad mini five to seven prompts in eight
+    /// stayed an empty bubble; a simulator shows them all, so this proves the fix only on a device.
+    @Test(arguments: [true, false]) func aPromptDrawnTwiceBeforeACommitShowsItsWords(_ scrolls: Bool) async throws {
+        try #require(AuroraInkView.isAvailable)
+        let kept = StreamRendererSetting.choice
+        StreamRendererSetting.set(.aurora)
+        defer { StreamRendererSetting.set(kept) }
+        let (window, list) = try Self.listWindow()
+        defer { window.isHidden = true }
+
+        for round in 0..<6 {
+            let cell = TextBubbleCell(frame: CGRect(x: 0, y: 200, width: 360, height: 40))
+            list.addSubview(cell)
+            try await Self.putAside(cell, in: window)
+
+            cell.prepareForReuse()
+            if scrolls {
+                cell.configure(text: "hows it going", role: .user, reasoning: false)
+                cell.isHidden = false
+                list.contentOffset.y += 1
+            } else {
+                cell.configure(text: ".", role: .user, reasoning: false)
+                cell.isHidden = false
+                cell.layoutIfNeeded()
+                cell.configure(text: "hows it going", role: .user, reasoning: false)
+            }
+            cell.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(300))
+
+            let words = cell.textView.convert(cell.textView.bounds, to: nil)
+            #expect(Self.inkShown(window, in: words) > 300, "round \(round)")
+            cell.removeFromSuperview()
+        }
+    }
+
+    /// The words a scroll finds unread are not drawn by it: the row's own layout reads them first.
+    @Test func aScrollDrawsNoRowWhoseWordsAreStillToBeRead() async throws {
+        try #require(AuroraInkView.isAvailable)
+        let kept = StreamRendererSetting.choice
+        StreamRendererSetting.set(.aurora)
+        defer { StreamRendererSetting.set(kept) }
+        let (window, list) = try Self.listWindow()
+        defer { window.isHidden = true }
+        let cell = TextBubbleCell(frame: CGRect(x: 0, y: 200, width: 360, height: 40))
+        list.addSubview(cell)
+        try await Self.putAside(cell, in: window)
+        let ink = try #require(cell.textView.ink)
+
+        cell.prepareForReuse()
+        cell.configure(text: "hows it going", role: .user, reasoning: false)
+        cell.isHidden = false
+        ink.releaseTiles()
+        list.contentOffset.y += 1
+        #expect(Self.shownTiles(ink) == 0)
+        cell.layoutIfNeeded()
+        #expect(Self.shownTiles(ink) == 1)
+    }
+
+    private static func listWindow() throws -> (UIWindow, UIScrollView) {
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.windowLevel = .alert + 1
+        window.backgroundColor = .black
+        let list = UIScrollView(frame: window.bounds)
+        list.contentInsetAdjustmentBehavior = .never
+        list.contentSize = CGSize(width: window.bounds.width, height: 10000)
+        window.addSubview(list)
+        window.isHidden = false
+        return (window, list)
+    }
+
+    /// Leaves `cell` as the list leaves one it will reuse: it has shown an answer and is hidden.
+    private static func putAside(_ cell: TextBubbleCell, in window: UIWindow) async throws {
+        cell.configure(text: "An answer the row held before.", role: .assistant, reasoning: false)
+        try await settle(window)
+        cell.isHidden = true
+        window.layoutIfNeeded()
+        CATransaction.flush()
+        try await Task.sleep(for: .milliseconds(100))
+    }
+
+    /// How many pixels in `box` are not the plate's, on the screen as it is: asking for a screen
+    /// update here would commit the very picture whose arrival is being checked.
+    private static func inkShown(_ window: UIWindow, in box: CGRect) -> Int {
+        let width = Int(box.width * 2)
+        let shown = pixels(width: width, height: Int(box.height * 2)) { context in
+            context.scaleBy(x: 2, y: 2)
+            context.translateBy(x: -box.minX, y: -box.minY)
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
+        }
+        guard let plate = shown.first else { return 0 }
+        return shown.count {
+            abs(Int($0.r) - Int(plate.r)) > 60 || abs(Int($0.g) - Int(plate.g)) > 60
+                || abs(Int($0.b) - Int(plate.b)) > 60
+        }
+    }
+
     private static func settle(_ window: UIWindow) async throws {
         window.layoutIfNeeded()
         CATransaction.flush()
