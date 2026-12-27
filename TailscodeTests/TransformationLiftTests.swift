@@ -50,6 +50,39 @@ struct TransformationLiftTests {
         #expect(card.subviews.count == 2 && window.subviews.count == 1)
     }
 
+    @Test func theHeaderIsAlreadyInItsNewFireWhenItsAgentLands() async throws {
+        let move = try #require(Power(.standard).moment(from: .three, to: .four))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.isHidden = false
+        let chat = UIView(frame: window.bounds)
+        window.addSubview(chat)
+        let face = Self.face(in: chat)
+        face.show(Self.crest(.three), icon: nil, seed: "lift")
+        try await Task.sleep(for: .seconds(1))
+        let gold = try #require(Self.glow(of: face))
+        TransformationLift.play(
+            TransformationLift.Face(
+                view: face, before: Self.crest(.three), after: Self.crest(.four), icon: nil, seed: "lift"),
+            move: move, over: chat, in: window)
+        face.show(Self.crest(.four), icon: nil, seed: "lift")
+        try await Task.sleep(for: .seconds(0.5))
+        #expect(face.alpha == 0)
+        let hidden = try #require(Self.glow(of: face))
+        TransformationLift.land(face)
+        try await Task.sleep(for: .seconds(1))
+        let settled = try #require(Self.glow(of: face))
+        #expect(gold != settled, "the two levels are told apart by their light")
+        #expect(hidden == settled, "the face was hidden in the fire it left")
+        window.isHidden = true
+    }
+
+    /// The colour of the light `face` stands in, its strength aside.
+    private static func glow(of face: AgentFaceView) -> [Int]? {
+        let lit = (face.layer.sublayers ?? []).flatMap { $0.sublayers ?? [] }.compactMap { $0 as? CAGradientLayer }
+        guard let light = lit.first(where: { !$0.isHidden })?.colors?.first else { return nil }
+        return (light as! CGColor).components?.prefix(3).map { Int(($0 * 255).rounded()) }
+    }
+
     @Test func aFaceOnNoScreenStays() throws {
         let move = try #require(Power(.standard).moment(from: .rest, to: .top))
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))

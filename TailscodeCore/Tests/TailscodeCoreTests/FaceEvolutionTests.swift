@@ -47,6 +47,18 @@ import Testing
         #expect(back.aura == worn.aura, "a face back on screen wears the new form at once")
     }
 
+    @Test("a face told of a climb while it is hidden is painted in the new form, never the one it left")
+    func aHiddenFaceWearsTheClimbAtOnce() {
+        func told(_ first: PowerTier, seen: Bool) -> FaceAura {
+            var title = FaceMotion(seed: "title", area: .chat)
+            for time in [10, 10.05] { _ = Self.frame(&title, at: time, first) }
+            return title.frame(at: 10.06, pose: .working, crest: Self.crest(.four), dark: true, seen: seen).aura
+        }
+        let worn = told(.four, seen: true)
+        #expect(told(.three, seen: false) == worn)
+        #expect(told(.three, seen: true) != worn, "one on the screen fades from what it wore")
+    }
+
     @Test("a climb the face sees transforms it, lit and bursting, and the show is over when the moment is")
     func aClimbTransforms() throws {
         let move = try #require(Power.standard.moment(from: .rest, to: .two))

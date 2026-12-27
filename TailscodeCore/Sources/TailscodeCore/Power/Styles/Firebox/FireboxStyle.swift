@@ -23,7 +23,7 @@ struct FireboxWords: PowerWordsDesign {
         case .one: return Localized.text("Flare")
         case .two: return Localized.text("Blaze")
         case .three: return Localized.text("Inferno")
-        case .four: return Localized.text("Redline")
+        case .four: return Localized.text("Crimson")
         case .five: return Localized.text("Bluefire")
         }
     }

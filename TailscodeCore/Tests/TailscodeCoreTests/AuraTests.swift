@@ -342,7 +342,7 @@ struct AuraTransformationTests {
         #expect(ModelDial.caption("medium").hasPrefix(Localized.text("Flare")))
         #expect(ModelDial.caption("high").hasPrefix(Localized.text("Blaze")))
         #expect(ModelDial.caption("xhigh").hasPrefix(Localized.text("Inferno")))
-        #expect(ModelDial.caption("max").hasPrefix(Localized.text("Redline") + " · "))
+        #expect(ModelDial.caption("max").hasPrefix(Localized.text("Crimson") + " · "))
         #expect(ModelDial.caption(Ultracode.effortLevel).hasPrefix(Localized.text("Bluefire")))
         #expect(ModelDial.caption("low") == Localized.text("answers, not thinking"))
         #expect(PowerTier.allCases.compactMap(\.title).count == 5)

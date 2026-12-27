@@ -349,17 +349,7 @@ final class AgentFaceView: UIView {
         let geometry = geometry
         let side = geometry.box.width
         guard side > 0 else { return }
-        let canvas = canvas
-        if auraLayer.frame != canvas {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            glow.layer.frame = canvas
-            auraLayer.frame = canvas
-            frontLayer.frame = canvas
-            CATransaction.commit()
-            forgetAura()
-            needsPicture = true
-        }
+        layCanvas()
         let big = UIFont.systemFont(ofSize: (side * 0.42).rounded(), weight: .bold)
         if initialLabel.font != big { initialLabel.font = big }
         let small = UIFont.systemFont(ofSize: max(6, (side * 0.24).rounded()), weight: .bold)
@@ -376,6 +366,20 @@ final class AgentFaceView: UIView {
         if needsPicture { paintNow() }
     }
 
+    /// Has the layers the aura is painted on stand where the face's size puts them.
+    private func layCanvas() {
+        let canvas = canvas
+        guard auraLayer.frame != canvas else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        glow.layer.frame = canvas
+        auraLayer.frame = canvas
+        frontLayer.frame = canvas
+        CATransaction.commit()
+        forgetAura()
+        needsPicture = true
+    }
+
     private var cast: FaceCast { ironwit ? .ironwit : .agent(crest) }
 
     /// Moves the face to `now` outside the clock's beat, for what it wears or stands on having
@@ -387,6 +391,15 @@ final class AgentFaceView: UIView {
         advance(to: now)
         needsPicture = true
         setNeedsLayout()
+        paintHidden()
+    }
+
+    /// Paints a face hidden in its window without waiting for a layout, which a hidden view is not given: the
+    /// title's, out powering up, would come back in the fire it left until its aura had been painted.
+    private func paintHidden() {
+        guard window != nil, !isDrawn else { return }
+        layCanvas()
+        paintNow()
     }
 
     private func advance(to now: TimeInterval) {
@@ -394,7 +407,7 @@ final class AgentFaceView: UIView {
         current =
             holdsStill
             ? FaceMotion.still(pose, cast: cast, dark: dark, room: size.room, area: size.area, power: power)
-            : motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark)
+            : motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark, seen: isDrawn)
         evolving = current?.evolving ?? false
     }
 

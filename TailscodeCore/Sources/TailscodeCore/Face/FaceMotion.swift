@@ -92,16 +92,19 @@ public struct FaceMotion: Sendable {
     /// face takes the new tier's fire without a show, one on the keyboard with a flash and at once,
     /// since a finger may be past it by the time it lands, and one that has not been drawn for a while
     /// simply wears it. The light in one that has any stands at the tier of `crest`, or at `light` for whoever
-    /// draws the fire apart and takes it off the crest.
+    /// draws the fire apart and takes it off the crest. A face that is not `seen` as it is told of a new tier wears
+    /// it at once: the picture it is found in when it is back is that one, never the tier it left.
     public mutating func frame(
-        at time: Double, pose: FacePose, crest: AgentCrest?, dark: Bool, reduceMotion: Bool = false, light: PowerTier? = nil
+        at time: Double, pose: FacePose, crest: AgentCrest?, dark: Bool, reduceMotion: Bool = false, light: PowerTier? = nil,
+        seen: Bool = true
     ) -> FaceFrame {
-        frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion, light: light)
+        frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion, light: light, seen: seen)
     }
 
     /// The frame at `time` for whoever `cast` puts on the face: an agent's crest, or Ironwit.
     public mutating func frame(
-        at time: Double, pose: FacePose, cast: FaceCast, dark: Bool, reduceMotion: Bool = false, light: PowerTier? = nil
+        at time: Double, pose: FacePose, cast: FaceCast, dark: Bool, reduceMotion: Bool = false, light: PowerTier? = nil,
+        seen: Bool = true
     ) -> FaceFrame {
         let power = held ?? Power.current, wear = power.wear(area), transforms = area == .send
         let crest = cast.crest
@@ -109,7 +112,7 @@ public struct FaceMotion: Sendable {
         let time = FaceMotion.steady(time, after: last)
         var dt = last.map { time - $0 } ?? 0
         let landing = last == nil || dt < 0
-        let unseen = dt > FaceMotion.unseen
+        let unseen = !seen || dt > FaceMotion.unseen
         if landing {
             weights = PoseWeights(pose)
             beat = 0
