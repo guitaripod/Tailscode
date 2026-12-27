@@ -29,7 +29,7 @@ extension CapabilityRegistry {
         CapabilityDefinition(
             id: .stopTurnFromList, area: "chat list", title: "A running chat can be stopped from the list",
             spec:
-                "A row whose turn is open on the server (SessionRowState.hasOpenTurn: running, or stopped to ask) offers Stop without opening the chat, on every surface that lists it — the list's swipe and row menu and the Home board's card menu on the phone — through CodingAgentBackend.abort, the same call the composer's stop control makes, gated by BackendCapabilities.supportsAbort. It is never offered on a row that only carries work between turns (backgroundStop ends that) and never gated as steering: stopping is the way out of a turn, not a steer of it. The list is read again afterwards so the row settles on what the server says, and a refusal is shown in the server's words."),
+                "A row whose turn is open on the server (SessionRowState.hasOpenTurn: running, or stopped to ask) offers Stop without opening the chat, on every surface that lists it — the list's swipe and row menu and the Home board's card menu on the phone — through CodingAgentBackend.abort, the same call the composer's stop control makes, gated by BackendCapabilities.supportsAbort. It is never offered on a row that only carries work between turns (backgroundStop ends that) and never gated as steering: stopping is the way out of a turn, not a steer of it. The row settles at the press; the list is read again afterwards, so a stop that did not land puts the turn back, and a refusal is shown in the server's words."),
         CapabilityDefinition(
             id: .sessionPinning, area: "chat list", title: "Pinned chats lead the list",
             spec:

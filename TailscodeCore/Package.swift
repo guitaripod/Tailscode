@@ -226,8 +226,8 @@ enum Kit {
     /// what a chat has stopped to ask.
     /// 0.111.0 shows a local chat's pictures as the model saw them, whatever became of their files.
     /// 0.112.0 keeps what a person chose on their servers, so icons are the same on every device.
-    /// 0.114.1 says how long an agent has worked in a chat, and since when it is at it now.
-    static let version = Version(0, 114, 1)
+    /// 0.115.0 shows a turn stopped from the press, and gets the stop through a dead connection.
+    static let version = Version(0, 115, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

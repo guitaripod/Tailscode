@@ -409,25 +409,38 @@ extension ChatViewModel {
         Task { await conversation.reconnect() }
     }
 
-    /// Stop always does something: a send still in flight is cancelled
-    /// locally, AND the server is asked to abort in case the prompt already
-    /// landed; a running turn is aborted server-side.
+    /// Stop always does something. The conversation reads idle from the press
+    /// (`cancelCurrentTurn`), and a stop that did not reach the server puts the turn back with the
+    /// reason. A send still on its way is taken back first, so the conversation knows its prompt may
+    /// yet land and stops that too.
     func abort() {
-        if optimisticThinking, !turnSawRunning {
-            sendTask?.cancel()
+        stopTurn()
+    }
+
+    @discardableResult
+    func stopTurn(keepingPeers: Bool = false) -> Task<Bool, Never> {
+        let sending = optimisticThinking && !turnSawRunning ? sendTask : nil
+        if sending != nil {
+            sending?.cancel()
             optimisticThinking = false
             pending.removeInFlight()
             AppActivityController.shared.withdraw(session.id)
             onPending?()
-            if canAbort { Task { try? await conversation.cancelCurrentTurn() } }
-            return
         }
-        guard canAbort else { return }
-        Task {
+        guard canAbort else { return Task { false } }
+        let pressed = Date()
+        return Task {
+            await sending?.value
             do {
-                try await conversation.cancelCurrentTurn()
+                try await conversation.cancelCurrentTurn(keepingPeers: keepingPeers)
+                MidgarLog.info(
+                    "stop answered session=\(session.id) ms=\(Int(Date().timeIntervalSince(pressed) * 1000))",
+                    category: .chat)
+                return true
             } catch {
+                MidgarLog.error("stop failed session=\(session.id): \(error)", category: .chat)
                 onError?(Self.readable(error))
+                return false
             }
         }
     }

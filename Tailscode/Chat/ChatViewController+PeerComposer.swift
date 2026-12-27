@@ -292,19 +292,15 @@ extension ChatViewController {
 
     /// A long press on Stop ends the lead's turn alone; the peers carry on.
     func stopLeadKeepingPeers() {
-        guard let hosting = viewModel.backend as? any PeerHostingBackend else {
+        guard viewModel.backend is any PeerHostingBackend else {
             viewModel.abort()
             return
         }
         Theme.Haptics.tap()
-        let session = viewModel.session.id
+        let stop = viewModel.stopTurn(keepingPeers: true)
         Task { [weak self] in
-            do {
-                try await hosting.abortKeepingPeers(sessionID: session)
-                self?.presentToast(PeerReading.peersKeepGoing)
-            } catch {
-                self?.presentToast(error.localizedDescription)
-            }
+            guard await stop.value else { return }
+            self?.presentToast(PeerReading.peersKeepGoing)
         }
     }
 }

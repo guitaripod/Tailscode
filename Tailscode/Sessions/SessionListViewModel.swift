@@ -265,16 +265,40 @@ final class SessionListViewModel {
         backend(for: entry)?.capabilities.supportsAbort ?? false
     }
 
-    /// Stops the turn a chat has open, the way the composer's stop control does, then lists
-    /// again so the row settles on what the server now says.
+    /// Stops the turn a chat has open, the way the composer's stop control does. The row settles at
+    /// the press: through the chat's own conversation when this device is following it, and in the
+    /// listing it stands in either way. The server is then listed again, so a stop that did not
+    /// land puts the turn back beside the reason.
     func stopOpenTurn(_ entry: SessionEntry) async {
         guard let backend = backend(for: entry) else { return }
-        do {
-            try await backend.abort(sessionID: entry.session.id)
-            await load(fresh: true)
-        } catch {
-            onError?(Self.readable(error))
+        let followed = SessionActivity.shared.followed(entry)?.stopTurn()
+        settleStopped(entry)
+        if let followed {
+            _ = await followed.value
+        } else {
+            do {
+                try await backend.abort(sessionID: entry.session.id)
+            } catch {
+                onError?(Self.readable(error))
+            }
         }
+        await load(fresh: true)
+    }
+
+    /// Takes the open turn off a listed chat, and the question it had stopped to ask.
+    private func settleStopped(_ entry: SessionEntry) {
+        guard let index = entries.firstIndex(where: { ChatSelection.key($0) == ChatSelection.key(entry) })
+        else { return }
+        let listed = entries[index]
+        var session = listed.session
+        session.isActive = false
+        session.activeAgents = nil
+        session.asks = nil
+        session.turnStartedAt = nil
+        entries[index] = SessionEntry(
+            profileID: listed.profileID, profileName: listed.profileName, host: listed.host,
+            backendType: listed.backendType, session: session)
+        onChange?()
     }
 
     /// Ends the background work a chat's process is carrying, then lists again so the row

@@ -77,10 +77,10 @@ extension TranscriptViewController {
             return
         }
         let live = Set(agents.compactMap(\.peer).filter { !$0.state.isSettled }.map(\.run))
-        if keepingPeers, !live.isEmpty, let hosting = backend as? any PeerHostingBackend, let sessionID = entry?.session.id {
+        if keepingPeers, !live.isEmpty, backend is any PeerHostingBackend {
             Task { [weak self] in
                 do {
-                    try await hosting.abortKeepingPeers(sessionID: sessionID)
+                    try await conversation.cancelCurrentTurn(keepingPeers: true)
                     self?.onToast?(PeerReading.peersKeepGoing)
                 } catch {
                     self?.onToast?(error.localizedDescription)
@@ -89,7 +89,12 @@ extension TranscriptViewController {
             return
         }
         Task { [weak self] in
-            try? await conversation.cancelCurrentTurn()
+            do {
+                try await conversation.cancelCurrentTurn()
+            } catch {
+                self?.onToast?(error.localizedDescription)
+                return
+            }
             if !live.isEmpty { await self?.sayWhichPeersStopped(live) }
         }
     }

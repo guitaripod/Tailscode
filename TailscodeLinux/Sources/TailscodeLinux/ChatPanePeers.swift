@@ -228,13 +228,13 @@ extension ChatPane {
     /// Ends the lead's turn alone while peers run; false when there are none to keep or the server
     /// cannot, so the ordinary Stop goes instead.
     func stopLeadKeepingPeers() -> Bool {
-        guard peerRuns.contains(where: { !$0.state.isSettled }), let sessionID,
-            let hosting = backend as? any PeerHostingBackend
+        guard peerRuns.contains(where: { !$0.state.isSettled }), let conversation,
+            backend is any PeerHostingBackend
         else { return false }
         Task { [weak self] in
             let words: String
             do {
-                try await hosting.abortKeepingPeers(sessionID: sessionID)
+                try await conversation.cancelCurrentTurn(keepingPeers: true)
                 words = PeerReading.peersKeepGoing
             } catch {
                 words = error.localizedDescription
@@ -252,7 +252,13 @@ extension ChatPane {
         let sessionID = self.sessionID
         let backend = self.backend
         Task { [weak self] in
-            try? await conversation.cancelCurrentTurn()
+            do {
+                try await conversation.cancelCurrentTurn()
+            } catch {
+                let words = error.localizedDescription
+                Gtk.onMain { [weak self] in self?.host?.toast(words) }
+                return
+            }
             guard !live.isEmpty, let sessionID, let backend else { return }
             let after = ((try? await backend.subagents(for: sessionID)) ?? []).compactMap(\.peer)
             let stopped = after.filter { live.contains($0.run) && $0.state == .stopped }.map(\.name)

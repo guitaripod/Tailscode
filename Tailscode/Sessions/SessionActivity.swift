@@ -267,6 +267,12 @@ final class SessionActivity {
         return ApprovalAsk.reading(in: viewModel.state)
     }
 
+    /// The view model following a listed chat's conversation here, if one is.
+    func followed(_ entry: SessionEntry) -> ChatViewModel? {
+        guard let held = retained[entry.session.id], held.contextID == entry.profileID else { return nil }
+        return held
+    }
+
     /// How many turns this device is driving on one server right now — which is exactly what a
     /// restart of that server would stop, and so what a person is owed before pressing it.
     func workingCount(onProfile profileID: String) -> Int {
