@@ -45,7 +45,6 @@ var appDependencies: [Target.Dependency] = [
     "CAdw",
     "CGtkShim",
     "ColosseumGL",
-    "CSherpa",
     .product(name: "CodingAgentKit", package: "CodingAgentKit"),
     .product(name: "CodingAgentKitApple", package: "CodingAgentKit"),
     .product(name: "TailscodeCore", package: "TailscodeCore"),
@@ -121,7 +120,6 @@ targets += [
     .target(
         name: "CGtkShim", dependencies: shimDependencies, exclude: shimExcluded,
         cSettings: shimSettings, linkerSettings: shimLinkerSettings),
-    .target(name: "CSherpa", linkerSettings: [.linkedLibrary("dl")]),
     .target(
         name: "CColosseum", dependencies: ["CAdw"],
         cSettings: hasGbm ? [.define("TAILSCODE_HAS_GBM", to: "1")] : [],

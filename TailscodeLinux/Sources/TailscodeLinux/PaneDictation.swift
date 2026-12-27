@@ -72,6 +72,7 @@ final class PaneDictation: @unchecked Sendable {
     private var endingShownAt = 0.0
     private var popover: DictationPopover?
     private var storeWatch: UUID?
+    private var languageWatch: (any NSObjectProtocol)?
     private var gone = false
     private var chain: Task<Void, Never>?
     private var popoverOnRelease = false
@@ -125,7 +126,10 @@ final class PaneDictation: @unchecked Sendable {
         host.dictationEditor.onEditDuringDictation = { Gtk.onMain { link.owner?.stopKeepingShown() } }
         host.dictationEditor.onEditOutsideDictation = { Gtk.onMain { link.owner?.boxEdited() } }
         host.dictationEditor.mountFooter(hint)
-        storeWatch = DictationModelStore.shared.watch { _ in Gtk.onMain { link.owner?.refresh() } }
+        storeWatch = SpeechPackStore.shared.watch { _, _ in Gtk.onMain { link.owner?.refresh() } }
+        languageWatch = NotificationCenter.default.addObserver(
+            forName: DictationPreferences.didChange, object: nil, queue: nil
+        ) { _ in Gtk.onMain { link.owner?.refresh() } }
         refresh()
     }
 
@@ -181,6 +185,8 @@ final class PaneDictation: @unchecked Sendable {
     /// at once, and the release decides from them rather than from the session's later word.
     private var seen: DictationSnapshot { snapshot.pressed(engaged: press.isEngaged, arm: localArm) }
 
+    private static var language: String { SpeechPack.chosen(DictationPreferences.language)?.language ?? "en" }
+
     private var chord: String? { host?.dictationShortcuts.spelled("composer.dictate", on: .linux) }
 
     private static var now: Double { Double(g_get_monotonic_time()) / 1_000_000 }
@@ -191,9 +197,8 @@ final class PaneDictation: @unchecked Sendable {
     /// the chat changes.
     func refresh() {
         guard !gone else { return }
-        let recognizer = SherpaDictationRecognizer.shared
         Task { [weak self] in
-            let value = await recognizer.readiness(language: SherpaDictationRecognizer.language)
+            let value = await DeviceDictation.shared.readiness(language: Self.language)
             Gtk.onMain { [weak self] in
                 guard let self, !self.gone else { return }
                 self.readiness = value
@@ -214,7 +219,8 @@ final class PaneDictation: @unchecked Sendable {
         stopKeepingShown()
         gone = true
         stopTicking()
-        if let storeWatch { DictationModelStore.shared.unwatch(storeWatch) }
+        if let storeWatch { SpeechPackStore.shared.unwatch(storeWatch) }
+        if let languageWatch { NotificationCenter.default.removeObserver(languageWatch) }
         popover?.close()
     }
 
@@ -408,11 +414,11 @@ final class PaneDictation: @unchecked Sendable {
         let recognizer: any DictationRecognizer =
             demo
             ? DictationDemoRecognizer(wordDelay: demoWordDelay)
-            : DictationEars.around(SherpaDictationRecognizer.shared)
+            : DictationEars.around(DeviceDictation.shared)
         let capture: any VoiceAudioCapture = demo ? DictationDemoCapture() : PulseVoiceIO().capture
         let atStart = anchor.before.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let session = DictationSession(
-            capture: capture, recognizer: recognizer, language: SherpaDictationRecognizer.language,
+            capture: capture, recognizer: recognizer, language: Self.language,
             vocabulary: vocabulary, atStartOfBox: atStart, take: takes)
         self.session = session
         snapshot = DictationSnapshot(phase: .waking, mode: mode, startedAt: nil, take: takes)

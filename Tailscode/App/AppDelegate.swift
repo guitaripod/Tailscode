@@ -32,7 +32,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         ReviewPromptPolicy.migrateIfNeeded()
         LiveActivitySettings.suiteName = UsageWidgetStore.suiteName
         CastShelf.open()
-        Task { await UploadDesk.shared.use(slimmer: AppleClipSlimmer(), hearer: ClipListener.apple) }
+        Task { await UploadDesk.shared.use(slimmer: AppleClipSlimmer(), hearer: ClipListener.device) }
         FieldMetrics.shared.start()
         #if DEBUG
             MainSampler.startIfAsked()

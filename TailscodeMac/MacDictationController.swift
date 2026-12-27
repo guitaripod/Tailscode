@@ -14,7 +14,7 @@ protocol MacDictationHost: AnyObject {
     func dictationSend()
 }
 
-/// The engine and the microphone the Mac dictates with: Apple's on-device transcriber, or the
+/// The engine and the microphone the Mac dictates with: this computer's own ears, or the
 /// scripted one in the demo world.
 @MainActor
 final class MacDictationEngines {
@@ -27,7 +27,7 @@ final class MacDictationEngines {
     init(demo: Bool = DemoMode.isActive, wordDelay: TimeInterval = 0.22) {
         self.demo = demo
         if !demo { DictationTrace.sink = { line in MidgarLog.info(line, category: .chat) } }
-        recognizer = demo ? DictationDemoRecognizer(wordDelay: wordDelay) : AppleDictationRecognizer()
+        recognizer = demo ? DictationDemoRecognizer(wordDelay: wordDelay) : DeviceDictation.shared
     }
 
     /// A microphone of its own for each take: the input as it comes, never the call's voice path.

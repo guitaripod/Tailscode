@@ -78,28 +78,21 @@ enum DictationSeat {
     }
 }
 
-/// The engine and the microphone this process dictates with: Apple's on-device transcriber from
-/// iOS 26, a scripted one in the demo world, nothing below 26 (the keyboard's own microphone is
-/// still there). Readiness is asked per language and remembered until something says it moved.
+/// The engine and the microphone this process dictates with: this device's own ears, or a scripted
+/// voice in the demo world. Readiness is asked per language and remembered until something says it moved.
 @MainActor
 final class DictationEngines {
     static let shared = DictationEngines()
     static let didChange = Notification.Name("tailscode.dictation.engines.didChange")
 
     let demo = DemoMode.isActive
-    private(set) var recognizer: (any DictationRecognizer)?
+    let recognizer: any DictationRecognizer
     private var known: [String: DictationReadiness] = [:]
 
     init() {
         DictationTrace.sink = { line in MidgarLog.info(line, category: .chat) }
-        if demo {
-            recognizer = Self.demoRecognizer()
-        } else if #available(iOS 26, *) {
-            recognizer = AppleDictationRecognizer()
-        }
+        recognizer = demo ? Self.demoRecognizer() : DeviceDictation.shared
     }
-
-    var isSupported: Bool { recognizer != nil }
 
     /// The demo’s scripted voice. A debug launch may give it other words, `TAILSCODE_DICTATION_SCRIPT`, and speaks them at
     /// the pace a film is made at.
@@ -120,7 +113,6 @@ final class DictationEngines {
     /// The language a take would listen in and whether it can, for the person's choice and the
     /// keyboard's language.
     func readiness(hint: String?) async -> (DictationReadiness, String?) {
-        guard let recognizer else { return (.unavailable(.engine("unsupported")), nil) }
         if !demo, AVAudioApplication.shared.recordPermission == .denied {
             return (.unavailable(.microphoneDenied), nil)
         }
@@ -134,7 +126,7 @@ final class DictationEngines {
     }
 
     func languages() async -> [String] {
-        await recognizer?.languages() ?? []
+        await recognizer.languages()
     }
 
     func moved() {

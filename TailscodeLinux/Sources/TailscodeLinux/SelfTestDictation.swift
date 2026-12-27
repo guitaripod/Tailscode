@@ -251,7 +251,7 @@ extension SelfTest {
         gtk_window_set_default_size(ptr(window), 480, 320)
         gtk_window_present(ptr(window))
         _ = pump(0.3)
-        first.harnessReadiness(.needsDownload(bytes: DictationModelPack.totalBytes))
+        first.harnessReadiness(.needsDownload(bytes: 34_000_000))
         try expect(first.harnessFace == .needsModel, "a machine with no model wears the download mark")
         first.harnessPress()
         try expect(!first.isOpen, "the first press does not open a microphone with no engine")
@@ -481,18 +481,22 @@ extension SelfTest {
             checks += 1
         }
         let environment = ProcessInfo.processInfo.environment
-        let store = DictationModelStore.shared
-        if environment["TAILSCODE_DICTATION_INSTALL"] == "1", !store.isComplete {
-            store.install()
+        let store = SpeechPackStore.shared
+        let language = environment["TAILSCODE_DICTATION_LANGUAGE"] ?? "en-US"
+        guard let pack = SpeechPack.chosen(language)?.pack else {
+            throw SelfTestFailure("dictation engine: no pack hears \(language)")
+        }
+        if environment["TAILSCODE_DICTATION_INSTALL"] == "1", store.state(of: pack) != .installed {
+            store.install(pack)
             var last = -1
             while true {
-                switch store.state {
+                switch store.state(of: pack) {
                 case .installed: break
                 case .failed(let reason): throw SelfTestFailure("dictation engine: install failed: \(reason)")
                 case .installing(let download):
                     let percent = Int(download.fraction * 100)
                     if percent / 10 != last / 10 {
-                        report("dictation engine: \(download.stage) \(percent)% \(DictationModelReading.progress(done: download.done, total: download.total))")
+                        report("dictation engine: \(percent)% \(DictationModelReading.progress(done: download.done, total: download.total))")
                         last = percent
                     }
                     try await Task.sleep(nanoseconds: 200_000_000)
@@ -504,15 +508,15 @@ extension SelfTest {
                 break
             }
         }
-        try expect(store.isComplete, "the model is installed at \(DictationModelStore.directory.path)")
-        let recognizer = SherpaDictationRecognizer.shared
-        try expect(await recognizer.readiness(language: "en-US") == .ready, "the engine says it is ready")
+        try expect(store.state(of: pack) == .installed, "the pack \(pack.id) is installed")
+        let recognizer = DeviceDictation.shared
+        try expect(await recognizer.readiness(language: language) == .ready, "the engine says it is ready")
         guard let path = environment["TAILSCODE_DICTATION_WAV"], let capture = WaveCapture(path: path, speed: 1.5) else {
             throw SelfTestFailure("dictation engine: set TAILSCODE_DICTATION_WAV to a 16-bit mono WAV")
         }
         let started = Date()
         let session = DictationSession(
-            capture: capture, recognizer: recognizer, language: "en-US",
+            capture: capture, recognizer: recognizer, language: language,
             vocabulary: DictationVocabulary(terms: ["ComposerView.swift"]), atStartOfBox: true)
         await session.open(mode: .handsFree)
         var firstWords: TimeInterval?

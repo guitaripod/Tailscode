@@ -12,7 +12,7 @@ enum SettingsConversationPage {
         addTranscript(to: page, onLayoutChanged)
     }
 
-    /// Dictation: the one language this machine's model hears, whether words show while they are
+    /// Dictation: the language it hears, whether words show while they are
     /// heard, whether the chat's own words bias it, and the model on disk, with its size and a way
     /// to take it off again.
     private static func addDictation(to page: UnsafeMutablePointer<GtkWidget>) {
@@ -20,10 +20,7 @@ enum SettingsConversationPage {
         let group = SettingsRows.group(
             DictationReading.settingsTitle, on: page,
             description: DictationReading.settingsFooter(device: Localized.text("computer"), chord: chord, surface: .pointer))
-        SettingsRows.add(
-            SettingsRows.infoRow(
-                DictationReading.languageTitle, value: DictationReading.languageName(SherpaDictationRecognizer.language),
-                subtitle: DictationModelReading.englishOnly), to: group)
+        SettingsRows.add(dictationLanguageRow(), to: group)
         SettingsRows.add(SettingsDictationEars.row { _ in }, to: group)
         SettingsRows.add(
             SettingsRows.switchRow(
@@ -38,6 +35,20 @@ enum SettingsConversationPage {
         let row = DictationModelRow()
         SettingsRows.add(row.widget, to: group)
         SettingsRows.keep(row, alive: row.widget)
+    }
+
+    /// Every language a pack hears, by its own name in this app's language. Automatic says which one it means here.
+    private static func dictationLanguageRow() -> UnsafeMutablePointer<GtkWidget> {
+        let languages = SpeechPack.offered.map { ($0, DictationReading.languageName($0)) }
+            .sorted { $0.1.localizedCaseInsensitiveCompare($1.1) == .orderedAscending }
+        let chosen = DictationPreferences.language.flatMap(SpeechPack.language)
+        return SettingsRows.comboRow(
+            title: DictationReading.languageTitle, subtitle: DictationReading.languageFooterComputer,
+            options: [DictationReading.automaticDetail((SpeechPack.chosen(nil)?.language).flatMap(SpeechPack.language))] + languages.map(\.1),
+            selected: chosen.flatMap { language in languages.firstIndex { $0.0 == language } }.map { $0 + 1 } ?? 0
+        ) { index in
+            DictationPreferences.language = index == 0 ? nil : languages[index - 1].0
+        }
     }
 
     private static func addPromptBox(

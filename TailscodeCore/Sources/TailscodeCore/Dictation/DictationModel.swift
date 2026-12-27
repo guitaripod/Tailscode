@@ -139,11 +139,19 @@ public enum DictationText {
         guard !second.isEmpty else { return first }
         guard let last = first.last, let next = second.first else { return first + second }
         if last.isWhitespace || next.isWhitespace || hugsPrevious(next) { return first + second }
+        if isUnspaced(last), isUnspaced(next) { return first + second }
         return first + " " + second
     }
 
     public static func wordCount(_ text: String) -> Int {
         text.split(whereSeparator: { $0.isWhitespace }).count
+    }
+
+    /// Chinese, Japanese and their full-width punctuation, which are written without spaces.
+    static func isUnspaced(_ character: Character) -> Bool {
+        guard let scalar = character.unicodeScalars.first?.value else { return false }
+        return (0x3000...0x30FF).contains(scalar) || (0x3400...0x9FFF).contains(scalar)
+            || (0xF900...0xFAFF).contains(scalar) || (0xFF00...0xFFEF).contains(scalar)
     }
 
     /// Punctuation that belongs to the word before it, so no space is put in front of it.

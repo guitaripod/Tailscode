@@ -133,7 +133,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
 
     var face: DictationFace {
         DictationFace.read(
-            readiness: readiness, snapshot: seen, available: engines.isSupported && !callLive)
+            readiness: readiness, snapshot: seen, available: !callLive)
     }
 
     /// The take with what the hand already did laid over it: an engaged hold and a slid arm show
@@ -312,7 +312,8 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
     }
 
     private func prepareModel() {
-        guard preparing == nil, let language, let recognizer = engines.recognizer else { return }
+        guard preparing == nil, let language else { return }
+        let recognizer = engines.recognizer
         Theme.Haptics.tap()
         readiness = .downloading(nil)
         redraw(animated: true)
@@ -348,7 +349,8 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
     }
 
     private func open(mode: DictationMode) {
-        guard let host, session == nil, let recognizer = engines.recognizer, let language else { return }
+        guard let host, session == nil, let language else { return }
+        let recognizer = engines.recognizer
         let textView = host.dictationTextView
         let text = textView.text ?? ""
         let selection = textView.selectedRange

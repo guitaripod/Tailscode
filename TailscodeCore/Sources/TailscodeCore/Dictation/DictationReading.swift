@@ -235,6 +235,14 @@ public enum DictationReading {
         }
     }
 
+    /// The same on a desktop that is not a Mac.
+    public static var languageFooterComputer: String { Localized.text("Automatic follows this computer's language.") }
+
+    /// Who made the engine, said where dictation is set up.
+    public static var engineCredit: String {
+        Localized.text("The speech model is TinyASR by Dmytro Karaush, under %@.", SpeechPack.license)
+    }
+
     public static var liveWordsTitle: String { Localized.text("Show words as you speak") }
 
     public static var liveWordsFooter: String {
@@ -249,12 +257,14 @@ public enum DictationReading {
 
     public static func settingsFooter(device: String, chord: String?, surface: DictationSurface) -> String {
         let keys = chord.map { Localized.text(" Hold %@ to talk while held, or tap it to start and stop.", $0) } ?? ""
+        let words: String
         switch surface {
         case .touch:
-            return Localized.text("Tap the mic beside Send to talk, or touch and hold it to talk while held. Dictation runs on this %@.", device) + keys
+            words = Localized.text("Tap the mic beside Send to talk, or touch and hold it to talk while held. Dictation runs on this %@.", device)
         case .pointer:
-            return Localized.text("Click the mic beside Send to talk, or hold it to talk while held. Dictation runs on this %@.", device) + keys
+            words = Localized.text("Click the mic beside Send to talk, or hold it to talk while held. Dictation runs on this %@.", device)
         }
+        return words + keys + " " + engineCredit
     }
 
     public static func languageName(_ identifier: String) -> String {
@@ -328,7 +338,7 @@ public enum DictationEarsWords {
     }
 }
 
-/// The words of Linux's first press: the model it needs, once, and the download.
+/// The words of a desktop's first press: the model it needs, once, and the download.
 public enum DictationModelReading {
     public static var title: String { Localized.text("Dictation runs on this computer") }
 
@@ -369,5 +379,4 @@ public enum DictationModelReading {
 
     public static var onDisk: String { Localized.text("On disk") }
 
-    public static var englishOnly: String { Localized.text("English. The speech model on this computer listens in English only.") }
 }

@@ -26,8 +26,8 @@ Task.detached {
     await UploadDesk.shared.use(
         slimmer: nil,
         hearer: ClipListener(
-            recognizer: { SherpaDictationRecognizer.clips }, language: { SherpaDictationRecognizer.language },
-            sound: ClipSound.read))
+            recognizer: { DeviceDictation.clips }, sound: ClipSound.read))
+    FormerSpeechModel.retire()
 }
 SculptPaint.install()
 AuraSpeaker.shared.warmIfOn()

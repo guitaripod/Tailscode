@@ -61,6 +61,10 @@ public actor DictationEarsRecognizer: DictationRecognizer {
         await live.languages()
     }
 
+    public func lastWordsAllowance() async -> TimeInterval {
+        await live.lastWordsAllowance()
+    }
+
     public func begin(
         language: String, vocabulary: [String]
     ) async throws -> AsyncThrowingStream<DictationHeard, Error> {

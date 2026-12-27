@@ -619013,107 +619013,6 @@
         }
       }
     },
-    "English. The speech model on this computer listens in English only.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "English. The speech model on this computer listens in English only."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Englisch. Das Sprachmodell auf diesem Computer hört nur Englisch."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inglés. El modelo de voz de este ordenador solo escucha en inglés."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anglais. Le modèle vocal de votre ordinateur n'écoute qu'en anglais."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inglese. Il modello vocale su questo computer ascolta solo in inglese."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "英語。このコンピュータの音声認識モデルは英語のみ聞き取ります。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "영어. 이 컴퓨터의 음성 모델은 영어만 듣습니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Angielski. Model mowy na tym komputerze słucha tylko po angielsku."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inglês. O modelo de voz deste computador ouve apenas em inglês."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "英语。这台电脑上的语音模型只能识别英语。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "英文。這台電腦上的語音模型只支援英文。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engelsk. Talemodellen på denne computer lytter kun til engelsk."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Englanti. Tämän tietokoneen puhemalli kuuntelee vain englantia."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enska. Talgreiningarlíkanið á þessari tölvu hlustar aðeins á ensku."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engelsk. Talemodellen på denne datamaskinen hører bare engelsk."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engelska. Talmodellen på den här datorn lyssnar bara på engelska."
-          }
-        }
-      }
-    },
     "Finishing dictation": {
       "extractionState": "manual",
       "localizations": {
@@ -755040,107 +754939,6 @@
         }
       }
     },
-    "Listening needs iOS 26.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listening needs iOS 26."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zuhören braucht iOS 26."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La escucha requiere iOS 26."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'écoute nécessite iOS 26."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'ascolto richiede iOS 26."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聞き取りには iOS 26 が必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "듣기는 iOS 26이 필요해요."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Słuchanie wymaga iOS 26."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A escuta precisa do iOS 26."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聆听需要 iOS 26。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聆聽需要 iOS 26。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lyssning kräver iOS 26."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lytning kræver iOS 26."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lytting krever iOS 26."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kuuntelu vaatii iOS 26:n."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hlustun krefst iOS 26."
-          }
-        }
-      }
-    },
     "No chat to reply to yet. Say status first.": {
       "extractionState": "manual",
       "localizations": {
@@ -864722,6 +864520,208 @@
           "stringUnit": {
             "state": "translated",
             "value": "Með Pro geturðu sent, samþykkt og svarað í hverri setu, með hverja tölvu í tailnetinu þínu í einum setulista. Greiddu mánaðarlega eða einu sinni, eða árlega þar til það er þitt."
+          }
+        }
+      }
+    },
+    "Automatic follows this computer's language.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic follows this computer's language."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch folgt der Sprache dieses Computers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático sigue el idioma de este ordenador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique suit la langue de cet ordinateur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatico segue la lingua di questo computer."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動は、このコンピュータの言語に従います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동은 이 컴퓨터의 언어를 따릅니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatycznie podąża za językiem tego komputera."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático segue o idioma deste computador."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动会跟随这台电脑的语言。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動會跟隨這台電腦的語言。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatiskt följer språket på den här datorn."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisk følger sproget på denne computer."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisk følger språket på denne datamaskinen."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaattinen seuraa tämän tietokoneen kieltä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjálfvirkt fylgir tungumáli þessarar tölvu."
+          }
+        }
+      }
+    },
+    "The speech model is TinyASR by Dmytro Karaush, under %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The speech model is TinyASR by Dmytro Karaush, under %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Sprachmodell ist TinyASR von Dmytro Karaush, unter %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo de voz es TinyASR, de Dmytro Karaush, con licencia %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle vocal est TinyASR de Dmytro Karaush, sous licence %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello vocale è TinyASR di Dmytro Karaush, con licenza %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声認識モデルは Dmytro Karaush の TinyASR です(ライセンス: %@)。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음성 모델은 Dmytro Karaush의 TinyASR이며, 라이선스는 %@입니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model mowy to TinyASR, autor: Dmytro Karaush, licencja %@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O modelo de voz é o TinyASR, de Dmytro Karaush, sob a licença %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音模型是 Dmytro Karaush 的 TinyASR,许可证为 %@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語音模型是 Dmytro Karaush 的 TinyASR,授權為 %@。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talmodellen är TinyASR av Dmytro Karaush, under %@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talemodellen er TinyASR af Dmytro Karaush, under %@."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talemodellen er TinyASR av Dmytro Karaush, under %@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puhemalli on Dmytro Karaushin TinyASR, lisenssi %@."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talgreiningarlíkanið er TinyASR eftir Dmytro Karaush, með leyfinu %@."
           }
         }
       }

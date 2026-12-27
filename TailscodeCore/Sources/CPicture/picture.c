@@ -4,6 +4,7 @@
 #include <stdlib.h>
 
 #define STBI_ONLY_JPEG
+#define STBI_SUPPORT_ZLIB
 #define STBI_NO_STDIO
 #define STBI_NO_HDR
 #define STBI_NO_LINEAR
@@ -49,3 +50,26 @@ uint8_t *tailscode_pixels_halve(uint8_t *pixels, int *width, int *height) {
 }
 
 void tailscode_pixels_free(uint8_t *pixels) { stbi_image_free(pixels); }
+
+/// Where the deflated bytes begin, past gzip's header and whatever optional fields it carries, or 0 when it is
+/// not gzip.
+static size_t gzip_body(const uint8_t *bytes, size_t length) {
+  if (length < 18 || bytes[0] != 0x1f || bytes[1] != 0x8b || bytes[2] != 8) return 0;
+  uint8_t flags = bytes[3];
+  size_t at = 10;
+  if (flags & 4) at += 2 + (size_t)bytes[10] + ((size_t)bytes[11] << 8);
+  for (int field = 8; field <= 16; field *= 2) {
+    if (!(flags & field)) continue;
+    while (at < length && bytes[at]) at++;
+    at++;
+  }
+  if (flags & 2) at += 2;
+  return at + 8 < length ? at : 0;
+}
+
+int64_t tailscode_gzip_open(const uint8_t *bytes, size_t length, uint8_t *out, size_t capacity) {
+  if (!bytes || !out || length > INT_MAX || capacity > INT_MAX) return -1;
+  size_t body = gzip_body(bytes, length);
+  if (!body) return -1;
+  return stbi_zlib_decode_noheader_buffer((char *)out, (int)capacity, (const char *)bytes + body, (int)(length - body - 8));
+}

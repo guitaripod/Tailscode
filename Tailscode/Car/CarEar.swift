@@ -30,9 +30,8 @@ final class CarEar {
 
     /// Listens until the driver stops talking or `finish()` is called, and says what was heard.
     func listen() async -> Outcome {
-        guard session == nil, let recognizer = engines.recognizer else {
-            return .unavailable(Localized.text("Listening needs iOS 26."))
-        }
+        guard session == nil else { return .nothing }
+        let recognizer = engines.recognizer
         guard let language = await recognizer.language(for: "en-US", hint: "en-US") else {
             return .unavailable(Localized.text("English speech isn't available on this phone."))
         }

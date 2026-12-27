@@ -25,6 +25,14 @@ public protocol DictationRecognizer: Sendable {
 
     /// The languages a person can choose from, as locale identifiers.
     func languages() async -> [String]
+
+    /// How long the words said last may take to arrive once listening stops, for an engine that says nothing of a
+    /// sentence until it has heard it whole. Zero for one whose words are already here when it is stopped.
+    func lastWordsAllowance() async -> TimeInterval
+}
+
+extension DictationRecognizer {
+    public func lastWordsAllowance() async -> TimeInterval { 0 }
 }
 
 public enum DictationEngineError: Error, Sendable, Equatable, LocalizedError {

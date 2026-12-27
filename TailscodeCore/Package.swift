@@ -16,11 +16,12 @@ let package = Package(
     dependencies: [
         Kit.dependency
     ],
-    targets: TerminalEngine.targets + [
+    targets: TerminalEngine.targets + SpeechEngine.targets + [
         .target(
             name: "TailscodeCore",
             dependencies: [
                 "CTerminalEngine",
+                "CSpeechEngine",
                 "CPicture",
                 "CRaidMix",
                 "CVorbis",
@@ -92,6 +93,40 @@ enum TerminalEngine {
                 .target(
                     name: "CTerminalEngine", dependencies: ["GhosttyVt"],
                     cSettings: [.define("TS_HAS_GHOSTTY")]),
+            ]
+        #endif
+    }
+}
+
+/// The speech engine dictation listens with: tinyasr (GPL-3.0-or-later), behind the small C door in
+/// `CSpeechEngine`. Its source is kept in `Upstream/tinyasr`, and `scripts/tinyasr.sh` builds what is
+/// committed in `Binaries`: an XCFramework for Apple platforms and a static library for each Linux
+/// processor. On any other processor the door answers that there is no engine.
+enum SpeechEngine {
+    static var targets: [Target] {
+        #if os(Linux)
+            let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
+            #if arch(x86_64)
+                let library = root + "/Binaries/linux-x86_64/libtinyasr.a"
+            #elseif arch(arm64)
+                let library = root + "/Binaries/linux-aarch64/libtinyasr.a"
+            #else
+                return [.target(name: "CSpeechEngine")]
+            #endif
+            return [
+                .target(
+                    name: "CSpeechEngine",
+                    cSettings: [
+                        .define("TS_HAS_TINYASR"), .unsafeFlags(["-I", root + "/Upstream/tinyasr/include"]),
+                    ],
+                    linkerSettings: [.unsafeFlags([library])])
+            ]
+        #else
+            return [
+                .binaryTarget(name: "TinyASR", path: "Binaries/TinyASR.xcframework"),
+                .target(
+                    name: "CSpeechEngine", dependencies: ["TinyASR"],
+                    cSettings: [.define("TS_HAS_TINYASR")]),
             ]
         #endif
     }

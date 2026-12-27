@@ -85,10 +85,10 @@ extension PreferencesWindow {
         QuotaBoardStore.update { $0.calmColors = on }
     }
 
-    /// Automatic follows the first preferred language; the transcriber's own list fills in once it
+    /// Automatic follows the first preferred language; the engine's own list fills in once it
     /// has been read, which is an asynchronous question the window does not wait on.
     func dictationLanguageRow() -> NSView {
-        let current = DictationPreferences.language
+        let current = DictationPreferences.language.map { SpeechPack.language(of: $0) ?? $0 }
         let row = popUpRow(
             title: DictationReading.languageTitle, subtitle: DictationReading.languageFooter(surface: .pointer),
             options: [DictationReading.automatic] + [current.map(DictationReading.languageName)].compactMap { $0 },

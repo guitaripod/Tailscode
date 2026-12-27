@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         TailscodeClientFeatures.declare()
         CastShelf.open()
-        Task { await UploadDesk.shared.use(slimmer: AppleClipSlimmer(), hearer: ClipListener.apple) }
+        Task { await UploadDesk.shared.use(slimmer: AppleClipSlimmer(), hearer: ClipListener.device) }
         MacBridgeMove.start()
         MidgarLog.info("launch: Tailscode \(MacCLI.version)", category: .lifecycle)
         NeuralMetalContext.warm()

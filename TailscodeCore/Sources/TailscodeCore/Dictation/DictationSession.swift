@@ -318,11 +318,13 @@ public actor DictationSession {
     }
 
     /// Asks the engine for its last words while the wait for them is already counting, and stops
-    /// an engine still busy when the wait ends, so a send never waits on the engine's own last pass.
+    /// an engine still busy when the wait ends, so a send never waits on the engine's own last pass, unless
+    /// that pass is the only one that has the words.
     private func settleForSend() async {
         let recognizer = self.recognizer
+        let allowance = await recognizer.lastWordsAllowance()
         let ending = Task { await recognizer.end() }
-        await waitForSettle(within: Self.sendSettleTimeout)
+        await waitForSettle(within: max(Self.sendSettleTimeout, allowance))
         if !resultsDone { await recognizer.abort() }
         await ending.value
     }

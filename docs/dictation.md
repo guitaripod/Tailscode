@@ -7,9 +7,7 @@ Asked for on 2026-11-08, after someone tried T3 Code and found no built-in dicta
 - **The composers.** iPhone and iPad: `ComposerView` (a glass bar: ＋, the words, a row with the model pill, and Send, which turns into Stop while a turn runs and the box is empty) and Home's `HomeComposerBar`. Mac: `ComposerView` over `PromptEditor` (vim, slash completion, the pills row). Linux: `ChatPaneComposer` over its own `PromptEditor`. Nothing in any of them listens.
 - **What talks today.** The voice call is an ear for a chat, but it needs a 64 GB NVIDIA GPU on the server: on arch, while this was written, `voice-bridge` answered `busy` because llama-server held the GPU. So almost nobody can use it. The iPhone keyboard's microphone works in our box but writes `composer view dot swift` for `ComposerView.swift`. The Mac's system dictation (fn fn) works in `NSTextView` with the same problem. Linux has nothing.
 - **What the others ship.** Claude Code's `/voice`: hold Space; audio goes to Anthropic, and it does not work over SSH or in remote sessions, because the microphone has to sit next to the CLI. Codex desktop: a microphone in the composer. Wispr Flow: hold Fn, double-tap to go hands-free, a start sound, paste on stop. Superwhisper: toggle or push-to-talk, with a waveform window. The common ground: a visible recording state with a live level, the words land in the box for review, Esc cancels, and permission problems are spelled out. The common complaints: a mic that silently does nothing, and Claude Code's tap mode, which sends by itself. A prompt here runs code on another machine.
-- **Engines.**
-  - **Apple:** `DictationTranscriber` (iOS and macOS 26). It runs on the device, takes `AnalysisContext.contextualStrings` (at most 100 phrases of one or two words), and offers punctuation, volatile results and frequent finalization. Its assets come through `AssetInventory`.
-  - **Linux:** sherpa-onnx 2.0.1's C API with NVIDIA's Nemotron Speech Streaming 0.6B (int8, 160 ms chunks). Casing and punctuation are built in, and word error rate is 2.56% on LibriSpeech test-clean. Measured on arch: 1.4 s to load, real-time factor 0.44 on four threads, and partials arrive word by word ("After" → "After early" → "After early nightfall"…).
+- **Engines.** The first version listened with Apple's `DictationTranscriber` on iOS and macOS 26 and with NVIDIA's Nemotron Speech Streaming through sherpa-onnx on Linux: two engines, one of them English only and 464 MB, and nothing at all on iOS 18. Since 2026-12-27 every client listens with one engine, tinyasr (§9, §17).
 
 The point of difference writes itself. **The microphone is always on the device and the agent is always somewhere else.** That is exactly the case Claude Code's dictation refuses, and the case this app exists for.
 
@@ -29,16 +27,16 @@ One state machine in Core (`DictationPhase`), drawn by every client from one fac
 
 | State | Meaning | The microphone control | The box | The status line (inside the box, §14) |
 |---|---|---|---|---|
-| **Hidden** | Cannot exist here: iOS below 26, the delegate packet ("a packet is written, not dictated"), or a live call on this chat (the call is already listening) | absent | as ever | — |
+| **Hidden** | Cannot exist here: the delegate packet ("a packet is written, not dictated"), or a live call on this chat (the call is already listening) | absent | as ever | — |
 | **Ready** | Can listen | `mic`, secondary ink | as ever | — |
-| **Needs a model** | Apple's assets for the language are not installed, or Linux has no speech model yet | `mic` with a small ↓ badge | as ever | — |
+| **Needs a model** | The language's pack is not here, and the system has no engine ready to stand in | `mic` with a small ↓ badge | as ever | — |
 | **Getting ready** | Assets or model downloading | a determinate ring around the mic | as ever | *Getting dictation ready · 34%* |
 | **Waking** | Touch is down; audio is buffering while the engine loads (≤ ~0.4 s warm, ~1.5 s cold on Linux) | the capsule, already lit | edge sweeps in | *Listening…* (placeholder if empty) |
 | **Listening, hands-free** | Mic open until tapped | the capsule: accent fill, five level bars | edge lit and breathing with your voice; heard words in accent, settled in ink | *0:12 · Tap to stop* |
 | **Listening, held** | Mic open while held | the capsule, lifted to 1.08 under the finger | same | *Release to keep · ‹ slide to cancel* (a chord hold: *Release to keep · esc cancels*); Send glows faintly as a drop target |
 | **Release to cancel** | Held and slid far enough left | the capsule in the danger tone | this take's words dimmed and struck | *Release to cancel* (danger) |
 | **Release to send** | Held and slid onto Send | the capsule shrinks toward Send | same | Send ringed and enlarged; *Release to send* |
-| **Settling** | Stopped; waiting for the last words to settle (≤ 1.2 s, ≤ 0.35 s from Send, the engine's last pass included, then the words shown are the words sent) | bars collapse into the mic | edge fades; the lit tail dries | — |
+| **Settling** | Stopped; waiting for the last words to settle (≤ 1.2 s, ≤ 0.35 s from Send, the engine's last pass included, then the words shown are the words sent; a device that hears by the sentence gets up to 4 s, §9) | bars collapse into the mic | edge fades; the lit tail dries | — |
 | **Discarded** | A take was cancelled | `mic` | the box as it was before the take | *Discarded · Undo* (5 s) |
 | **Nothing heard** | The take ended with no words | `mic` | as it was | *Didn't hear anything* (3 s) |
 | **Can't hear you** | Microphone access is off, or no microphone answers | `mic.slash` | as ever | Press: a sheet (phone) or popover (desktop) that says which and offers the fix |
@@ -98,7 +96,7 @@ Terms are ranked by recency and capped. Apple's `AnalysisContext` gets at most 1
 
 - **Commands.** *slash compact* at the start of the box becomes `/compact` when the chat offers that command.
 - **Snapping.** A run of one to five spoken words whose letters match a term's become the term as written. Matching reads *dot* as `.`, *underscore* as `_`, *dash* as `-`, *slash* as `/`, and ignores case and spaces: *composer view dot swift* or *Composer View.swift* becomes `ComposerView.swift`.
-- Spoken punctuation is left to the engines: Apple's punctuation option and Nemotron's built-in casing and punctuation.
+- Spoken punctuation is left to the engines: both write casing and punctuation themselves.
 
 Settings has one switch for it, **Words from the chat**, which is on by default.
 
@@ -124,41 +122,40 @@ Settings has one switch for it, **Words from the chat**, which is on by default.
 
 **Settings** (iOS: Chat ▸ Dictation; Mac: Preferences ▸ Conversation; Linux: Settings ▸ Conversation):
 
-- **Language:** Automatic, or one of the engine's languages. On iOS, Automatic means the keyboard's language; on the Mac, the first preferred language. On Linux it reads *English* (the model's only language) with a footnote.
+- **Language:** Automatic, or one of the engine's languages. On iOS, Automatic means the keyboard's language; on the Mac and Linux, the computer's.
 - **Words from the chat** (on).
-- **Linux only:** *Speech model · 474 MB on disk · Remove*.
+- **Linux only:** *Speech model*, what the language packs hold on disk, and *Remove*.
 
 The chord is on the keyboard page with every other shortcut.
 
 ## 9. Engines
 
-**Apple** (`AppleDictationRecognizer`, `@available(iOS 26, macOS 26, *)`):
+`DeviceDictation` is the one recognizer every client asks. Who hears a take is decided when it begins:
 
-- **Transcriber:** `DictationTranscriber(locale:contentHints: [], transcriptionOptions: [.punctuation], reportingOptions: [.volatileResults, .frequentFinalization], attributeOptions: [])`. This is long-form: there is no `shortForm` hint, because a prompt can ramble for minutes. Frequent finalization makes the ink dry sooner.
-- **Locale** is resolved with `supportedLocale(equivalentTo:)`. Assets come from `AssetInventory.reserve(locale:)` plus `assetInstallationRequest(supporting:)` and `downloadAndInstall()`, with its `progress` driving the ring.
-- **Audio:** the microphone is `AppleVoiceIO`'s capture (24 kHz PCM16 mono, voice processing on, interruptions and route changes already handled), converted with `AVAudioConverter` into `SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith:)`.
-- **Retention** is `.lingering`, so a second take wakes fast. Volatile results replace the tail; a final appends and clears it.
-- **Stopping** finishes the input and calls `finalizeAndFinishThroughEndOfInput()`. Cancelling calls `cancelAndFinishNow()`.
-- **Permission** is the microphone only. `NSSpeechRecognitionUsageDescription` is also in the Info.plist as a guard.
+1. **tinyasr**, once the language's pack is on the device.
+2. **Apple's engine** (iOS and macOS 26) while the pack is still on its way, if the system can hear the language now, so an update never takes away a microphone that worked. The pack is fetched quietly meanwhile, never over an expensive or constrained network.
+3. **Apple's engine** for a language no pack covers.
+4. Otherwise the pack is asked for on the first press, with its size, as §3 says. That is every first press on Linux and on iOS 18.
 
-**Linux** (`SherpaDictationRecognizer`):
+**tinyasr** (`TinyDictationRecognizer`), by Dmytro Karaush, GPL-3.0-or-later:
 
-- **Engine:** sherpa-onnx 2.0.1's shared C library: x64 `linux-x64-shared-no-tts-lib` (9.4 MB), arm64 `linux-aarch64-shared-cpu-lib` (12.5 MB).
-- **Model:** Nemotron Speech Streaming en 0.6B int8, 160 ms (464 MB).
-- **Download and install:** both come from k2-fsa's GitHub releases, pinned to GitHub's own SHA-256 digests, and are unpacked into `~/.local/share/tailscode/dictation/<pack>`.
-- **Loading:** a C shim compiled against the vendored `c-api.h` loads them with `dlopen`, so no build, Flatpak or package depends on them.
-- **Decoding:** greedy search with endpoints on (rule 2: 1.0 s of trailing silence, so a sentence is one final). PCM16 24 kHz is resampled to 16 kHz float.
-- **Lifetime:** the recognizer stays loaded five minutes after the last take, then lets go of its ~700 MB.
-- **Audio:** the microphone is `PulseVoiceIO`'s capture.
-- **No hotwords:** they need beam search and a `bpe.vocab` this model does not ship, so the shaper carries the vocabulary.
+- **Source and binaries.** The Rust source is vendored in `TailscodeCore/Upstream/tinyasr` (its repository is 1.4 GB with history). `scripts/tinyasr.sh` builds it into `TailscodeCore/Binaries`: an XCFramework on a Mac, static libraries for both Linux architectures on Linux. They are committed, so nobody who builds the app needs Rust. Each carries a STAMP of the source it came from, and `scripts/tinyasr.sh --check` fails when the source moved and a binary did not. `CSpeechEngine` is the C door in front of it.
+- **Packs** (`SpeechPack`): one file of 30 to 40 MB for each group of up to three languages, about seventy languages in all, pinned to one revision and a SHA-256 on Hugging Face, and a voice detector they share. `SpeechPackStore` fetches, checks, unpacks and moves a pack into place whole. A pack unused for 120 days goes, and so does the least recently used past 260 MB; that runs daily for as long as the app does.
+- **Live or by the sentence** (`SpeechPace`). Hearing words as they are spoken costs about ten times the work of hearing a finished sentence. The first time a pack is loaded the device is timed with a real voice clip; at 30 times the speed of speech or better it hears live, below that a sentence at a time. Then `lastWordsAllowance` lets *Send* wait up to four seconds for the last sentence. A device that did not keep up may only have been busy, so it is timed again after a take, at most every ten minutes, and the next time the app runs.
+- **Sound.** The microphone's 24 kHz is resampled to 16 (`SpeechSound`) and a quiet voice is brought up to a level the detector hears (`SpeechLevel`).
+- **Vocabulary.** The chat's words go in as context (§6).
+- **Lifetime.** The model stays loaded for a minute after a take on iOS and five on a desktop.
+- **Threads.** Two on iOS, up to four on a desktop.
+
+**Apple** (`AppleDictationRecognizer`): `DictationTranscriber` with punctuation, volatile results and frequent finalization, the chat's words in `AnalysisContext` (at most 100 phrases), assets through `AssetInventory`, `.lingering` retention.
+
+The microphone is `AppleVoiceIO`'s capture on Apple platforms and `PulseVoiceIO`'s on Linux, 24 kHz PCM16 mono for either engine. **Permission** is the microphone only.
 
 **Ears on a server** (`DictationEarsRecognizer`). Settings ▸ Dictation ▸ Ears can name a transcription server on the person's own tailnet instead of this device. The device's engine still hears the take and inks it live; when the take ends, the same audio is sent once to `/v1/audio/transcriptions` with the chat's words as a prompt, and its transcript replaces the take's words if it arrives inside the settle wait. That is a revision, not a second final: `DictationHeard.revision` replaces what the take settled, and a take that has already been sealed keeps what it sealed. The server is proved before it is saved: the address screen reads `/v1/models` and sends one spoken clip through the same route, reporting the model and the round trip, and only an answer is kept. Nothing is streamed to it, no key is asked for because the machine is the person's own, and a slow, silent or failed server leaves the device's words exactly as they were; takes over two minutes are not uploaded. The choice is read at the start of every take, so it applies to the next one without restarting anything.
 
 ## 10. Not in this
 
 - Voice commands (*delete that*, *send it*).
-- Languages other than English on the Linux engine (a chosen server may hear them).
-- Hotwords on Linux.
 - A global hotkey outside the app.
 - Dictation into the delegate packet.
 - Sending by itself.
@@ -173,7 +170,7 @@ The chord is on the keyboard page with every other shortcut.
    - `DictationDemo` (a scripted recognizer for `--demo`, screenshots and selftests) and `AppleDictationRecognizer`;
    - the cues `listen` and `listenEnd`; `KeyAction.dictate` with `composer.dictate` (⌃⇧D);
    - `AppCapability.dictation`.
-2. **Linux:** the `CSherpa` shim, `SherpaDictationRecognizer`, `DictationModelStore` (download, verify, unpack, remove), the button, edge, popover and settings row, and the selftest.
+2. **Linux:** the button, edge, popover and settings row, and the selftest.
 3. **iPhone and iPad:** `DictationButton`, `DictationController`, the edge and the hint capsule in `ComposerView` and `HomeComposerBar`, keyboard chord and settings rows.
 4. **Mac:** the button, the `PromptEditor` edge, the hint, the chord and menu item, settings, and the selftest.
 5. Parity answered on all three, strings in eleven languages, Linux installed, iPhone and Mac to TestFlight.
@@ -289,3 +286,18 @@ Asked for on 2026-12-23, with Home's pills taken out of its box: *that way the a
 **What it costs.** An iPhone XS, a take in a chat of the demo world, seconds of processor for each second of it, both builds in one sitting: the app 9.4 % before and 11.4 % now, the system's renderer 53.2 % before and 51.5 % now, so the same for a voice that moves at the display's rate as for one that moved at 30. The same chat with no take has the app at 5.7 %. The first version of the sliding ribbon wrote the voice to the screen at every reading and cost the app 15 %: starting small animations is what costs, not the slide.
 
 **A loudness for every 16 ms.** `VoiceLoudness` keeps one for each slice of a buffer and plays them back over the time the buffer took, in calls too.
+
+## 17. One engine everywhere
+
+Asked for on 2026-12-27, after tinyasr was measured against what the app had.
+
+**Why.** Word error rate on 200 FLEURS clips a row: in English tinyasr 10.2 %, Apple's dictation 14.3 %, Nemotron 10.5 %; in Finnish 10.1 % against Apple's 20.0 %; with noise mixed in, 12.9 % against 20.5 % in English and 15.2 % against 25.3 % in Finnish. It also gives iOS 18 a microphone, and Linux every language, from a download a tenth the size.
+
+**What building it changed.**
+
+- **A quiet voice was not heard at all.** The engine's voice detector gives up on soft sound: two of 40 English clips came back empty. `SpeechLevel` brings a take to a working loudness as it goes and leaves silence alone. On 20 clips a language, through the finished recognizer, sentences went from 13.9 % to 8.0 % in English and live words from 9.5 % to 8.3 %; Finnish stayed at about 10 %, and ten clips of noise still gave no words.
+- **The device is timed, never looked up.** The packs differ threefold in how much work they are, so an answer is kept for each pack.
+- **On the devices** (2026-12-27, a recording played into the finished engine at the pace of speech). iPhone Air: 53 times the speed of speech in English and 39 in Finnish, so live in both; first word after 1.3 s of a clip that starts with a breath, last words 0.06 and 0.2 s after the end. iPad Pro M1: 59 and 35, the same. iPhone XS on iOS 18: 15 and 9, so by the sentence; last words at once in English, 1.7 s after the end in Finnish. A pack was fetched and in place in two to three seconds.
+- **The old Linux model is removed** (`FormerSpeechModel`): when its folder is there, the new pack is fetched first and the 662 MB go once it is in place.
+
+**To measure it again:** `TAILSCODE_SPEECH_FOLDER` names a folder for packs and turns on the live tests in `SpeechEngineTests`; `TAILSCODE_SPEECH_CLIPS` adds the scoring.

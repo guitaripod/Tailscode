@@ -3,14 +3,12 @@ import TailscodeCore
 import UIKit
 
 extension SettingsViewController {
-    /// What one page holds, group by group. Groups that would be empty are left for the snapshot to
-    /// drop, so a page reads the same whether or not a server is in trouble.
-    /// Dictation's rows, on a device whose engine exists: iOS 26 and later.
     private var dictationSection: [(Section, [Item])] {
-        guard DictationEngines.shared.isSupported else { return [] }
-        return [(.dictation, [.dictationLanguage, .dictationEars, .toggle(.dictationLiveWords), .toggle(.dictationChatWords)])]
+        [(.dictation, [.dictationLanguage, .dictationEars, .toggle(.dictationLiveWords), .toggle(.dictationChatWords)])]
     }
 
+    /// What one page holds, group by group. Groups that would be empty are left for the snapshot to
+    /// drop, so a page reads the same whether or not a server is in trouble.
     func sections(of page: Page) -> [(Section, [Item])] {
         switch page {
         case .root: return rootSections()

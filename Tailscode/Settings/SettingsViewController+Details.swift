@@ -118,7 +118,7 @@ extension SettingsViewController {
             guard let self else { return }
             let named = identifiers.map { ($0, DictationReading.languageName($0)) }
                 .sorted { $0.1.localizedCaseInsensitiveCompare($1.1) == .orderedAscending }
-            let current = DictationPreferences.language
+            let current = DictationPreferences.language.map { SpeechPack.language(of: $0) ?? $0 }
             let selected = current.flatMap { choice in named.firstIndex { $0.0 == choice }.map { $0 + 1 } } ?? 0
             self.push(
                 SettingsChoiceViewController(

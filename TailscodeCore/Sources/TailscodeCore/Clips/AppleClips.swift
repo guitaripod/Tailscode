@@ -59,11 +59,9 @@
     }
 
     extension ClipListener {
-        /// Hears a video with the system's own dictation. Nil where there is none, before iOS and
-        /// macOS 26.
-        public static var apple: ClipListener? {
-            guard #available(iOS 26, macOS 26, *) else { return nil }
-            return ClipListener(recognizer: { AppleDictationRecognizer() }, sound: appleSound)
+        /// Hears a video with the ears this device dictates with.
+        public static var device: ClipListener {
+            ClipListener(recognizer: { DeviceDictation.clips }, sound: appleSound)
         }
 
         @Sendable private static func appleSound(of file: URL, upTo longest: TimeInterval) async -> [Int16] {

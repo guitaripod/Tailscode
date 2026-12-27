@@ -18,7 +18,8 @@ final class DictationPopover: @unchecked Sendable {
     private var face: DictationFace
     private var bar: UnsafeMutablePointer<GtkWidget>?
     private var meta: UnsafeMutablePointer<GtkWidget>?
-    private var shownState: DictationModelStore.State?
+    private var shownState: SpeechPackStore.State?
+    private let pack = SpeechPack.chosen(DictationPreferences.language)?.pack
     private var alive = true
     private var lines: [String] = []
 
@@ -47,10 +48,12 @@ final class DictationPopover: @unchecked Sendable {
     func present() {
         if case .blocked = face {
             fill(blocked: face)
-        } else {
-            watch = DictationModelStore.shared.watch { [weak self] state in
-                Gtk.onMain { [weak self] in self?.show(state) }
+        } else if let pack {
+            watch = SpeechPackStore.shared.watch { [weak self] changed, state in
+                guard changed == pack.id else { return }
+                Gtk.onMain { [weak self] in self?.show(state, pack) }
             }
+            show(SpeechPackStore.shared.state(of: pack), pack)
         }
         gtk_popover_popup(ptr(popover))
     }
@@ -63,7 +66,7 @@ final class DictationPopover: @unchecked Sendable {
     private func dispose() {
         guard alive else { return }
         alive = false
-        if let watch { DictationModelStore.shared.unwatch(watch) }
+        if let watch { SpeechPackStore.shared.unwatch(watch) }
         watch = nil
         let address = UInt(bitPattern: popover)
         Gtk.after(50) {
@@ -96,7 +99,7 @@ final class DictationPopover: @unchecked Sendable {
         ])
     }
 
-    private func show(_ state: DictationModelStore.State) {
+    private func show(_ state: SpeechPackStore.State, _ pack: SpeechPack) {
         guard alive else { return }
         if case .installing(let download) = state, case .installing? = shownState, let bar, let meta {
             update(bar: bar, meta: meta, download: download)
@@ -107,12 +110,12 @@ final class DictationPopover: @unchecked Sendable {
         clear()
         add(title: DictationModelReading.title)
         add(body: DictationModelReading.body(host: host))
-        facts()
+        facts(pack)
         switch state {
         case .absent:
             actions([
                 Gtk.button(DictationModelReading.download, css: ["suggested-action"]) {
-                    DictationModelStore.shared.install()
+                    SpeechPackStore.shared.install(pack)
                 }
             ])
         case .installing(let download):
@@ -125,7 +128,7 @@ final class DictationPopover: @unchecked Sendable {
             self.bar = bar
             self.meta = meta
             update(bar: bar, meta: meta, download: download)
-            actions([Gtk.button(DictationModelReading.cancel, css: []) { DictationModelStore.shared.cancel() }])
+            actions([Gtk.button(DictationModelReading.cancel, css: []) { SpeechPackStore.shared.cancel(pack) }])
         case .installed:
             add(body: DictationModelReading.ready(chord: chord))
             retry()
@@ -134,20 +137,20 @@ final class DictationPopover: @unchecked Sendable {
             add(body: DictationModelReading.failed)
             actions([
                 Gtk.button(DictationReading.tryAgain, css: ["suggested-action"]) {
-                    DictationModelStore.shared.install()
+                    SpeechPackStore.shared.install(pack)
                 }
             ])
         }
     }
 
-    private func update(bar: UnsafeMutablePointer<GtkWidget>, meta: UnsafeMutablePointer<GtkWidget>, download: DictationDownload) {
+    private func update(bar: UnsafeMutablePointer<GtkWidget>, meta: UnsafeMutablePointer<GtkWidget>, download: SpeechDownload) {
         let accent = PartyInk(hex: MatrixTheme.palette.accent)
         let ink = [accent.red, accent.green, accent.blue]
         ink.withUnsafeBufferPointer { tailscode_meter_set(bar, download.fraction, $0.baseAddress, 0.18, 6) }
         let words: String
-        switch download.stage {
-        case .unpacking, .ready: words = DictationModelReading.unpacking
-        case .downloading:
+        if download.isUnpacking {
+            words = DictationModelReading.unpacking
+        } else {
             let left = DictationModelReading.remaining(seconds: download.secondsLeft)
             let done = DictationModelReading.progress(done: download.done, total: download.total)
             words = left.isEmpty ? done : "\(done) · \(left)"
@@ -155,13 +158,14 @@ final class DictationPopover: @unchecked Sendable {
         gtk_label_set_text(op(meta), words)
     }
 
-    private func facts() {
+    private func facts(_ pack: SpeechPack) {
         let grid = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
         Gtk.addClass(grid, "dictation-facts")
         let rows = [
-            (DictationModelReading.modelLabel, DictationModelPack.modelName),
-            (DictationModelReading.sizeLabel, DictationReading.bytes(DictationModelPack.totalBytes)),
-            (DictationModelReading.licenseLabel, DictationModelPack.license),
+            (DictationModelReading.modelLabel, SpeechPack.modelName),
+            (DictationReading.languageTitle, pack.languageNames),
+            (DictationModelReading.sizeLabel, DictationReading.bytes(pack.bytes)),
+            (DictationModelReading.licenseLabel, SpeechPack.license),
         ]
         for (label, value) in rows {
             let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
@@ -169,7 +173,10 @@ final class DictationPopover: @unchecked Sendable {
             gtk_widget_set_hexpand(name, 1)
             gtk_widget_set_halign(name, GTK_ALIGN_START)
             gtk_box_append(ptr(row), name)
-            gtk_box_append(ptr(row), Gtk.label(value, selectable: false))
+            let said = Gtk.label(value, wrap: true, selectable: false)
+            gtk_label_set_xalign(op(said), 1)
+            gtk_label_set_max_width_chars(op(said), 30)
+            gtk_box_append(ptr(row), said)
             gtk_box_append(ptr(grid), row)
         }
         gtk_box_append(ptr(box), grid)
@@ -184,8 +191,7 @@ final class DictationPopover: @unchecked Sendable {
 
     private func add(body: String) {
         lines.append(body)
-        let label = Gtk.label(body, css: "row-detail", selectable: false)
-        gtk_label_set_wrap(op(label), 1)
+        let label = Gtk.label(body, css: "row-detail", wrap: true, selectable: false)
         gtk_label_set_xalign(op(label), 0)
         gtk_label_set_max_width_chars(op(label), 44)
         gtk_box_append(ptr(box), label)

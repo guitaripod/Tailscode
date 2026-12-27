@@ -62,7 +62,10 @@ final class LicensesViewController: UIViewController {
     ]
 
     private static let thirdParty: [Package] = [
-        Package(name: "EventSource", license: "MIT", url: "https://github.com/mattt/EventSource")
+        Package(name: "EventSource", license: "MIT", url: "https://github.com/mattt/EventSource"),
+        Package(name: "TinyASR", license: "GPL-3.0", url: "https://github.com/dkaraush/tinyasr"),
+        Package(name: "Silero VAD", license: "MIT", url: "https://github.com/snakers4/silero-vad"),
+        Package(name: "YODAS", license: "CC-BY-3.0", url: "https://huggingface.co/datasets/espnet/yodas"),
     ]
 
     private var collectionView: UICollectionView!

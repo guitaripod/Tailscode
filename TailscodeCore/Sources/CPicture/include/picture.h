@@ -25,6 +25,10 @@ uint8_t *tailscode_pixels_halve(uint8_t *pixels, int *width, int *height);
 
 void tailscode_pixels_free(uint8_t *pixels);
 
+/// Opens a gzip file of one member into `out`, which holds `capacity` bytes. How many it wrote, or -1 when the
+/// bytes are damaged or do not fit. The inflater is the one the pictures are read with.
+int64_t tailscode_gzip_open(const uint8_t *bytes, size_t length, uint8_t *out, size_t capacity);
+
 #ifdef __cplusplus
 }
 #endif
