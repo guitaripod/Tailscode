@@ -93,6 +93,16 @@ public enum ImageGenFiles {
         return url.path
     }
 
+    /// What a file was called before ``stage(_:named:)`` put the mark of its bytes on the name, for a
+    /// person to read.
+    public static func called(_ path: String) -> String {
+        let name = (path as NSString).lastPathComponent
+        guard let mark = name.range(of: "-[0-9a-f]{10}(?=\\.[^.]+$)", options: .regularExpression),
+            mark.lowerBound > name.startIndex
+        else { return name }
+        return name.replacingCharacters(in: mark, with: "")
+    }
+
     /// Marks a file as just read, where it is one of this app's own. Somebody's own photo keeps the
     /// date it has.
     static func used(_ path: String) {

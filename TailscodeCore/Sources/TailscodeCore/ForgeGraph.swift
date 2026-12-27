@@ -90,7 +90,7 @@ public enum ForgeFrame: Sendable, Codable, Hashable {
     /// The word the chip wears: the file's own name, or the clip it continues.
     public var label: String {
         switch self {
-        case .file(let path): return (path as NSString).lastPathComponent
+        case .file(let path): return ImageGenFiles.called(path)
         case .kept(let name):
             let bare = name.replacingOccurrences(of: " [output]", with: "")
                 .replacingOccurrences(of: " [input]", with: "")

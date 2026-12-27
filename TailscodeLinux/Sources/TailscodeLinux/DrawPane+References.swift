@@ -59,7 +59,7 @@ extension DrawPane {
             rows.append(
                 (
                     title: "\(ImageGenWords.removeReference) \(ImageGenWords.referenceSlot(index + 1))",
-                    detail: ImageGenWords.releaseHint(reference.name),
+                    detail: ImageGenWords.releaseHint(reference.called),
                     action: { Gtk.onMain { pane.value?.studio.detach(id) } }
                 ))
         }

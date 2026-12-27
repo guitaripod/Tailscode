@@ -420,7 +420,7 @@ enum StudioReferenceMenu {
         guard !studio.slot.references.isEmpty else { return }
         menu.addItem(.separator())
         for reference in studio.slot.references {
-            let item = ClosureMenuItem(title: "\(ImageGenWords.removeReference) \(reference.name)") {
+            let item = ClosureMenuItem(title: "\(ImageGenWords.removeReference) \(reference.called)") {
                 studio.detach(reference.id)
             }
             item.image = StudioTheme.symbol("xmark.circle", size: 12)

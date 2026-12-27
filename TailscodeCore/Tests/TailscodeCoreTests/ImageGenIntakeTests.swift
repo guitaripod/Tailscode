@@ -35,6 +35,18 @@ import Testing
         #expect(unread.name == "IMG_0412.HEIC" && unread.data == Self.heic, "the machine may know better")
     }
 
+    @Test func aPictureHandedInIsCalledWhatItWasCalled() throws {
+        let path = try #require(ImageGenFiles.stage(Self.png, named: "harbour at dusk.png"))
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let held = ImageGenReference(path: path)
+        #expect(held.name != "harbour at dusk.png")
+        #expect(held.called == "harbour at dusk.png")
+        #expect(ImageGenWords.referenceHint(held).contains("harbour at dusk.png:"))
+        #expect(ForgeFrame.file(path).label == "harbour at dusk.png")
+        #expect(ImageGenFiles.called("/photos/IMG-2026.jpg") == "IMG-2026.jpg")
+        #expect(ImageGenFiles.called("-0123456789.png") == "-0123456789.png")
+    }
+
     @Test func picturesGoToTheFirstFolderThatTakesThem() throws {
         let files = FileManager.default
         let room = files.temporaryDirectory.appendingPathComponent("intake-\(UUID().uuidString)")

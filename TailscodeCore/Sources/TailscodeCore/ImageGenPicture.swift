@@ -33,13 +33,17 @@ public struct ImageGenReference: Sendable, Equatable, Codable, Identifiable {
         return kept.filename
     }
 
+    /// The name as a person reads it: the one it came with, without the mark a file handed in is kept
+    /// under.
+    public var called: String { ImageGenFiles.called(name) }
+
     /// The file's name where a person gave it one, for a sentence. What a machine painted is named for
     /// the program that wrote it, and a photo that was pasted or handed over came with no name.
     var givenName: String? {
         let lowered = name.lowercased()
         let programs = ["tailscode", "comfyui", "draw-", "paste-", "dropped-", "start-", "staged-",
             "reference-", "image-"]
-        return name.isEmpty || programs.contains(where: lowered.hasPrefix) ? nil : name
+        return name.isEmpty || programs.contains(where: lowered.hasPrefix) ? nil : called
     }
 
     /// What the graph's `LoadImage` is given: a name the machine can open. A kept picture is

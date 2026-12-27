@@ -150,7 +150,7 @@ extension DrawPane {
         let text: String
         switch slot.references.count {
         case 0: text = ImageGenNotice.emptyBody
-        case 1: text = Localized.text("What to change in %@…", slot.references[0].name)
+        case 1: text = Localized.text("What to change in %@…", slot.references[0].called)
         default: text = ImageGenWords.addressHint
         }
         dock.setPlaceholder(text)

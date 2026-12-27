@@ -89,7 +89,7 @@ extension ImageStudio: StudioBriefing {
     var wordsPlaceholder: String {
         switch slot.references.count {
         case 0: return Localized.text("Describe a picture, or drop one here to edit")
-        case 1: return Localized.text("What to change in %@…", slot.references[0].name)
+        case 1: return Localized.text("What to change in %@…", slot.references[0].called)
         default: return ImageGenWords.addressHint
         }
     }
