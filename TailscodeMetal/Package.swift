@@ -9,6 +9,7 @@ let package = Package(
         .executable(name: "meter-render", targets: ["meter-render"]),
         .executable(name: "colosseum-render", targets: ["colosseum-render"]),
         .executable(name: "portal-render", targets: ["portal-render"]),
+        .executable(name: "journal-render", targets: ["journal-render"]),
     ],
     dependencies: [
         .package(path: "../TailscodeCore"),
@@ -43,6 +44,14 @@ let package = Package(
         ),
         .executableTarget(
             name: "portal-render",
+            dependencies: [
+                "TailscodeMetal",
+                .product(name: "TailscodeCore", package: "TailscodeCore"),
+            ],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .executableTarget(
+            name: "journal-render",
             dependencies: [
                 "TailscodeMetal",
                 .product(name: "TailscodeCore", package: "TailscodeCore"),
