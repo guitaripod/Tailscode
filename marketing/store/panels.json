@@ -54,6 +54,9 @@
    },
    {
     "id": "05-voice",
+    "words": {
+     "veil": 0.36
+    },
     "says": "voice",
     "day": true,
     "lake": {"hour": "day"},
@@ -85,6 +88,9 @@
    },
    {
     "id": "07-models",
+    "words": {
+     "veil": 0.2
+    },
     "says": "models",
     "day": true,
     "lake": {"hour": "gold"},
@@ -159,6 +165,9 @@
   "panels": [
    {
     "id": "01-start",
+    "words": {
+     "veil": 0.25
+    },
     "shape": "outer",
     "says": "start-duo",
     "lake": {"hour": "night", "stars": 1, "aurora": 0.42, "lamp": 0.8},
@@ -201,6 +210,9 @@
    },
    {
     "id": "05-voice",
+    "words": {
+     "veil": 0.36
+    },
     "shape": "inner",
     "says": "voice",
     "day": true,
@@ -240,6 +252,9 @@
    },
    {
     "id": "07-models",
+    "words": {
+     "veil": 0.2
+    },
     "shape": "wide",
     "says": "models",
     "day": true,
@@ -293,6 +308,9 @@
   "panels": [
    {
     "id": "01-start",
+    "words": {
+     "veil": 0.25
+    },
     "says": "start-pad",
     "lake": {"hour": "night", "stars": 1, "aurora": 0.42, "lamp": 0.8},
     "devices": [
@@ -360,6 +378,9 @@
    },
    {
     "id": "05-voice",
+    "words": {
+     "veil": 0.36
+    },
     "shape": "tall",
     "says": "voice",
     "day": true,
@@ -392,6 +413,9 @@
    },
    {
     "id": "07-models",
+    "words": {
+     "veil": 0.2
+    },
     "says": "models",
     "day": true,
     "lake": {"hour": "gold"},
@@ -433,6 +457,9 @@
   "panels": [
    {
     "id": "01-window",
+    "words": {
+     "veil": 0.25
+    },
     "says": "start-mac",
     "lake": {"hour": "night", "stars": 1, "aurora": 0.42, "lamp": 0.8},
     "devices": [{"shot": "split", "lifts": [{"rect": [1922, 646, 1031, 516], "round": 30, "scale": 1.3, "left": 1400, "top": 1050}]}]
@@ -482,6 +509,9 @@
    },
    {
     "id": "05-quick",
+    "words": {
+     "veil": 0.36
+    },
     "says": "quick",
     "day": true,
     "lake": {"hour": "day"},
@@ -496,6 +526,9 @@
    },
    {
     "id": "07-models",
+    "words": {
+     "veil": 0.2
+    },
     "says": "models",
     "day": true,
     "lake": {"hour": "gold"},

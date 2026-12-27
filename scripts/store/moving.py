@@ -5,7 +5,7 @@
 `marketing/store/moving.json` says for every film which panel it begins and ends as, when each hour of the day comes, when
 a light crosses the lake, when the day reaches the words, and how each part of the picture moves over it. The store plays
 it round and round without a sound, so the last seconds run into the first ones and nothing jumps. The lake is drawn once,
-by the landing page's own stage with a clock that is wound on by hand (SITE is `web/midgarcorp` in the Midgar monorepo),
+by the landing page's own lake with a clock that is wound on by hand (SITE is `web/midgarcorp` in the Midgar monorepo),
 and kept in SCRATCH as NAME.rgb until it is deleted. Each language is then set over it: OUT/LANG/NAME.mp4, or with --at
 only the picture at that moment, OUT/LANG/NAME@SECONDS.jpg.
 """
@@ -32,7 +32,7 @@ from playwright.sync_api import sync_playwright
 BLANK = {"back": None, "headline": None, "line": None, "haze": None, "glows": [], "signs": [], "devices": [], "lifts": []}
 
 PAGE = """<!doctype html><style>html,body{margin:0;background:#000}canvas{display:block;width:WIDTHpx;height:HEIGHTpx}</style>
-<canvas data-anyway="1" data-clock="CLOCK"></canvas>
+<canvas></canvas>
 <script>
 /// The page's clock, its frames and its chances, all of them wound on by hand, so that every film of the lake is the same.
 let now = 0, due = [], last = 0, seed = 47;
@@ -43,31 +43,40 @@ Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
 const pass = (ms) => { now += ms; const waiting = due; due = []; for (const [, draw] of waiting) draw(now); };
 </script>
 <script type="module">
-import { startStage } from '/stage.js';
+import { openLake } from '/lake.js';
 
-/// How far along the way between two hours is. The stage eases what it is told by itself, which is undone where the day
+/// How far along the way between two hours is. The lake eases what it is told by itself, which is undone where the day
 /// goes on without a stop.
 const ways = { leave: (k) => k * k, even: (k) => k, arrive: (k) => 1 - (1 - k) ** 2 };
 const plain = (k) => 0.5 - Math.sin(Math.asin(1 - 2 * k) / 3);
 
-/// Draws the lake from `from` to `until`, twice for each frame of the film, for the stage takes a slow clock for a slow
+/// Hangs the pictures of these hours. A lake at rest takes them at once, and one that runs waits for a frame to do it in.
+const ready = async (lake, hours) => {
+  lake.rest(true);
+  await Promise.all(hours.map(({ view }) => lake.ready(view)));
+  lake.rest(false);
+};
+
+/// Draws the lake from `from` to `until`, twice for each frame of the film, for the lake takes a slow clock for a slow
 /// computer, and sends every second drawing home. What was sent is let go of by hand, for the browser counts it as nothing.
 const film = async ({ rate, from, until, hours, lights, phone }) => {
   const canvas = document.querySelector('canvas');
-  const stage = await startStage(canvas, (file) => '/stage/' + file, hours[0].view);
+  const lake = await openLake(canvas, {
+    window: { width: WIDTH, height: HEIGHT, tall: HEIGHT, ratio: 1 }, first: hours[0].view, files: { base: '/stage', revisions: {} }, anyway: true, clock: CLOCK,
+  });
   const gl = canvas.getContext('webgl2');
-  stage.hold({ ...phone, shine: 0 });
+  const pane = { ...phone, shine: 0 };
   const waiting = [...lights];
   let bytes, hour = -1;
   for (let n = 1; n <= (until - from) * rate * 2; n += 1) {
     const at = from + n / rate / 2;
     const next = Math.max(0, hours.findLastIndex((one) => one.at <= at));
     const a = hours[next], b = hours[next + 1] ?? a;
-    if (next !== hour) await Promise.all([a, b].map(({ view }) => stage.ready(view)));
+    if (next !== hour) await ready(lake, [a, b]);
     hour = next;
     const part = b === a ? 0 : Math.min(1, Math.max(0, (at - a.at) / (b.at - a.at)));
-    stage.show(a.view, b.view, a.way ? plain(ways[a.way](part)) : part);
-    while (waiting.length && waiting[0][0] <= at) stage.send(waiting.shift()[1] === 'back');
+    lake.look({ from: a.view, to: b.view, part: a.way ? plain(ways[a.way](part)) : part, pane });
+    while (waiting.length && waiting[0][0] <= at) lake.send(waiting.shift()[1] === 'back');
     pass(500 / rate);
     if (n % 2) continue;
     bytes ??= new Uint8Array(canvas.width * canvas.height * 4);
@@ -83,7 +92,7 @@ await fetch('/over', { method: 'POST', body: wrong });
 
 
 class Lake(http.server.SimpleHTTPRequestHandler):
-    """Hands out the stage and takes its frames, which come upside down and with a fourth channel."""
+    """Hands out the lake and takes its frames, which come upside down and with a fourth channel."""
 
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".avif": "image/avif"}
     keeps: typing.ClassVar[typing.BinaryIO]
@@ -140,7 +149,7 @@ def lake(site: pathlib.Path, film: dict, panel: Panel, out: pathlib.Path):
         browser = play.chromium.executable_path
     with tempfile.TemporaryDirectory() as folder, out.with_suffix(".part").open("wb") as keeps:
         root = pathlib.Path(folder)
-        bundle(site, root / "stage.js")
+        bundle(site, root / "lake.js")
         (root / "index.html").write_text(PAGE.replace("CLOCK", str(film["clock"])).replace("WIDTH", str(width)).replace("HEIGHT", str(height)))
         (root / "film.json").write_text(json.dumps({
             "rate": film["rate"], "from": -film["melts"], "until": film["length"], "hours": hours, "lights": film["lights"],

@@ -14,14 +14,15 @@
     overflow: hidden;
     font-family: Geologica, var(--script), sans-serif;
     --ink: #f4f3ff;
-    --soft: #cfd5f3;
+    --soft: #e2e6fa;
     --veil: 6 10 38;
   }
-  #panel.day { --ink: #1a1640; --soft: #3a3566; --veil: 246 238 246 }
+  #panel.day { --ink: #1a1640; --soft: #221d4a; --veil: 243 233 242 }
   .back { position: absolute; inset: 0; width: 100%; height: 100% }
   .haze { position: absolute; pointer-events: none }
   .words { position: absolute; z-index: 1; color: var(--ink) }
   .words.middle { text-align: center }
+  .veil { position: absolute; background: radial-gradient(closest-side, rgb(var(--veil) / var(--thick)) 30%, transparent) }
   h1 {
     font-weight: 480;
     letter-spacing: -0.035em;
@@ -110,6 +111,20 @@
       }
   };
 
+  /// What the landing page has behind its words too: a breath of the sky's own mist or night, where the sky is neither
+  /// light nor dark enough for them.
+  const veiled = (said, { veil, size }) => {
+    const around = size * 2.4;
+    const [across, down] = [Math.max(...[...said.children].map((block) => {
+      const range = document.createRange();
+      range.selectNodeContents(block);
+      return range.getBoundingClientRect().right;
+    })) - said.offsetLeft, said.offsetHeight];
+    const behind = box('div', 'veil', { left: said.offsetLeft - around, top: said.offsetTop - around, width: across + around * 2, height: down + around * 2 });
+    behind.style.setProperty('--thick', veil);
+    return behind;
+  };
+
   const rows = (block) => Math.round(block.offsetHeight / parseFloat(getComputedStyle(block).lineHeight));
 
   const typeset = (lang) => {
@@ -164,6 +179,7 @@
         (line ? `<p style="font-size:${words.small}px;margin-top:${words.gap}px">${lines(line)}</p>` : '');
       panel.append(said);
       settle(said);
+      if (words.veil) said.before(veiled(said, words));
     }
     for (const { text, left, top, size: tall, stem, lean = '50%' } of signs) {
       const sign = box('div', 'sign', { left, top, fontSize: tall });
