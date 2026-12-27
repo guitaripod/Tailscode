@@ -24,7 +24,7 @@ extension CleanReading {
             }),
             case .agentProse(let text, let markup) = rows[last].kind
         else { return false }
-        _ = linkHookInstalled
+        _ = LabelLinks.installed
         rows[last] = TranscriptRow(key: rows[last].key, kind: .agentProse(text: text, markup: markup + Self.markup(bar)))
         return true
     }
@@ -41,16 +41,6 @@ extension CleanReading {
         return "\u{00A0}<a href=\"\(address)\" title=\"\(title)\"><span foreground=\"\(ink)\"\(fade) underline=\"none\">"
             + CleanMark.glyph(bar) + "</span></a>"
     }
-
-    /// A mark's press toggles its reply instead of reaching the browser; set once, before the
-    /// first mark is drawn.
-    private static let linkHookInstalled: Void = {
-        tailscode_label_set_link_hook { uri in
-            guard let uri, let address = URL(string: String(cString: uri)), CleanMark.owns(address) else { return 0 }
-            CleanMark.press(address)
-            return 1
-        }
-    }()
 }
 
 extension TranscriptRow {

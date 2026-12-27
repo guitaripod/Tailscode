@@ -111,7 +111,7 @@ public struct QueueRow: Sendable, Hashable, Identifiable {
     public var key: String { "queued:\(id)" }
 
     public var title: String {
-        guard text.isEmpty, attachmentCount > 0 else { return PasteFold.glance(text) }
+        guard text.isEmpty, attachmentCount > 0 else { return PeerMark.glance(text) }
         return QueueReading.attachmentsOnly(attachmentCount)
     }
 
@@ -167,7 +167,7 @@ public struct QueueDisplay: Sendable, Hashable {
                 QueueRow(
                     id: item.id, text: item.text, isCommand: item.kind == .command,
                     attachmentCount: item.attachments.count, holder: .server,
-                    canEdit: routing.canEdit && item.kind == .prompt,
+                    canEdit: routing.canEdit && item.kind == .prompt && !PeerMark.isAsk(item.text),
                     effort: picked ?? item.effort, modelID: item.model,
                     canChangeEffort: routing.canChangeEffort && item.kind == .prompt))
         }

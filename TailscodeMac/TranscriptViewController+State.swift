@@ -52,7 +52,9 @@ extension TranscriptViewController {
         armResumeForWalledTurn(state)
         armRetryWake(state.retry, now: Date())
         if state.revert == nil, revertOperation != .restoring { revertComposerFill = nil }
+        let moved = seatPeerRuns(agents)
         showRows(state: state, rows: rows)
+        redrawPeerStacks(moved.calls)
         if turnEnded { replaceRows(where: \.hasOpenWork) }
         renderPendingCards(state)
         syncJumpPill()

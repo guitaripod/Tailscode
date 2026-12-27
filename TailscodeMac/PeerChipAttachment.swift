@@ -5,7 +5,8 @@ import TailscodeCore
 /// A model mentioned with `@`, standing in the prompt box as one character: the caret steps over
 /// it whole, Backspace takes it in two presses, and what it draws is the chip: the creature of the
 /// model's maker, its name, the copies and the machine when it is not the lead's
-/// (docs/model-swarm.md §3.2).
+/// (docs/model-swarm.md §3.2). One of the person's chats is the same character with the face of its
+/// model, a speech bubble's corner, and a ring round the face while it works (docs/chat-links.md §4.1).
 @MainActor
 final class PeerChipAttachment: NSTextAttachment {
     var chip: PeerChip {
@@ -14,6 +15,10 @@ final class PeerChipAttachment: NSTextAttachment {
     /// Drawn with the accent ring: selected by the first Backspace, or flashing after a merge.
     var isMarked = false {
         didSet { if isMarked != oldValue { redraw() } }
+    }
+    /// The chat the chip stands for is at work now.
+    var isWorking = false {
+        didSet { if isWorking != oldValue { redraw() } }
     }
     private let font: NSFont
     private let onBubble: Bool
@@ -32,7 +37,7 @@ final class PeerChipAttachment: NSTextAttachment {
     /// The chip as a picture the text system lays out like a glyph, drawn when it is shown so a
     /// change of appearance is followed without drawing it again.
     private func redraw() {
-        let face = PeerChipFace.of(chip, font: font, marked: isMarked, onBubble: onBubble)
+        let face = PeerChipFace.of(chip, font: font, marked: isMarked, working: isWorking, onBubble: onBubble)
         let size = face.size
         image = NSImage(size: size, flipped: false) { rect in
             face.draw(in: rect)
@@ -47,6 +52,7 @@ struct PeerChipFace: @unchecked Sendable {
     let chip: PeerChip
     let font: NSFont
     let marked: Bool
+    let working: Bool
     let onBubble: Bool
     let maker: MarkLook?
     /// What the creature is drawn in, or the dot of a maker nobody here can place.
@@ -55,12 +61,12 @@ struct PeerChipFace: @unchecked Sendable {
     let accent: NSColor
 
     @MainActor
-    static func of(_ chip: PeerChip, font: NSFont, marked: Bool, onBubble: Bool) -> PeerChipFace {
-        let maker = MarkLook.maker(id: chip.model, name: chip.name)
+    static func of(_ chip: PeerChip, font: NSFont, marked: Bool, working: Bool = false, onBubble: Bool) -> PeerChipFace {
+        let maker = MarkLook.maker(id: chip.model, name: chip.faceName)
         let own = { (mark: BrandMark) in onBubble ? NSColor.white : MacTheme.Color.brandMark(mark) }
-        let hue = maker.map { own($0.mark) } ?? PeerInk.hue(model: chip.model, name: chip.name)
+        let hue = maker.map { own($0.mark) } ?? PeerInk.hue(model: chip.model, name: chip.faceName)
         return PeerChipFace(
-            chip: chip, font: font, marked: marked, onBubble: onBubble, maker: maker,
+            chip: chip, font: font, marked: marked, working: working, onBubble: onBubble, maker: maker,
             hue: hue, badgeHue: maker?.badge.map(own) ?? hue, accent: MacTheme.Color.accent)
     }
 
@@ -91,7 +97,8 @@ struct PeerChipFace: @unchecked Sendable {
 
     func draw(in rect: NSRect) {
         let pill = rect.insetBy(dx: 1, dy: 1)
-        let shape = NSBezierPath(roundedRect: pill, xRadius: pill.height / 2, yRadius: pill.height / 2)
+        let shape = chip.chat == nil
+            ? NSBezierPath(roundedRect: pill, xRadius: pill.height / 2, yRadius: pill.height / 2) : Self.speechBubble(pill)
         (onBubble ? NSColor.white.withAlphaComponent(0.2) : NSColor.quaternaryLabelColor).setFill()
         shape.fill()
         if marked {
@@ -101,6 +108,12 @@ struct PeerChipFace: @unchecked Sendable {
         }
         let place = NSRect(x: pill.minX + 5, y: pill.midY - mark / 2, width: mark, height: mark)
         drawMark(in: place)
+        if working {
+            let ring = NSBezierPath(ovalIn: place.insetBy(dx: -1.5, dy: -1.5))
+            ring.lineWidth = 1.5
+            accent.setStroke()
+            ring.stroke()
+        }
         var x = place.maxX + 4
         let nameSize = name.size()
         name.draw(at: NSPoint(x: x, y: pill.midY - nameSize.height / 2))
@@ -109,6 +122,28 @@ struct PeerChipFace: @unchecked Sendable {
             let markSize = marks.size()
             marks.draw(at: NSPoint(x: x, y: pill.midY - markSize.height / 2))
         }
+    }
+
+    /// A pill with the lower left corner of a speech bubble, so a chat never reads as a model.
+    private static func speechBubble(_ pill: NSRect) -> NSBezierPath {
+        let round = pill.height / 2
+        let corner: CGFloat = 2
+        let path = NSBezierPath()
+        path.move(to: NSPoint(x: pill.minX, y: pill.minY + corner))
+        path.line(to: NSPoint(x: pill.minX, y: pill.maxY - round))
+        path.appendArc(
+            withCenter: NSPoint(x: pill.minX + round, y: pill.maxY - round), radius: round, startAngle: 180, endAngle: 90,
+            clockwise: true)
+        path.line(to: NSPoint(x: pill.maxX - round, y: pill.maxY))
+        path.appendArc(
+            withCenter: NSPoint(x: pill.maxX - round, y: pill.midY), radius: round, startAngle: 90, endAngle: -90,
+            clockwise: true)
+        path.line(to: NSPoint(x: pill.minX + corner, y: pill.minY))
+        path.appendArc(
+            withCenter: NSPoint(x: pill.minX + corner, y: pill.minY + corner), radius: corner, startAngle: 270, endAngle: 180,
+            clockwise: true)
+        path.close()
+        return path
     }
 
     private func drawMark(in rect: NSRect) {

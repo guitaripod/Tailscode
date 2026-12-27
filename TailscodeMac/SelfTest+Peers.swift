@@ -85,4 +85,96 @@ extension SelfTest {
         try expect(PeerPrompt.chips(marked[0]).map(\.handle) == ["astra"], "the sent chip is found again")
         return claims
     }
+
+    /// Another chat brought into one, through real panes over the demo (`TAILSCODE_DEMO_LINKS=1`): a
+    /// pasted session ID and the `@` list both become the chat's chip, the line over the box says what
+    /// may be done with it and wears no beta mark, each question is a card at its `chat_ask` call, and
+    /// the chat that was asked shows the question under who asks it. `TAILSCODE_SELFTEST_SHOTS=<dir>`
+    /// writes `links-asking.png`, `links-list.png` and `links-asked.png`.
+    static func checkChatLinks() async throws -> Int {
+        var claims = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("chat links: " + label) }
+            claims += 1
+        }
+        func wait(_ seconds: Double, until done: () -> Bool) async throws {
+            let deadline = Date().addingTimeInterval(seconds)
+            while Date() < deadline, !done() { try await Task.sleep(for: .milliseconds(150)) }
+        }
+        try expect(DemoWorld.linksDemoEnabled, "the demo links are on (TAILSCODE_DEMO_LINKS=1)")
+        let stagesDemo = !DemoMode.isActive
+        if stagesDemo { DemoMode.enterForThisLaunch() }
+        ServerDirectory.shared.reload()
+        defer { if stagesDemo { ServerDirectory.shared.leaveDemoMode() } }
+        let profile = DemoWorld.claudeProfile
+        guard let backend = DemoWorld.backend(for: profile.id) else { throw SelfTestFailure("chat links: no demo backend") }
+        let entries = try await backend.listSessions().map {
+            SessionEntry(profileID: profile.id, profileName: profile.name, host: "", backendType: profile.backend, session: $0)
+        }
+        func open(_ id: String) async throws -> (pane: TranscriptViewController, window: NSWindow) {
+            guard let entry = entries.first(where: { $0.session.id == id }) else {
+                throw SelfTestFailure("chat links: \(id) is not listed")
+            }
+            let pane = TranscriptViewController()
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 920, height: 1000), styleMask: [.titled], backing: .buffered, defer: true)
+            window.contentView = pane.view
+            pane.composer.listedChats = { entries }
+            pane.open(entry, backend: backend)
+            try await wait(20) { pane.lastState?.hasLoadedTranscript == true && !pane.renderedRows.isEmpty }
+            return (pane, window)
+        }
+        let asking = try await open(DemoWorld.linkAskingID)
+        try await wait(20) { !asking.pane.context.peerSeating.byCall.isEmpty }
+        let runs = asking.pane.context.peerSeating.byCall.values.flatMap { $0 }
+        try expect(runs.count == 2 && runs.allSatisfy { $0.chat != nil }, "both questions sit at their calls: \(runs.count)")
+        try expect(asking.pane.context.peerSeating.unseated.isEmpty, "and none stands apart")
+        if let whole = asking.pane.lastState {
+            var early = whole
+            early.messages = []
+            asking.pane.lastState = early
+            _ = asking.pane.seatPeerRuns(asking.pane.agents)
+            try expect(asking.pane.context.peerSeating.unseated.count == 2, "told before the words, they stand apart")
+            asking.pane.apply(state: whole, rows: asking.pane.lastFullRows)
+            let seating = asking.pane.context.peerSeating
+            try expect(seating.unseated.isEmpty && seating.byCall.count == 2, "and take their places when the words come")
+        }
+        let named = asking.pane.renderedRows.flatMap(PeerPrompt.chips).compactMap(\.chip.chat?.sessionID)
+        try expect(named.first == DemoWorld.linkAskedID, "the sent words hold the chat's chip: \(named)")
+        SelfTest.picture(MacShot.png(of: asking.pane.view, over: .windowBackgroundColor), named: "links-asking")
+
+        let composer = asking.pane.composer
+        try expect(composer.leadLinksChats, "the demo server links chats")
+        try expect(composer.pasteLinksChat("use \(DemoWorld.linkAskedID), please"), "a pasted ID is taken")
+        try expect(composer.editorChips.map { $0.chat?.sessionID } == [DemoWorld.linkAskedID], "as the chat's chip")
+        try expect(
+            composer.peerWords.hasPrefix("use @film-the-launch-clip, please"), "with the words round it: \(composer.peerWords)")
+        try expect(composer.peerLines.shown.first?.kind == .asks && !composer.peerLines.marked, "one line, with no beta mark")
+        try expect(!composer.pasteLinksChat("use demo-link-nowhere, please"), "an ID nobody lists goes in as words")
+        let kept = composer.draftText
+        composer.setEditorText("", caretAtEnd: true)
+        composer.openKept(kept)
+        try expect(composer.editorChips.first?.chat?.sessionID == DemoWorld.linkAskedID, "a kept draft opens with it")
+        composer.setEditorText("@", caretAtEnd: true)
+        composer.updateMention()
+        try await wait(10) { !composer.mention.answer.chats.isEmpty }
+        let offered = composer.mention.answer.chats.map { $0.candidate.chip.chat?.sessionID }
+        try expect(!offered.isEmpty, "@ alone offers chats")
+        try expect(!offered.contains(DemoWorld.linkAskingID), "and never the chat being written in")
+        asking.pane.view.layoutSubtreeIfNeeded()
+        SelfTest.picture(MacShot.png(of: asking.pane.view, over: .windowBackgroundColor), named: "links-list")
+        composer.dismissMention()
+        composer.setEditorText("", caretAtEnd: true)
+
+        let asked = try await open(DemoWorld.linkAskedID)
+        let asks = asked.pane.renderedRows.compactMap { row -> PeerTaskHeader? in
+            guard case .peerTask(let task) = row.kind else { return nil }
+            return task
+        }
+        try expect(asks.map(\.session) == [DemoWorld.linkAskingID], "the asked chat says which chat asks")
+        try expect(asked.pane.renderedRows.contains(where: \.isAsk), "and its words are not drawn as the person's own")
+        SelfTest.picture(MacShot.png(of: asked.pane.view, over: .windowBackgroundColor), named: "links-asked")
+        withExtendedLifetime((asking.window, asked.window)) {}
+        return claims
+    }
 }

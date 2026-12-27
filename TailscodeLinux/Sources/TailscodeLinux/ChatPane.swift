@@ -385,6 +385,10 @@ final class ChatPane: @unchecked Sendable {
     var peerCandidates: [PeerCandidate] = []
     var peerCatalogs: [PeerCatalogEntry] = []
     var peerLeadTakesCalls = true
+    /// Whether this chat's own server lets its model read and ask the person's other chats.
+    var peerLeadLinksChats = false
+    /// The person's other chats as the open `@` list offers them.
+    var chatCandidates: [PeerCandidate] = []
     var peerCatalogTask: Task<Void, Never>?
     /// The `@letters` the open list answers, as character offsets into the box.
     var peerMention: Range<Int>?

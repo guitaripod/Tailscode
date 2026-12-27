@@ -172,6 +172,7 @@ extension ChatViewController {
 
     /// The person chose other icons: the bar's face and the model's mark wear them.
     @objc func looksDidChange() {
+        composer.redrawChips()
         updateNavControls()
         readyPickers()
     }

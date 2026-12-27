@@ -134,6 +134,12 @@ enum ToolRowView {
     {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         gtk_box_append(ptr(row), mark(call.status, in: context))
+        if let reading = PeerReading.reading(call) {
+            let label = Gtk.label(reading, css: "tool-name", selectable: false)
+            gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_END)
+            gtk_box_append(ptr(row), label)
+            return row
+        }
         gtk_box_append(ptr(row), Gtk.label(call.name, css: "tool-name", selectable: false))
 
         var detail = summary.title ?? call.title ?? ""

@@ -187,6 +187,8 @@ struct TranscriptRow: Hashable {
     var peerSpans: [PeerSpan] = []
     /// The roster the prompt carried, which names each chip's model.
     var peerRoster: [PeerRosterLine] = []
+    /// The words are a question another of the person's chats put here, not the person's own.
+    var isAsk = false
 
     /// Whether this row is part of what the person sent — the words, or a picture clipped to
     /// them — which is the block that rises to the top when a prompt goes.

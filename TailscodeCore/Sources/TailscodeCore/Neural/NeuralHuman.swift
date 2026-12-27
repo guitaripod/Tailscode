@@ -319,7 +319,8 @@ public enum NeuralHuman {
         case .question:
             return Localized.text("Asking you a question")
         case .other:
-            return described(step) ?? Localized.text("Using %@", NeuralReading.title(of: step))
+            return call.flatMap(PeerReading.reading) ?? described(step)
+                ?? Localized.text("Using %@", NeuralReading.title(of: step))
         }
     }
 

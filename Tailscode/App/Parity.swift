@@ -161,6 +161,7 @@ enum ParityManifest {
         case .modelEffortDisplay: return .implemented("displayedModel")
         case .modelCapabilitySurfacing: return .implemented("refreshAttachmentGating")
         case .modelSeam: return .implemented("ModelSeamCell")
+        case .chatLinks: return .implemented("chatSection")
         case .chapters: return .implemented("ChaptersViewController")
         case .carryChat: return .implemented("CarryChip")
         case .responseStats: return .implemented("ResponseStatsCell")

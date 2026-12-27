@@ -429,6 +429,7 @@ extension MainWindow {
         let servers = chooserServers
         let summary = watchSummary
         splitHost.eachPane { pane in
+            pane.linkedChatsMoved()
             guard pane.chooserShown else { return }
             pane.restateChooser(servers: servers, entries: entries, watching: summary)
         }

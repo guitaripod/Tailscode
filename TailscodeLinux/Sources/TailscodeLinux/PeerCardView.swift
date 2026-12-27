@@ -71,11 +71,12 @@ enum PeerCardView {
 
     /// One run: the header and its one line, opening to its last steps, its answer and its files.
     static func card(_ run: PeerRun, key: String, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
+        let settled = run.state.isSettled
         let cardKey = key + ":" + run.run
         let box = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
         Gtk.addClass(box, "peer-card")
         if run.state == .waitsForPerson { Gtk.addClass(box, "peer-card-waits") }
-        if run.state.isSettled { Gtk.addClass(box, "peer-card-settled") }
+        if settled { Gtk.addClass(box, "peer-card-settled") }
         gtk_widget_set_name(box, "peer-card:" + run.run)
         let header = self.header(run, context: context)
         let toggle = context.onToggle
@@ -93,20 +94,58 @@ enum PeerCardView {
             return body(run, context: context)
         }
         gtk_box_append(ptr(box), disclosure)
+        if let question = run.question, !question.isEmpty { gtk_box_append(ptr(box), quoted(question)) }
         if let line = line(run, context: context) { gtk_box_append(ptr(box), line) }
         return box
     }
 
+    /// What was asked, set off by a rule: up to three lines, and the whole of it for a pointer that
+    /// rests there.
+    private static func quoted(_ question: String) -> UnsafeMutablePointer<GtkWidget> {
+        let label = Gtk.label(question, css: "chat-ask-question", selectable: true)
+        gtk_label_set_wrap(op(label), 1)
+        gtk_label_set_lines(op(label), 3)
+        gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_END)
+        Tip.set(label, question)
+        return label
+    }
+
+    /// Two chats joined by a thread: the one that asks, the one that is asked, and a light that runs
+    /// between them while the question is out.
+    private static func faces(_ run: PeerRun, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        let live = !run.state.isSettled
+        gtk_box_append(ptr(row), PeerFace.widget(model: context.peerLeadModel, name: context.peerLead, side: 22))
+        let thread = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        Gtk.addClass(thread, "chat-thread")
+        if live { Gtk.addClass(thread, "chat-thread-live") }
+        gtk_widget_set_valign(thread, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(row), thread)
+        gtk_box_append(
+            ptr(row), PeerFace.chat(model: run.model, name: run.faceName, side: 22, working: live && run.state != .waitingForTurn))
+        gtk_widget_set_valign(row, GTK_ALIGN_CENTER)
+        return row
+    }
+
     /// The house ball, the name, the machine, the role, the clock and the spend, and the square
-    /// that stops this run alone while it goes.
+    /// that stops this run alone while it goes. A question's has the two chats' faces, and no role,
+    /// since asking is all there is.
     private static func header(_ run: PeerRun, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        gtk_box_append(ptr(row), face(run))
-        gtk_box_append(ptr(row), Gtk.label(run.name, css: "peer-name", selectable: false))
-        gtk_box_append(ptr(row), Gtk.label(run.machine, css: "peer-machine", selectable: false))
-        let role = Gtk.label(PeerReading.role(run.role).uppercased(), css: "peer-role", selectable: false)
-        gtk_widget_set_valign(role, GTK_ALIGN_CENTER)
-        gtk_box_append(ptr(row), role)
+        gtk_box_append(ptr(row), run.chat == nil ? face(run) : faces(run, context: context))
+        let name = Gtk.label(run.name, css: "peer-name", selectable: false)
+        gtk_box_append(ptr(row), name)
+        if run.chat == nil || run.server != context.peerHome {
+            gtk_box_append(ptr(row), Gtk.label(run.machine, css: "peer-machine", selectable: false))
+        }
+        if run.chat == nil {
+            let role = Gtk.label(PeerReading.role(run.role).uppercased(), css: "peer-role", selectable: false)
+            gtk_widget_set_valign(role, GTK_ALIGN_CENTER)
+            gtk_box_append(ptr(row), role)
+        } else {
+            gtk_label_set_ellipsize(op(name), PANGO_ELLIPSIZE_END)
+            Tip.set(name, run.name)
+        }
         let spacer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_widget_set_hexpand(spacer, 1)
         gtk_box_append(ptr(row), spacer)
@@ -118,8 +157,9 @@ enum PeerCardView {
             let stop = Gtk.button("■", css: ["peer-stop", "flat"]) {
                 Gtk.onMain { context.stopPeerRun?(run) }
             }
-            Tip.set(stop, Localized.text("Stop %@", run.name))
-            tailscode_set_accessible_label(stop, Localized.text("Stop %@", run.name))
+            let words = PeerReading.stops(run)
+            Tip.set(stop, words)
+            tailscode_set_accessible_label(stop, words)
             gtk_widget_set_valign(stop, GTK_ALIGN_CENTER)
             gtk_box_append(ptr(row), stop)
         }
@@ -134,7 +174,7 @@ enum PeerCardView {
 
     /// The ball in the house's color, breathing while the run is live.
     static func face(_ run: PeerRun) -> UnsafeMutablePointer<GtkWidget> {
-        let face = PeerFace.widget(model: run.model, name: run.name, side: 18)
+        let face = PeerFace.widget(model: run.model, name: run.faceName, side: 18)
         if !run.state.isSettled { Gtk.addClass(face, "peer-face-live") }
         return face
     }

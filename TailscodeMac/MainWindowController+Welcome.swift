@@ -224,6 +224,7 @@ extension MainWindowController {
         let entries = sidebar.allEntries
         let watch = watchSummary
         splitPanes.eachPane { pane in
+            pane.composer.linkedChatsMoved()
             guard pane.chooserShown else { return }
             pane.restateChooser(servers: servers, entries: entries, watch: watch)
         }

@@ -65,6 +65,7 @@ extension ChatViewController {
             SubagentGroupCell.self, forCellWithReuseIdentifier: SubagentGroupCell.reuseID)
         collectionView.register(PeerCardCell.self, forCellWithReuseIdentifier: PeerCardCell.reuseID)
         collectionView.register(PeerGroupCell.self, forCellWithReuseIdentifier: PeerGroupCell.reuseID)
+        collectionView.register(ChatAskerCell.self, forCellWithReuseIdentifier: ChatAskerCell.reuseID)
         collectionView.register(
             ThinkingCell.self, forCellWithReuseIdentifier: ThinkingCell.reuseID)
         collectionView.register(

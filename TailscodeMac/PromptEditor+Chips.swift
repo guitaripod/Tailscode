@@ -27,12 +27,13 @@ extension PromptEditor {
     }
 
     /// Puts a chip where `range` stands (the `@` and its letters), followed by one space so typing
-    /// goes on after it, through the text view so it is one ⌘Z away.
-    func insertChip(_ chip: PeerChip, replacing range: NSRange) {
+    /// goes on after it unless words that bring their own come next, through the text view so it is
+    /// one ⌘Z away.
+    func insertChip(_ chip: PeerChip, replacing range: NSRange, spaced: Bool = true) {
         let attachment = PeerChipAttachment(chip: chip, font: chipFont)
         let piece = NSMutableAttributedString(attachment: attachment)
         piece.addAttributes(chipBaseAttributes, range: NSRange(location: 0, length: piece.length))
-        piece.append(NSAttributedString(string: " ", attributes: chipBaseAttributes))
+        if spaced { piece.append(NSAttributedString(string: " ", attributes: chipBaseAttributes)) }
         let view = chipTextView
         guard view.shouldChangeText(in: range, replacementString: piece.string) else { return }
         view.textStorage?.replaceCharacters(in: range, with: piece)
@@ -107,6 +108,16 @@ extension PromptEditor {
             let marked = selection.length > 0 && NSLocationInRange(placed.location, selection)
             guard placed.attachment.isMarked != marked else { continue }
             placed.attachment.isMarked = marked
+            refreshChip(at: placed.location)
+        }
+    }
+
+    /// Puts the ring round the face of every chat at work now, and takes it off the rest.
+    func showWorking(_ sessions: Set<String>) {
+        for placed in placedChips {
+            let working = placed.attachment.chip.chat.map { sessions.contains($0.sessionID) } ?? false
+            guard placed.attachment.isWorking != working else { continue }
+            placed.attachment.isWorking = working
             refreshChip(at: placed.location)
         }
     }

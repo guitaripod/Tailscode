@@ -592,6 +592,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         if text == "\n", AppPreferences.sendOnReturn, dictation.stopAndSend() { return false }
         dictation.userWillEdit()
         ink.holdTypingInk()
+        if delegate?.composerTakesChat(text) == true { return false }
         if PasteFold.folds(text) {
             delegate?.composerDidPasteLargeText(text)
             return false

@@ -105,6 +105,7 @@ extension BrandMark {
         ("hermes", .nous), ("muse", .meta), ("aion", .aionLabs), ("fugu", .sakana),
         ("mercury", .inception), ("jamba", .ai21), ("reka", .reka), ("relace", .relace),
         ("pixtral", .mistral), ("voxtral", .mistral),
+        ("opus", .claude), ("sonnet", .claude), ("haiku", .claude), ("fable", .claude),
     ]
 }
 

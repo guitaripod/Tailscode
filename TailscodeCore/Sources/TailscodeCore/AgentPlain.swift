@@ -82,7 +82,7 @@ public enum AgentPlain {
         case "task", "agent": return Localized.text("Handing work to a helper")
         case "todowrite", "todoread", "todo": return Localized.text("Updating its to-do list")
         case "skill": return Localized.text("Following a playbook")
-        default: return nil
+        default: return PeerReading.tool(named: name)
         }
     }
 
@@ -152,6 +152,7 @@ public enum AgentPlain {
 
     /// A tool no rule names: said by its own name, and offered to a model.
     private static func unnamed(_ call: ToolCall, _ tense: Tense) -> PlainLine {
+        if let reading = PeerReading.reading(call) { return PlainLine(reading) }
         if let known = tool(named: call.name) { return PlainLine(known) }
         let name = humanName(call.name)
         return PlainLine(

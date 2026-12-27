@@ -221,6 +221,10 @@ extension ChatViewController: TextBubbleCellDelegate {
             presentPathActions(path, from: cell)
             return
         }
+        if let chat = PeerChatRef.sessionID(in: url) {
+            openLinkedChat(chat)
+            return
+        }
         openWebLink(url)
     }
 

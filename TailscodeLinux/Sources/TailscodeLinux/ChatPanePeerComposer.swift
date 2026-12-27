@@ -60,7 +60,9 @@ extension ChatPane {
         peerMention = found.range
         if fresh { askOtherCatalogs() }
         if fresh || peerCandidates.isEmpty, peerCatalogTask == nil { refreshPeerCatalogs() }
-        let models = PeerMention.answer(found.query, in: peerCandidates, leadTakesCalls: peerLeadTakesCalls)
+        if fresh { chatCandidates = linkableChats() }
+        let models = PeerMention.answer(
+            found.query, in: peerCandidates, chats: chatCandidates, leadTakesCalls: peerLeadTakesCalls)
         guard let finder = fileFinder() else {
             peerList.show(models)
             return
@@ -70,7 +72,49 @@ extension ChatPane {
         if let wanted = files.wanted { finder.want(wanted) }
         let looking = files.isEmpty && (files.wanted != nil || (finder.isLooking && finder.shelf.listedFolders == 0))
         peerList.show(
-            models, files: files, note: looking ? MentionWords.looking : nil, walking: found.query.contains("/"))
+            models, files: files, note: looking ? MentionWords.looking : nil, walking: found.query.contains("/"),
+            filesLead: !models.chatsLead(over: files, query: found.query))
+    }
+
+    /// The person's other chats as the `@` list and a paste take them, none while this chat's own
+    /// server cannot link one.
+    func linkableChats() -> [PeerCandidate] {
+        guard peerLeadLinksChats else { return [] }
+        return PeerCandidates.chats(
+            host?.entries ?? [], servers: peerCatalogs.map(\.catalog), asking: sessionID)
+    }
+
+    /// A paste that names one of the person's chats by its session ID, put in as the chat's chip
+    /// with the words round it kept. False for any other paste, which goes in as it is. The servers
+    /// are asked first what they can do when no `@` in this chat has asked them yet.
+    func pasteLinksChat(_ text: String) -> Bool {
+        guard peerCatalogs.isEmpty else { return linkPasted(text) }
+        guard ChatLinkPaste.mayName(text, among: host?.entries ?? []) else { return false }
+        refreshPeerCatalogs { [weak self] in
+            guard let self, !self.linkPasted(text) else { return }
+            self.insertAtCaret(text)
+        }
+        return true
+    }
+
+    /// Whether a chat with a chip in this box started or stopped working since the lines over it were
+    /// drawn, asked whenever the listing moves.
+    func linkedChatsMoved() {
+        guard peerBox.chips.values.contains(where: { $0.chat != nil }) else { return }
+        refreshPeerLines()
+    }
+
+    private func linkPasted(_ text: String) -> Bool {
+        guard let pieces = ChatLinkPaste.read(text, chats: linkableChats()) else { return false }
+        endMention()
+        for (index, piece) in pieces.enumerated() {
+            switch piece {
+            case .words(let words): insertAtCaret(words)
+            case .chat(let chat): peerBox.insert(chat.chip, replacing: nil, spaced: index == pieces.count - 1)
+            }
+        }
+        focusComposer()
+        return true
     }
 
     /// Asks the other servers for their catalogs when they were not asked in the last minute, and
@@ -199,9 +243,7 @@ extension ChatPane {
     private func choosePeer(_ candidate: PeerCandidate, replacing range: Range<Int>?) {
         guard candidate.pickable, peerLeadTakesCalls else {
             peerList.shake()
-            host?.flash(
-                peerLeadTakesCalls
-                    ? PeerReading.cannotTakeCalls(machine: candidate.chip.server.name) : PeerReading.cannotLead)
+            host?.flash(peerLeadTakesCalls ? candidate.note() : PeerReading.cannotLead)
             return
         }
         endMention()
@@ -230,13 +272,15 @@ extension ChatPane {
                     id: source.profileID, name: name, address: isOwn ? nil : profile?.baseURL.absoluteString)
                 let catalog = PeerServerCatalog(
                     server: ref, models: source.models, takesCalls: server?.capabilities.supportsPeers == true,
-                    reachable: source.isReachable != false)
+                    reachable: source.isReachable != false,
+                    takesChats: server?.capabilities.supportsChatLinks == true)
                 entries.append(
                     PeerCatalogEntry(
                         catalog: catalog, agent: source.backend, agentOptions: server?.reasoningEffortOptions ?? []))
             }
             let found = PeerCandidates.list(party: ModelParty.slots(), servers: entries.map(\.catalog), lead: lead)
             let leads = own?.capabilities.supportsPeers == true
+            let links = own?.capabilities.supportsChatLinks == true
             let collected = entries
             guard !Task.isCancelled else { return }
             Gtk.onMain { [weak self] in
@@ -244,6 +288,8 @@ extension ChatPane {
                 self.peerCatalogs = collected
                 self.peerCandidates = found
                 self.peerLeadTakesCalls = leads
+                self.peerLeadLinksChats = links
+                self.chatCandidates = self.linkableChats()
                 self.peerCatalogTask = nil
                 if self.peerMention != nil { self.updatePeerMention() }
                 self.refreshPeerLines()
@@ -255,8 +301,18 @@ extension ChatPane {
     func openPeerChipMenu(_ mark: Character) {
         guard let widget = peerBox.widget(for: mark), let chip = peerBox.chips[mark] else { return }
         peerBox.select(mark)
+        if let chat = chip.chat {
+            PeerChipMenu.present(
+                over: composerScroller, at: widget, chat: chip,
+                onOpen: { [weak self] in self?.host?.openSession(withID: chat.sessionID) },
+                onRemove: { [weak self] in
+                    self?.peerBox.remove(mark)
+                    self?.focusComposer()
+                })
+            return
+        }
         PeerChipMenu.present(
-            on: widget, chip: chip, offer: peerOffer(for: chip),
+            over: composerScroller, at: widget, chip: chip, offer: peerOffer(for: chip),
             onChange: { [weak self] changed in self?.peerBox.update(mark) { $0 = changed } },
             onRemove: { [weak self] in
                 self?.peerBox.remove(mark)
@@ -285,12 +341,16 @@ extension ChatPane {
         refreshPeerLines()
         refreshPeerPlaceholder()
         recordDraft()
+        if let subject = PeerChipMenu.subject, !peerBox.chips.values.contains(where: { $0.isSameModel(as: subject) }) {
+            PeerChipMenu.dismiss()
+        }
     }
 
     func peerLineFacts() -> PeerLineFacts {
         PeerLineFacts(
             lead: peerLeadWord, uncommitted: git?.changedCount ?? 0,
-            chips: peerBox.ordered(in: composerText()).map(\.chip), catalogs: peerCatalogs.map(\.catalog))
+            chips: peerBox.ordered(in: composerText()).map(\.chip), catalogs: peerCatalogs.map(\.catalog),
+            working: PeerCandidates.working(host?.entries ?? []))
     }
 
     /// At most three lines above the field while the box holds a chip, each a consequence that is
@@ -302,7 +362,9 @@ extension ChatPane {
             gtk_widget_set_visible(peerLineBox, 0)
             return
         }
-        let lines = PeerLine.lines(chips, facts: peerLineFacts())
+        let facts = peerLineFacts()
+        peerBox.showWorking(facts.working)
+        let lines = PeerLine.lines(chips, facts: facts)
         peerLinesShown = lines.map(\.text)
         for (index, line) in lines.enumerated() {
             let markup = PangoMarkdown.escape(line.symbol) + " " + line.pieces.map { piece in
@@ -312,12 +374,13 @@ extension ChatPane {
             let label = Gtk.markupLabel(markup, css: "peer-chip-line", wrap: false)
             if line.kind == .refused || line.kind == .unready { Gtk.addClass(label, "peer-chip-line-refused") }
             gtk_widget_set_halign(label, GTK_ALIGN_START)
-            gtk_box_append(ptr(peerLineBox), index == 0 ? markedPeerLine(label) : label)
+            gtk_box_append(ptr(peerLineBox), index == 0 && line.kind != .asks ? markedPeerLine(label) : label)
         }
         gtk_widget_set_visible(peerLineBox, 1)
     }
 
-    /// The first line with the beta mark at its end, since this is where a person meets peers.
+    /// The line that says who a model works for, with the beta mark at its end, since this is where a
+    /// person meets peers.
     private func markedPeerLine(_ label: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         gtk_box_append(ptr(row), label)
@@ -384,15 +447,16 @@ extension ChatPane {
             })
     }
 
-    /// The roster with a fresh grant on every entry that runs on another server; an entry whose
-    /// server gives none goes without, and that server refuses the run in words the lead reads.
+    /// The roster with a fresh grant on every entry that runs on another server, which opens the
+    /// chats named there and no others; an entry whose server gives none goes without, and that
+    /// server refuses the run in words the lead reads.
     static func granted(
         _ roster: [PeerRosterEntry], leadSession: String, leadMachine: String?
     ) async -> [PeerRosterEntry] {
         var grants: [String: String] = [:]
-        for server in Set(roster.compactMap { $0.server.address == nil ? nil : $0.server }) {
+        for (server, chats) in PeerChip.chatsByServer(roster) {
             guard let peer = await ServerDirectory.shared.backend(forProfileID: server.id) as? PeerHostingBackend,
-                let grant = try? await peer.peerGrant(leadSession: leadSession, leadMachine: leadMachine)
+                let grant = try? await peer.peerGrant(leadSession: leadSession, leadMachine: leadMachine, chats: chats)
             else { continue }
             grants[server.id] = grant.grant
         }

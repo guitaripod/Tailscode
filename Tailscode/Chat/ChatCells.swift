@@ -20,8 +20,11 @@ struct ChatRow: Hashable {
     var clean: CleanBar? = nil
     /// Words held until they were tidied. The cascade writes them; they are not pasted.
     var writesCleaned = false
-    /// The first message of a peer's chat: the lead's task, never the person's own words.
+    /// The first message of a peer's chat, or a question from another of the person's: words a model
+    /// wrote, never the person's own.
     var fromLead = false
+    /// Where a chat's chip stood in the person's words, each the way to that chat.
+    var chats: [PeerSpan] = []
 
     enum Content: Hashable {
         case text(String)
@@ -44,6 +47,8 @@ struct ChatRow: Hashable {
         case modelSeam(ModelSwitch)
         /// Where a chapter of the conversation began, above the message that opened it.
         case chapterHeading(ChapterHeading)
+        /// Who asks, over a question from another of the person's chats, and the way there.
+        case asker(PeerTaskHeader)
         /// The first row of a chat that was carried from another: where it came from.
         case carried(CarryReading)
         /// A long paste in a message the person sent, folded to one card that opens it.

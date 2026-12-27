@@ -16,11 +16,13 @@ extension ChatViewController {
         guard !runs.isEmpty else { return }
         placement.peers = PeerSeat.seat(runs, calls: segmentMemo.scans.peerStarts(in: messages))
         let lead = leadWord
+        let leadModel = viewModel.displayedModel?.modelID ?? ""
         for agent in agents {
             guard let run = agent.peer else { continue }
             let id = agent.id
             placement.peerCards[run.run] = PeerCardRow(
-                run: run, lead: lead, expanded: viewModel.isSubagentExpanded(id),
+                run: run, lead: lead, leadModel: leadModel, isAway: run.server != viewModel.contextID,
+                expanded: viewModel.isSubagentExpanded(id),
                 isLoading: viewModel.loadingSubagents.contains(id),
                 steps: ChatRowBuilder.digest(viewModel.subagentTranscripts[id]).steps,
                 todosDone: agent.todosDone, todosTotal: agent.todosTotal, currentTodo: agent.currentTodo)

@@ -218,6 +218,12 @@ enum ToolRowView {
         row.alignment = .firstBaseline
         row.spacing = MacTheme.Spacing.s
         row.addArrangedSubview(glyphLabel(call.status, in: context))
+        if let reading = PeerReading.reading(call) {
+            let label = RowKit.label(reading, font: MacTheme.Ramp.font(.toolName), color: MacTheme.Color.label)
+            label.lineBreakMode = .byTruncatingTail
+            row.addArrangedSubview(label)
+            return row
+        }
         row.addArrangedSubview(
             RowKit.label(
                 call.name, font: MacTheme.Ramp.font(.toolName), color: MacTheme.Color.label))

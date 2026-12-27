@@ -76,7 +76,8 @@ extension TranscriptRow {
                     if !remainder.isEmpty {
                         rows.append(
                             contentsOf: PeerPrompt.marked(
-                                Self.promptRows(remainder, key: key, messageID: message.id), roster: peer.roster))
+                                Self.promptRows(remainder, key: key, messageID: message.id), roster: peer.roster,
+                                isAsk: peer.isAsk))
                     }
                     continue
                 }

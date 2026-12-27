@@ -337,7 +337,7 @@ public enum InterruptedTurnReading {
                     : Localized.text("Ran %@ tools", "\(progress.toolCount)"))
         }
         if let last = progress.lastTool, !last.isEmpty {
-            lines.append(Localized.text("Was in the middle of %@", last))
+            lines.append(Localized.text("Was in the middle of %@", PeerReading.tool(named: last).map { "“\($0)”" } ?? last))
         }
         if !progress.filesTouched.isEmpty {
             lines.append(

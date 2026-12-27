@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8">
+<style>
+:root{--bg:#171020;--card:#231930;--line:#3b2c4c;--ink:#f6eefb;--dim:#b7a6c6;--faint:#84749a;--pink:#ee82bd;--mint:#7fe0b6;--vio:#a98af0;--amber:#f2c46d}
+*{box-sizing:border-box}body{margin:0;background:#0c0812;color:var(--ink);font:17px/1.4 Inter,"SF Pro Text",system-ui,sans-serif;padding:36px;width:1720px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}.phone{background:var(--bg);border:1px solid var(--line);border-radius:36px;padding:26px 20px;min-height:760px;display:flex;flex-direction:column;gap:14px}
+h2{font-size:15px;letter-spacing:.08em;color:var(--faint);margin:0 0 4px;text-transform:uppercase}
+.list{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px}
+.sec{font-size:12px;letter-spacing:.08em;color:var(--faint);padding:8px 10px 4px}
+.row{display:flex;gap:12px;align-items:center;padding:9px 10px;border-radius:14px}.row.on{background:#ee82bd2e}
+.row b{font-weight:600}.row small{display:block;color:var(--dim);font-size:14px}.row i{color:var(--pink);font-style:normal}
+.face{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:15px;position:relative}
+.f1{background:#e0805a33;color:#f19a74}.f2{background:#7fe0b633;color:var(--mint)}.f3{background:#a98af033;color:var(--vio)}
+.live::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--mint)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:14px 16px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#a98af02b;border:1px solid #a98af066;border-radius:14px 14px 14px 4px;padding:2px 10px 2px 5px;font-weight:600;vertical-align:-5px}
+.chip .face{width:22px;height:22px;font-size:11px}.chip small{color:var(--dim);font-weight:400;font-size:13px}
+.hint{color:var(--dim);font-size:15px;padding:0 6px}.hint b{color:var(--ink)}
+.me{align-self:flex-end;background:var(--pink);color:#22101c;border-radius:22px;padding:11px 16px;max-width:88%}.me .chip{background:#ffffff40;border-color:#ffffff70}
+.me .chip .face{background:#fff6;color:#5a1f42}.me .chip small{color:#5a1f42}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
+.head{display:flex;align-items:center;gap:12px}.head b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.clock{color:var(--dim);font:14px ui-monospace,monospace}
+.thread{display:flex;align-items:center}.thread u{display:block;width:34px;height:2px;background:linear-gradient(90deg,#f19a7488,#a98af088);position:relative}
+.thread u::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;top:-3.5px;left:var(--at,18px);background:#fff;box-shadow:0 0 12px 4px #a98af0aa}
+.thread.still u::after{display:none}
+.q{color:var(--dim);margin:10px 0 0;padding-left:12px;border-left:2px solid var(--line);font-size:16px}.a{margin:10px 0 0}
+.step{color:var(--faint);font:14px ui-monospace,monospace;margin-top:10px}
+.their{align-self:flex-start;background:#33273f;border-radius:22px;padding:11px 16px;max-width:88%}.by{color:var(--dim);font-size:14.5px;display:flex;gap:8px;align-items:center}
+.by .face{width:22px;height:22px;font-size:11px}
+.txt{color:var(--ink)}
+.arrow{text-align:center;color:var(--faint);font-size:15px}
+</style><div class=grid>
+<div class=phone><h2>1 · @ or a pasted ID</h2>
+<div class=list><div class=sec>CHATS</div>
+<div class="row on"><div class="face f3 live">✳</div><div><b><i>Pix</i>ie marketing film</b><small>working · Opus · macbook</small></div></div>
+<div class=row><div class="face f2">◆</div><div><b><i>Pix</i>ie store screenshots</b><small>2h ago · GPT-6.3 · here</small></div></div>
+<div class=sec>FILES</div><div class=row><div class="face" style="color:var(--dim)">▤</div><div><b><i>Pix</i>ieView.swift</b><small>Sources/App</small></div></div></div>
+<div class=box>use the ones @pix<span style="color:var(--pink)">▏</span></div>
+<div class=arrow>or paste — it was this until now</div>
+<div class=box style="color:var(--dim)">session 2F3B43A7-48F6-4FF5-AD6F-DED284F0D7D7</div>
+<div class=arrow>↓ becomes</div>
+<div class=hint>⇄ <b>Opus</b> can read and ask <b>Pixie marketing film</b></div>
+<div class=box>use the ones <span class=chip><span class="face f3 live">✳</span>Pixie marketing film <small>macbook</small></span> made</div></div>
+
+<div class=phone><h2>2 · The chat you are in</h2>
+<div class=me>use the ones <span class=chip><span class=face>✳</span>Pixie marketing film <small>macbook</small></span> made</div>
+<div class=card><div class=head><div class=thread><div class="face f1">✳</div><u></u><div class="face f3 live">✳</div></div><b>Pixie marketing film</b><span class=clock>0:12 ■</span></div>
+<div class=q>Which films did you render with the Finnish model, and where are the masters?</div><div class=step>Reading render-log.json</div></div>
+<div class=arrow>a moment later</div>
+<div class=card><div class=head><div class="thread still"><div class="face f1">✳</div><u></u><div class="face f3">✳</div></div><b>Pixie marketing film</b><span class=clock>0:31</span></div>
+<div class=q>Which films did you render with the Finnish model, and where are the masters?</div><div class=a>Three. The 30-second master is <b>/Volumes/Films/pixie-fi-v3.mov</b>, the other two are drafts.</div></div>
+<div class=txt>I used the third film. It is on the store page in 18 languages now.</div></div>
+
+<div class=phone><h2>3 · The chat that was asked</h2>
+<div class=txt>All three renders are done. The third one is the keeper.</div>
+<div class=by><span class="face f1">✳</span>Opus asks from “Pixie store page” ›</div>
+<div class=their>Which films did you render with the Finnish model, and where are the masters?</div>
+<div class=txt>Three. The 30-second master is <b>/Volumes/Films/pixie-fi-v3.mov</b>, the other two are drafts.</div></div>
+</div>

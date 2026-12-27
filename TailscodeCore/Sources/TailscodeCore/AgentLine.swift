@@ -79,6 +79,9 @@ public enum AgentLine {
 
     static func words(for call: ToolCall, summary: ToolCallSummary) -> String {
         let outcome = Self.outcome(of: call)
+        if let reading = PeerReading.reading(call) {
+            return outcome == .failed ? Localized.text("%@, failed", reading) : reading
+        }
         let object = object(of: summary, call: call)
         let template: (running: String, done: String)
         switch summary.kind {

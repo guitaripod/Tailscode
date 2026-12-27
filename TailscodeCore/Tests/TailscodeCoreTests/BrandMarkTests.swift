@@ -52,6 +52,10 @@ struct BrandMarkTests {
         #expect(BrandMark.maker(id: "deepseek/deepseek-v4-pro") == .deepSeek)
         #expect(BrandMark.maker(id: "openrouter/anthropic/claude-opus-5.5") == .claude)
         #expect(BrandMark.maker(id: "opus", providerID: "anthropic") == .claude)
+        for word in ["Opus", "Sonnet", "Haiku", "Fable", "Opus 4.8"] {
+            #expect(BrandMark.maker(id: word, name: word) == .claude, "\(word), as a sent message names it")
+        }
+        #expect(BrandMark.maker(id: "qwen-3-opus-distill") == .qwen, "a house's own name comes first")
         #expect(BrandMark.maker(id: "openrouter/openai/gpt-5.6-codex") == .openAI)
         #expect(BrandMark.maker(id: "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free") == .nvidia)
         #expect(BrandMark.maker(id: "ollama-cloud/nemotron-3-ultra") == .nvidia)

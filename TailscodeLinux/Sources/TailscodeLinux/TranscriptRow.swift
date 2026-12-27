@@ -49,6 +49,10 @@ final class TranscriptContext: @unchecked Sendable {
     var peerAgents: [String: SubagentSummary] = [:]
     /// The lead's model word, for the lines a card says about it.
     var peerLead = ""
+    /// The lead's model by its id, for the face a question's card opens with.
+    var peerLeadModel = ""
+    /// The server this conversation is on: a question's card names the machine of any other.
+    var peerHome = ""
     /// The last steps of each peer's own chat, by run, fetched when its card is opened.
     var peerSteps: [String: [TranscriptRow]] = [:]
     var stopPeerRun: (@Sendable (PeerRun) -> Void)?

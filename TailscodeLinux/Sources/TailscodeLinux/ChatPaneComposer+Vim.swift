@@ -63,9 +63,10 @@ extension ChatPane {
         }
     }
 
-    /// Whether words a key was about to put in are long enough to wait beside the box instead,
-    /// which is what a paste of them does.
+    /// Whether words a key was about to put in name a chat, or are long enough to wait beside the box
+    /// instead, which is what a paste of them does.
     private func foldsPaste(_ words: String) -> Bool {
+        if pasteLinksChat(words) { return true }
         let plan = PasteIntake.plan(
             for: ClipboardOffer(text: words), abilities: abilities, alreadyNamed: pastedImageCount, folding: true)
         guard plan.text == nil else { return false }

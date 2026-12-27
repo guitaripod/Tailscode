@@ -3,7 +3,8 @@ import CodingAgentKit
 import TailscodeCore
 
 /// Typing `@` offers models (docs/model-swarm.md §3.1): `@` alone is the party as one row of its makers' creatures,
-/// letters are the models they find, at most four. A model whose server cannot take calls, or a
+/// letters are the models they find, at most four, and under either stand the person's other chats
+/// (docs/chat-links.md §3). A model whose server cannot take calls, or a
 /// chat whose own server cannot lead, is a dimmed row that says why. Stepped with the arrows or
 /// ^N/^P, taken with Tab, Return or a click, dismissed with Escape; the panel never takes focus.
 @MainActor
@@ -39,8 +40,11 @@ final class PeerMentionPopover: NSView {
 
     var isShowing: Bool { !isHidden }
 
-    /// The rows the arrows walk: the party's slots, or the models.
-    private var choices: [PeerMentionRow] { answer.party.isEmpty ? answer.models : answer.party }
+    /// The rows the arrows walk: the party's slots or the models, and then the chats.
+    private var choices: [PeerMentionRow] { answer.rows }
+
+    /// The highlight stands on one of the party's slots, which are side by side.
+    var isInParty: Bool { cursor < answer.party.count }
 
     /// The highlighted row, nil when it cannot be taken.
     var selected: PeerCandidate? {
@@ -54,7 +58,7 @@ final class PeerMentionPopover: NSView {
         self.answer = answer
         let fresh = choices
         cursor = previous.flatMap { kept in fresh.firstIndex { $0.candidate == kept } } ?? fresh.firstIndex { $0.candidate.pickable } ?? 0
-        guard !answer.party.isEmpty || !answer.models.isEmpty || answer.leadCannotLead else {
+        guard !fresh.isEmpty || answer.leadCannotLead else {
             hide()
             return
         }
@@ -66,6 +70,14 @@ final class PeerMentionPopover: NSView {
         let count = choices.count
         guard count > 0 else { return }
         cursor = ((cursor + delta) % count + count) % count
+        paint()
+    }
+
+    /// A step up or down, where the party's slots are one row: from any of them ↓ goes to the first
+    /// chat and ↑ to the last.
+    func moveRow(by delta: Int) {
+        guard isInParty, choices.count > answer.party.count else { return move(by: delta) }
+        cursor = delta > 0 ? answer.party.count : choices.count - 1
         paint()
     }
 
@@ -93,9 +105,9 @@ final class PeerMentionPopover: NSView {
         if !answer.party.isEmpty {
             column.addArrangedSubview(section(Localized.text("Party")))
             column.addArrangedSubview(partyRow())
-            return
+        } else if answer.leadCannotLead || !answer.models.isEmpty {
+            column.addArrangedSubview(section(Localized.text("Models")))
         }
-        column.addArrangedSubview(section(Localized.text("Models")))
         if answer.leadCannotLead {
             let row = modelRow(
                 title: NSAttributedString(string: PeerReading.cannotLead), detail: nil, chip: nil, selected: false, tone: .dimmed)
@@ -103,13 +115,22 @@ final class PeerMentionPopover: NSView {
             column.addArrangedSubview(row)
             return
         }
-        for (index, row) in answer.models.enumerated() {
+        paintRows(answer.models, from: answer.party.count)
+        guard !answer.chats.isEmpty else { return }
+        column.addArrangedSubview(section(Localized.text("Chats")))
+        paintRows(answer.chats, from: answer.party.count + answer.models.count)
+    }
+
+    /// One row for each of `rows`, the first of them the list's `first`th.
+    private func paintRows(_ rows: [PeerMentionRow], from first: Int) {
+        for (offset, row) in rows.enumerated() {
+            let index = first + offset
             let candidate = row.candidate
             let detail = candidate.note()
             let view = modelRow(
                 title: highlighted(candidate.title, row.highlight), detail: detail,
                 chip: candidate.chip, selected: index == cursor,
-                tone: candidate.tone)
+                tone: candidate.tone, working: candidate.standing?.working == true)
             if !candidate.pickable { view.alphaValue = 0.35 }
             let press = PressSurface(content: view)
             press.onPress = { [weak self] in self?.pick(candidate) }
@@ -179,7 +200,8 @@ final class PeerMentionPopover: NSView {
     }
 
     private func modelRow(
-        title: NSAttributedString, detail: String?, chip: PeerChip?, selected: Bool, tone: PeerCandidate.Tone
+        title: NSAttributedString, detail: String?, chip: PeerChip?, selected: Bool, tone: PeerCandidate.Tone,
+        working: Bool = false
     ) -> NSView {
         let name = NSTextField(labelWithAttributedString: title)
         name.lineBreakMode = .byTruncatingTail
@@ -193,7 +215,12 @@ final class PeerMentionPopover: NSView {
             lines.addArrangedSubview(second)
         }
         var views: [NSView] = []
-        if let chip { views.append(PeerInk.mark(model: chip.model, name: chip.name, side: 20)) }
+        if let chip {
+            views.append(
+                chip.chat == nil
+                    ? PeerInk.mark(model: chip.model, name: chip.name, side: 20)
+                    : ChatFaceView(model: chip.model, name: chip.faceName, side: 20, working: working))
+        }
         views.append(lines)
         let row = NSStackView(views: views)
         row.orientation = .horizontal

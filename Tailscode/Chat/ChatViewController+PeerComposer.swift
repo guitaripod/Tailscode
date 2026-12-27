@@ -20,13 +20,19 @@ extension ChatViewController {
     func warmPeerCandidates() {
         let servers = peerServers()
         let lead = viewModel.displayedModel
+        let links = viewModel.backend.capabilities.supportsChatLinks
+        let session = viewModel.session.id
         Task { [weak self] in
-            let found = await Task.detached(priority: .userInitiated) {
-                PeerCandidates.list(party: ModelParty.slots(), servers: servers, lead: lead)
+            let (found, chats) = await Task.detached(priority: .userInitiated) {
+                (
+                    PeerCandidates.list(party: ModelParty.slots(), servers: servers, lead: lead),
+                    links ? PeerCandidates.chats(Self.listedChats, servers: servers, asking: session) : []
+                )
             }.value
             guard let self else { return }
-            let changed = self.heldPeerCandidates != found
+            let changed = self.heldPeerCandidates != found || self.heldLinkableChats != chats
             self.heldPeerCandidates = found
+            self.heldLinkableChats = chats
             if changed, self.mentionToken != nil { self.updateComposerPalette(for: self.composer.rawText) }
         }
     }
@@ -53,20 +59,24 @@ extension ChatViewController {
         return partySources().map { source in
             let own = source.profileID == viewModel.contextID
             let address = own ? nil : profiles.first { $0.id == source.profileID }?.baseURL.absoluteString
-            let takes = own
-                ? viewModel.backend.capabilities.supportsPeers
-                : peerServerBackend(source.profileID)?.capabilities.supportsPeers ?? false
+            let able = own ? viewModel.backend.capabilities : peerServerBackend(source.profileID)?.capabilities
             return PeerServerCatalog(
                 server: PeerServerRef(id: source.profileID, name: source.name, address: address),
-                models: source.models, takesCalls: takes, reachable: source.isReachable ?? true)
+                models: source.models, takesCalls: able?.supportsPeers ?? false,
+                reachable: source.isReachable ?? true, takesChats: able?.supportsChatLinks ?? false)
         }
     }
 
-    /// The Models section of the `@` list for the letters typed, above the files.
-    func peerSections(_ query: String) -> [SlashCommandSection] {
-        guard !query.contains("/") else { return [] }
-        let answer = PeerMention.answer(
-            query, in: peerCandidates, leadTakesCalls: viewModel.backend.capabilities.supportsPeers)
+    /// The models and the chats the letters typed find.
+    func peerAnswer(_ query: String) -> PeerMentionAnswer {
+        guard !query.contains("/") else { return .empty }
+        return PeerMention.answer(
+            query, in: peerCandidates, chats: heldLinkableChats,
+            leadTakesCalls: viewModel.backend.capabilities.supportsPeers)
+    }
+
+    /// The Models section of the `@` list for the letters typed, above the chats and the files.
+    func peerSections(_ answer: PeerMentionAnswer) -> [SlashCommandSection] {
         if answer.leadCannotLead {
             let row = SlashCommand(
                 id: "peer:cannot-lead", keywords: [], title: PeerReading.cannotTakeCalls(machine: viewModel.serverName),
@@ -107,7 +117,7 @@ extension ChatViewController {
     }
 
     /// Writes the chosen model over the half-typed name as a chip.
-    private func acceptPeer(_ candidate: PeerCandidate) {
+    func acceptPeer(_ candidate: PeerCandidate) {
         guard let token = mentionToken else { return }
         Theme.Haptics.selection()
         let span = token.replaced(in: composer.rawText)
@@ -120,10 +130,10 @@ extension ChatViewController {
     var peerFacts: PeerLineFacts {
         PeerLineFacts(
             lead: leadWord, uncommitted: git?.snapshot.changedTotal ?? 0, chips: composer.chips,
-            catalogs: peerServers())
+            catalogs: peerServers(),
+            working: composer.chips.contains { $0.chat != nil } ? PeerCandidates.working(SessionListCache.live ?? []) : [])
     }
 
-    /// Draws the lines above the field for the chips the box holds now.
     /// A peer's chat says, above its box, which lead asked for the work and opens that lead's chat.
     func refreshAskedBy() {
         let asked = viewModel.session.askedBy
@@ -156,9 +166,13 @@ extension ChatViewController {
         PendingRoute.deliver(url)
     }
 
+    /// Draws the lines above the field for the chips the box holds now, and the ring on the chip of
+    /// every chat at work.
     func refreshPeerLines() {
-        let lines = composer.holdsChips ? PeerLine.lines(composer.chips, facts: peerFacts) : []
-        peerLinesView.show(lines)
+        guard composer.holdsChips else { return peerLinesView.show([]) }
+        let facts = peerFacts
+        composer.showWorking(facts.working)
+        peerLinesView.show(PeerLine.lines(composer.chips, facts: facts))
     }
 
     /// The box as it is kept between visits: the words with each chip as its `@handle`, the chips,
@@ -201,13 +215,13 @@ extension ChatViewController {
         warmPeerCandidates()
         let session = viewModel.session.id
         let machine = viewModel.serverName.isEmpty ? nil : viewModel.serverName
-        let remote = Set(roster.compactMap { $0.server.address == nil ? nil : $0.server.id })
+        let remote = PeerChip.chatsByServer(PeerChip.roster(roster))
         Task { [weak self] in
             var grants: [String: String] = [:]
-            for serverID in remote {
-                guard let hosting = self?.peerServerBackend(serverID) as? any PeerHostingBackend else { continue }
-                if let grant = try? await hosting.peerGrant(leadSession: session, leadMachine: machine) {
-                    grants[serverID] = grant.grant
+            for (server, chats) in remote {
+                guard let hosting = self?.peerServerBackend(server.id) as? any PeerHostingBackend else { continue }
+                if let grant = try? await hosting.peerGrant(leadSession: session, leadMachine: machine, chats: chats) {
+                    grants[server.id] = grant.grant
                 }
             }
             self?.sendDraft(text, peers: PeerChip.roster(roster, grants: grants))
@@ -219,6 +233,7 @@ extension ChatViewController {
         let chips = composer.chips
         guard chips.indices.contains(index) else { return nil }
         let chip = chips[index]
+        if let chat = chip.chat { return chatChipMenu(chip, chat: chat, at: index) }
         let roles = PeerRole.allCases.map { role in
             UIAction(
                 title: PeerReading.role(role), subtitle: PeerReading.roleMeaning(role),
@@ -310,8 +325,8 @@ extension ChatViewController {
     }
 }
 
-/// At most three lines over the field, each naming what the chips in the box will do. The first
-/// wears the feature's beta mark, since this is where a person meets peers.
+/// At most three lines over the field, each naming what the chips in the box will do. The one that
+/// says who a model works for wears the feature's beta mark, since this is where a person meets peers.
 final class PeerLinesView: UIStackView {
     private var shown: [PeerLine] = []
     private lazy var beta = BetaBadge(feature: .peers) { [weak self] in
@@ -338,7 +353,7 @@ final class PeerLinesView: UIStackView {
             label.adjustsFontForContentSizeCategory = true
             label.attributedText = Self.text(line)
             label.accessibilityLabel = line.pieces.map(\.text).joined()
-            addArrangedSubview(index == 0 ? marked(label) : label)
+            addArrangedSubview(index == 0 && line.kind != .asks ? marked(label) : label)
         }
     }
 
@@ -355,7 +370,7 @@ final class PeerLinesView: UIStackView {
     private static func text(_ line: PeerLine) -> NSAttributedString {
         let plain = UIFont.preferredFont(forTextStyle: .callout)
         let strong = UIFontMetrics(forTextStyle: .callout).scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
-        let tone = line.kind == .unready || line.kind == .refused ? Theme.Color.danger : Theme.Color.tertiaryLabel
+        let tone = line.kind == .unready || line.kind == .refused ? Theme.Color.danger : Theme.Color.secondaryLabel
         let text = NSMutableAttributedString(
             string: line.symbol + " ", attributes: [.font: plain, .foregroundColor: tone])
         for piece in line.pieces {
@@ -364,7 +379,7 @@ final class PeerLinesView: UIStackView {
                     string: piece.text,
                     attributes: [
                         .font: piece.strong ? strong : plain,
-                        .foregroundColor: piece.strong ? Theme.Color.secondaryLabel : tone,
+                        .foregroundColor: piece.strong ? Theme.Color.label : tone,
                     ]))
         }
         return text

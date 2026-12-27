@@ -22,11 +22,14 @@ public struct PeerLineFacts: Sendable, Hashable {
     public var unready: [Int: Unready]
     /// Chips, by index, whose provider refused their model lately on their server.
     public var refused: [Int: ModelRefusal]
+    /// Chats, by session id, that are at work right now, where a question waits its turn.
+    public var working: Set<String>
 
     public init(
         lead: String, uncommitted: Int = 0, noCheckout: Set<String> = [], away: Set<String> = [],
-        unready: [Int: Unready] = [:], refused: [Int: ModelRefusal] = [:]
+        unready: [Int: Unready] = [:], refused: [Int: ModelRefusal] = [:], working: Set<String> = []
     ) {
+        self.working = working
         self.lead = lead
         self.uncommitted = uncommitted
         self.noCheckout = noCheckout
@@ -37,10 +40,11 @@ public struct PeerLineFacts: Sendable, Hashable {
 
     /// The facts every client reads the same way from the catalogs it holds: a chip's server that
     /// does not answer is away, a model its server's catalog no longer lists is missing, and a
-    /// model whose provider refused it lately, while that stands, is refused.
+    /// model whose provider refused it lately, while that stands, is refused. A chat is there
+    /// whether or not its model is still offered, so only its server is looked for.
     public init(
         lead: String, uncommitted: Int = 0, noCheckout: Set<String> = [], chips: [PeerChip],
-        catalogs: [PeerServerCatalog], now: Date = Date()
+        catalogs: [PeerServerCatalog], working: Set<String> = [], now: Date = Date()
     ) {
         var away: Set<String> = []
         var unready: [Int: Unready] = [:]
@@ -51,7 +55,7 @@ public struct PeerLineFacts: Sendable, Hashable {
                 continue
             }
             if chip.server.address != nil, !catalog.reachable { away.insert(chip.server.id) }
-            guard !catalog.models.isEmpty else { continue }
+            guard !catalog.models.isEmpty, chip.chat == nil else { continue }
             guard let row = catalog.row(for: chip) else {
                 unready[index] = .missing
                 continue
@@ -60,7 +64,7 @@ public struct PeerLineFacts: Sendable, Hashable {
         }
         self.init(
             lead: lead, uncommitted: uncommitted, noCheckout: noCheckout, away: away, unready: unready,
-            refused: refused)
+            refused: refused, working: working)
     }
 }
 
@@ -68,6 +72,7 @@ public struct PeerLineFacts: Sendable, Hashable {
 public struct PeerLine: Sendable, Hashable {
     public enum Kind: Int, Sendable, Hashable, Comparable {
         case leads
+        case asks
         case checks
         case carries
         case noCheckout
@@ -92,11 +97,15 @@ public struct PeerLine: Sendable, Hashable {
 
     public static let limit = 3
 
-    /// The lines for the chips in the box, at most ``limit``: the leads line always, then the ones
-    /// that stop or change a send before the ones that only inform, shown in the table's order.
+    /// The lines for the chips in the box, at most ``limit``: the leads line always, or for a box
+    /// that names only chats the line that says what may be done with them, then the ones that stop
+    /// or change a send before the ones that only inform, shown in the table's order.
     public static func lines(_ chips: [PeerChip], facts: PeerLineFacts) -> [PeerLine] {
         guard !chips.isEmpty else { return [] }
-        var found: [PeerLine] = [leads(chips, facts: facts)]
+        let models = chips.filter { $0.chat == nil }
+        let chats = chips.filter { $0.chat != nil }
+        var found: [PeerLine] = models.isEmpty ? [] : [leads(models, facts: facts)]
+        if !chats.isEmpty { found.append(asks(chats, facts: facts)) }
         let work = chips.filter { $0.role == .work }
         let checkers = chips.filter { $0.role == .check }
         if !checkers.isEmpty, !work.isEmpty {
@@ -117,7 +126,7 @@ public struct PeerLine: Sendable, Hashable {
                 : String(format: format, facts.uncommitted, joined(machines))
             found.append(PeerLine(kind: .carries, symbol: "⇢", pieces: [Piece(text: words, strong: false)]))
         }
-        let homeless = chips.filter { $0.server.address != nil && facts.noCheckout.contains($0.server.id) && $0.role != .ask }
+        let homeless = models.filter { $0.server.address != nil && facts.noCheckout.contains($0.server.id) && $0.role != .ask }
         for machine in unique(homeless.map(\.server.name)) {
             let these = homeless.filter { $0.server.name == machine }
             found.append(
@@ -171,6 +180,19 @@ public struct PeerLine: Sendable, Hashable {
             demoted.role = .ask
             return demoted
         }
+    }
+
+    /// "⇄ Opus can read and ask Pixie marketing film", and what a chat at work means for a question.
+    private static func asks(_ chats: [PeerChip], facts: PeerLineFacts) -> PeerLine {
+        var asks = line(
+            .asks, "⇄", Localized.text("%1$@ can read and ask %2$@"), [[Piece(text: facts.lead, strong: true)], names(chats)])
+        let busy = chats.filter { $0.chat.map { facts.working.contains($0.sessionID) } == true }
+        if !busy.isEmpty {
+            let wait = chats.count == 1
+                ? Localized.text("a question waits until it is free") : Localized.text("a question waits while a chat works")
+            asks.pieces.append(Piece(text: " · " + wait, strong: false))
+        }
+        return asks
     }
 
     /// "◆ Opus leads · Astra and 2 Qwen on arch, Neon here": every chip, grouped by machine, the

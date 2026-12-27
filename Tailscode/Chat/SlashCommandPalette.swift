@@ -26,6 +26,10 @@ struct SlashCommand {
     var dimmed = false
     /// The second line's colour when it warns: a model whose provider refused it lately.
     var subtitleTint: UIColor?
+    /// The character that stands for the row in place of a symbol: the face of a chat's model.
+    var face: MarkLook?
+    /// The chat the row stands for is at work, which puts a ring round its face.
+    var working = false
     let run: () -> Void
 }
 
@@ -303,6 +307,7 @@ final class SlashRowView: UIControl {
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
     private let highlightLayer = UIView()
+    private let ring = UIView()
 
     init(command: SlashCommand) {
         self.command = command
@@ -328,8 +333,12 @@ final class SlashRowView: UIControl {
         let tint: UIColor?
         let dimmed: Bool
         let subtitleTint: UIColor?
+        let face: MarkLook?
+        let working: Bool
 
         init(_ command: SlashCommand) {
+            face = command.face
+            working = command.working
             subtitleTint = command.subtitleTint
             title = command.title
             subtitle = command.subtitle
@@ -349,12 +358,17 @@ final class SlashRowView: UIControl {
         self.command = command
         let wanted = Look(command)
         guard wanted != look else { return false }
-        if look?.symbol != wanted.symbol {
+        if let face = wanted.face {
+            icon.image = BrandMarkImage.image(face, side: 20)
+        } else if look?.symbol != wanted.symbol || look?.face != nil {
             icon.image = UIImage(
                 systemName: command.symbol,
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .medium))
         }
-        icon.tintColor = command.tint ?? (command.runsOnServer ? Theme.Color.accent : Theme.Color.onGlassSecondary)
+        icon.tintColor = command.face.map { Theme.Color.brandMark($0.mark) }
+            ?? command.tint ?? (command.runsOnServer ? Theme.Color.accent : Theme.Color.onGlassSecondary)
+        ring.isHidden = !wanted.working
+        ring.layer.borderColor = Theme.Color.accent.resolvedColor(with: traitCollection).cgColor
         for faded in [icon, titleLabel, subtitleLabel] as [UIView] { faded.alpha = command.dimmed ? 0.45 : 1 }
         titleLabel.attributedText = Self.attributedTitle(command)
         let subtitle = Self.subtitleText(command)
@@ -411,8 +425,18 @@ final class SlashRowView: UIControl {
         line.isUserInteractionEnabled = false
         line.translatesAutoresizingMaskIntoConstraints = false
         addSubview(line)
+        ring.isUserInteractionEnabled = false
+        ring.isHidden = true
+        ring.layer.borderWidth = 1.5
+        ring.layer.cornerRadius = 14
+        ring.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(ring)
 
         NSLayoutConstraint.activate([
+            ring.widthAnchor.constraint(equalToConstant: 28),
+            ring.heightAnchor.constraint(equalToConstant: 28),
+            ring.centerXAnchor.constraint(equalTo: icon.centerXAnchor),
+            ring.centerYAnchor.constraint(equalTo: icon.centerYAnchor),
             icon.widthAnchor.constraint(equalToConstant: 20),
             line.topAnchor.constraint(equalTo: topAnchor, constant: 9),
             line.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -9),

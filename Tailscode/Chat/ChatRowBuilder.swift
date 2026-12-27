@@ -639,27 +639,33 @@ enum ChatRowBuilder {
 
     /// A person's message as rows: their words as the bubble, and each long paste folded to a card
     /// under them. The roster, task header and results the bridge wrote around the words for peers
-    /// are not the person's and are left out. The first row keeps the message's own id, so a
-    /// message that never held a paste keeps the identity it always had.
+    /// are not the person's and are left out, a chat they named is its title, and a question from
+    /// another of their chats stands under who asks it. The first row of words keeps the message's
+    /// own id, so a message that never held a paste keeps the identity it always had.
     static func promptRows(_ written: String, id: String, messageID: String) -> [ChatRow] {
-        let text = PeerMark.words(written)
-        if PeerMark.mayHold(written), PeerMark.split(written).task != nil {
+        let peers = PeerMark.mayHold(written) ? PeerMark.split(written) : nil
+        let text = peers?.words ?? written
+        if let task = peers?.task {
             var row = ChatRow(id: id, messageID: messageID, role: .user, content: .text(text))
             row.fromLead = true
-            return [row]
+            guard task.isAsk else { return [row] }
+            return [ChatRow(id: id + ":asks", messageID: messageID, role: .assistant, content: .asker(task)), row]
         }
-        guard PasteFold.mayHold(text) else {
-            return [ChatRow(id: id, messageID: messageID, role: .user, content: .text(text))]
+        let roster = peers?.roster ?? []
+        func words(_ said: String, id: String) -> ChatRow {
+            let linked = PeerMark.linked(said, roster: roster)
+            var row = ChatRow(id: id, messageID: messageID, role: .user, content: .text(linked.words))
+            row.chats = linked.chats
+            return row
         }
+        guard PasteFold.mayHold(text) else { return [words(text, id: id)] }
         let reading = PasteFold.split(text, id: id)
-        guard reading.isFolded else {
-            return [ChatRow(id: id, messageID: messageID, role: .user, content: .text(text))]
-        }
+        guard reading.isFolded else { return [words(text, id: id)] }
         return reading.pieces.enumerated().map { index, piece in
             let pieceID = index == 0 ? id : "\(id):f\(index)"
             switch piece {
-            case .words(let words):
-                return ChatRow(id: pieceID, messageID: messageID, role: .user, content: .text(words))
+            case .words(let said):
+                return words(said, id: pieceID)
             case .paste(let paste):
                 return ChatRow(
                     id: pieceID, messageID: messageID, role: .user, content: .pasted(paste))

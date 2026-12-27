@@ -19,6 +19,36 @@ extension MatrixStylesheet {
             from { opacity: 0.55; }
             to { opacity: 1; }
         }
+        .chat-face { border: 1.5px solid transparent; border-radius: 999px; padding: 1.5px; }
+        .chat-face-working { border-color: \(accent); }
+        .chat-thread {
+            min-width: 28px; min-height: 12px;
+            background-image: linear-gradient(to right, alpha(\(text), 0.30), alpha(\(text), 0.30));
+            background-size: 100% 1.5px;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        .chat-thread-live {
+            background-image:
+                radial-gradient(circle at center, \(text) 0, \(text) 18%, alpha(\(accent), 0.75) 30%, transparent 66%),
+                linear-gradient(to right, alpha(\(accent), 0.45), alpha(\(accent), 0.45));
+            background-size: 12px 12px, 100% 1.5px;
+            background-position: -12px center, center;
+            background-repeat: no-repeat, no-repeat;
+            animation: chat-thread-run 1300ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+        }
+        @keyframes chat-thread-run {
+            from { background-position: -12px center, center; }
+            to { background-position: 28px center, center; }
+        }
+        .chat-ask-question {
+            color: \(textDim);
+            border-left: 2px solid \(rule);
+            padding-left: 10px;
+            \(t(.cardBody))
+        }
+        .peer-asker { padding: 2px 6px; min-height: 0; }
+        .peer-asker-words { color: \(textDim); \(t(.panelDetail)) }
         .peer-name { color: \(text); font-weight: 700; \(t(.cardTitle)) }
         .peer-machine { color: \(textDim); \(t(.panelDetail)) }
         .peer-role {
@@ -106,12 +136,13 @@ extension MatrixStylesheet {
         .peer-chip {
             min-height: 0;
             padding: 0 7px;
-            margin: 0 1px;
+            margin: 0 1px -5px 1px;
             border-radius: 999px;
             background-color: alpha(\(text), 0.07);
             border: 1px solid transparent;
             box-shadow: none;
         }
+        .chat-chip { border-radius: 11px 11px 11px 2px; padding-left: 2px; }
         .peer-chip:hover { background-color: alpha(\(text), 0.12); }
         .peer-chip-selected { border-color: \(accent); background-color: alpha(\(accent), 0.14); }
         .peer-chip-flash { background-color: alpha(\(accent), 0.30); }

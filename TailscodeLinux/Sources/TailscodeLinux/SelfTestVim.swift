@@ -291,6 +291,29 @@ extension SelfTest {
             "and u brings the chip home: \(editor.text.debugDescription)")
         hand.press("<Esc>")
         pane.clearComposer()
+        try checkChipMenu(pane, expect: expect)
+    }
+
+    /// A chip's menu hangs from the box: it is drawn, and a chip that goes while it is open takes the
+    /// menu with it and nothing else.
+    private static func checkChipMenu(_ pane: ChatPane, expect: (Bool, String) throws -> Void) throws {
+        let chat = PeerChip(
+            name: "Film the launch clip", model: "sonnet", label: "Sonnet",
+            server: PeerServerRef(id: "vim-test", name: "vim", address: nil),
+            chat: PeerChatRef(sessionID: "vim-film", title: "Film the launch clip"))
+        pane.peerBox.insert(chat, replacing: nil)
+        _ = brainPump(0.2)
+        guard let mark = pane.peerBox.ordered(in: pane.editor.text).first?.mark else {
+            throw SelfTestFailure("vim: no chat's chip in the box")
+        }
+        pane.openPeerChipMenu(mark)
+        _ = brainPump(0.4)
+        try expect(PeerChipMenu.subject == chat && PeerChipMenu.isDrawn, "a chat's chip opens its menu")
+        pane.peerBox.remove(mark)
+        _ = brainPump(1, until: { PeerChipMenu.subject == nil })
+        try expect(PeerChipMenu.subject == nil, "a chip that goes takes its open menu with it")
+        pane.clearComposer()
+        _ = brainPump(0.2)
     }
 
     /// Whose each key is: vim's while the box has the keyboard, the app's once it has let go.

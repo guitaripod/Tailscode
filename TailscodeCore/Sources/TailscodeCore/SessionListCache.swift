@@ -84,6 +84,10 @@ public enum SessionListCache {
     /// theirs has come since the app was opened or came back. ``load()`` never says who works.
     public static var live: [SessionEntry]? { heard.withLock { $0.entries } }
 
+    /// Posted on the main thread when a chat in ``live`` starts or stops working, for a screen that
+    /// says so beside something else.
+    public static let workingDidChange = Notification.Name("tailscode.sessionList.workingDidChange")
+
     @MainActor private static var pending: [SessionEntry]?
     @MainActor private static var writer: Task<Void, Never>?
 
@@ -95,7 +99,9 @@ public enum SessionListCache {
     /// - Parameter listed: the servers were just asked for all of it, rather than one chat having
     ///   moved in a list that may still be the last launch's.
     @MainActor public static func scheduleSave(_ entries: [SessionEntry], listed: Bool = false) {
-        heard.withLock { $0.hear(entries, listed: listed) }
+        if heard.withLock({ $0.hear(entries, listed: listed) }) {
+            NotificationCenter.default.post(name: workingDidChange, object: nil)
+        }
         pending = entries
         guard writer == nil else { return }
         writer = Task(priority: .utility) { @MainActor in
@@ -138,9 +144,16 @@ public enum SessionListCache {
 /// whole has been listed.
 struct HeardChats {
     private(set) var entries: [SessionEntry]?
+    private var working: Set<String> = []
 
-    mutating func hear(_ list: [SessionEntry], listed: Bool) {
-        if listed || entries != nil { entries = list }
+    /// Whether the chats at work are others than before.
+    @discardableResult
+    mutating func hear(_ list: [SessionEntry], listed: Bool) -> Bool {
+        guard listed || entries != nil else { return false }
+        entries = list
+        let now = PeerCandidates.working(list)
+        defer { working = now }
+        return now != working
     }
 }
 

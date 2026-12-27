@@ -38,6 +38,10 @@ final class TranscriptContext {
     var peerSummaries: [String: SubagentSummary] = [:]
     /// The lead's own model word, for the words a card says about it ("Applied by Opus").
     var peerLead = ""
+    /// The lead's model by its id, for the face a question's card opens with.
+    var peerLeadModel = ""
+    /// The server this conversation is on: a question's card names the machine of any other.
+    var peerHome = ""
     /// The cards the reader opened, by run.
     var openPeers: Set<String> = []
     /// The group rows the reader opened, by call.

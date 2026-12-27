@@ -10,8 +10,13 @@ public struct PeerServerCatalog: Sendable, Hashable {
     public var takesCalls: Bool
     /// The server answered its last ask; an away server offers nothing new.
     public var reachable: Bool
+    /// The server lets one of its chats be read and asked by another (`AgentCapabilities.supportsChatLinks`).
+    public var takesChats: Bool
 
-    public init(server: PeerServerRef, models: [ModelInfo], takesCalls: Bool, reachable: Bool = true) {
+    public init(
+        server: PeerServerRef, models: [ModelInfo], takesCalls: Bool, reachable: Bool = true, takesChats: Bool = false
+    ) {
+        self.takesChats = takesChats
         self.server = server
         self.models = models
         self.takesCalls = takesCalls

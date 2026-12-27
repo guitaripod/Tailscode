@@ -43,7 +43,8 @@
             switch step {
             case "PICK":
                 let query = mentionToken?.query ?? ""
-                let row = peerSections(query).first?.commands.first { !$0.dimmed }
+                let answer = peerAnswer(query)
+                let row = (peerSections(answer) + chatSection(answer)).first?.commands.first { !$0.dimmed }
                 row?.run()
                 return 0
             case "SEND":
@@ -79,7 +80,7 @@
             }
             let text = composer.rawText
             let query = mentionToken?.query ?? ""
-            let sections = timed { _ = peerSections(query) }
+            let sections = timed { _ = peerSections(peerAnswer(query)) }
             let draft = timed { DraftStore.record(keptComposerDraft, for: draftScope) }
             let prediction = timed { predictionBoxChanged() }
             let palette = timed { updateComposerPalette(for: text) }

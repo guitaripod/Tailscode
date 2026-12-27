@@ -35,9 +35,9 @@ public enum PeerReading {
     }
 
     /// What the run has spent: free for a local model, an estimate otherwise, nothing before the
-    /// first figure arrives.
+    /// first figure arrives. A question to a chat is never called free: nobody chose its model for it.
     public static func spend(_ run: PeerRun) -> String? {
-        if run.local == true { return Localized.text("free") }
+        if run.local == true { return run.chat == nil ? Localized.text("free") : nil }
         guard let usd = run.spendUSD, usd > 0 else { return nil }
         return "~" + Money.estimate(usd)
     }
@@ -47,7 +47,7 @@ public enum PeerReading {
     public static func line(_ run: PeerRun, now: Date) -> String? {
         switch run.state {
         case .starting:
-            return Localized.text("Starting on %@", run.machine)
+            return run.chat == nil ? Localized.text("Starting on %@", run.machine) : Localized.text("Asking")
         case .working:
             return run.step
         case .waitsForPerson:
@@ -58,6 +58,8 @@ public enum PeerReading {
             return Localized.text("Waiting for %@ · %@ of %@", run.machine, waited, Elapsed.brief(awayLimit))
         case .waitingForChange:
             return Localized.text("Waiting for a change to check")
+        case .waitingForTurn:
+            return Localized.text("Waits until this chat is free")
         case .checking:
             return Localized.text("With its checkers")
         case .done:
@@ -121,7 +123,7 @@ public enum PeerReading {
 
     /// The group row for more than three runs started at once: "4 peers · 2 working · 1 waits for you".
     public static func group(_ runs: [PeerRun]) -> String {
-        var parts = [peers(runs.count)]
+        var parts = [runs.allSatisfy { $0.chat != nil } ? chats(runs.count) : peers(runs.count)]
         let working = runs.filter { !$0.state.isSettled && $0.state != .waitsForPerson }.count
         let waiting = runs.filter { $0.state == .waitsForPerson }.count
         let failed = runs.filter { $0.state == .failed }.count
@@ -144,6 +146,10 @@ public enum PeerReading {
         }
         let working = runs.filter { !$0.state.isSettled }.count
         guard working > 0 else { return nil }
+        if runs.allSatisfy({ $0.state.isSettled || $0.chat != nil }) {
+            let asking = working == 1 ? Localized.text("asking 1 chat") : Localized.text("asking %d chats", working)
+            return lead + " · " + asking
+        }
         let count = working == 1 ? Localized.text("1 peer working") : Localized.text("%d peers working", working)
         return lead + " · " + count
     }
@@ -151,6 +157,52 @@ public enum PeerReading {
     /// "4 peers", the disclosure on a lead's row and the group's count.
     public static func peers(_ count: Int) -> String {
         count == 1 ? Localized.text("1 peer") : Localized.text("%d peers", count)
+    }
+
+    /// "2 chats", what a row over several questions counts.
+    static func chats(_ count: Int) -> String {
+        count == 1 ? Localized.text("1 chat") : Localized.text("%d chats", count)
+    }
+
+    /// The line over a question another of the person's chats put to this one: "Opus asks from
+    /// “Pixie store page”".
+    public static func asks(_ task: PeerTaskHeader) -> String {
+        Localized.text("%1$@ asks from “%2$@”", task.leadName, PeerChip.cut(task.chat))
+    }
+
+    /// The row a `chat_read` call is: "Reading “Pixie marketing film”", in the title the roster gave
+    /// the chat when it is known and the agent's own word for it otherwise.
+    public static func reading(chat: String, done: Bool) -> String {
+        done ? Localized.text("Read “%@”", chat) : Localized.text("Reading “%@”", chat)
+    }
+
+    /// What a `chat_read` or `chat_ask` call is doing, wherever a call is one line; nil for every
+    /// other call.
+    public static func reading(_ call: ToolCall) -> String? {
+        guard PeerSeat.reads(call) || PeerSeat.asks(call), let chat = PeerSeat.title(of: call) else { return nil }
+        let done = call.status == .completed
+        if PeerSeat.reads(call) { return reading(chat: chat, done: done) }
+        return done ? Localized.text("Asked “%@”", chat) : Localized.text("Asking “%@”", chat)
+    }
+
+    /// What a turn is doing where only its tool's name is known: "Asking another chat". Nil for every
+    /// tool but the two that reach one.
+    static func tool(named name: String) -> String? {
+        switch PeerSeat.tool(name) {
+        case "chat_ask": return Localized.text("Asking another chat")
+        case "chat_read": return Localized.text("Reading another chat")
+        default: return nil
+        }
+    }
+
+    /// A question's card as it is said aloud: "Question to Film the launch clip on studio".
+    public static func asking(_ run: PeerRun) -> String {
+        Localized.text("Question to %1$@ on %2$@", run.name, run.machine)
+    }
+
+    /// The ■ on a run's card: it stops a peer, and takes a question back.
+    public static func stops(_ run: PeerRun) -> String {
+        run.chat == nil ? Localized.text("Stop %@", run.name) : Localized.text("Stop asking “%@”", run.name)
     }
 
     /// Stop's toast, naming the lead and every run it stopped: "Stopped Opus, Astra and Qwen 2".
@@ -214,17 +266,22 @@ public enum PeerReading {
         Localized.text("%@'s server needs 1.72 to take calls", machine)
     }
 
+    /// A chat's row on a server whose bridge cannot let another chat read and ask it.
+    public static func cannotLinkChats(machine: String) -> String {
+        Localized.text("%@'s server needs 1.96 to link chats", machine)
+    }
+
     /// The one row the Models section shows when this chat's own server cannot lead.
     public static var cannotLead: String { Localized.text("This chat's server needs 1.72 to lead others") }
 
     /// The model a run's bar wears: its family's hue, or the hue its name hashes to.
     public static func chip(_ run: PeerRun) -> ModelChip {
-        ModelChip(name: run.name, family: ModelTint.family(run.model), effort: run.level)
+        ModelChip(name: run.faceName, family: ModelTint.family(run.model), effort: run.level)
     }
 
     /// The model a chip's ball wears.
     public static func chip(_ chip: PeerChip) -> ModelChip {
-        ModelChip(name: chip.name, family: ModelTint.family(chip.model), effort: chip.level)
+        ModelChip(name: chip.faceName, family: ModelTint.family(chip.model), effort: chip.level)
     }
 
     /// The placeholder while the box holds chips, so it stays clear who reads the words.

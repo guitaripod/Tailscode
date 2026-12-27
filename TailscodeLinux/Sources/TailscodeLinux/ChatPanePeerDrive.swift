@@ -6,7 +6,7 @@ import TailscodeCore
 
 extension ChatPane {
     /// The harness's way into the chips: `type:words` types at the caret, `key:tab|enter|bs|down|up|esc`
-    /// presses a key in the box, `slot:n` is ⌃⌥⇧n, `role:check`, `copies:n` and `menu` act on the
+    /// presses a key in the box, `paste:words` puts words in as ⌃V does, `slot:n` is ⌃⌥⇧n, `role:check`, `copies:n` and `menu` act on the
     /// last chip as its menu would. Answers what the box, the list, the lines and the menu say.
     func peerDrive(_ argument: String) -> String {
         let parts = argument.split(separator: ":", maxSplits: 1).map(String.init)
@@ -32,6 +32,9 @@ extension ChatPane {
                 gtk_text_buffer_get_iter_at_mark(buffer, &caret, gtk_text_buffer_get_insert(buffer))
                 gtk_text_buffer_backspace(buffer, &caret, 1, 1)
             }
+        case "paste":
+            gtk_widget_grab_focus(entryView)
+            if !pasteLinksChat(value) { insertAtCaret(value) }
         case "slot":
             gtk_widget_grab_focus(entryView)
             let digit = UInt32(0x30 + (Int(value) ?? 1))

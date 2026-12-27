@@ -6,11 +6,12 @@ import TailscodeCore
 
 /// The list an `@` opens over the prompt box (docs/model-swarm.md §3.1): `@` alone is the party as
 /// one row of creatures, letters are at most four model rows, each its maker's creature, the title and a
-/// second line of model, door and machine, with `slot n` at the trailing edge, and below them the
-/// project's files the letters find. It paints and it walks; what it shows is `PeerMention`'s and
-/// the file shelf's, and a pick is handed back.
+/// second line of model, door and machine, with `slot n` at the trailing edge, then the person's other
+/// chats (docs/chat-links.md §3) and the project's files the letters find, the files first when the
+/// letters begin one's name. It paints and it walks; what it shows is `PeerMention`'s and the file
+/// shelf's, and a pick is handed back.
 final class PeerPopover: @unchecked Sendable {
-    /// One row of the list: a model or a project file.
+    /// One row of the list: a model, a chat or a project file.
     enum Pick: Equatable {
         case peer(PeerMentionRow)
         case file(MentionEntry)
@@ -22,8 +23,8 @@ final class PeerPopover: @unchecked Sendable {
     private var files = MentionAnswer(sections: [])
     private var filesNote: String?
     private var filesWalking = false
-    private var choices: [PeerMentionRow] = []
-    private var fileRows: [MentionRow] = []
+    private var filesLead = false
+    private var picks: [Pick] = []
     private var rows: [UnsafeMutablePointer<GtkWidget>] = []
     private(set) var cursor = 0
     var onPick: ((PeerMentionRow) -> Void)?
@@ -35,44 +36,44 @@ final class PeerPopover: @unchecked Sendable {
 
     var isShown: Bool { popover.map { gtk_widget_get_visible($0) != 0 } ?? false }
 
-    var selected: PeerMentionRow? { choices.indices.contains(cursor) ? choices[cursor] : nil }
-
-    /// The row under the cursor, a model or a file.
-    var selectedPick: Pick? {
-        if let selected { return .peer(selected) }
-        let index = cursor - choices.count
-        return fileRows.indices.contains(index) ? .file(fileRows[index].entry) : nil
-    }
+    /// The row under the cursor, a model, a chat or a file.
+    var selectedPick: Pick? { picks.indices.contains(cursor) ? picks[cursor] : nil }
 
     /// What the list says right now, for the harness: the rows, the dimmed ones marked.
     var reading: String {
         guard isShown else { return "hidden" }
         if answer.leadCannotLead { return "cannot-lead" }
-        let models = choices.enumerated().map { index, row in
-            (index == cursor ? ">" : "") + row.candidate.title + Self.mark(row.candidate.tone)
+        let words = picks.enumerated().map { index, pick -> String in
+            let cursor = index == self.cursor ? ">" : ""
+            switch pick {
+            case .peer(let row):
+                let kind = row.candidate.chip.chat == nil ? "" : "chat:"
+                return cursor + kind + row.candidate.title + Self.mark(row.candidate.tone)
+            case .file(let entry): return cursor + "file:" + entry.path
+            }
         }
-        let paths = fileRows.enumerated().map { index, row in
-            (choices.count + index == cursor ? ">" : "") + "file:" + row.entry.path
-        }
-        return (models + paths + (filesNote.map { ["note:" + $0] } ?? [])).joined(separator: ",")
+        return (words + (filesNote.map { ["note:" + $0] } ?? [])).joined(separator: ",")
     }
 
-    /// - Parameter files: the project's files the letters find, drawn below the models.
+    /// - Parameter files: the project's files the letters find, drawn below the models and the chats.
     /// - Parameter note: what the files part says while a folder is still being read.
     /// - Parameter walking: the letters walk into a folder, so a row need not name its folder.
+    /// - Parameter filesLead: the files stand above the chats, because the letters begin one's name.
     func show(
         _ answer: PeerMentionAnswer, files: MentionAnswer = MentionAnswer(sections: []), note: String? = nil,
-        walking: Bool = false
+        walking: Bool = false, filesLead: Bool = false
     ) {
         let keep = selectedPick
         self.answer = answer
         self.files = files
         filesNote = note
         filesWalking = walking
-        choices = answer.party + answer.models
-        fileRows = files.rows
+        self.filesLead = filesLead
+        let paths = files.rows.map { Pick.file($0.entry) }
+        let chats = answer.chats.map(Pick.peer)
+        picks = (answer.party + answer.models).map(Pick.peer) + (filesLead ? paths + chats : chats + paths)
         cursor = keep.flatMap(index(of:)) ?? 0
-        guard !choices.isEmpty || !fileRows.isEmpty || note != nil || answer.leadCannotLead else {
+        guard !picks.isEmpty || note != nil || answer.leadCannotLead else {
             dismiss()
             return
         }
@@ -81,16 +82,18 @@ final class PeerPopover: @unchecked Sendable {
 
     /// Where a row kept from the last showing stands in this one, so the cursor stays on it.
     private func index(of pick: Pick) -> Int? {
-        switch pick {
-        case .peer(let kept): return choices.firstIndex { $0.candidate == kept.candidate }
-        case .file(let kept): return fileRows.firstIndex { $0.entry == kept }.map { choices.count + $0 }
+        picks.firstIndex { other in
+            switch (pick, other) {
+            case (.peer(let kept), .peer(let row)): return row.candidate == kept.candidate
+            case (.file(let kept), .file(let entry)): return entry == kept
+            default: return false
+            }
         }
     }
 
     func move(by delta: Int) {
-        let count = choices.count + fileRows.count
-        guard count > 0 else { return }
-        cursor = ((cursor + delta) % count + count) % count
+        guard !picks.isEmpty else { return }
+        cursor = ((cursor + delta) % picks.count + picks.count) % picks.count
         paint()
     }
 
@@ -140,24 +143,41 @@ final class PeerPopover: @unchecked Sendable {
                 gtk_box_append(ptr(column), item)
             }
         }
-        paintFiles(into: column)
+        if filesLead {
+            paintFiles(into: column)
+            paintChats(into: column)
+        } else {
+            paintChats(into: column)
+            paintFiles(into: column)
+        }
         gtk_popover_set_child(ptr(popover), column)
         gtk_popover_popup(ptr(popover))
+        gtk_popover_present(ptr(popover))
+    }
+
+    /// The person's other chats: the ones the letters find, or with none the ones at work or moved
+    /// last.
+    private func paintChats(into column: UnsafeMutablePointer<GtkWidget>) {
+        guard !answer.chats.isEmpty else { return }
+        gtk_box_append(ptr(column), Gtk.label(Localized.text("Chats"), css: "peer-section", selectable: false))
+        for row in answer.chats {
+            let item = modelRow(row, index: rows.count)
+            rows.append(item)
+            gtk_box_append(ptr(column), item)
+        }
     }
 
     /// The files part: each section the shelf answered under its title, a folder's rows naming
     /// their folder unless the letters already walk into one, and the note while one is read.
     private func paintFiles(into column: UnsafeMutablePointer<GtkWidget>) {
         let walking = filesWalking
-        var index = choices.count
         for section in files.sections where !section.rows.isEmpty {
             gtk_box_append(
                 ptr(column), Gtk.label(MentionWords.title(section.title), css: "peer-section", selectable: false))
             for row in section.rows {
-                let item = fileRow(row, index: index, showsFolder: !walking)
+                let item = fileRow(row, index: rows.count, showsFolder: !walking)
                 rows.append(item)
                 gtk_box_append(ptr(column), item)
-                index += 1
             }
         }
         if let filesNote {
@@ -234,11 +254,20 @@ final class PeerPopover: @unchecked Sendable {
     private func modelRow(_ row: PeerMentionRow, index: Int) -> UnsafeMutablePointer<GtkWidget> {
         let candidate = row.candidate
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        gtk_box_append(ptr(line), PeerFace.widget(candidate.chip, side: 20))
+        if let standing = candidate.standing {
+            gtk_box_append(
+                ptr(line),
+                PeerFace.chat(
+                    model: candidate.chip.model, name: candidate.chip.faceName, side: 20, working: standing.working))
+        } else {
+            gtk_box_append(ptr(line), PeerFace.widget(candidate.chip, side: 20))
+        }
         let text = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
         gtk_widget_set_hexpand(text, 1)
         let title = Gtk.markupLabel(Self.highlighted(candidate.title, row.highlight), css: "row-title")
         gtk_widget_set_halign(title, GTK_ALIGN_START)
+        gtk_label_set_max_width_chars(op(title), 56)
+        gtk_label_set_ellipsize(op(title), PANGO_ELLIPSIZE_END)
         gtk_box_append(ptr(text), title)
         let second = Gtk.label(candidate.note(), css: "row-detail", selectable: false)
         switch candidate.tone {

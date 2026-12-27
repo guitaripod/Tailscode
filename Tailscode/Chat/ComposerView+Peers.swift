@@ -4,7 +4,8 @@ import UIKit
 
 /// One model the person mentioned, as one character of the box: it draws as a chip (the house
 /// ball, the name, the machine when it is not the lead's, ×n for copies) and goes out as its
-/// `@handle`, so the caret can never land inside it.
+/// `@handle`, so the caret can never land inside it. One of the person's chats is the same character
+/// with the face of its model, a speech bubble's corner, and a ring round the face while it works.
 final class PeerChipAttachment: NSTextAttachment {
     var chip: PeerChip {
         didSet { redraw() }
@@ -12,6 +13,13 @@ final class PeerChipAttachment: NSTextAttachment {
     var isPicked = false {
         didSet {
             guard isPicked != oldValue else { return }
+            redraw()
+        }
+    }
+    /// The chat the chip stands for is at work now.
+    var isWorking = false {
+        didSet {
+            guard isWorking != oldValue else { return }
             redraw()
         }
     }
@@ -42,7 +50,8 @@ final class PeerChipAttachment: NSTextAttachment {
         let name = NSAttributedString(string: chip.shownName, attributes: [.font: strong, .foregroundColor: ink])
         let marks = [chip.machineMark, chip.copiesMark].compactMap { $0 }.joined(separator: " ")
         let tail = NSAttributedString(string: marks, attributes: [.font: small, .foregroundColor: quiet])
-        let ballSize = (font.pointSize * 0.72).rounded()
+        let look = chip.chat == nil ? nil : MarkLook.maker(id: chip.model, name: chip.faceName)
+        let ballSize = (font.pointSize * (look == nil ? 0.72 : 1)).rounded()
         let pad: CGFloat = 6
         let gap: CGFloat = 4
         let nameSize = name.size()
@@ -54,23 +63,55 @@ final class PeerChipAttachment: NSTextAttachment {
         let format = UIGraphicsImageRendererFormat(for: traits)
         image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
             let frame = CGRect(origin: .zero, size: size).insetBy(dx: 0.75, dy: 0.75)
-            let body = UIBezierPath(roundedRect: frame, cornerRadius: height / 2)
+            let body = chip.chat == nil
+                ? UIBezierPath(roundedRect: frame, cornerRadius: height / 2) : Self.speechBubble(frame)
             hue.withAlphaComponent(0.14).setFill()
             body.fill()
             (picked ? Theme.Color.accent.resolvedColor(with: traits) : hue.withAlphaComponent(0.35)).setStroke()
             body.lineWidth = picked ? 2 : 1
             body.stroke()
             let ball = CGRect(x: pad, y: (height - ballSize) / 2, width: ballSize, height: ballSize)
-            hue.setFill()
-            UIBezierPath(ovalIn: ball).fill()
-            UIColor.white.withAlphaComponent(0.45).setFill()
-            UIBezierPath(ovalIn: ball.insetBy(dx: ballSize * 0.22, dy: ballSize * 0.22).offsetBy(dx: -ballSize * 0.12, dy: -ballSize * 0.12)).fill()
+            if let look {
+                BrandMarkImage.drawn(look, side: ballSize, in: traits).draw(in: ball)
+            } else {
+                hue.setFill()
+                UIBezierPath(ovalIn: ball).fill()
+                UIColor.white.withAlphaComponent(0.45).setFill()
+                UIBezierPath(ovalIn: ball.insetBy(dx: ballSize * 0.22, dy: ballSize * 0.22).offsetBy(dx: -ballSize * 0.12, dy: -ballSize * 0.12)).fill()
+            }
+            if isWorking {
+                let ring = UIBezierPath(ovalIn: ball.insetBy(dx: -2.5, dy: -2.5))
+                ring.lineWidth = 1.5
+                Theme.Color.accent.resolvedColor(with: traits).setStroke()
+                ring.stroke()
+            }
             var x = ball.maxX + gap
             name.draw(at: CGPoint(x: x, y: (height - nameSize.height) / 2))
             x += nameSize.width + gap
             if !marks.isEmpty { tail.draw(at: CGPoint(x: x, y: (height - tailSize.height) / 2 + 1)) }
         }
         bounds = CGRect(x: 0, y: (font.descender - 2).rounded(), width: size.width, height: size.height)
+    }
+
+    /// A pill with the lower left corner of a speech bubble, so a chat never reads as a model.
+    private static func speechBubble(_ frame: CGRect) -> UIBezierPath {
+        let round = frame.height / 2
+        let path = UIBezierPath()
+        path.move(to: CGPoint(x: frame.minX, y: frame.maxY - 2))
+        path.addLine(to: CGPoint(x: frame.minX, y: frame.minY + round))
+        path.addArc(
+            withCenter: CGPoint(x: frame.minX + round, y: frame.minY + round), radius: round, startAngle: .pi,
+            endAngle: -.pi / 2, clockwise: true)
+        path.addLine(to: CGPoint(x: frame.maxX - round, y: frame.minY))
+        path.addArc(
+            withCenter: CGPoint(x: frame.maxX - round, y: frame.midY), radius: round, startAngle: -.pi / 2,
+            endAngle: .pi / 2, clockwise: true)
+        path.addLine(to: CGPoint(x: frame.minX + 2, y: frame.maxY))
+        path.addArc(
+            withCenter: CGPoint(x: frame.minX + 2, y: frame.maxY - 2), radius: 2, startAngle: .pi / 2, endAngle: .pi,
+            clockwise: true)
+        path.close()
+        return path
     }
 }
 
@@ -105,8 +146,9 @@ extension ComposerView {
     }
 
     /// Writes a chip over the half-typed `@` name. The same model again is one chip with a copy
-    /// more, and that chip flashes; anything else is a new chip and a space.
-    func placeChip(_ chip: PeerChip, replacing range: NSRange) {
+    /// more, and that chip flashes; anything else is a new chip and a space, or no space when words
+    /// that bring their own come next.
+    func placeChip(_ chip: PeerChip, replacing range: NSRange, spaced: Bool = true) {
         let storage = textView.textStorage
         let (updated, merged) = PeerChip.adding(chip, to: chips)
         if let merged {
@@ -119,11 +161,29 @@ extension ComposerView {
             let piece = NSMutableAttributedString(
                 attachment: PeerChipAttachment(chip: chip, traits: traitCollection))
             piece.addAttributes(ComposerInk.base, range: NSRange(location: 0, length: piece.length))
-            piece.append(NSAttributedString(string: " ", attributes: ComposerInk.base))
+            if spaced { piece.append(NSAttributedString(string: " ", attributes: ComposerInk.base)) }
             storage.replaceCharacters(in: range, with: piece)
             textView.selectedRange = NSRange(location: range.location + piece.length, length: 0)
         }
         chipsMoved()
+    }
+
+    /// Puts the ring round the chips of the chats at work now, and takes it off the rest.
+    func showWorking(_ sessions: Set<String>) {
+        for item in chipAttachments {
+            let working = item.attachment.chip.chat.map { sessions.contains($0.sessionID) } ?? false
+            guard item.attachment.isWorking != working else { continue }
+            item.attachment.isWorking = working
+            redraw(item.range)
+        }
+    }
+
+    /// Paints every chip again, for the day somebody dresses a model in another character.
+    func redrawChips() {
+        for item in chipAttachments {
+            item.attachment.adopt(traitCollection)
+            redraw(item.range)
+        }
     }
 
     /// Puts a kept box back: the words, and each chip where its `@handle` stood.

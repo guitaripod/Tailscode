@@ -3,11 +3,36 @@ import CodingAgentKit
 import TailscodeCore
 
 extension TranscriptViewController {
-    /// The runs a lead started, seated at their `peer_start` calls in this transcript, with the
-    /// lead's calls about each run gathered for its card. Only the rows whose runs changed are
-    /// drawn again.
+    /// The runs a lead started and the questions it put to other chats, with what a card says about
+    /// its lead. Only the rows whose runs changed are drawn again.
     func applyPeerRuns(_ agents: [SubagentSummary]) {
+        var summaries: [String: SubagentSummary] = [:]
+        for agent in agents {
+            if let run = agent.peer?.run { summaries[run] = agent }
+        }
+        context.peerLead = peerLeadWord
+        context.peerLeadModel = composer.activeSelection?.modelID ?? entry?.session.model ?? ""
+        context.peerHome = entry?.profileID ?? ""
+        refreshIdentity()
+        context.peerSummaries = summaries
+        let moved = seatPeerRuns(agents)
+        wirePeerVerbs()
+        for run in agents.compactMap(\.peer) where context.openPeers.contains(run.run) && !run.state.isSettled {
+            fetchPeerSteps(PeerCardView.stepsKey(run))
+        }
+        if moved.unseated, let state = lastState {
+            apply(state: state, rows: lastFullRows)
+        }
+        redrawPeerStacks(moved.calls)
+    }
+
+    /// Seats runs at their `peer_start` and `chat_ask` calls in the transcript as it stands, with the
+    /// lead's calls about each run gathered for its card, and answers the calls whose runs changed. The
+    /// runs can be told before the words that hold their calls, so every newer transcript asks again.
+    func seatPeerRuns(_ agents: [SubagentSummary]) -> (calls: Set<String>, unseated: Bool) {
         let runs = agents.compactMap(\.peer)
+        let before = context.peerSeating
+        guard !runs.isEmpty || before != .empty else { return ([], false) }
         let calls = (lastState?.messages ?? []).flatMap(\.parts).compactMap { part -> ToolCall? in
             if case .tool(let call) = part.kind { return call }
             return nil
@@ -17,32 +42,21 @@ extension TranscriptViewController {
         for call in calls {
             if let run = PeerSeat.run(of: call) { about[run, default: []].append(call) }
         }
-        var summaries: [String: SubagentSummary] = [:]
-        for agent in agents {
-            if let run = agent.peer?.run { summaries[run] = agent }
-        }
-        context.peerLead = peerLeadWord
-        refreshIdentity()
-        let before = context.peerSeating
-        let changed = Set(seating.byCall.keys).union(before.byCall.keys).filter {
-            seating.byCall[$0] != before.byCall[$0]
-        }
-        let unseatedChanged = seating.unseated != before.unseated
         context.peerSeating = seating
         context.peerCalls = about
-        context.peerSummaries = summaries
-        wirePeerVerbs()
-        for run in runs where context.openPeers.contains(run.run) && !run.state.isSettled {
-            fetchPeerSteps(PeerCardView.stepsKey(run))
+        var changed = Set(seating.byCall.keys).union(before.byCall.keys).filter {
+            seating.byCall[$0] != before.byCall[$0]
         }
-        if unseatedChanged, let state = lastState {
-            apply(state: state, rows: lastFullRows)
-            return
-        }
-        guard !changed.isEmpty else { return }
+        let unseated = seating.unseated != before.unseated
+        if unseated { changed.insert(PeerRowView.unseatedID) }
+        return (changed, unseated)
+    }
+
+    func redrawPeerStacks(_ calls: Set<String>) {
+        guard !calls.isEmpty else { return }
         replaceRows { row in
             guard case .peers(let call) = row.kind else { return false }
-            return changed.contains(call.id)
+            return calls.contains(call.id)
         }
     }
 
@@ -198,25 +212,28 @@ extension TranscriptViewController {
         }
     }
 
-    /// The other servers the chips run on, with the backend that grants on each.
-    private func peerHosts(_ chips: [PeerChip]) -> [String: any PeerHostingBackend] {
-        var hosts: [String: any PeerHostingBackend] = [:]
-        for chip in chips where chip.server.address != nil && hosts[chip.server.id] == nil {
-            if let host = ServerDirectory.shared.backend(forProfileID: chip.server.id) as? PeerHostingBackend {
-                hosts[chip.server.id] = host
+    /// The other servers the chips run on, with the backend that grants on each and the chats there
+    /// the message names.
+    private func peerHosts(_ chips: [PeerChip]) -> [String: (host: any PeerHostingBackend, chats: [String])] {
+        var hosts: [String: (host: any PeerHostingBackend, chats: [String])] = [:]
+        for (server, chats) in PeerChip.chatsByServer(PeerChip.roster(chips)) {
+            if let host = ServerDirectory.shared.backend(forProfileID: server.id) as? PeerHostingBackend {
+                hosts[server.id] = (host, chats)
             }
         }
         return hosts
     }
 
-    /// Each server's leave for this lead, by server id; a server that refuses has none.
+    /// Each server's leave for this lead, by server id, which opens the chats named there and no
+    /// others; a server that refuses has none.
     private nonisolated static func grants(
-        _ hosts: [String: any PeerHostingBackend], leadSession: String, leadMachine: String
+        _ hosts: [String: (host: any PeerHostingBackend, chats: [String])], leadSession: String, leadMachine: String
     ) async -> [String: String] {
         await withTaskGroup(of: (String, String?).self) { group in
-            for (id, host) in hosts {
+            for (id, asked) in hosts {
                 group.addTask {
-                    let grant = try? await host.peerGrant(leadSession: leadSession, leadMachine: leadMachine)
+                    let grant = try? await asked.host.peerGrant(
+                        leadSession: leadSession, leadMachine: leadMachine, chats: asked.chats)
                     return (id, grant?.grant)
                 }
             }

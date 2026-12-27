@@ -122,8 +122,8 @@ extension MainWindowController {
         case 36, 76:
             guard !shift else { return nil }
             composer.acceptMention()
-        case 125: composer.moveMention(by: 1)
-        case 126: composer.moveMention(by: -1)
+        case 125: composer.moveMentionRow(by: 1)
+        case 126: composer.moveMentionRow(by: -1)
         case 124 where composer.mentionIsParty: composer.moveMention(by: 1)
         case 123 where composer.mentionIsParty: composer.moveMention(by: -1)
         case 53:

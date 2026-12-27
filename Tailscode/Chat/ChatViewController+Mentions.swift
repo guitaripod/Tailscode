@@ -50,7 +50,7 @@ extension ChatViewController {
         paletteText = text
         if let token = MentionToken.at(caret: composer.caretOffset, in: text) {
             let finder = mentionFinder
-            if finder != nil || !peerCandidates.isEmpty {
+            if finder != nil || !peerCandidates.isEmpty || !heldLinkableChats.isEmpty {
                 if mentionToken == nil { peerMentionOpened() }
                 mentionToken = token
                 finder?.watching = true
@@ -101,13 +101,17 @@ extension ChatViewController {
         presentMentions(token, from: mentions)
     }
 
-    /// Rows when there are any: the models the letters find above the files. With none, the list
+    /// Rows when there are any: the models the letters find, then the person's other chats, then the
+    /// files, which go before the chats when the letters begin a file's name. With none, the list
     /// says a folder is being read, and otherwise stays out of the way: letters that find nothing
     /// are most likely not a file at all.
     private func presentMentions(_ token: MentionToken, from finder: MentionFinder?) {
-        let models = peerSections(token.query)
+        let found = peerAnswer(token.query)
+        let chats = chatSection(found)
+        let models = peerSections(found)
         guard let finder else {
-            if models.isEmpty { hideCommandPalette() } else { showFiles(models, note: nil) }
+            let sections = models + chats
+            if sections.isEmpty { hideCommandPalette() } else { showFiles(sections, note: nil) }
             return
         }
         let answer = finder.shelf.answer(token.query)
@@ -119,13 +123,14 @@ extension ChatViewController {
                     title: MentionWords.title(section.title),
                     commands: section.rows.map { mentionCommand($0, showsFolder: !walking) })
             }
-            showFiles(models + sections, note: nil)
+            let chatsLead = found.chatsLead(over: answer, query: token.query)
+            showFiles(models + (chatsLead ? chats + sections : sections + chats), note: nil)
             return
         }
         if answer.wanted != nil || (finder.isLooking && finder.shelf.listedFolders == 0) {
-            showFiles(models, note: MentionWords.looking)
-        } else if !models.isEmpty {
-            showFiles(models, note: nil)
+            showFiles(models + chats, note: MentionWords.looking)
+        } else if !models.isEmpty || !chats.isEmpty {
+            showFiles(models + chats, note: nil)
         } else {
             hideCommandPalette()
         }

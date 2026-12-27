@@ -6,7 +6,18 @@ import TailscodeCore
 /// or a dot in the model's colour for a maker nobody here can place.
 enum PeerFace {
     static func widget(_ chip: PeerChip, side: Int32) -> UnsafeMutablePointer<GtkWidget> {
-        widget(model: chip.model, name: chip.name, side: side)
+        widget(model: chip.model, name: chip.faceName, side: side)
+    }
+
+    /// A chat's face: its model's, with a ring round it while the chat is at work. The ring's room is
+    /// always there, so a chat that starts or stops working moves nothing beside it.
+    static func chat(model: String, name: String, side: Int32, working: Bool) -> UnsafeMutablePointer<GtkWidget> {
+        let seat = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        Gtk.addClass(seat, "chat-face")
+        if working { Gtk.addClass(seat, "chat-face-working") }
+        gtk_widget_set_valign(seat, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(seat), widget(model: model, name: name, side: side))
+        return seat
     }
 
     static func widget(model: String, name: String, side: Int32) -> UnsafeMutablePointer<GtkWidget> {

@@ -935,6 +935,8 @@ enum SelfTest {
                 report("phone card: \(try checkPhoneCard()) claims hold")
             case "peers":
                 report("model peers: \(try await checkPeers()) claims hold")
+            case "links":
+                report("chat links: \(try await checkChatLinks()) claims hold")
             case "chat":
                 let chat = ChatChecks.Child().verdict()
                 if let failure = chat.failures.first { throw SelfTestFailure("compact chat: " + failure) }

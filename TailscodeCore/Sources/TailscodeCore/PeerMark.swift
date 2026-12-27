@@ -9,12 +9,52 @@ public struct PeerTaskHeader: Sendable, Hashable {
     public var machine: String
     public var role: PeerRole?
     public var run: String
+    /// The conversation that asks, when the message is a question from one of the person's own
+    /// chats to another (docs/chat-links.md): what the line over it opens. Nil over a peer's task.
+    public var session: String?
+
+    /// The asking model as a person calls it: a server writes its id.
+    public var leadName: String { ModelBadge.shortName(lead, catalogName: nil) }
+
+    public init(
+        lead: String, chat: String, machine: String, role: PeerRole?, run: String, session: String? = nil
+    ) {
+        self.lead = lead
+        self.chat = chat
+        self.machine = machine
+        self.role = role
+        self.run = run
+        self.session = session
+    }
+
+    /// Whether another of the person's chats asks this one, rather than a lead briefing its peer.
+    public var isAsk: Bool { session != nil }
 }
 
 /// One line of a roster block: the handles it names and what it says of them.
 public struct PeerRosterLine: Sendable, Hashable {
     public var handles: [String]
     public var facts: String
+    /// The chat the line names, nil for a model's.
+    public var chat: PeerChatRef?
+
+    public init(handles: [String], facts: String, chat: PeerChatRef? = nil) {
+        self.handles = handles
+        self.facts = facts
+        self.chat = chat
+    }
+
+    /// The chip a chat's line stood for, for a client that draws one in the sent words: the title and
+    /// the model the line names. Nil for a model's.
+    public var chatChip: PeerChip? {
+        guard let chat else { return nil }
+        let model = facts.range(of: ", run by ", options: .backwards).flatMap { run in
+            facts.range(of: ", session ", options: .backwards, range: run.upperBound..<facts.endIndex)
+                .map { String(facts[run.upperBound..<$0.lowerBound]) }
+        } ?? ""
+        return PeerChip(
+            name: chat.title, model: model, label: model, role: .ask, server: PeerServerRef(id: "", name: ""), chat: chat)
+    }
 }
 
 /// A place in the person's words where a chip stood: `@astra` as it was sent.
@@ -23,6 +63,18 @@ public struct PeerSpan: Sendable, Hashable {
     public var start: Int
     public var length: Int
     public var handle: String
+    /// The chat the chip stood for, which its place in the words opens; nil for a model.
+    public var chat: PeerChatRef?
+
+    public init(start: Int, length: Int, handle: String, chat: PeerChatRef? = nil) {
+        self.start = start
+        self.length = length
+        self.handle = handle
+        self.chat = chat
+    }
+
+    /// What stands in the words: a chat's title as its chip showed it, a model's `@handle`.
+    public var shown: String { chat.map { PeerChip.cut($0.title) } ?? "@" + handle }
 }
 
 /// A message read apart: the person's words, the roster the bridge wrote after them, the header
@@ -82,7 +134,8 @@ public enum PeerMark {
             let attributes = block.attributes
             reading.task = PeerTaskHeader(
                 lead: attributes["lead"] ?? "", chat: attributes["chat"] ?? "", machine: attributes["machine"] ?? "",
-                role: attributes["role"].flatMap(PeerRole.init(rawValue:)), run: attributes["run"] ?? "")
+                role: attributes["role"].flatMap(PeerRole.init(rawValue:)), run: attributes["run"] ?? "",
+                session: attributes["kind"] == "chat" ? attributes["session"] ?? "" : nil)
             rest.removeSubrange(block.range)
         }
         while let block = firstBlock(resultsTag, in: rest) {
@@ -91,6 +144,12 @@ public enum PeerMark {
         }
         reading.words = rest.trimmingCharacters(in: .whitespacesAndNewlines)
         reading.spans = spans(of: reading.handles, in: reading.words)
+        let chats = reading.roster.reduce(into: [String: PeerChatRef]()) { found, line in
+            for handle in line.handles { found[handle] = line.chat }
+        }
+        if !chats.isEmpty {
+            for index in reading.spans.indices { reading.spans[index].chat = chats[reading.spans[index].handle] }
+        }
         return reading
     }
 
@@ -210,8 +269,62 @@ public enum PeerMark {
                 return String(trimmed.dropFirst())
             }
             guard !handles.isEmpty else { return nil }
-            return PeerRosterLine(handles: handles, facts: String(line[colon.upperBound...]))
+            let facts = String(line[colon.upperBound...])
+            return PeerRosterLine(handles: handles, facts: facts, chat: chat(in: facts))
         }
+    }
+
+    /// The chat a roster line names: `the chat "Pixie film" on arch, run by Opus, session 2F3B…`.
+    private static func chat(in facts: String) -> PeerChatRef? {
+        let opening = "the chat \""
+        let naming = ", session "
+        guard facts.hasPrefix(opening), let id = facts.range(of: naming, options: .backwards),
+            let close = facts.range(of: "\" on ", range: facts.startIndex..<id.lowerBound)
+        else { return nil }
+        let title = facts[facts.index(facts.startIndex, offsetBy: opening.count)..<close.lowerBound]
+        return PeerChatRef(sessionID: String(facts[id.upperBound...]), title: String(title))
+    }
+
+    /// Words with every place a chat's chip stood written as that chat's title, for a client that
+    /// draws the words itself: what they read, and where in them each title now is. A model's
+    /// `@handle` stays as it was sent.
+    public static func linked(_ words: String, roster: [PeerRosterLine]) -> (words: String, chats: [PeerSpan]) {
+        var chats: [String: PeerChatRef] = [:]
+        for line in roster { for handle in line.handles { chats[handle] = line.chat } }
+        guard !chats.isEmpty else { return (words, []) }
+        let letters = Array(words)
+        var out = ""
+        var count = 0
+        var cursor = 0
+        var placed: [PeerSpan] = []
+        for span in spans(of: Array(chats.keys), in: words).sorted(by: { $0.start < $1.start })
+        where span.start >= cursor {
+            guard let chat = chats[span.handle] else { continue }
+            let before = letters[cursor..<span.start]
+            let title = PeerSpan(start: 0, length: 0, handle: span.handle, chat: chat).shown
+            out += String(before) + title
+            placed.append(
+                PeerSpan(start: count + before.count, length: title.count, handle: span.handle, chat: chat))
+            count += before.count + title.count
+            cursor = span.start + span.length
+        }
+        return (out + String(letters[cursor...]), placed)
+    }
+
+    /// A message on one line for a surface that has no room for its parts, each paste by its label:
+    /// the words alone with each chat by its title, and a question from another chat under who asks it.
+    public static func glance(_ text: String) -> String {
+        guard mayHold(text) else { return PasteFold.glance(text) }
+        let reading = split(text)
+        let words = PasteFold.glance(linked(reading.words, roster: reading.roster).words)
+        guard let task = reading.task, task.isAsk else { return words }
+        return PeerReading.asks(task) + ": " + words
+    }
+
+    /// Whether another of the person's chats wrote this message, which is then theirs to take out of
+    /// a queue and never to rewrite.
+    public static func isAsk(_ text: String) -> Bool {
+        mayHold(text) && split(text).task?.isAsk == true
     }
 
     /// Where each handle the roster names stands in the words as `@handle`, a copy's handle

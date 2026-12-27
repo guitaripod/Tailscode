@@ -12,6 +12,9 @@ extension ComposerView {
     /// This chat's own server can start peers (tailscode-server 1.72).
     var leadTakesCalls: Bool { backend?.capabilities.supportsPeers == true }
 
+    /// This chat's own server can let it read and ask another chat (tailscode-server 1.96).
+    var leadLinksChats: Bool { backend?.capabilities.supportsChatLinks == true }
+
     /// The lead's model word, "Opus", for the lines and the placeholder.
     var peerLeadWord: String {
         guard let selection = activeSelection else { return entry?.session.model ?? Localized.text("the lead") }
@@ -25,12 +28,12 @@ extension ComposerView {
         return modelSources().map { source in
             let own = source.profileID == entry?.profileID
             let profile = profiles.first { $0.id == source.profileID }
-            let takes =
-                own ? leadTakesCalls : ServerDirectory.shared.backend(forProfileID: source.profileID)?.capabilities.supportsPeers == true
+            let able = own ? backend?.capabilities : ServerDirectory.shared.backend(forProfileID: source.profileID)?.capabilities
             let name = profile?.name ?? (source.name.isEmpty ? entry?.profileName ?? "" : source.name)
             return PeerServerCatalog(
                 server: PeerServerRef(id: source.profileID, name: name, address: own ? nil : profile?.baseURL.absoluteString),
-                models: source.models, takesCalls: takes, reachable: source.isReachable != false)
+                models: source.models, takesCalls: able?.supportsPeers == true, reachable: source.isReachable != false,
+                takesChats: able?.supportsChatLinks == true)
         }
     }
 
@@ -50,13 +53,19 @@ extension ComposerView {
     func warmPeerCandidates() {
         let catalogs = peerCatalogs()
         let lead = activeSelection
+        let listed = leadLinksChats ? listedChats : nil
+        let session = entry?.session.id
         Task { [weak self] in
-            let found = await Task.detached(priority: .userInitiated) {
-                PeerCandidates.list(party: ModelParty.slots(), servers: catalogs, lead: lead)
+            let (found, chats) = await Task.detached(priority: .userInitiated) {
+                (
+                    PeerCandidates.list(party: ModelParty.slots(), servers: catalogs, lead: lead),
+                    listed.map { PeerCandidates.chats($0(), servers: catalogs, asking: session) } ?? []
+                )
             }.value
             guard let self else { return }
-            let changed = self.heldPeerCandidates != found
+            let changed = self.heldPeerCandidates != found || self.heldLinkableChats != chats
             self.heldPeerCandidates = found
+            self.heldLinkableChats = chats
             if changed, self.mentionRange != nil { self.updateMention() }
         }
     }
@@ -77,7 +86,8 @@ extension ComposerView {
         }
     }
 
-    /// The `@` list follows the word at the caret: `@` alone is the party, letters the models.
+    /// The `@` list follows the word at the caret: `@` alone is the party and the chats at work or
+    /// moved last, letters the models and the chats they find.
     func updateMention() {
         let typing = !vimEnabled || vim.mode.types
         guard typing, !completion.isShowing, let token = editor.mentionToken else {
@@ -88,7 +98,8 @@ extension ComposerView {
             peerMentionStart = token.range.location
             peerMentionOpened()
         }
-        let answer = PeerMention.answer(token.query, in: currentPeerCandidates, leadTakesCalls: leadTakesCalls)
+        let answer = PeerMention.answer(
+            token.query, in: currentPeerCandidates, chats: heldLinkableChats, leadTakesCalls: leadTakesCalls)
         mention.onPick = { [weak self] candidate in self?.takeMention(candidate) }
         mention.show(answer)
         mentionRange = mention.isShowing ? token.range : nil
@@ -96,8 +107,9 @@ extension ComposerView {
 
     var mentionVisible: Bool { mention.isShowing }
 
-    /// The list is the party's row of creatures, walked left and right as well as up and down.
-    var mentionIsParty: Bool { !mention.answer.party.isEmpty }
+    /// The highlight stands in the party's row of creatures, walked left and right as well as up and
+    /// down.
+    var mentionIsParty: Bool { mention.isInParty }
 
     /// The chip the selection is exactly, for Return to open its menu.
     var selectedChipLocation: Int? { editor.selectedChipLocation }
@@ -109,6 +121,9 @@ extension ComposerView {
     }
 
     func moveMention(by delta: Int) { mention.move(by: delta) }
+
+    /// ↑ and ↓: out of the party's row in one press, and a row at a time everywhere else.
+    func moveMentionRow(by delta: Int) { mention.moveRow(by: delta) }
 
     /// Takes the highlighted row; a dimmed one is refused with a beep and the list stays.
     func acceptMention() {
@@ -127,7 +142,9 @@ extension ComposerView {
 
     /// Puts `chip` where `range` stands, or adds a copy to the chip of the same model already in
     /// the box and flashes it, so a second pick never makes a second chip.
-    private func place(_ chip: PeerChip, replacing range: NSRange) {
+    ///
+    /// - Parameter spaced: a space goes in after it, which words that bring their own do not need.
+    func place(_ chip: PeerChip, replacing range: NSRange, spaced: Bool = true) {
         let placed = editor.placedChips
         let result = PeerChip.adding(chip, to: placed.map(\.attachment.chip))
         if let merged = result.merged {
@@ -138,7 +155,7 @@ extension ComposerView {
             editor.flashChip(at: now[merged].location)
             editorContentChanged()
         } else {
-            editor.insertChip(chip, replacing: range)
+            editor.insertChip(chip, replacing: range, spaced: spaced)
         }
         takeFocus()
     }
@@ -163,7 +180,9 @@ extension ComposerView {
 
     /// What the lines above the box need to know about the chips' servers.
     func peerFacts(_ chips: [PeerChip], catalogs: [PeerServerCatalog]) -> PeerLineFacts {
-        PeerLineFacts(lead: peerLeadWord, uncommitted: peerUncommitted?() ?? 0, chips: chips, catalogs: catalogs)
+        PeerLineFacts(
+            lead: peerLeadWord, uncommitted: peerUncommitted?() ?? 0, chips: chips, catalogs: catalogs,
+            working: chips.contains { $0.chat != nil } ? PeerCandidates.working(listedChats()) : [])
     }
 
     /// The lines above the box and the placeholder after the chips, drawn again on every change.
@@ -175,6 +194,7 @@ extension ComposerView {
             return
         }
         let facts = peerFacts(chips, catalogs: peerCatalogs())
+        editor.showWorking(facts.working)
         peerLines.show(PeerLine.lines(chips, facts: facts))
         editor.chipPlaceholder = PeerReading.message(lead: facts.lead)
     }
@@ -222,6 +242,7 @@ extension ComposerView {
         guard let attachment = editor.chipTextView.chip(at: location) else { return }
         dismissMention()
         let chip = attachment.chip
+        if let chat = chip.chat { return popUp(chatChipMenu(chip, chat: chat, at: location), at: location) }
         let menu = NSMenu()
         menu.autoenablesItems = false
         let title = NSMenuItem(title: chip.label, action: nil, keyEquivalent: "")
@@ -283,6 +304,11 @@ extension ComposerView {
         remove.attributedTitle = NSAttributedString(
             string: Localized.text("Remove"), attributes: [.foregroundColor: MacTheme.Color.danger])
         menu.addItem(remove)
+        popUp(menu, at: location)
+    }
+
+    /// Opens `menu` under the chip at `location`.
+    private func popUp(_ menu: NSMenu, at location: Int) {
         let view = editor.chipTextView
         guard let window = view.window else { return }
         let screen = view.firstRect(forCharacterRange: NSRange(location: location, length: 1), actualRange: nil)

@@ -139,7 +139,7 @@ extension TranscriptRow {
         if !turn.prompt.isEmpty {
             card.insertArrangedSubview(
                 RowKit.wrapping(
-                    PasteFold.glance(turn.prompt), font: MacTheme.Ramp.font(.prompt),
+                    PeerMark.glance(turn.prompt), font: MacTheme.Ramp.font(.prompt),
                     color: MacTheme.Color.label),
                 at: 1)
         }

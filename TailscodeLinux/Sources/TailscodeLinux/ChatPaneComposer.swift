@@ -266,7 +266,7 @@ extension ChatPane {
                 let plan = PasteIntake.plan(
                     for: offer, abilities: able, alreadyNamed: named, folding: true)
                 self.pastedImageCount = plan.named
-                if let text = plan.text, !text.isEmpty { self.insertAtCaret(text) }
+                if let text = plan.text, !text.isEmpty, !self.pasteLinksChat(text) { self.insertAtCaret(text) }
                 if !plan.attachments.isEmpty {
                     self.attachments.append(contentsOf: plan.attachments)
                     self.renderAttachments()

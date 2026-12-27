@@ -469,7 +469,7 @@ public enum ActivityKind: Sendable, Equatable {
         case .working: return Localized.text("live")
         case .thinking: return Localized.text("thinking")
         case .writing: return Localized.text("writing")
-        case .usingTool(let name, _): return name
+        case .usingTool(let name, _): return PeerReading.tool(named: name) ?? name
         case .delegating: return Localized.text("agents")
         case .inBackground(let tasks): return Localized.text("%@ in background", "\(tasks)")
         case .stalled(let tasks): return Localized.text("%@ stuck", "\(tasks)")
@@ -492,7 +492,7 @@ public enum ActivityKind: Sendable, Equatable {
         case .working: return Localized.text("A turn is running")
         case .thinking: return Localized.text("Thinking")
         case .writing: return Localized.text("Writing the answer")
-        case .usingTool(let name, _): return Localized.text("Running %@", name)
+        case .usingTool(let name, _): return PeerReading.tool(named: name) ?? Localized.text("Running %@", name)
         case .delegating(let active): return Localized.text("%@ agents working", "\(active)")
         case .inBackground(let tasks):
             return tasks == 1

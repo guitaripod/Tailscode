@@ -55,6 +55,10 @@ final class ComposerView: NSView {
     var outgoingPeers: [PeerChip] = []
     /// The `@` list's models, made off the main thread so a keystroke only reads them.
     var heldPeerCandidates: [PeerCandidate]?
+    /// The person's other chats as the `@` list and a paste take them, made beside the models.
+    var heldLinkableChats: [PeerCandidate] = []
+    /// Every chat this Mac lists, with who is working where a server said so.
+    var listedChats: @Sendable () -> [SessionEntry] = { SessionListCache.live ?? SessionListCache.load() }
     /// Where the `@` being typed starts, so its opening is noticed once.
     var peerMentionStart: Int?
     /// How many files the lead's tree has changed and not committed, for the carry line.

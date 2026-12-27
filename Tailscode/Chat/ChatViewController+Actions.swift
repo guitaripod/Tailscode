@@ -199,6 +199,9 @@ extension ChatViewController {
             case .chapterHeading(let heading):
                 sheet.line("### \(heading.label): \(heading.title)")
                 continue
+            case .asker(let task):
+                sheet.line("_\(PeerReading.asks(task))_")
+                continue
             case .carried(let reading):
                 sheet.line("_\(reading.line)_")
                 continue

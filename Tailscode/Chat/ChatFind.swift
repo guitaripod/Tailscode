@@ -75,6 +75,8 @@ enum ChatFind {
             return seam.line
         case .chapterHeading(let heading):
             return heading.label + " " + heading.title
+        case .asker(let task):
+            return PeerReading.asks(task)
         case .carried(let reading):
             return reading.line
         case .pasted(let paste):

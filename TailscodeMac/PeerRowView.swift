@@ -3,8 +3,8 @@ import CodingAgentKit
 import MidgarCore
 import TailscodeCore
 
-/// The cards of the runs one `peer_start` call began, standing where the call was made
-/// (docs/model-swarm.md §7.1). More than three runs fold behind one group row, and a run that waits
+/// The cards of the runs one `peer_start` call began, or of the question one `chat_ask` put to another
+/// chat, standing where the call was made (docs/model-swarm.md §7.1, docs/chat-links.md §4.3). More than three runs fold behind one group row, and a run that waits
 /// for the person floats out of it, so a decision is never hidden.
 @MainActor
 enum PeerRowView {
@@ -58,7 +58,7 @@ enum PeerInk {
             ModelChip(name: name, family: ModelTint.family(bare) ?? ModelTint.family(model), effort: nil))
     }
 
-    static func hue(_ run: PeerRun) -> NSColor { hue(model: run.model, name: run.name) }
+    static func hue(_ run: PeerRun) -> NSColor { hue(model: run.model, name: run.faceName) }
 
     /// The creature of the maker of `model`, held at `side`.
     static func mark(model: String, name: String, side: CGFloat, away: Bool = false) -> PartyMarkView {
@@ -83,7 +83,7 @@ final class PeerGroupView: NSView {
         marks.orientation = .horizontal
         marks.spacing = 2
         for run in runs.prefix(5) {
-            marks.addArrangedSubview(PeerInk.mark(model: run.model, name: run.name, side: 16, away: run.state.isSettled))
+            marks.addArrangedSubview(PeerInk.mark(model: run.model, name: run.faceName, side: 16, away: run.state.isSettled))
         }
         let title = RowKit.label(
             "\(ToolRowView.disclosureGlyph(open)) " + PeerReading.group(runs), font: MacTheme.Ramp.font(.cardTitle),
@@ -126,7 +126,9 @@ final class PeerGroupView: NSView {
 }
 
 /// One run's card: who it is and where, what it is doing in one line, and what came of it, at one
-/// height while it works so the transcript does not jump (docs/model-swarm.md §7.1).
+/// height while it works so the transcript does not jump (docs/model-swarm.md §7.1). A question to
+/// another of the person's chats is the same card, with both chats' faces joined by a thread and the
+/// question over its line (docs/chat-links.md §4.3).
 @MainActor
 final class PeerCardView: NSView {
     let run: PeerRun
@@ -138,7 +140,7 @@ final class PeerCardView: NSView {
     init(run: PeerRun, context: TranscriptContext) {
         self.run = run
         self.context = context
-        mark = PeerInk.mark(model: run.model, name: run.name, side: 18)
+        mark = PeerInk.mark(model: run.model, name: run.faceName, side: 18)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         let body = FillingStack()
@@ -146,6 +148,7 @@ final class PeerCardView: NSView {
         body.edgeInsets = NSEdgeInsets(top: 9, left: 11, bottom: 10, right: 11)
         body.translatesAutoresizingMaskIntoConstraints = false
         body.addArrangedSubview(header())
+        if let question = run.question, !question.isEmpty { body.addArrangedSubview(Self.quoted(question)) }
         for line in lines() { body.addArrangedSubview(line) }
         if context.openPeers.contains(run.run) {
             for view in expansion() { body.addArrangedSubview(view) }
@@ -170,9 +173,14 @@ final class PeerCardView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// What a screen reader says for the card: name, machine, role, the line.
+    /// What a screen reader says for the card: name, machine, role, the line, or for a question whom
+    /// it is to and what it asks.
     var spoken: String {
-        [run.name, run.machine, PeerReading.role(run.role), PeerReading.line(run, now: Date())].compactMap { $0 }
+        guard run.chat == nil else {
+            return [PeerReading.asking(run), run.question, PeerReading.line(run, now: Date())].compactMap { $0 }
+                .joined(separator: ". ")
+        }
+        return         [run.name, run.machine, PeerReading.role(run.role), PeerReading.line(run, now: Date())].compactMap { $0 }
             .joined(separator: ", ")
     }
 
@@ -181,7 +189,7 @@ final class PeerCardView: NSView {
         ticker?.invalidate()
         ticker = nil
         guard window != nil, !run.state.isSettled, run.state != .waitsForPerson else { return }
-        breathe()
+        if run.chat == nil { breathe() }
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -219,13 +227,22 @@ final class PeerCardView: NSView {
         name.font = NSFont.systemFont(ofSize: name.font?.pointSize ?? 14, weight: .semibold)
         let machine = RowKit.label(run.machine, font: MacTheme.Ramp.font(.rowMeta), color: MacTheme.Color.secondaryLabel)
         machine.toolTip = run.sessionID.map { Localized.text("Chat %@ on %@", $0, run.machine) }
-        let tag = Self.tag(PeerReading.role(run.role).uppercased())
         let waits = run.state == .waitsForPerson
         clock.stringValue = clockWords
         clock.font = MacTheme.Ramp.font(.rowMeta)
         clock.textColor = waits ? MacTheme.Color.warning : MacTheme.Color.secondaryLabel
         clock.translatesAutoresizingMaskIntoConstraints = false
-        var views: [NSView] = [mark, name, machine, tag, NSView(), clock]
+        var views: [NSView] = [mark, name, machine]
+        if run.chat == nil {
+            views.append(Self.tag(PeerReading.role(run.role).uppercased()))
+        } else {
+            views[0] = ChatPairView(run, lead: context?.peerLead ?? "", leadModel: context?.peerLeadModel ?? "")
+            machine.isHidden = run.server == context?.peerHome
+            name.lineBreakMode = .byTruncatingTail
+            name.toolTip = run.name
+            name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        views += [NSView(), clock]
         if !run.state.isSettled { views.append(stopButton()) }
         let line = NSStackView(views: views)
         line.orientation = .horizontal
@@ -274,14 +291,14 @@ final class PeerCardView: NSView {
 
     private func stopButton() -> NSView {
         let button = NSButton(
-            image: NSImage(systemSymbolName: "stop.fill", accessibilityDescription: Localized.text("Stop %@", run.name))
+            image: NSImage(systemSymbolName: "stop.fill", accessibilityDescription: PeerReading.stops(run))
                 ?? NSImage(),
             target: self, action: #selector(stop))
         button.bezelStyle = .circular
         button.controlSize = .small
         button.isBordered = false
         button.contentTintColor = MacTheme.Color.secondaryLabel
-        button.toolTip = Localized.text("Stop %@", run.name)
+        button.toolTip = PeerReading.stops(run)
         return button
     }
 
@@ -331,11 +348,38 @@ final class PeerCardView: NSView {
             let label = RowKit.wrapping(
                 PeerReading.line(run, now: now) ?? "", font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.danger)
             return [label]
-        case .starting, .waitingForMachine, .waitingForChange, .checking, .stopped:
+        case .starting, .waitingForMachine, .waitingForTurn, .waitingForChange, .checking, .stopped:
             var views: [NSView] = [quiet(PeerReading.line(run, now: now) ?? "")]
             if run.state == .stopped, let facts = factsLine() { views.append(facts) }
             return views
         }
+    }
+
+    /// What was asked, set off by a rule: at most three lines of it, and all of it for a pointer that
+    /// rests there.
+    private static func quoted(_ question: String) -> NSView {
+        let label = RowKit.wrapping(question, font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.secondaryLabel)
+        label.maximumNumberOfLines = 3
+        label.lineBreakMode = .byTruncatingTail
+        label.cell?.truncatesLastVisibleLine = true
+        label.toolTip = question
+        let rule = GroundView(cornerRadius: 1, fill: MacTheme.Color.separator)
+        let quote = NSView()
+        quote.translatesAutoresizingMaskIntoConstraints = false
+        label.translatesAutoresizingMaskIntoConstraints = false
+        quote.addSubview(rule)
+        quote.addSubview(label)
+        NSLayoutConstraint.activate([
+            rule.leadingAnchor.constraint(equalTo: quote.leadingAnchor),
+            rule.topAnchor.constraint(equalTo: quote.topAnchor),
+            rule.bottomAnchor.constraint(equalTo: quote.bottomAnchor),
+            rule.widthAnchor.constraint(equalToConstant: 2),
+            label.leadingAnchor.constraint(equalTo: rule.trailingAnchor, constant: MacTheme.Spacing.s),
+            label.trailingAnchor.constraint(equalTo: quote.trailingAnchor),
+            label.topAnchor.constraint(equalTo: quote.topAnchor),
+            label.bottomAnchor.constraint(equalTo: quote.bottomAnchor),
+        ])
+        return quote
     }
 
     private func quiet(_ words: String) -> NSTextField {

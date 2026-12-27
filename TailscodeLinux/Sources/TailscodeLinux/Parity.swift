@@ -118,6 +118,7 @@ enum ParityManifest {
         case .handedFromOtherApps:
             return .gap("the desktop entry claims no file types and tailscode takes no files on its command line yet; a file reaches a chat by dropping or pasting it into the composer")
         case .foldedPaste: return .implemented("pasteChip")
+        case .chatLinks: return .implemented("pasteLinksChat")
         case .composerRoom: return .notApplicable("a desk's box grows with the words beside a transcript that keeps its own room; the handle exists because a phone's box has six lines")
         case .draftInk: return .gap("the box draws every word in one ink: a command, a file's path, backticked code and the power word are not told apart while they are written")
         case .fileMention: return .gap("an @ is only a letter here; nothing lists the project's files or completes a path in the composer")

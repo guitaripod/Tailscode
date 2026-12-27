@@ -154,7 +154,7 @@ enum RowKit {
                 MacHaptics.shared.play(.step)
                 return
             }
-            NSWorkspace.shared.open(pressed)
+            Self.open(pressed)
         }
 
         override func menu(for event: NSEvent) -> NSMenu? {
@@ -166,11 +166,20 @@ enum RowKit {
             return menu
         }
 
+        /// A chat's own address opens the chat here, and any other goes to the app the Mac keeps for it.
+        static func open(_ target: URL) {
+            guard let sessionID = PeerChatRef.sessionID(in: target) else {
+                NSWorkspace.shared.open(target)
+                return
+            }
+            ChatLinkDoor.open(sessionID)
+        }
+
         /// Open Link and Copy Link for one address, for every menu that can open over a link.
         static func linkItems(_ target: URL) -> [NSMenuItem] {
             [
-                ClosureMenuItem(title: Localized.text("Open Link")) {
-                    NSWorkspace.shared.open(target)
+                ClosureMenuItem(title: PeerChatRef.sessionID(in: target) == nil ? Localized.text("Open Link") : Localized.text("Open chat")) {
+                    open(target)
                 },
                 ClosureMenuItem(title: Localized.text("Copy Link")) {
                     NSPasteboard.general.clearContents()

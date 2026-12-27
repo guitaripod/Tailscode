@@ -2,7 +2,8 @@ import AppKit
 import TailscodeCore
 
 /// The lines above the box while it holds chips (docs/model-swarm.md §3.3): who leads and where
-/// each peer runs, then what stops or changes the send. At most three, small, the names strong.
+/// each peer runs, or which chats may be read and asked (docs/chat-links.md §4.2), then what stops or
+/// changes the send. At most three, small, the names strong.
 @MainActor
 final class PeerLinesView: NSView {
     private let column = NSStackView()
@@ -44,7 +45,7 @@ final class PeerLinesView: NSView {
             view.removeFromSuperview()
         }
         for (index, line) in lines.prefix(PeerLine.limit).enumerated() {
-            column.addArrangedSubview(index == 0 ? marked(row(line)) : row(line))
+            column.addArrangedSubview(index == 0 && line.kind != .asks ? marked(row(line)) : row(line))
         }
         isHidden = lines.isEmpty
         setAccessibilityElement(!lines.isEmpty)
@@ -76,7 +77,8 @@ final class PeerLinesView: NSView {
         return row
     }
 
-    /// The first line with the beta mark at its end, since this is where a person meets peers.
+    /// The line that says who a model works for with the beta mark at its end, since this is where a
+    /// person meets peers.
     private func marked(_ line: NSView) -> NSView {
         let row = NSStackView(views: [line, beta])
         row.orientation = .horizontal

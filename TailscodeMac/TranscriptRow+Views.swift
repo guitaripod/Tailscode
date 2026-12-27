@@ -7,7 +7,7 @@ extension TranscriptRow {
     func makeView(context: TranscriptContext) -> NSView {
         switch kind {
         case .userText(let text, let messageID):
-            return Self.prompt(text, messageID: messageID, context: context, chips: PeerPrompt.chips(self))
+            return Self.prompt(text, messageID: messageID, context: context, chips: PeerPrompt.chips(self), isAsk: isAsk)
         case .pastedText(let paste, let messageID, _):
             return Self.pastedLine(paste, messageID: messageID, context: context)
         case .interruption:
@@ -122,10 +122,10 @@ extension TranscriptRow {
 
     @MainActor
     private static func prompt(
-        _ text: String, messageID: String, context: TranscriptContext, chips: [PeerPrompt.Placed] = []
+        _ text: String, messageID: String, context: TranscriptContext, chips: [PeerPrompt.Placed] = [], isAsk: Bool = false
     ) -> NSView {
         let rule = RowKit.Ground(frame: .zero)
-        rule.fill = MacTheme.Color.accent
+        rule.fill = isAsk ? MacTheme.Color.tertiaryLabel : MacTheme.Color.accent
         rule.blade = true
 
         let font = MacTheme.Ramp.font(.prompt)

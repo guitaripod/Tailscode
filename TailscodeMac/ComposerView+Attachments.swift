@@ -142,7 +142,7 @@ extension ComposerView {
             for: offer, abilities: abilities, alreadyNamed: pastedImageCount, folding: true)
         pastedImageCount = plan.named
         if let notice = plan.notices.first { onToast?(notice) }
-        guard plan.text == nil else { return false }
+        if let text = plan.text { return pasteLinksChat(text) }
         if let fold = plan.fold {
             addPaste(fold)
             return true

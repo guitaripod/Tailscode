@@ -4,11 +4,17 @@ import TailscodeCore
 import UIKit
 
 /// One peer run as the lead's transcript draws it (docs/model-swarm.md §7.2): the house ball, the
-/// name, the machine, the role, the clock and the spend over one line that says where it is.
+/// name, the machine, the role, the clock and the spend over one line that says where it is. A
+/// question to another of the person's chats is the same card with both chats' faces joined by a
+/// thread, and the question over its line (docs/chat-links.md §4.3).
 struct PeerCardRow: Hashable {
     let run: PeerRun
     /// The lead's model word, for "Applied by Opus".
     let lead: String
+    /// The lead's model by its id, for the face a question's card opens with.
+    var leadModel = ""
+    /// The run is on another machine than this chat, which a question's card then names.
+    var isAway = true
     let expanded: Bool
     let isLoading: Bool
     let steps: [ActivityStep]
@@ -94,8 +100,12 @@ final class PeerCardCell: UICollectionViewCell {
 
     private let container = UIView()
     private let ball = PeerBallView()
+    private let pair = ChatPairView()
     private let nameLabel = UILabel()
     private let machineLabel = UILabel()
+    /// The name and the machine: side by side for a peer, whose name is a word, and one under the other
+    /// for a chat, whose name is a title and wants the width.
+    private let titles = UIStackView()
     private let roleTag = PaddedLabel()
     private let clockLabel = UILabel()
     private let stopButton = UIButton(type: .system)
@@ -156,11 +166,12 @@ final class PeerCardCell: UICollectionViewCell {
         stopButton.translatesAutoresizingMaskIntoConstraints = false
 
         ball.translatesAutoresizingMaskIntoConstraints = false
-        let header = UIStackView(arrangedSubviews: [ball, nameLabel, machineLabel, roleTag, UIView(), clockLabel])
+        titles.addArrangedSubview(nameLabel)
+        titles.addArrangedSubview(machineLabel)
+        let header = UIStackView(arrangedSubviews: [ball, pair, titles, roleTag, UIView(), clockLabel])
         header.axis = .horizontal
         header.alignment = .center
         header.spacing = Theme.Spacing.s
-        header.setCustomSpacing(Theme.Spacing.xs, after: nameLabel)
         header.isUserInteractionEnabled = false
         header.translatesAutoresizingMaskIntoConstraints = false
 
@@ -215,22 +226,37 @@ final class PeerCardCell: UICollectionViewCell {
         renderer.onToolTap = nil
         let run = card.run
         asks = run.asks ?? []
+        let asks = run.chat != nil
+        ball.isHidden = asks
+        pair.isHidden = !asks
+        roleTag.isHidden = asks
+        machineLabel.isHidden = asks && !card.isAway
+        titles.axis = asks ? .vertical : .horizontal
+        titles.alignment = asks ? .leading : .center
+        titles.spacing = asks ? 0 : Theme.Spacing.xs
+        nameLabel.numberOfLines = asks ? 2 : 1
+        nameLabel.setContentCompressionResistancePriority(asks ? .defaultLow + 1 : .required, for: .horizontal)
+        if asks { pair.show(run, lead: card.lead, leadModel: card.leadModel) }
         ball.hue = Theme.Color.modelIdentity(PeerReading.chip(run))
-        ball.breathes = !run.state.isSettled
+        ball.breathes = !asks && !run.state.isSettled
         nameLabel.text = run.name
         machineLabel.text = run.machine
+        stopButton.accessibilityLabel = PeerReading.stops(run)
         roleTag.text = PeerReading.role(run.role).uppercased()
         clockLabel.text = Self.clock(run, now: now)
         clockLabel.textColor = run.state == .waitsForPerson ? Theme.Color.warning : Theme.Color.tertiaryLabel
         stopButton.isHidden = run.state.isSettled
         body.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if !card.expanded { renderer.clear(stepStack) }
+        if let question = run.question, !question.isEmpty { body.addArrangedSubview(Self.quoted(question)) }
         for view in lineViews(run, lead: card.lead, now: now) { body.addArrangedSubview(view) }
         if run.state == .working, let todos = Self.todos(card) { body.addArrangedSubview(todos) }
         if card.expanded { addExpanded(card) }
         body.isHidden = body.arrangedSubviews.isEmpty
         isAccessibilityElement = false
-        toggle.accessibilityLabel = String(localized: "Peer: \(run.name) on \(run.machine)")
+        toggle.accessibilityLabel = asks
+            ? [PeerReading.asking(run), run.question].compactMap { $0 }.joined(separator: ". ")
+            : String(localized: "Peer: \(run.name) on \(run.machine)")
         toggle.accessibilityValue = [PeerReading.clock(run, now: now), PeerReading.line(run, now: now)]
             .compactMap { $0 }.joined(separator: ". ")
     }
@@ -377,6 +403,24 @@ final class PeerCardCell: UICollectionViewCell {
         }
     }
 
+    /// What was asked, set off by a rule, at most three lines of it.
+    private static func quoted(_ question: String) -> UIView {
+        let rule = UIView()
+        rule.backgroundColor = Theme.Color.separator
+        rule.layer.cornerRadius = 1
+        rule.widthAnchor.constraint(equalToConstant: 2).isActive = true
+        let label = UILabel()
+        label.numberOfLines = 3
+        label.font = Theme.Ramp.font(.cardBody)
+        label.textColor = Theme.Color.secondaryLabel
+        label.adjustsFontForContentSizeCategory = true
+        label.text = question
+        let row = UIStackView(arrangedSubviews: [rule, label])
+        row.axis = .horizontal
+        row.spacing = Theme.Spacing.s
+        return row
+    }
+
     private static func quiet(_ text: String, symbol: String?) -> UILabel {
         let label = UILabel()
         label.numberOfLines = 2
@@ -512,6 +556,12 @@ final class PeerGroupCell: UICollectionViewCell {
         self.onToggle = onToggle
         balls.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for run in group.runs.prefix(4) {
+            guard run.chat == nil else {
+                let face = ChatFaceView()
+                face.show(model: run.model, name: run.faceName, working: false)
+                balls.addArrangedSubview(face)
+                continue
+            }
             let ball = PeerBallView()
             ball.hue = Theme.Color.modelIdentity(PeerReading.chip(run))
             ball.widthAnchor.constraint(equalToConstant: 20).isActive = true

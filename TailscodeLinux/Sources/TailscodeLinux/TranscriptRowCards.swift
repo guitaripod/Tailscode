@@ -186,7 +186,7 @@ extension TranscriptRow {
 
         if !turn.prompt.isEmpty {
             let prompt = Gtk.label(
-                PasteFold.glance(turn.prompt), css: "row-title", wrap: true, selectable: true)
+                PeerMark.glance(turn.prompt), css: "row-title", wrap: true, selectable: true)
             gtk_widget_set_halign(prompt, GTK_ALIGN_START)
             gtk_box_append(ptr(card), prompt)
         }

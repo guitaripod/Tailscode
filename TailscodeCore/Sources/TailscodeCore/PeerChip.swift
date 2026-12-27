@@ -1,9 +1,10 @@
 import CodingAgentKit
 import Foundation
 
-/// One model the person mentioned with `@`, as the composer holds it: an atomic token in the box
-/// that runs exactly what it names, the model through its door on its server at its level, in its
-/// role. The roster a send carries is these chips and nothing the client guessed.
+/// One model or one of their chats the person mentioned with `@`, as the composer holds it: an
+/// atomic token in the box. A model's runs exactly what it names, the model through its door on its
+/// server at its level, in its role; a chat's names that conversation, which the lead may read and
+/// ask (docs/chat-links.md). The roster a send carries is these chips and nothing the client guessed.
 public struct PeerChip: Sendable, Hashable, Codable {
     /// The name the chip shows: the party slot's name or the model's word.
     public var name: String
@@ -20,12 +21,18 @@ public struct PeerChip: Sendable, Hashable, Codable {
     public var local: Bool
     /// The chip names another instance of the lead's own model.
     public var leadModel: Bool
+    /// The conversation the chip stands for, nil for a model. Its `name` is the chat's whole title,
+    /// and `model` and `label` are the chat's own.
+    public var chat: PeerChatRef?
 
     public static let copyLimit = 4
+    /// How much of a chat's title a chip shows.
+    public static let titleLimit = 28
 
     public init(
         name: String, model: String, label: String, level: String? = nil, role: PeerRole = .work,
-        copies: Int = 1, server: PeerServerRef, local: Bool = false, leadModel: Bool = false
+        copies: Int = 1, server: PeerServerRef, local: Bool = false, leadModel: Bool = false,
+        chat: PeerChatRef? = nil
     ) {
         self.name = name
         self.model = model
@@ -36,10 +43,27 @@ public struct PeerChip: Sendable, Hashable, Codable {
         self.server = server
         self.local = local
         self.leadModel = leadModel
+        self.chat = chat
     }
 
-    /// What the chip says: "another Opus" for the lead's own model, its name otherwise.
-    public var shownName: String { leadModel ? Localized.text("another %@", name) : name }
+    /// What the chip says: "another Opus" for the lead's own model, a chat's title cut to
+    /// ``titleLimit``, the name otherwise.
+    public var shownName: String {
+        if chat != nil { return Self.cut(name) }
+        return leadModel ? Localized.text("another %@", name) : name
+    }
+
+    /// The name the face is picked by: a chat wears its model's, never one read out of its title.
+    public var faceName: String { chat == nil ? name : label }
+
+    /// A title no longer than a chip shows, ended where a word ends when one does near the limit.
+    public static func cut(_ title: String) -> String {
+        guard title.count > titleLimit else { return title }
+        let head = title.prefix(titleLimit - 1)
+        let whole = head.lastIndex(of: " ").map { head[..<$0] } ?? head
+        let kept = whole.count >= titleLimit / 2 ? whole : head
+        return kept.trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-–—.")) + "…"
+    }
 
     /// The copies mark beside the name, nil for one.
     public var copiesMark: String? { copies > 1 ? "×\(copies)" : nil }
@@ -49,9 +73,12 @@ public struct PeerChip: Sendable, Hashable, Codable {
     public var machineMark: String? { server.address == nil ? nil : server.name }
 
     /// Whether two chips name the same model through the same door on the same server, which is
-    /// one chip with copies rather than two.
+    /// one chip with copies rather than two, or the same chat, which is one chip.
     public func isSameModel(as other: PeerChip) -> Bool {
-        model == other.model && server.id == other.server.id && leadModel == other.leadModel
+        guard chat == nil, other.chat == nil else {
+            return chat?.sessionID == other.chat?.sessionID && server.id == other.server.id
+        }
+        return model == other.model && server.id == other.server.id && leadModel == other.leadModel
     }
 
     /// A name as a handle: lower case, a hyphen for every run of spaces, and nothing a lead could
@@ -72,11 +99,22 @@ public struct PeerChip: Sendable, Hashable, Codable {
         return handle.isEmpty ? "peer" : handle
     }
 
+    /// A title as a handle: its first words, at most five and ``titleLimit`` characters, so the
+    /// words a chat is called by in a message stay short enough to read.
+    static func handle(ofTitle title: String) -> String {
+        var kept = ""
+        for (index, word) in handle(of: title).split(separator: "-").enumerated() {
+            guard index < 5, kept.isEmpty || kept.count + 1 + word.count <= titleLimit else { break }
+            kept += (kept.isEmpty ? "" : "-") + word.prefix(titleLimit)
+        }
+        return kept.isEmpty ? "chat" : kept
+    }
+
     /// The handle the lead reads for each chip, in order. Two different models with one name get
     /// the machine appended to those not on the lead's server (`opus-arch`), and a pair that still
     /// collides is told apart by its place (`opus-2`), so every handle names one chip.
     public static func handles(_ chips: [PeerChip]) -> [String] {
-        let bases = chips.map { handle(of: $0.name) }
+        let bases = chips.map { $0.chat == nil ? handle(of: $0.name) : handle(ofTitle: $0.name) }
         var counts: [String: Int] = [:]
         for base in bases { counts[base, default: 0] += 1 }
         var handles = chips.indices.map { index -> String in
@@ -94,11 +132,13 @@ public struct PeerChip: Sendable, Hashable, Codable {
     }
 
     /// The chips after the person picks `chip`: a model already in the box gains a copy, up to the
-    /// limit, and `merged` names the chip that should flash; a new one is added at the end.
+    /// limit, and `merged` names the chip that should flash; a new one is added at the end. A chat is
+    /// one chat however often it is picked.
     public static func adding(_ chip: PeerChip, to chips: [PeerChip]) -> (chips: [PeerChip], merged: Int?) {
         guard let index = chips.firstIndex(where: { $0.isSameModel(as: chip) }) else {
             return (chips + [chip], nil)
         }
+        guard chip.chat == nil else { return (chips, index) }
         var updated = chips
         updated[index].copies = min(updated[index].copies + 1, copyLimit)
         return (updated, index)
@@ -109,9 +149,24 @@ public struct PeerChip: Sendable, Hashable, Codable {
     public static func roster(_ chips: [PeerChip], grants: [String: String] = [:]) -> [PeerRosterEntry] {
         zip(chips, handles(chips)).map { chip, handle in
             PeerRosterEntry(
-                handle: handle, name: chip.shownName, server: chip.server, model: chip.model, label: chip.label,
-                level: chip.level, role: chip.role, copies: chip.copies > 1 ? chip.copies : nil,
-                grant: chip.server.address == nil ? nil : grants[chip.server.id], local: chip.local ? true : nil)
+                handle: handle, name: chip.chat == nil ? chip.shownName : chip.name, server: chip.server,
+                model: chip.model, label: chip.label,
+                level: chip.level, role: chip.chat == nil ? chip.role : .ask, copies: chip.copies > 1 ? chip.copies : nil,
+                grant: chip.server.address == nil ? nil : grants[chip.server.id], local: chip.local ? true : nil,
+                chat: chip.chat)
         }
+    }
+
+    /// The chats a roster names on each other server, by server id: what that server's grant for
+    /// this conversation opens, beside runs of its models. A server named only for its models has
+    /// an empty list, so asking for every key asks each server once.
+    public static func chatsByServer(_ roster: [PeerRosterEntry]) -> [(server: PeerServerRef, chats: [String])] {
+        var order: [PeerServerRef] = []
+        var chats: [String: [String]] = [:]
+        for entry in roster where entry.server.address != nil {
+            if chats[entry.server.id] == nil { order.append(entry.server) }
+            chats[entry.server.id, default: []] += [entry.chat?.sessionID].compactMap { $0 }
+        }
+        return order.map { ($0, chats[$0.id] ?? []) }
     }
 }

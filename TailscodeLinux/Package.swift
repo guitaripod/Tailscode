@@ -264,7 +264,8 @@ enum Kit {
     /// 0.112.0 keeps what a person chose on their servers, so icons are the same on every device.
     /// 0.115.0 shows a turn stopped from the press, and gets the stop through a dead connection.
     /// 0.116.0 carries a video to the server ahead of its message, in pieces that survive a drop.
-    static let version = Version(0, 116, 0)
+    /// 0.117.0 lets a message name another chat, which its model may read and ask.
+    static let version = Version(0, 117, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

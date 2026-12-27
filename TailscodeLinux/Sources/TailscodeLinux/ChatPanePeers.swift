@@ -47,6 +47,8 @@ extension ChatPane {
         refreshPeerPlaceholder()
         refreshAskedByLine()
         context.peerLead = peerLeadWord
+        context.peerLeadModel = (chosenModel ?? activeSelection)?.modelID ?? ""
+        context.peerHome = entry?.profileID ?? ""
         var summaries: [String: SubagentSummary] = [:]
         for agent in agents { if let run = agent.peer { summaries[run.run] = agent } }
         let summariesChanged = summaries != context.peerAgents

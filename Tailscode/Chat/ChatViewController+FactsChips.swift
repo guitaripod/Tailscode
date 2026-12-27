@@ -4,6 +4,14 @@ import CodingAgentKit
 import UIKit
 
 extension ChatViewController {
+    /// The transcript's fill read against the model the next send will run on, so a model switch
+    /// re-sizes the ring at once.
+    var contextFill: ContextFill? {
+        transcriptFill?.rewindowed(
+            model: viewModel.selectedModel?.modelID,
+            providerID: viewModel.selectedModel?.providerID, catalog: availableModels)
+    }
+
     /// Everything true about the turn right now, read once per state and shared by the nav status
     /// and the brains, so the two cannot be in different phases.
     func makeFacts(_ state: ConversationState) -> StatusFacts {

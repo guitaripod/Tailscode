@@ -17,6 +17,8 @@ final class PeerBox: @unchecked Sendable {
     private var widgets: [Character: UnsafeMutablePointer<GtkWidget>] = [:]
     private var nextScalar: UInt32 = PeerBox.firstScalar
     private var mending = false
+    /// The chats at work now, by session id, whose chips wear a ring.
+    private var working: Set<String> = []
     /// The chip the first Backspace picked out, which the second one removes.
     private(set) var selected: Character?
     /// A chip was pressed, by its character.
@@ -85,14 +87,19 @@ final class PeerBox: @unchecked Sendable {
         return text
     }
 
-    /// A chip picked from the list, written at `range` (the `@letters` it answers) and followed by
-    /// a space. The same model already in the box gains a copy instead, and that chip flashes.
-    func insert(_ chip: PeerChip, replacing range: Range<Int>?) {
+    /// A chip picked from the list, written at `range` (the `@letters` it answers), or at the caret
+    /// and over what is selected there, and followed by a space unless words that bring their own
+    /// come next. The same model already in the box gains a copy instead, and that chip flashes.
+    func insert(_ chip: PeerChip, replacing range: Range<Int>?, spaced: Bool = true) {
         let text = editor.text
         let placed = ordered(in: text)
         let added = PeerChip.adding(chip, to: placed.map(\.chip))
         let buffer = gtk_text_view_get_buffer(ptr(editor.textView))
-        if let range { delete(scalars(range, in: text), in: buffer) }
+        if let range {
+            delete(scalars(range, in: text), in: buffer)
+        } else {
+            gtk_text_buffer_delete_selection(buffer, 1, 1)
+        }
         if let merged = added.merged {
             let mark = placed[merged].mark
             chips[mark] = added.chips[merged]
@@ -103,7 +110,7 @@ final class PeerBox: @unchecked Sendable {
             var caret = GtkTextIter()
             gtk_text_buffer_get_iter_at_mark(buffer, &caret, gtk_text_buffer_get_insert(buffer))
             anchor(mark, at: &caret, in: buffer)
-            gtk_text_buffer_insert_at_cursor(buffer, " ", -1)
+            if spaced { gtk_text_buffer_insert_at_cursor(buffer, " ", -1) }
         }
         settleVim()
         onChange?()
@@ -125,6 +132,15 @@ final class PeerBox: @unchecked Sendable {
         chips[mark] = chip
         refresh(mark)
         onChange?()
+    }
+
+    /// Puts the ring round the chips of the chats at work now and takes it off the rest.
+    func showWorking(_ sessions: Set<String>) {
+        let named = sessions.intersection(chips.values.compactMap { $0.chat?.sessionID })
+        guard named != working else { return }
+        let changed = named.symmetricDifference(working)
+        working = named
+        for (mark, chip) in chips where chip.chat.map({ changed.contains($0.sessionID) }) == true { refresh(mark) }
     }
 
     func remove(_ mark: Character) {
@@ -271,13 +287,17 @@ final class PeerBox: @unchecked Sendable {
         Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in self?.onOpen?(mark) }
         }
-        if let chip = chips[mark] { gtk_button_set_child(ptr(button), Self.face(chip)) }
+        if let chip = chips[mark] {
+            if chip.chat != nil { Gtk.addClass(button, "chat-chip") }
+            gtk_button_set_child(ptr(button), face(chip))
+            Tip.set(button, Self.tip(chip))
+        }
         return button
     }
 
     private func refresh(_ mark: Character) {
         guard let widget = widgets[mark], let chip = chips[mark] else { return }
-        gtk_button_set_child(ptr(widget), Self.face(chip))
+        gtk_button_set_child(ptr(widget), face(chip))
         Tip.set(widget, Self.tip(chip))
     }
 
@@ -292,9 +312,19 @@ final class PeerBox: @unchecked Sendable {
     }
 
     /// What a chip says: the creature of the model's maker, the name, the machine in small type when it is not the
-    /// lead's, ×n for copies, and the role's tag when it is not the default Work.
-    static func face(_ chip: PeerChip) -> UnsafeMutablePointer<GtkWidget> {
+    /// lead's, ×n for copies, and the role's tag when it is not the default Work. A chat's is its
+    /// model's face, its title and its machine: what may be done with it is the line over the box.
+    private func face(_ chip: PeerChip) -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
+        if let chat = chip.chat {
+            gtk_box_append(
+                ptr(row),
+                PeerFace.chat(
+                    model: chip.model, name: chip.faceName, side: 14, working: working.contains(chat.sessionID)))
+            gtk_box_append(ptr(row), Gtk.word(chip.shownName, css: "peer-chip-name"))
+            if let machine = chip.machineMark { gtk_box_append(ptr(row), Gtk.word(machine, css: "peer-chip-machine")) }
+            return row
+        }
         gtk_box_append(ptr(row), PeerFace.widget(chip, side: 14))
         gtk_box_append(ptr(row), Gtk.word(chip.shownName, css: "peer-chip-name"))
         if let machine = chip.machineMark { gtk_box_append(ptr(row), Gtk.word(machine, css: "peer-chip-machine")) }
@@ -304,6 +334,7 @@ final class PeerBox: @unchecked Sendable {
     }
 
     static func tip(_ chip: PeerChip) -> String {
-        [chip.label, chip.machineMark, PeerReading.role(chip.role)].compactMap { $0 }.joined(separator: " · ")
+        guard chip.chat == nil else { return [chip.name, chip.label, chip.server.name].joined(separator: " · ") }
+        return [chip.label, chip.machineMark, PeerReading.role(chip.role)].compactMap { $0 }.joined(separator: " · ")
     }
 }

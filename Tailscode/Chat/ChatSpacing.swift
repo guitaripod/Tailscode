@@ -39,7 +39,7 @@ enum ChatSpacing {
             return .furniture
         case .cleanAsking, .cleanHolding:
             return .prose
-        case .compaction, .note, .modelSeam, .carried, .chapterHeading:
+        case .compaction, .note, .modelSeam, .carried, .asker, .chapterHeading:
             return .seam
         case .image, .pictures, .videos:
             return .picture

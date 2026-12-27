@@ -253,6 +253,8 @@ final class ChatViewController: UIViewController {
     var expandedAgentGroups: Set<String> = []
     var expandedPeerGroups: Set<String> = []
     var heldPeerCandidates: [PeerCandidate]?
+    /// The person's other chats as the `@` list offers them, built with the models.
+    var heldLinkableChats: [PeerCandidate] = []
     var sendingPeerChips: [PeerChip] = []
     let peerLinesView = PeerLinesView()
     let askedByButton = UIButton(configuration: .plain())
@@ -408,6 +410,8 @@ final class ChatViewController: UIViewController {
             self, selector: #selector(catalogDidChange), name: ModelCatalog.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(looksDidChange), name: MarkLookStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(linkedChatsMoved), name: SessionListCache.workingDidChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(responseStatsDidChange),
             name: ResponseStatsSetting.didChange, object: nil)
@@ -935,13 +939,6 @@ final class ChatViewController: UIViewController {
     var elapsedTicker: Task<Void, Never>?
     var lastStatusPhaseText = ""
     var transcriptFill: ContextFill?
-    /// The transcript's fill read against the model the next send will run on, so a model switch
-    /// re-sizes the ring at once.
-    var contextFill: ContextFill? {
-        transcriptFill?.rewindowed(
-            model: viewModel.selectedModel?.modelID,
-            providerID: viewModel.selectedModel?.providerID, catalog: availableModels)
-    }
     var countedMessages = -1
 
     var shownSpendBadge: String?

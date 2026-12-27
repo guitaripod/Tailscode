@@ -236,6 +236,7 @@ extension ChatViewController {
             if let bubble = cell as? TextBubbleCell {
                 self.offerCleanToggle(row.clean, on: bubble)
                 if row.fromLead { bubble.wearLeadTask() }
+                bubble.wearChatLinks(row.chats)
             }
             return cell
         case .code(let block):
@@ -346,6 +347,11 @@ extension ChatViewController {
                 seam,
                 chip: ModelBadge.chip(
                     selection: seam.selection, effort: nil, catalog: self.availableModels))
+            return cell
+        case .asker(let task):
+            let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: ChatAskerCell.reuseID, for: indexPath) as! ChatAskerCell
+            cell.configure(task) { [weak self] in self?.openLinkedChat(task.session) }
             return cell
         case .carried(let reading):
             let cell = collectionView.dequeueReusableCell(
