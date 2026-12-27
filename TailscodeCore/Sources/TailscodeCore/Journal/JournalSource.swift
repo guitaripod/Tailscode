@@ -111,15 +111,22 @@ public enum JournalSource {
         _ whole: UsageAnalyticsReport, less rest: UsageAnalyticsReport?, of keys: Set<String>, knowsHours: Bool
     ) -> JournalTally {
         let days = whole.daily.filter { keys.contains($0.day) }
+        let turns = days.reduce(0) { $0 + $1.turns }
         let hours = knowsHours && whole.hourTurns.count == 24
             ? whole.hourTurns.enumerated().map { index, turns in
                 max(0, turns - (rest.flatMap { $0.hourTurns.count == 24 ? $0.hourTurns[index] : nil } ?? 0))
             } : nil
         return JournalTally(
-            hours: hours,
+            hours: hours.flatMap { belongs($0, to: turns) ? $0 : nil },
             figures: JournalPage.Figures(
-                turns: days.reduce(0) { $0 + $1.turns }, tools: days.reduce(0) { $0 + $1.toolCalls },
+                turns: turns, tools: days.reduce(0) { $0 + $1.toolCalls },
                 estimateUSD: days.reduce(0) { $0 + $1.costUSD }))
+    }
+
+    /// Whether hours can be this day's: a ledger that answers with more days than it was asked for
+    /// has hours that add up to more than the day. A turn or two may end between the two answers.
+    private static func belongs(_ hours: [Int], to turns: Int) -> Bool {
+        hours.reduce(0, +) <= turns + 2
     }
 
     static func sum(_ tallies: [JournalTally]) -> JournalTally? {

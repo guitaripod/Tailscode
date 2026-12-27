@@ -111,6 +111,33 @@ struct JournalPageTests {
         #expect(JournalSource.sum([]) == nil)
     }
 
+    @Test("no hour says more than its day, and none has turns before it has come")
+    func honestHours() {
+        func report(_ hours: [Int], turns: Int) -> UsageAnalyticsReport {
+            UsageAnalyticsReport(
+                since: Fixtures.now, generatedAt: Fixtures.now, days: 1,
+                daily: [.init(day: Fixtures.today.key, costUSD: 1, tokens: .init(), turns: turns, toolCalls: 0, sessions: 1)],
+                hourTurns: hours)
+        }
+        func tally(_ whole: [Int], less rest: [Int]? = nil, turns: Int) -> JournalTally {
+            JournalSource.tally(
+                report(whole, turns: turns), less: rest.map { report($0, turns: 0) }, of: [Fixtures.today.key], knowsHours: true)
+        }
+        let flat = [Int](repeating: 1, count: 24)
+        #expect(tally(flat, turns: 24).hours == flat)
+        #expect(tally(flat, turns: 20).hours == nil && tally(flat, turns: 20).figures.turns == 20)
+        #expect(tally(flat.map { $0 * 3 }, less: flat.map { $0 * 2 }, turns: 24).hours == flat)
+        let page = JournalGather.page(Fixtures.page(Fixtures.busy), with: tally(flat, turns: 24))
+        #expect(page.hours.map(\.turns) == [Int](repeating: 1, count: 15) + [Int](repeating: 0, count: 9))
+    }
+
+    @Test("the demo's own ledger, which answers a month whatever it is asked, leaves the hours to the changes")
+    func demoHours() async {
+        let sources = [ShippedSearch.Source(profileID: "demo", name: "studio", backend: DemoWorld.claude)]
+        let tally = await JournalSource.tally(.today(), sources: sources)
+        #expect(tally != nil && tally?.hours == nil)
+    }
+
     @Test("the span: a week starts where the person's does, steps stay in reach, and turning comes back")
     func spans() {
         let calendar = Fixtures.calendar

@@ -170,12 +170,14 @@ public enum JournalGather {
     }
 
     /// The page with what the servers' ledgers say of its turns: every hour's, where they can say,
-    /// and the figures.
+    /// and the figures. A server in another zone counts by its own clock, so an hour that has not
+    /// come yet here stays empty.
     public static func page(_ page: JournalPage, with tally: JournalTally) -> JournalPage {
         var page = page
         page.figures = tally.figures
         if let turns = tally.hours, turns.count == page.hours.count {
-            for index in page.hours.indices { page.hours[index].turns = turns[index] }
+            let begun = Double(turns.count) * (page.lived ?? 1)
+            for index in page.hours.indices where Double(index) < begun { page.hours[index].turns = turns[index] }
         }
         return page
     }
