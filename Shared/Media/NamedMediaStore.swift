@@ -207,6 +207,7 @@ final class NamedMediaStore {
             return target
         }
         _ = pruned
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try await backend.fetchFile(file, to: target)
         return target
     }
