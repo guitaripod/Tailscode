@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NeuralMetalContext.warm()
         ColosseumMetalView.prewarm()
         MeterRenderer.prewarm()
+        LakeView.prewarm()
         MacAuraSpeaker.shared.warmIfOn()
         FlashingLights.follow()
         MeterStage.shared.stillWhen = { !MotionBudget.animationAllowed }

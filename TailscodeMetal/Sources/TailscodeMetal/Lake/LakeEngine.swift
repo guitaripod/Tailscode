@@ -6,7 +6,8 @@ import TailscodeCore
 
 /// A lake's clockwork: a thread of its own draws a frame each time the display asks for one, as
 /// often as what happens on the lake is worth, and none while nobody can see it. The interface's
-/// thread only leaves it errands, so neither ever waits for the other.
+/// thread only leaves it errands, so neither ever waits for the other. The same thread builds what lakes
+/// are drawn with when it is the first to need it, and the errands wait until it has.
 final class LakeEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendable {
     typealias Errand = (inout JournalLakeDirector, LakeRenderer, Double) -> Void
 
@@ -25,11 +26,14 @@ final class LakeEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
 
     private static let fullLoad = 0.6
     private static let weighing = 40
+    /// The first frame of a lake is done. Said on the thread the GPU answers on.
+    var onFirstFrame: (@Sendable () -> Void)?
     /// The GPU cannot keep up at this size. Said on the thread the GPU answers on.
     var onStrain: (@Sendable () -> Void)?
 
-    private let kit: LakeKit
-    private let renderer: LakeRenderer
+    private let build: @Sendable () -> LakeKit?
+    private var tools: (kit: LakeKit, renderer: LakeRenderer)?
+    private var hasShown = false
     private let lock = NSLock()
     private var box = Box()
     private var layer: CAMetalLayer?
@@ -40,14 +44,9 @@ final class LakeEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     private var lastAsked = 0.0
     private var patience = 2.0
 
-    override init() {
-        fatalError("a lake is made from its kit")
-    }
-
-    init?(kit: LakeKit?) {
-        guard let kit, let renderer = LakeRenderer(kit: kit) else { return nil }
-        self.kit = kit
-        self.renderer = renderer
+    /// `build` is asked for the kit once, on the thread that draws.
+    init(build: @escaping @Sendable () -> LakeKit? = { .shared }) {
+        self.build = build
         super.init()
     }
 
@@ -67,6 +66,8 @@ final class LakeEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     }
 
     private func run(_ layer: CAMetalLayer) {
+        guard let kit = build(), let renderer = LakeRenderer(kit: kit) else { return }
+        tools = (kit, renderer)
         drawer = pthread_self()
         let isWanted = locked { box in
             if !box.isStopped { box.loop = CFRunLoopGetCurrent() }
@@ -165,7 +166,7 @@ final class LakeEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
 
     private func draw(_ update: CAMetalDisplayLink.Update, _ link: CAMetalDisplayLink) {
         let now = update.targetPresentationTimestamp
-        guard now > lastShown else { return }
+        guard now > lastShown, let (kit, renderer) = tools else { return }
         let gap = now - lastShown
         lastShown = now
         let began = CACurrentMediaTime()
@@ -181,6 +182,10 @@ final class LakeEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         locked { $0.flying += 1 }
         let room = 1 / Double(max(rate, 1))
         commands.addCompletedHandler { [weak self] done in self?.finished(in: done.gpuEndTime - done.gpuStartTime, of: room) }
+        if !hasShown, renderer.hasLake {
+            hasShown = true
+            commands.addCompletedHandler { [weak self] _ in self?.onFirstFrame?() }
+        }
         renderer.encode(frame, into: update.drawable.texture, commands: commands)
         commands.present(update.drawable)
         commands.commit()

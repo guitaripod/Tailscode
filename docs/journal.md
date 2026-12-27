@@ -82,6 +82,12 @@ screen's full rate while something happens or a finger is on it, at half while w
 page is only read; out of sight it draws nothing. One frame took 0.53 ms (median, iPhone's size, Metal's own clock).
 With Reduce Motion nothing moves: the sun stands where it belongs and the words are simply there.
 
+Its programs are compiled from their source at every launch: 2.5 s on an iPhone XS the first time and 1.0 s
+after that, so the interface's thread never asks for them: the lake's own thread builds them (`LakeKit.shared`), launch
+does it ahead (`LakeView.prewarm`), and `LakeDawn`, a plain sky at the noon every lake begins at, stands in until the
+first frame is there. `tailscode.log` says how long it took and on which thread (`journal lake: programs
+ready ms=… main=…`).
+
 ## 4. Where it is
 
 - iPhone and iPad: `Tailscode/Journal`, a row of the sidebar. Mac: `Journal*.swift`, a tile of the sidebar, ⇧⌘J.

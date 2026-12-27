@@ -43,6 +43,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         ColosseumMetalView.prewarm()
         MeterRenderer.prewarm()
         MediaStageView.prewarm()
+        LakeView.prewarm()
         LockedBoot.whenOpen { [weak coordinator] in
             guard let coordinator else { return }
             Self.route(connectionOptions, session: session, to: coordinator)

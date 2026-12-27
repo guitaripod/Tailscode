@@ -1,11 +1,18 @@
 import Foundation
 @preconcurrency import Metal
+import MidgarCore
+import QuartzCore
 import TailscodeCore
 
 /// Everything the Journal's lakes share: the device, its queue, the programs, and the noise their
-/// clouds and water are made of. Built once, away from the interface's thread.
+/// clouds and water are made of. Built once. Its programs are compiled from their source, which takes a
+/// phone a second and more at every launch, so the interface's thread never asks for ``shared``: it asks
+/// for ``screen``, and a lake's own thread builds the rest.
 public final class LakeKit: @unchecked Sendable {
-    public static let shared: LakeKit? = LakeKit()
+    private static let performance = MidgarLog.Category("performance")
+    /// The device lakes are drawn on, known at once.
+    public static let screen: MTLDevice? = MTLCreateSystemDefaultDevice()
+    public static let shared: LakeKit? = timed { LakeKit(device: screen) }
     public static let pixelFormat = MTLPixelFormat.bgra8Unorm
 
     let device: MTLDevice
@@ -41,6 +48,14 @@ public final class LakeKit: @unchecked Sendable {
 
     /// Builds it all at a quiet moment, so a page never waits for it.
     public static func prewarm() { DispatchQueue.global(qos: .utility).async { _ = shared } }
+
+    private static func timed(_ build: () -> LakeKit?) -> LakeKit? {
+        let began = CACurrentMediaTime()
+        let kit = build()
+        let took = Int((CACurrentMediaTime() - began) * 1000)
+        MidgarLog.info("journal lake: programs \(kit == nil ? "refused" : "ready") ms=\(took) main=\(Thread.isMainThread)", category: Self.performance)
+        return kit
+    }
 
     private static func clouds(on device: MTLDevice) -> MTLTexture? {
         let side = 256

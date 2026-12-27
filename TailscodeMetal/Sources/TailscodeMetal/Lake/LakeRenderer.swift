@@ -49,6 +49,9 @@ public final class LakeRenderer {
     private var lit = 0
     public var dress = LakeDress(ground: PresenceRGB(red: 0, green: 0, blue: 0), isDark: true)
 
+    /// Whether it was told what to draw.
+    var hasLake: Bool { profile != nil }
+
     public init?(kit: LakeKit? = .shared) {
         guard let kit else { return nil }
         self.kit = kit

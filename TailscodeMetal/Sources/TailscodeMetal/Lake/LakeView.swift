@@ -11,7 +11,8 @@ import QuartzCore
 import TailscodeCore
 
 /// The Journal's lake on screen, the same on an iPhone, an iPad and a Mac. It is told what the page
-/// knows and what a finger does, and draws itself; it never waits for anybody and nobody for it.
+/// knows and what a finger does, and draws itself; it never waits for anybody and nobody for it. Until
+/// its first frame is there a plain sky of the same tones stands in for it (``LakeDawn``).
 @MainActor
 public final class LakeView: LakeBaseView {
     /// How many pixels it is drawn in at the most: its trees are a few of them wide, and everything
@@ -21,6 +22,7 @@ public final class LakeView: LakeBaseView {
     private static let leastAffordable = 0.3
 
     private let engine: LakeEngine?
+    private var dawn: LakeDawn? = LakeDawn()
     private var hasStarted = false
     private var shown: (span: JournalSpan, lake: JournalLake)?
     private var weather: JournalWeather?
@@ -30,10 +32,12 @@ public final class LakeView: LakeBaseView {
     private var drawnInset: CGFloat = 0
 
     public static func prewarm() { LakeKit.prewarm() }
-    public static var isSupported: Bool { LakeKit.shared != nil }
+    public static var isSupported: Bool { LakeKit.screen != nil }
 
-    public init() {
-        engine = LakeEngine(kit: LakeKit.shared)
+    public convenience init() { self.init(engine: LakeKit.screen.map { _ in LakeEngine() }) }
+
+    init(engine: LakeEngine?) {
+        self.engine = engine
         super.init(frame: .zero)
         #if canImport(UIKit)
             isUserInteractionEnabled = false
@@ -42,12 +46,16 @@ public final class LakeView: LakeBaseView {
             wantsLayer = true
             layerContentsRedrawPolicy = .never
         #endif
-        metalLayer.device = LakeKit.shared?.device
+        metalLayer.device = LakeKit.screen
         metalLayer.pixelFormat = LakeKit.pixelFormat
         metalLayer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         metalLayer.framebufferOnly = true
         metalLayer.isOpaque = true
         metalLayer.contentsGravity = .resizeAspectFill
+        if let dawn { metalLayer.addSublayer(dawn) }
+        engine?.onFirstFrame = { [weak self] in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.breakDay() } }
+        }
     }
 
     @available(*, unavailable)
@@ -106,6 +114,7 @@ public final class LakeView: LakeBaseView {
     public var dress: LakeDress? {
         didSet {
             guard let dress, dress != oldValue else { return }
+            dawn?.wear(dress)
             engine?.send { _, renderer, _ in renderer.dress = dress }
         }
     }
@@ -158,7 +167,14 @@ public final class LakeView: LakeBaseView {
         engine?.hide(isUnseen || window == nil)
     }
 
+    /// The lake is there: what stood in for it goes.
+    private func breakDay() {
+        dawn?.leave()
+        dawn = nil
+    }
+
     private func measure() {
+        dawn?.fill(bounds)
         guard let screenScale, bounds.width >= 1, bounds.height >= 1 else { return }
         let most = (Self.budget * Self.affordable / Double(bounds.width * bounds.height)).squareRoot()
         let scale = min(Double(screenScale), max(most, 0.8))
