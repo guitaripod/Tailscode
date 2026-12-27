@@ -227,6 +227,7 @@ final class SessionListViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        fitSearchField()
         fitSearchPlaceholder()
         refreshFootInsets()
         if view.window != nil { takeDeferredRender() }

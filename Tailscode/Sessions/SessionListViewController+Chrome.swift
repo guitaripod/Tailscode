@@ -275,6 +275,19 @@ extension SessionListViewController {
         navigationController.setToolbarHidden(hidden, animated: animated)
     }
 
+    /// A column runs on under the sidebar beside it, and gives that room up when the sidebar is put
+    /// away. Its bar is made narrower then without being laid out again, and the search field went on
+    /// past the column's edge. The bar has its new width only after this screen was laid out, so it
+    /// is asked a turn later.
+    func fitSearchField() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let bar = self.navigationController?.navigationBar else { return }
+            let field = self.searchController.searchBar
+            guard field.superview === bar, field.frame.width > bar.bounds.width + 0.5 else { return }
+            bar.setNeedsLayout()
+        }
+    }
+
     /// The long placeholder says what return does and is only worth showing whole: a field too
     /// narrow for it, a column beside a conversation or a language that runs long, shows the short
     /// one rather than a sentence cut off mid-word.
