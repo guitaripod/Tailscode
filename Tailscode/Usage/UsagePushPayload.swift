@@ -20,13 +20,14 @@ enum UsageGaugeFormat {
         String(localized: "\(spend) / \(cap) · \(requests) req")
     }
 
-    /// A gauge label as a person reads it. The Go window names travel English
-    /// between the app, the widget and the notification service, which match on
-    /// them; only the rendered form is translated. Labels a server sent are its
-    /// own and pass through untouched.
+    /// A gauge label as a person reads it. The names of the windows every plan has
+    /// travel English between the app, the widget and the notification service, which
+    /// match on them; only the rendered form is translated. Any other label a server
+    /// sent is its own and passes through untouched.
     static func gaugeLabel(_ label: String) -> String {
         switch label {
         case "5-hour": return String(localized: "5-hour")
+        case "Session": return String(localized: "Session")
         case "Weekly": return String(localized: "Weekly")
         case "Monthly": return String(localized: "Monthly")
         default: return label

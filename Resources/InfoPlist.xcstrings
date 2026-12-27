@@ -61,7 +61,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode 会连接到你在自己机器上运行的编程代理服务器，包括本地网络中的服务器。"
+            "value": "Tailscode 会连接到你在自己机器上运行的编程智能体服务器，包括本地网络中的服务器。"
           }
         },
         "zh-Hant": {
@@ -465,7 +465,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用语音与你的编程代理对话。你的声音只会通过你的 tailnet 发送到你所选择的服务器，不会发往其他任何地方。"
+            "value": "用语音与你的编程智能体对话。你的声音只会通过你的 tailnet 发送到你所选择的服务器，不会发往其他任何地方。"
           }
         },
         "zh-Hant": {
@@ -667,7 +667,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在批准代理正在等待的命令之前，请确认是你本人。"
+            "value": "在批准智能体正在等待的命令之前，请确认是你本人。"
           }
         },
         "zh-Hant": {

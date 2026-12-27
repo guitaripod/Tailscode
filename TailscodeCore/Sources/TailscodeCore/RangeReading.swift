@@ -56,10 +56,12 @@ public enum RangeWords {
     }
 
     /// When the limit is reached, as a countdown when it is near and a day and time when it is not,
-    /// and always *about*: it is a projection.
+    /// and always *about*: it is a projection. The countdown has an entry of its own in the
+    /// catalogue (`in %1$@`): English says "in" of a place and of the time a thing took as well,
+    /// and most languages have another word for a time still to come.
     public static func wallWhen(_ wallAt: Date, now: Date, clock: RangeClock) -> String {
         if wallAt.timeIntervalSince(now) <= countdownWithin {
-            return Localized.text("in %@", QuotaSurface.countdown(to: wallAt, now: now))
+            return Localized.text("in %1$@", QuotaSurface.countdown(to: wallAt, now: now))
         }
         return Localized.text("about %@", clock.dayTime(wallAt))
     }

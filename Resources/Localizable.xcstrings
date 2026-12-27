@@ -174769,7 +174769,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "setzt sich zurück %@"
+            "value": "Reset in %@"
           }
         },
         "en": {
@@ -174799,7 +174799,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ にリセット"
+            "value": "%@ 後にリセット"
           }
         },
         "ko": {
@@ -177746,7 +177746,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "~setzt sich zurück %@"
+            "value": "~Reset in %@"
           }
         },
         "en": {
@@ -177776,7 +177776,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "~%@ にリセット"
+            "value": "約 %@ 後にリセット"
           }
         },
         "ko": {
@@ -196571,7 +196571,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "belegt"
+            "value": "in Verwendung"
           }
         },
         "en": {
@@ -322374,9 +322374,33 @@
           }
         },
         "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d modeli"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d model"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d modele"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d modeli"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d modelu"
+                }
+              }
+            }
           }
         },
         "da": {
@@ -367864,13 +367888,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "行数"
+            "value": "列表"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "列數"
+            "value": "列表"
           }
         },
         "pl": {
@@ -424872,7 +424896,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "告诉代理这里要改什么"
+            "value": "告诉智能体这里要改什么"
           }
         },
         "zh-Hant": {
@@ -431378,7 +431402,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "較長的通話大約每一分半鐘會重置一次；代理會保留記憶，語音則不會"
+            "value": "較長的通話大約每一分半鐘會重設一次；代理會保留記憶，語音則不會"
           }
         },
         "da": {
@@ -435210,7 +435234,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在聆听。代理正在工作"
+            "value": "正在聆听。智能体正在工作"
           }
         },
         "zh-Hant": {
@@ -435715,7 +435739,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已发送给代理"
+            "value": "已发送给智能体"
           }
         },
         "zh-Hant": {
@@ -436422,7 +436446,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "代理已完成"
+            "value": "智能体已完成"
           }
         },
         "zh-Hant": {
@@ -456521,7 +456545,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 上有程序响应了，但它不是 Tailscode 认识的编程代理。请在该电脑上重新运行安装命令，然后再试一次。"
+            "value": "%@ 上有程序响应了，但它不是 Tailscode 认识的编程智能体。请在该电脑上重新运行安装命令，然后再试一次。"
           }
         },
         "zh-Hant": {
@@ -456622,7 +456646,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 可以连接，但上面还没有运行编程代理。请在该电脑上运行安装命令；如果已经安装，就在那里启动代理。"
+            "value": "%@ 可以连接，但上面还没有运行编程智能体。请在该电脑上运行安装命令；如果已经安装，就在那里启动智能体。"
           }
         },
         "zh-Hant": {
@@ -456723,7 +456747,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 已经启动并有服务在监听，但它没有以编程代理的身份响应。请在该电脑上重新运行安装命令，然后再试一次。"
+            "value": "%@ 已经启动并有服务在监听，但它没有以编程智能体的身份响应。请在该电脑上重新运行安装命令，然后再试一次。"
           }
         },
         "zh-Hant": {
@@ -458541,7 +458565,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode 控制电脑上的编程代理。下方每个步骤都会自动检查。"
+            "value": "Tailscode 控制电脑上的编程智能体。下方每个步骤都会自动检查。"
           }
         },
         "zh-Hant": {
@@ -458945,7 +458969,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "电脑是指在你的 Tailscale 网络中运行编程代理的那台电脑。"
+            "value": "电脑是指在你的 Tailscale 网络中运行编程智能体的那台电脑。"
           }
         },
         "zh-Hant": {
@@ -459147,7 +459171,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台 Mac 已加入你的 tailnet。运行代理的电脑必须登录同一个账户。"
+            "value": "这台 Mac 已加入你的 tailnet。运行智能体的电脑必须登录同一个账户。"
           }
         },
         "zh-Hant": {
@@ -459248,7 +459272,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台电脑已加入 tailnet。运行代理的电脑必须登录同一个账户。"
+            "value": "这台电脑已加入 tailnet。运行智能体的电脑必须登录同一个账户。"
           }
         },
         "zh-Hant": {
@@ -460157,7 +460181,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "适用于已经运行代理的电脑。"
+            "value": "适用于已经运行智能体的电脑。"
           }
         },
         "zh-Hant": {
@@ -460561,7 +460585,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将其粘贴到电脑的终端中。它会安装并启动代理，然后打印一个二维码和一个链接。"
+            "value": "将其粘贴到电脑的终端中。它会安装并启动智能体，然后打印一个二维码和一个链接。"
           }
         },
         "zh-Hant": {
@@ -465314,7 +465338,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你自己伺服器上 GPU 中的語音模型會聽取並記下你的話，每個完整句子（不少於三個字詞）都會以一般訊息的形式送給此聊天中的智能體，就像你親手打字一樣。"
+            "value": "你自己伺服器上 GPU 中的語音模型會聽取並記下你的話，每個完整句子（不少於三個字詞）都會以一般訊息的形式送給此聊天中的代理，就像你親手打字一樣。"
           }
         },
         "da": {
@@ -465415,7 +465439,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這是刻意設計：負責聆聽的模型說話能力還不夠好，所以它保持沉默，而提示音會告訴你智能體何時完成。"
+            "value": "這是刻意設計：負責聆聽的模型說話能力還不夠好，所以它保持沉默，而提示音會告訴你代理何時完成。"
           }
         },
         "da": {
@@ -465516,7 +465540,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "聽到的內容會隨著抵達即時顯示，有時會有誤，所以智能體收到的就是聽到的內容；沒有任何內容離開你的 tailnet，因為音訊只從這台裝置傳到你自己的機器，不會傳到其他地方。"
+            "value": "聽到的內容會隨著抵達即時顯示，有時會有誤，所以代理收到的就是聽到的內容；沒有任何內容離開你的 tailnet，因為音訊只從這台裝置傳到你自己的機器，不會傳到其他地方。"
           }
         },
         "da": {
@@ -465819,7 +465843,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "智能體完成時會響起提示音"
+            "value": "代理完成時會響起提示音"
           }
         },
         "da": {
@@ -465920,7 +465944,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "它偶爾會聽錯，智能體收到的就是它聽到的內容"
+            "value": "它偶爾會聽錯，代理收到的就是它聽到的內容"
           }
         },
         "da": {
@@ -466122,7 +466146,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "它不會回話，也無法停止智能體；要做到這些，請使用聊天介面"
+            "value": "它不會回話，也無法停止代理；要做到這些，請使用聊天介面"
           }
         },
         "da": {
@@ -470126,7 +470150,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ %@ si reimposta alle %@"
+            "value": "%@ %@ si azzera alle %@"
           }
         },
         "ja": {
@@ -470150,7 +470174,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ %@ é redefinido às %@"
+            "value": "%@ %@ reinicia às %@"
           }
         },
         "zh-Hans": {
@@ -470162,7 +470186,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 的 %@ 將於 %@ 重置"
+            "value": "%@ 的 %@ 將於 %@ 重設"
           }
         },
         "da": {
@@ -470263,7 +470287,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ %@重置"
+            "value": "%@ %@重設"
           }
         },
         "da": {
@@ -485039,7 +485063,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开代理"
+            "value": "打开智能体"
           }
         },
         "zh-Hant": {
@@ -492180,7 +492204,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ prima del ripristino"
+            "value": "%@ prima che si azzeri"
           }
         },
         "ja": {
@@ -492204,7 +492228,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ antes de ser redefinida"
+            "value": "%@ antes de reiniciar"
           }
         },
         "zh-Hans": {
@@ -492216,7 +492240,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "重置前 %@"
+            "value": "重設前 %@"
           }
         },
         "da": {
@@ -495008,7 +495032,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "circa %@ prima del ripristino"
+            "value": "circa %@ prima che si azzeri"
           }
         },
         "ja": {
@@ -495032,7 +495056,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "cerca de %@ antes de ser redefinida"
+            "value": "cerca de %@ antes de reiniciar"
           }
         },
         "zh-Hans": {
@@ -495044,7 +495068,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "重置前約 %@"
+            "value": "重設前約 %@"
           }
         },
         "da": {
@@ -495947,7 +495971,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 个 token · 由代理实测"
+            "value": "%@ 个 token · 由智能体实测"
           }
         },
         "zh-Hant": {
@@ -502512,7 +502536,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "询问了一个代理"
+            "value": "询问了一个智能体"
           }
         },
         "zh-Hant": {
@@ -502613,7 +502637,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "询问代理：%@"
+            "value": "询问智能体：%@"
           }
         },
         "zh-Hant": {
@@ -510188,7 +510212,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在询问代理"
+            "value": "正在询问智能体"
           }
         },
         "zh-Hant": {
@@ -510289,7 +510313,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在询问代理：%@"
+            "value": "正在询问智能体：%@"
           }
         },
         "zh-Hant": {
@@ -521803,7 +521827,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode 通过你的 Tailscale 网络控制你电脑上的编程代理。添加它所在的电脑即可开始。"
+            "value": "Tailscode 通过你的 Tailscale 网络控制你电脑上的编程智能体。添加它所在的电脑即可开始。"
           }
         },
         "zh-Hant": {
@@ -522106,7 +522130,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "先检查 Tailscale，再在你的电脑上找到或安装代理。"
+            "value": "先检查 Tailscale，再在你的电脑上找到或安装智能体。"
           }
         },
         "zh-Hant": {
@@ -522712,7 +522736,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "粘贴你的电脑打印出的链接，或在一台电脑上安装代理。Tailscode 会检查每一步。"
+            "value": "粘贴你的电脑打印出的链接，或在一台电脑上安装智能体。Tailscode 会检查每一步。"
           }
         },
         "zh-Hant": {
@@ -563398,7 +563422,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 个子代理"
+            "value": "1 个子智能体"
           }
         },
         "zh-Hant": {
@@ -563499,7 +563523,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d 个子代理"
+            "value": "%d 个子智能体"
           }
         },
         "zh-Hant": {
@@ -603495,7 +603519,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "更多代理"
+            "value": "更多智能体"
           }
         },
         "zh-Hant": {
@@ -603596,7 +603620,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 的更多代理"
+            "value": "%@ 的更多智能体"
           }
         },
         "zh-Hant": {
@@ -603697,7 +603721,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 上的更多代理"
+            "value": "%@ 上的更多智能体"
           }
         },
         "zh-Hant": {
@@ -603798,7 +603822,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "更多代理…"
+            "value": "更多智能体…"
           }
         },
         "zh-Hant": {
@@ -604505,7 +604529,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有与“%@”匹配的代理"
+            "value": "没有与“%@”匹配的智能体"
           }
         },
         "zh-Hant": {
@@ -604606,7 +604630,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有匹配的代理。"
+            "value": "没有匹配的智能体。"
           }
         },
         "zh-Hant": {
@@ -605616,7 +605640,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前只有它自己的代理。“更多代理…”可以添加一个。"
+            "value": "目前只有它自己的智能体。“更多智能体…”可以添加一个。"
           }
         },
         "zh-Hant": {
@@ -608545,7 +608569,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "搜索代理"
+            "value": "搜索智能体"
           }
         },
         "zh-Hant": {
@@ -611290,7 +611314,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "kysyi %@"
+            "value": "kysyy %@"
           }
         },
         "is": {
@@ -626018,7 +626042,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "由代理命名"
+            "value": "由智能体命名"
           }
         },
         "zh-Hant": {
@@ -631573,7 +631597,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一行精简信息：代理正在做什么，以及这一轮的计时。"
+            "value": "一行精简信息：智能体正在做什么，以及这一轮的计时。"
           }
         },
         "zh-Hant": {
@@ -632280,7 +632304,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "大字显示的一行、正在回复的对象，以及代理最近一分钟的动态。"
+            "value": "大字显示的一行、正在回复的对象，以及智能体最近一分钟的动态。"
           }
         },
         "zh-Hant": {
@@ -638744,7 +638768,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的电脑上运行的是哪个代理？"
+            "value": "你的电脑上运行的是哪个智能体？"
           }
         },
         "zh-Hant": {
@@ -651197,7 +651221,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已在这台设备以及你的代理运行所在的每台机器上查找 Ollama、llama-swap、llama.cpp、LM Studio、vLLM、SGLang 等。"
+            "value": "已在这台设备以及你的智能体运行所在的每台机器上查找 Ollama、llama-swap、llama.cpp、LM Studio、vLLM、SGLang 等。"
           }
         },
         "zh-Hant": {
@@ -651399,7 +651423,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 上的代理可以在那里设置一个小模型。它会开启一个新对话，把请求写清楚，它执行的每一步都需要你批准。"
+            "value": "%@ 上的智能体可以在那里设置一个小模型。它会开启一个新对话，把请求写清楚，它执行的每一步都需要你批准。"
           }
         },
         "zh-Hant": {
@@ -651500,7 +651524,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请代理设置一个"
+            "value": "请智能体设置一个"
           }
         },
         "zh-Hant": {
@@ -654429,7 +654453,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的代理"
+            "value": "你的智能体"
           }
         },
         "zh-Hant": {
@@ -654530,7 +654554,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 也可以将它作为代理运行。"
+            "value": "%@ 也可以将它作为智能体运行。"
           }
         },
         "zh-Hant": {
@@ -654631,7 +654655,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的代理服务器都没有列出它。只要 omp 和 opencode 的配置中写明它，它们就能运行本地模型。"
+            "value": "你的智能体服务器都没有列出它。只要 omp 和 opencode 的配置中写明它，它们就能运行本地模型。"
           }
         },
         "zh-Hant": {
@@ -662883,7 +662907,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "根据所提的要求和代理一路上说的话整理而成。数字是统计出来的。"
+            "value": "根据所提的要求和智能体一路上说的话整理而成。数字是统计出来的。"
           }
         },
         "zh-Hant": {
@@ -683871,7 +683895,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你自己运行的模型会阅读代理的笔记，并说明这一轮工作的目的和进展。任何内容都不会离开你的机器。"
+            "value": "你自己运行的模型会阅读智能体的笔记，并说明这一轮工作的目的和进展。任何内容都不会离开你的机器。"
           }
         },
         "zh-Hant": {
@@ -685487,7 +685511,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "让代理来设置"
+            "value": "让智能体来设置"
           }
         },
         "zh-Hant": {
@@ -686093,7 +686117,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此设备和代理运行所在的机器上都没有响应。以下任一方式都能获得一个模型。"
+            "value": "此设备和智能体运行所在的机器上都没有响应。以下任一方式都能获得一个模型。"
           }
         },
         "zh-Hant": {
@@ -712555,7 +712579,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的代理完成的工作 %@，在此操控"
+            "value": "你的智能体完成的工作 %@，在此操控"
           }
         },
         "zh-Hant": {
@@ -713060,7 +713084,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按年付费，第三次付款后 Pro 永久归你，也可以一次性付费。无广告、无追踪，你和你的代理之间没有服务器。"
+            "value": "按年付费，第三次付款后 Pro 永久归你，也可以一次性付费。无广告、无追踪，你和你的智能体之间没有服务器。"
           }
         },
         "zh-Hant": {
@@ -716357,7 +716381,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sur tes machines"
+            "value": "Sur vos machines"
           }
         },
         "it": {
@@ -718478,7 +718502,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "tu peux y accéder"
+            "value": "vous pouvez y accéder"
           }
         },
         "it": {
@@ -749016,7 +749040,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此对话的服务器需要 1.72 才能主控其他代理"
+            "value": "此对话的服务器需要 1.72 才能主控其他智能体"
           }
         },
         "zh-Hant": {
@@ -853790,6 +853814,107 @@
           "stringUnit": {
             "state": "translated",
             "value": "síðast %1$@ → %2$@ tákn"
+          }
+        }
+      }
+    },
+    "in %1$@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dans %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tra %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 後"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 후"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "za %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "em %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 后"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 後"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "om %@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "om %@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "om %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kuluttua"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eftir %@"
           }
         }
       }

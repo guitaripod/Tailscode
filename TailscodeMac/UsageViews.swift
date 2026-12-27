@@ -690,7 +690,8 @@ final class UsagePanelViewController: NSViewController {
         captionRow.orientation = .horizontal
         captionRow.alignment = .firstBaseline
         let name = RowKit.label(
-            "\(quota.providerName) · \(gauge.label)", font: MacTheme.Ramp.font(.cardTitle),
+            "\(quota.providerName) · \(UsageGaugeFormat.gaugeLabel(gauge.label))",
+            font: MacTheme.Ramp.font(.cardTitle),
             color: UsageFormat.brandColor(slug) ?? MacTheme.Color.label)
         name.setContentCompressionResistancePriority(.init(200), for: .horizontal)
         let amount = RowKit.label(
@@ -863,7 +864,8 @@ final class UsagePanelViewController: NSViewController {
         block.spacing = 3
 
         let title = RowKit.label(
-            gauge.label, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.label)
+            UsageGaugeFormat.gaugeLabel(gauge.label), font: MacTheme.Ramp.font(.panelFootnote),
+            color: MacTheme.Color.label)
         title.setContentCompressionResistancePriority(.init(200), for: .horizontal)
         let amount = RowKit.label(
             UsageFormat.amount(for: gauge),

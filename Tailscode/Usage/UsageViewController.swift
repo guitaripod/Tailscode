@@ -614,8 +614,8 @@ final class UsageViewController: UIViewController {
             let remaining = QuotaSurface.countdown(to: resetsAt)
             parts.append(
                 gauge.trustedReset
-                    ? String(localized: "resets \(remaining)")
-                    : String(localized: "~resets \(remaining)"))
+                    ? String(localized: "resets in \(remaining)")
+                    : String(localized: "resets in about \(remaining)"))
         }
         return parts.isEmpty ? "—" : parts.joined(separator: " · ")
     }

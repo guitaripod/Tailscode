@@ -482,7 +482,7 @@ extension AgentFinish {
             return Localized.text("Finished")
         case .done:
             var parts = [Localized.text("Done")]
-            if let duration, duration >= 1 { parts[0] += " " + Localized.text("in %@", clock(duration)) }
+            if let duration, duration >= 1 { parts[0] = Localized.text("Done in %@", clock(duration)) }
             if tools > 0 { parts.append(Localized.text("%lld tools", tools)) }
             if files > 0 {
                 parts.append(
