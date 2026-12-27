@@ -173,14 +173,16 @@ public struct NeuralLiveCard: Sendable, Equatable {
         hasFreshError = fresh
         isRetrying = retrying
         flight = at.map { Self.flight(of: steps[$0], at: $0, steps: steps, readings: readings) }
-        quote =
-            steps.last { NeuralReading.isNote($0) && !$0.text.isEmpty }.flatMap {
-                $0.inChat ? nil : $0
-            }.map {
-                Quote(
-                    stepID: $0.id, speaker: NeuralAccount.speakerName(modelID: turn.modelID),
-                    words: NeuralReadoutText.oneLine($0.text, limit: 240))
-            }
+        quote = Self.heldNote(in: steps).map {
+            Quote(
+                stepID: $0.id, speaker: NeuralAccount.speakerName(modelID: turn.modelID),
+                words: NeuralReadoutText.oneLine($0.text, limit: 240))
+        }
+    }
+
+    /// The note a card of these steps holds up: the newest one, unless the chat keeps showing it.
+    static func heldNote(in steps: [NeuralStep]) -> NeuralStep? {
+        steps.last { NeuralReading.isNote($0) && !$0.text.isEmpty }.flatMap { $0.inChat ? nil : $0 }
     }
 
     private static func motion(for verdict: NeuralVerdict.Turn, state: NeuralState) -> NeuralMotion {
@@ -306,6 +308,13 @@ extension NeuralBrainModel {
     /// The live card of a turn still running; nil for a settled one.
     public var liveCard: NeuralLiveCard? {
         turn.outcome == .running ? NeuralLiveCard(model: self) : nil
+    }
+
+    /// The step whose note the live card holds up, without making the card: a client asks on every
+    /// word of an answer when it first saw the note, and a whole card for that was a twentieth of
+    /// what a word cost.
+    public var heldNoteID: String? {
+        turn.outcome == .running ? NeuralLiveCard.heldNote(in: turn.steps)?.id : nil
     }
 
     /// Whether a running turn's card has anything that moves by itself, which is distinct from

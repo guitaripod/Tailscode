@@ -391,6 +391,7 @@ struct NeuralTurnTests {
         ]
         let shown = NeuralTurns.partition(messages: messages, running: true)[0]
         #expect(NeuralLiveCard(model: NeuralBrainModel(turn: shown)).quote == nil)
+        #expect(NeuralBrainModel(turn: shown).heldNoteID == nil)
 
         var held = messages
         held[2] = Fixtures.message(
@@ -398,6 +399,7 @@ struct NeuralTurnTests {
             streaming: true)
         let unseen = NeuralTurns.partition(messages: held, running: true)[0]
         #expect(NeuralLiveCard(model: NeuralBrainModel(turn: unseen)).quote?.words == "Building it.")
+        #expect(NeuralBrainModel(turn: unseen).heldNoteID != nil)
     }
 
     @Test("a newer account of the work folds every note the chat showed before it into the brain")

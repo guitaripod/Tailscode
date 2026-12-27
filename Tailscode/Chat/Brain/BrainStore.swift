@@ -759,10 +759,8 @@ final class BrainLiveMemory {
             signature = next
             lastActivity = now
         }
-        if let quote = model.liveCard?.quote {
-            if quoteArrivals[quote.stepID] == nil {
-                quoteArrivals[quote.stepID] = seeded ? now : Date(timeIntervalSince1970: 0)
-            }
+        if let note = model.heldNoteID, quoteArrivals[note] == nil {
+            quoteArrivals[note] = seeded ? now : Date(timeIntervalSince1970: 0)
         }
         seeded = true
     }

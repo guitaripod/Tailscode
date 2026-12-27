@@ -179,6 +179,7 @@ struct NeuralLiveCardTests {
         #expect(NeuralLiveCard.quoteHold == 4)
         #expect(quote.line(fittingChars: 30).hasPrefix("\(quote.speaker): "))
         #expect(L.running([[V.bash("ls")]]).liveCard?.quote == nil)
+        #expect(model.heldNoteID == quote.stepID && L.running([[V.bash("ls")]]).heldNoteID == nil)
     }
 
     @Test("the active zone breathes on the shared swell, a wait knocks, and a stuck or reduced card holds still")
