@@ -271,6 +271,9 @@ extension TranscriptRow {
         return chunks
     }
 
+    /// What a reader's "show all" on a code row is remembered under.
+    static func codeFold(_ key: String) -> String { "\(key)#code" }
+
     /// A fenced block: a gutter of line numbers, the code scrolling sideways and never down, and
     /// under a long one a button naming the lines behind it. The block has no header row of its
     /// own: its language and its copy appear at its top corner when the pointer is on it
@@ -289,7 +292,7 @@ extension TranscriptRow {
         RowKit.ground(
             behind: column, fill: MacTheme.Color.canvasRaised, radius: MacTheme.Radius.control)
 
-        let foldKey = "\(key)#code"
+        let foldKey = Self.codeFold(key)
         var opened = context?.isExpanded(foldKey) ?? false
         var lines = RowKit.codeLines(body, language: language, expanded: opened)
         column.addArrangedSubview(lines)

@@ -171,6 +171,7 @@ extension ChatChecks {
         try expect(
             held.canvasHold == nil && held.followsBottom && held.isNearBottom(),
             "and a table that fills the page in one piece is followed to its end")
+        try writtenCode(in: held, after: asked, expect)
         heldWindow.contentView = nil
         windows.removeAll { $0 === heldWindow }
 
@@ -399,5 +400,52 @@ extension ChatChecks {
         try expect(
             misses.isEmpty,
             "every point of the visible prompt box lands on the text view: \(misses.count) of them do not, first \(misses.prefix(4)) in a box \(frame.size)")
+    }
+
+    /// The wave can write a code block: it finds the label holding the code, counts the lines the
+    /// row shows and no others, and paints them. A block it cannot paint is pasted, and everything
+    /// after it in a tidied reply waits for the watchdog to give the block up.
+    private static func writtenCode(
+        in pane: TranscriptViewController, after asked: ChatMessage, _ expect: (Bool, String) throws -> Void
+    ) throws {
+        let long = (1...40).map { "let line\($0) = \($0)" }.joined(separator: "\n")
+        let blocks = [
+            ("one line", "", "swift test"), ("a short block", "swift", "let a = 1\nlet b = 2"),
+            ("a patch", "diff", "+ let a = 1\n- let b = 2"), ("a folded block", "swift", long),
+        ]
+        for (name, language, body) in blocks {
+            let reply = message(
+                "code", .assistant,
+                [MessagePart(id: name, kind: .text("```\(language)\n\(body)\n```"))])
+            pane.show(
+                state: ConversationState(
+                    messages: [asked, reply], status: .idle, connection: .live, hasLoadedTranscript: true))
+            pane.view.layoutSubtreeIfNeeded()
+            let index = pane.renderedRows.lastIndex {
+                if case .codeBlock = $0.kind { true } else { false }
+            }
+            guard let index else {
+                try expect(false, "\(name) draws a code row")
+                continue
+            }
+            let row = pane.renderedRows[index]
+            let label = TranscriptViewController.streamedLabel(in: pane.rowViews[index], kind: row.kind)
+            let shown = TranscriptBlocks.fold(body, expanded: false).shown
+            try expect(label?.stringValue == shown, "the wave finds the words of \(name)")
+            try expect(
+                pane.renderedLength(of: row) == shown.utf16.count, "and counts only the lines \(name) shows")
+            guard MotionBudget.cascadeAllowed else { continue }
+            let height = label?.intrinsicContentSize.height
+            pane.cascade.focus(
+                row.key, length: shown.utf16.count, sealed: true, ultracode: false, write: true)
+            try expect(pane.paintCascade(), "and paints \(name)")
+            try expect(
+                label?.stringValue == shown && label?.intrinsicContentSize.height == height,
+                "without moving a line of it")
+            pane.cascade.release()
+            try expect(
+                pane.settleCascade(on: row.key, in: pane.renderedRows) && label?.stringValue == shown,
+                "and hands \(name) over as it stands")
+        }
     }
 }

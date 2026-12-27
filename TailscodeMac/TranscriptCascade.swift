@@ -43,7 +43,7 @@ extension TranscriptViewController {
         let row = safe == source ? live : live.held(to: safe)
         paced[liveIndex] = row
         cascade.focus(
-            row.key, length: Self.renderedLength(of: row), sealed: writing || !running,
+            row.key, length: renderedLength(of: row), sealed: writing || !running,
             ultracode: composer.auraActive, write: writing)
         guard cascade.key == row.key else {
             if writing {
@@ -85,13 +85,27 @@ extension TranscriptViewController {
     /// UTF-16 code units. Counting graphemes here and slicing UTF-16 there is one number apart per
     /// emoji, and the row's last characters stay painted clear for good while the pacer reports it
     /// settled.
-    static func renderedLength(of row: TranscriptRow) -> Int {
+    func renderedLength(of row: TranscriptRow) -> Int {
         switch row.kind {
         case .agentProse(_, let rendered): return rendered.length
         case .codeBlock(let language, let body):
-            return codeRendering(body, language: language).length
+            return codeRendering(body, language: language, on: row.key).length
         default: return 0
         }
+    }
+
+    /// A reader who opens or folds the block being written changes how many of its lines there are
+    /// to write, so the wave counts them again at once: the lines that opened would be painted
+    /// clear until the agent's next words made it count.
+    func recountCascade(opened fold: String) {
+        guard let key = cascade.key, fold == TranscriptRow.codeFold(key),
+            let row = renderedRows.last(where: { $0.key == key })
+        else { return }
+        cascade.focus(
+            key, length: renderedLength(of: row),
+            sealed: row.writesCleaned || !pending.turnIsOpen(running: lastState?.status == .running),
+            ultracode: composer.auraActive, write: row.writesCleaned)
+        paintCascade()
     }
 
     /// Finishes writing a row the stream has already moved on from.
@@ -121,7 +135,7 @@ extension TranscriptViewController {
         else { return false }
         _ = cascade.renderable(row: key, source, sealed: true, markdown: row.streamsMarkdown)
         cascade.focus(
-            key, length: Self.renderedLength(of: row), sealed: true,
+            key, length: renderedLength(of: row), sealed: true,
             ultracode: composer.auraActive)
         guard cascade.key == key, cascade.owes else { return false }
         lastStreamedKey = key
@@ -150,7 +164,7 @@ extension TranscriptViewController {
         let safe = cascade.renderable(
             row: key, source, sealed: sealed, markdown: row.streamsMarkdown)
         let held = safe == source ? row : row.held(to: safe)
-        let length = Self.renderedLength(of: held)
+        let length = renderedLength(of: held)
         guard length > cascade.revealed else { return false }
         cascade.focus(key, length: length, sealed: sealed, ultracode: composer.auraActive)
         guard cascade.key == key else { return false }
@@ -295,7 +309,7 @@ extension TranscriptViewController {
         let rendered: NSAttributedString
         switch renderedRows[index].kind {
         case .agentProse(_, let prose): rendered = prose
-        case .codeBlock(let language, let body): rendered = Self.codeRendering(body, language: language)
+        case .codeBlock(let language, let body): rendered = codeRendering(body, language: language, on: key)
         default: return false
         }
         let viewID = ObjectIdentifier(label)
@@ -313,10 +327,10 @@ extension TranscriptViewController {
             buffer = CascadePaintBuffer(rendered: rendered, key: key, revealed: tail.revealed)
             waveBuffer = buffer
         }
-        let prose = label as? RowKit.ProseLabel
-        prose?.holdsMeasure = rendered === waveMeasured
+        let painted = label as? RowKit.PaintedLabel
+        painted?.holdsMeasure = rendered === waveMeasured
         label.attributedStringValue = buffer.paint(tail, settled: MacTheme.Color.label)
-        prose?.holdsMeasure = false
+        painted?.holdsMeasure = false
         waveMeasured = rendered
         wavePainted = (key, cascade.paintRevision, viewID, renderedID)
         cascade.landed()

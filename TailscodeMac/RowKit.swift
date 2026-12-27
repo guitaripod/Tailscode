@@ -82,19 +82,27 @@ enum RowKit {
         return label
     }
 
+    /// A label that can be repainted without being measured again, which is what the wave does to
+    /// the answer being written on every frame: the words and their fonts are the ones already
+    /// measured and only their colours move, but a text field told its value changed asks for its
+    /// size again, and the whole transcript's layout ran at the display's rate.
+    class PaintedLabel: NSTextField {
+        /// Set while a repaint changes colours and nothing else.
+        var holdsMeasure = false
+
+        override func invalidateIntrinsicContentSize() {
+            guard !holdsMeasure else { return }
+            super.invalidateIntrinsicContentSize()
+        }
+    }
+
     /// The label prose is set in.
     ///
     /// Its links behave the way links do in any Mac text, whichever backend the chat is on: a hand
     /// over one, a click that opens it when released, and a right-click that offers to open or
     /// copy it — rather than depending on the text field's editor having taken the press, and on
     /// the one message menu that offered link items existing only where a chat can be wound back.
-    /// And it can be repainted without being measured again, which is what the wave
-    /// does to the answer being written on every frame — the words and their fonts are the ones
-    /// already measured and only their colours move, but a text field told its value changed asks
-    /// for its size again, and the whole transcript's layout ran at the display's rate.
-    final class ProseLabel: NSTextField {
-        /// Set while a repaint changes colours and nothing else.
-        var holdsMeasure = false
+    final class ProseLabel: PaintedLabel {
         /// What a message offers a hand resting on it — Copy, Undo — for a reader who has no hand
         /// to rest: asked for when the row is read to them, so an undo that stopped being possible
         /// is not still on the list.
@@ -113,11 +121,6 @@ enum RowKit {
 
         override var attributedStringValue: NSAttributedString {
             didSet { linkFrames = nil }
-        }
-
-        override func invalidateIntrinsicContentSize() {
-            guard !holdsMeasure else { return }
-            super.invalidateIntrinsicContentSize()
         }
 
         override func resetCursorRects() {
@@ -431,7 +434,7 @@ enum RowKit {
                 plain.addAttribute(
                     .foregroundColor, value: MacTheme.Color.syntax(token.role), range: range)
             }
-            label = NSTextField(labelWithAttributedString: plain)
+            label = PaintedLabel(labelWithAttributedString: plain)
         }
         label.lineBreakMode = .byClipping
         label.isSelectable = true
@@ -445,7 +448,7 @@ enum RowKit {
     /// attribute covers only glyph runs, so an attribute-painted wash stops at the last glyph
     /// and reads as a rendering bug rather than a ground. Code never wraps in this field, so a
     /// source row is a drawn row and the rect is arithmetic — row × line height, edge to edge.
-    final class DiffWashField: NSTextField {
+    final class DiffWashField: PaintedLabel {
         var washes: [(row: Int, color: NSColor)] = [] {
             didSet { needsDisplay = true }
         }
@@ -540,6 +543,13 @@ enum RowKit {
         scroll.setContentHuggingPriority(.defaultLow, for: .horizontal)
         row.addArrangedSubview(scroll)
         return row
+    }
+
+    /// The label holding the code among the lines `codeLines` built: past the gutter and inside
+    /// the pane that scrolls it sideways.
+    static func codeLabel(in lines: NSView) -> NSTextField? {
+        let pane = (lines as? NSStackView)?.arrangedSubviews.last as? NSScrollView
+        return pane?.documentView as? NSTextField
     }
 
     /// The copy button of a block: the bytes go to the pasteboard exactly, and the button says

@@ -459,7 +459,7 @@ extension TranscriptViewController {
         case .agentProse(_, let rendered):
             label.attributedStringValue = rendered
         case .codeBlock(let language, let body):
-            label.attributedStringValue = Self.codeRendering(body, language: language)
+            label.attributedStringValue = codeRendering(body, language: language, on: key)
         default:
             return false
         }
@@ -475,19 +475,26 @@ extension TranscriptViewController {
     /// The last rendering is kept because the wave asks for one every frame, and lexing a block that
     /// is still growing at the display's rate is the one cost this path cannot carry. Exactly one
     /// row is ever live, so one entry answers every ask.
-    static func codeRendering(_ body: String, language: String?) -> NSAttributedString {
-        if let memo = codeMemo, memo.body == body, memo.language == language {
+    ///
+    /// Only the lines the row shows: a long block stands folded at its first ones, and the wave
+    /// neither counts nor paints the lines behind its button.
+    func codeRendering(_ body: String, language: String?, on key: String) -> NSAttributedString {
+        let expanded = context.isExpanded(TranscriptRow.codeFold(key))
+        if let memo = Self.codeMemo, memo.expanded == expanded, memo.language == language,
+            memo.body == body
+        {
             return memo.rendering
         }
+        let shown = TranscriptBlocks.fold(body, expanded: expanded).shown
         let font = MacTheme.Ramp.font(.code)
         let rendering: NSAttributedString
         if SyntaxHighlighter.isDiff(language) {
-            rendering = RowKit.diffAttributed(body, font: font)
+            rendering = RowKit.diffAttributed(shown, font: font)
         } else {
             let lexed = NSMutableAttributedString(
-                string: body,
+                string: shown,
                 attributes: [.font: font, .foregroundColor: MacTheme.Color.label])
-            for token in SyntaxHighlighter.tokens(body, language: language) {
+            for token in SyntaxHighlighter.tokens(shown, language: language) {
                 let range = NSRange(location: token.offset, length: token.length)
                 guard NSMaxRange(range) <= lexed.length else { continue }
                 lexed.addAttribute(
@@ -495,25 +502,21 @@ extension TranscriptViewController {
             }
             rendering = lexed
         }
-        codeMemo = (body, language, rendering)
+        Self.codeMemo = (body, language, expanded, rendering)
         return rendering
     }
 
     static var codeMemo:
-        (body: String, language: String?, rendering: NSAttributedString)?
+        (body: String, language: String?, expanded: Bool, rendering: NSAttributedString)?
 
-    /// Where a live row keeps the words: prose is the label itself, a code block keeps its body
-    /// under the header and behind a scroller once it is tall enough to need one.
+    /// Where a live row keeps the words: prose is the label itself, a code block keeps its lines
+    /// above the button that opens them.
     static func streamedLabel(in view: NSView, kind: TranscriptRow.Kind) -> NSTextField? {
         switch kind {
         case .agentProse:
             return view as? NSTextField
         case .codeBlock:
-            guard let stack = view as? NSStackView,
-                let last = stack.arrangedSubviews.last
-            else { return nil }
-            if let field = last as? NSTextField { return field }
-            return (last as? NSScrollView)?.documentView as? NSTextField
+            return (view as? NSStackView)?.arrangedSubviews.first.flatMap(RowKit.codeLabel(in:))
         default:
             return nil
         }

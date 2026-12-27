@@ -333,6 +333,7 @@ extension TranscriptViewController {
             guard let self else { return }
             self.context.expanded.set(key, open: open)
             self.followsBottom = false
+            DispatchQueue.main.async { [weak self] in self?.recountCascade(opened: key) }
         }
         context.columnWidth = { [weak self] in self?.canvas.bounds.width ?? 0 }
         context.revealRow = { [weak self] row in
