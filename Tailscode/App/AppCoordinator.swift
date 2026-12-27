@@ -198,6 +198,7 @@ final class AppCoordinator: NSObject {
             LockScreenShot.startIfAsked()
             ChatOpenBench.runIfRequested(in: window)
             StreamBench.runIfRequested(in: window)
+            FilmScenes.runIfRequested(in: window)
             PickerBench.runIfRequested(in: window)
             ViewerBench.runIfRequested(in: window)
             ActivitySoak.runIfRequested()

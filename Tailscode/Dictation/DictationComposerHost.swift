@@ -93,13 +93,24 @@ final class DictationEngines {
     init() {
         DictationTrace.sink = { line in MidgarLog.info(line, category: .chat) }
         if demo {
-            recognizer = DictationDemoRecognizer()
+            recognizer = Self.demoRecognizer()
         } else if #available(iOS 26, *) {
             recognizer = AppleDictationRecognizer()
         }
     }
 
     var isSupported: Bool { recognizer != nil }
+
+    /// The demo’s scripted voice. A debug launch may give it other words, `TAILSCODE_DICTATION_SCRIPT`, and speaks them at
+    /// the pace a film is made at.
+    private static func demoRecognizer() -> DictationDemoRecognizer {
+        #if DEBUG
+            guard let words = ProcessInfo.processInfo.environment["TAILSCODE_DICTATION_SCRIPT"] else { return DictationDemoRecognizer() }
+            return DictationDemoRecognizer(script: words, wordDelay: MidgarFilmPace.stretched(0.24))
+        #else
+            return DictationDemoRecognizer()
+        #endif
+    }
 
     /// A microphone of its own for each take: the input as it comes, never the call's voice path.
     func capture() -> any VoiceAudioCapture {

@@ -808,14 +808,21 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         drawHint(face)
     }
 
+    /// What a take’s clock is read at. It runs as slowly as everything else while the app is filmed.
+    private var takeTime: TimeInterval {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard MidgarFilmPace.isSlowed, let began = snapshot.startedAt else { return now }
+        return began + (now - began) / MidgarFilmPace.factor
+    }
+
     private func drawHint(_ face: DictationFace) {
         var shown = seen
         if !face.showsBars, let ending { shown.ended = ending }
         let reading = DictationReading.hint(
-            face: face, snapshot: shown, now: ProcessInfo.processInfo.systemUptime, surface: .touch, chord: nil)
+            face: face, snapshot: shown, now: takeTime, surface: .touch, chord: nil)
         let live = face.showsBars || face.isPreparing || ending != nil ? reading : nil
         let hint = live ?? notice
-        lastSecond = DictationReading.secondsOpen(snapshot, ProcessInfo.processInfo.systemUptime)
+        lastSecond = DictationReading.secondsOpen(snapshot, takeTime)
         guard hint != nil || builtHint != nil else { return }
         statusSharesLine = hint != nil && !coversWords
         self.hint.show(hint, undoAvailable: discarded != nil, terse: statusSharesLine && (isUndecided || isLearnt(hint)))
@@ -890,7 +897,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
                         level: level, time: time, reduceMotion: UIAccessibility.isReduceMotionEnabled))
             light(over: 0)
         }
-        let second = DictationReading.secondsOpen(snapshot, ProcessInfo.processInfo.systemUptime)
+        let second = DictationReading.secondsOpen(snapshot, takeTime)
         if second != lastSecond || lessonIsOver(at: time) { drawHint(face) }
     }
 
@@ -909,6 +916,12 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
             }
             staged = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.stage(stage) }
+        }
+
+        /// Opens a hands-free take for `seconds` and lets its words land in the box, for `FilmScenes`.
+        func film(for seconds: Double) {
+            open(mode: .handsFree)
+            DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in self?.stop(sending: false) }
         }
 
         private func stage(_ stage: String) {

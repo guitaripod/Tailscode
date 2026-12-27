@@ -74,6 +74,14 @@ final class ServerSetupViewController: UIViewController {
         Task { await flow.paste(text) }
     }
 
+    #if DEBUG
+        /// A window turned a quarter by `TAILSCODE_WINDOW` would wear the portrait status bar down
+        /// its side, so a photographed landscape guide goes without one.
+        override var prefersStatusBarHidden: Bool {
+            view.window.map { !$0.transform.isIdentity } ?? false
+        }
+    #endif
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         keepToPageBeforeFold(FoldReading.read(in: view))
