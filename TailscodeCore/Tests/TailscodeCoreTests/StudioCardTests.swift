@@ -34,7 +34,7 @@ struct StudioCardTests {
         var painting = job("a lighthouse", began: 5)
         painting.progress = ImageGenProgress(stage: .painting, step: 4, steps: 8)
         let card = try #require(
-            StudioCard(pictures: ImageGenOverview([job("next"), painting, job("after")])))
+            StudioCard(pictures: ImageGenOverview([job("next"), painting, job("after")]), now: now))
         #expect(card.words == "a lighthouse")
         #expect(card.doing == "Painting")
         #expect(card.machine == "arch")
@@ -42,7 +42,7 @@ struct StudioCardTests {
         #expect(card.reached == nil, "the bar is drawn from the clock")
         #expect(card.span == now.addingTimeInterval(-5)...now.addingTimeInterval(40))
         #expect(card.staleAt(now: now) == now.addingTimeInterval(44))
-        let alone = try #require(StudioCard(pictures: ImageGenOverview([painting])))
+        let alone = try #require(StudioCard(pictures: ImageGenOverview([painting]), now: now))
         #expect(alone.span == now.addingTimeInterval(-5)...now.addingTimeInterval(10))
     }
 
@@ -53,7 +53,7 @@ struct StudioCardTests {
             id: "press", index: 2, of: 4, landed: 2, began: now.addingTimeInterval(-32))
         var fourth = job("a lighthouse")
         fourth.batch = third.batch
-        let card = try #require(StudioCard(pictures: ImageGenOverview([third, fourth])))
+        let card = try #require(StudioCard(pictures: ImageGenOverview([third, fourth]), now: now))
         #expect(card.span == now.addingTimeInterval(-32)...now.addingTimeInterval(28))
         let between = try #require(StudioCard(pictures: ImageGenOverview([fourth])))
         #expect(between.since == nil, "nothing is drawn of one the machine has not begun")
@@ -79,6 +79,32 @@ struct StudioCardTests {
         #expect(card.span == nil)
         #expect(card.staleAt(now: now) == now.addingTimeInterval(120))
         #expect(card.more == 0)
+    }
+
+    @Test("a guess that has passed is dropped for how far it is, and never counted as there")
+    func late() throws {
+        var painting = job("a lighthouse", began: 40)
+        painting.progress = ImageGenProgress(stage: .painting, step: 5, steps: 8)
+        let card = try #require(StudioCard(pictures: ImageGenOverview([painting]), now: now))
+        #expect(card.isLate == true)
+        #expect(card.due == nil && card.span == nil && card.ringSpan == nil)
+        #expect(card.reached == 0.6)
+        #expect(card.since == now.addingTimeInterval(-40), "how long it has been is still true")
+        #expect(card.ending == nil)
+        let early = try #require(
+            StudioCard(pictures: ImageGenOverview([painting]), now: now.addingTimeInterval(-30)))
+        #expect(early.isLate == false && early.due != nil && early.reached == nil)
+    }
+
+    @Test("where a server says when it is over, silence is not taken for an ending")
+    func watched() throws {
+        let painting = job("a lighthouse", began: 5)
+        let card = try #require(
+            StudioCard(pictures: ImageGenOverview([painting]), isWatched: true, now: now))
+        #expect(card.staleAt(now: now) == now.addingTimeInterval(610))
+        let late = try #require(
+            StudioCard(pictures: ImageGenOverview([job("a cat", began: 40)]), isWatched: true, now: now))
+        #expect(late.staleAt(now: now) == now.addingTimeInterval(600))
     }
 
     @Test("one on its way to a machine that is asleep says so once that is what it is waiting for")

@@ -25,7 +25,7 @@ struct StudioCardModel {
 
     var ink: Color {
         if let ending = card.ending { return ending.isFailure ? inks.failed : inks.finished }
-        if isOverdue { return inks.finished }
+        if isOverdue { return card.due == nil ? inks.thinking : inks.finished }
         return card.since == nil ? inks.thinking : inks.working
     }
 
@@ -207,9 +207,9 @@ struct StudioCardSeal: View {
     }
 }
 
-/// How long everything still takes, counted down by the system while the app is asleep, and standing at
-/// nought once it was due. A picture nobody has timed says how long it has been at it. Both stand in a
-/// column as wide as what they come to read, for the reason `RunningClock` gives.
+/// How long it has been at it, counted by the system while the app is asleep. It never counts down: a guess
+/// that proves short would stand at nought over something still being made. It stands in a column as wide as
+/// what it comes to read, for the reason `RunningClock` gives.
 struct StudioCardClock: View {
     let model: StudioCardModel
     /// The height of its type, in points.
@@ -232,15 +232,14 @@ struct StudioCardClock: View {
 
     private var reading: Text? {
         if !model.isAtWork { return nil }
-        if let span = model.card.span { return Text(timerInterval: span, countsDown: true) }
         return model.card.since.map { Text(min($0, Date()), style: .timer) }
     }
 
     /// The room for minutes and seconds.
     private var ticking: CGFloat {
-        let ran = model.card.span.map { $0.upperBound.timeIntervalSince($0.lowerBound) }
-        let since = model.card.since.map { Date().timeIntervalSince($0) }
-        return RunningClock.width(ran: ran ?? since ?? 0, size: size)
+        let ran = model.card.span.map { $0.upperBound.timeIntervalSince($0.lowerBound) } ?? 0
+        let since = model.card.since.map { Date().timeIntervalSince($0) } ?? 0
+        return RunningClock.width(ran: max(ran, since), size: size)
     }
 
     /// The room for less than a minute in the reader's own words.
@@ -252,13 +251,23 @@ struct StudioCardClock: View {
 }
 
 /// How far along it is: moved by the system where there are times to draw it from, else as far as the
-/// machine last said.
+/// machine last said. Its last piece stays empty, because a full bar reads as done and only an ending is.
 struct StudioCardBar: View {
     let model: StudioCardModel
 
     var body: some View {
+        HStack(spacing: 3) {
+            bar
+            Capsule()
+                .fill(model.inks.text.opacity(0.16))
+                .frame(width: 12, height: 4)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var bar: some View {
         Group {
-            if model.isOverdue {
+            if model.isOverdue, model.card.due != nil {
                 ProgressView(value: 1)
             } else if let span = model.card.span {
                 ProgressView(timerInterval: span, countsDown: false) {
@@ -272,7 +281,6 @@ struct StudioCardBar: View {
         }
         .progressViewStyle(.linear)
         .tint(model.ink)
-        .accessibilityHidden(true)
     }
 }
 
@@ -357,7 +365,7 @@ struct StudioIslandTitle: View {
     }
 }
 
-/// The expanded island's trailing side: the time left, or how it ended.
+/// The expanded island's trailing side: how long it has been, or how it ended.
 struct StudioIslandEnd: View {
     let model: StudioCardModel
 
@@ -370,7 +378,7 @@ struct StudioIslandEnd: View {
     }
 }
 
-/// The compact island's trailing side: the time left, and nothing where iOS 27 draws the island narrow.
+/// The compact island's trailing side: how long it has been, and nothing where iOS 27 draws the island narrow.
 struct StudioIslandTrailing: View {
     let model: StudioCardModel
 
@@ -423,14 +431,14 @@ struct StudioIslandRing: View {
 
     private var ring: some View {
         Group {
-            if !model.isOverdue, let span = model.card.span {
+            if !model.isOverdue, let span = model.card.ringSpan {
                 ProgressView(timerInterval: span, countsDown: false) {
                     EmptyView()
                 } currentValueLabel: {
                     mark
                 }
             } else {
-                ProgressView(value: model.isOverdue ? 1 : model.card.reached ?? 0) {
+                ProgressView(value: model.isOverdue && model.card.due != nil ? 1 : model.card.reached ?? 0) {
                     EmptyView()
                 } currentValueLabel: {
                     mark

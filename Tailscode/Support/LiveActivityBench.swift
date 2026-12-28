@@ -15,7 +15,8 @@ import UIKit
     /// `TAILSCODE_BENCH_CARD=live:<rows>:<gap>:<writes>` stands a real board instead and writes it
     /// `writes` times, `gap` seconds apart, for a reader of the widget process's own CPU outside the
     /// app; the log says when the writes begin and end. `studio:<gap>:<writes>` does the same with the
-    /// Studio's card, a picture of a press of nine landing at every write.
+    /// Studio's card, a picture of a press of nine landing at every write. `studio-late:<seconds>` stands
+    /// that card once, expected in so many seconds and never written again, to be looked at after them.
     @MainActor
     enum LiveActivityBench {
         private static let drawings = 30
@@ -25,7 +26,9 @@ import UIKit
             let live = asked.split(separator: ":").dropFirst().compactMap { Double($0) }
             Task {
                 try? await Task.sleep(for: .seconds(6))
-                if asked.hasPrefix("studio:"), live.count == 2 {
+                if asked.hasPrefix("studio-late:"), live.count == 1 {
+                    await standLate(due: live[0])
+                } else if asked.hasPrefix("studio:"), live.count == 2 {
                     await writeStudio(gap: live[0], writes: Int(live[1]))
                 } else if live.count == 3 {
                     await write(rows: Int(live[0]), gap: live[1], writes: Int(live[2]))
@@ -81,6 +84,20 @@ import UIKit
             }
             MidgarLog.info("CARD_BENCH ends studio writes=\(writes)", category: .performance)
             await activity.end(nil, dismissalPolicy: .immediate)
+        }
+
+        private static func standLate(due: Double) async {
+            for standing in Activity<StudioActivityAttributes>.activities {
+                await standing.end(nil, dismissalPolicy: .immediate)
+            }
+            guard var card = studio(landed: 8, began: Date())?.state.card else { return }
+            card.due = Date().addingTimeInterval(due)
+            card.isWatched = true
+            _ = try? Activity.request(
+                attributes: StudioActivityAttributes(),
+                content: ActivityContent(
+                    state: StudioActivityAttributes.ContentState(card: card), staleDate: card.staleAt()))
+            MidgarLog.info("CARD_BENCH stands a studio card due in \(due) s", category: .performance)
         }
 
         /// The Studio's card once `landed` pictures of a press of nine are here and the next is being painted.

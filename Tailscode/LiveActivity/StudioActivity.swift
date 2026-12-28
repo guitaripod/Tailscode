@@ -188,7 +188,7 @@ final class StudioActivity {
     /// Whether the card says by itself, with nobody awake here, that this should be ready by now.
     func covers(_ forecast: StudioForecast) -> Bool {
         guard isUp, AppPreferences.liveActivitiesEnabled, forecast.news == .ready else { return false }
-        guard let card = working(), card.due != nil else { return false }
+        guard let card = working(), card.due != nil || card.isLate == true || card.isWatched == true else { return false }
         return card.isClip == forecast.isClip
     }
 
@@ -230,7 +230,7 @@ final class StudioActivity {
     /// A settled card was swiped away, which is as good as having seen it.
     private func dismissed() { forget { _ in true } }
 
-    /// A clip moved, or Live Activities were turned off or on.
+    /// A clip moved, a server began or ceased to watch the machine, or Live Activities were turned off or on.
     func look() { restate() }
 
     /// The person is about to see the card and not the app: it gets the latest there is to see.
@@ -298,7 +298,7 @@ final class StudioActivity {
         let runner = ForgeRunner.shared
         return StudioCard(
             pictures: ImageGenOverview(ImageGenQueue.shared.out), clip: runner.isStaged ? nil : runner.board.job,
-            clipMachine: runner.renderedOn?.shortName)
+            clipMachine: runner.renderedOn?.shortName, isWatched: TurnWaitCenter.shared.watchesRenders)
     }
 
     private func restate(leaving: Bool = false) {
@@ -313,7 +313,7 @@ final class StudioActivity {
         let settled = working == nil ? waiting.last : nil
         let card = working ?? settled?.card
         if card == nil, !untold.isEmpty, AppPreferences.liveActivitiesEnabled { return }
-        lookAgain(at: working == nil ? nil : StudioCard.changes(after: pictures.current))
+        lookAgain(at: working.flatMap { [StudioCard.changes(after: pictures.current), $0.due].compactMap { $0 }.min() })
         guard let card else {
             guard shown != nil || !isTidy else { return }
             isTidy = true
@@ -363,7 +363,9 @@ final class StudioActivity {
         let due = card.due.map { "due in \(Int($0.timeIntervalSinceNow.rounded())) s" }
         let reached = card.reached.map { "\(Int(($0 * 100).rounded()))%" }
         let photo = state.art == nil ? nil : "with a picture"
-        return ["written", due ?? reached, card.since == nil ? "not begun" : nil, "\(card.more) more", photo]
+        let late = card.isLate == true ? "late" : nil
+        let watched = card.isWatched == true ? "watched" : nil
+        return ["written", late, due ?? reached, watched, card.since == nil ? "not begun" : nil, "\(card.more) more", photo]
             .compactMap { $0 }.joined(separator: ", ")
     }
 

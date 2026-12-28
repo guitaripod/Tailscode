@@ -178,6 +178,16 @@ final class TurnWaitCenter {
         armed[key] = Armed(task: task, armedAt: info.armedAt)
         task.resume()
         MidgarLog.info("render wait armed for \(ids.count) on profile=\(profileID)", category: .connection)
+        StudioActivity.shared.look()
+    }
+
+    /// Whether everything out is on a machine whose server wakes this app when it is over.
+    var watchesRenders: Bool {
+        let machines = StudioOut.jobs().keys
+        guard !machines.isEmpty, ImageGenQueue.shared.out.allSatisfy(\.confirmed) else { return false }
+        return machines.allSatisfy { machine in
+            StudioOut.server(of: machine).map { armed[Self.key($0.id, Self.rendersKind)] != nil } ?? false
+        }
     }
 
     /// The app is in front and hears for itself.
@@ -202,9 +212,9 @@ final class TurnWaitCenter {
             retriedOnce.remove(key)
             await StudioAway.shared.wakeAndHear()
         case .running?: armRenderWaits()
-        case .unknown?: break
+        case .unknown?: StudioActivity.shared.look()
         case nil:
-            guard error != nil, retriedOnce.insert(key).inserted else { return }
+            guard error != nil, retriedOnce.insert(key).inserted else { return StudioActivity.shared.look() }
             armRenderWaits()
         }
     }

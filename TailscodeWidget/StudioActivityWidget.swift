@@ -3,7 +3,7 @@ import SwiftUI
 import TailscodeCore
 import WidgetKit
 
-/// The Studio's Live Activity: the picture or the clip in hand, counted down to when it should be here.
+/// The Studio's Live Activity: the picture or the clip in hand, with how long it has been at it.
 struct StudioActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StudioActivityAttributes.self) { context in

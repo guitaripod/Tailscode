@@ -5,7 +5,8 @@ import Foundation
 ///
 /// It is written for a reader who will not be told anything more for a while. An app that has left the
 /// screen is stopped within half a minute, so the card carries times rather than counts: a clock and a bar
-/// drawn from them go on by themselves, where a step that was true once would stand still and lie. They are
+/// drawn from them go on by themselves. The clock says how long it has been, which stays true however wrong
+/// the guess was, and a guess that has come and gone is dropped for how far the machine says it is, where a step that was true once would stand still and lie. They are
 /// about everything that is out, because the end of it is the one moment that stays true with nobody
 /// writing the card again, and the one a notice makes a sound at.
 ///
@@ -30,6 +31,10 @@ public struct StudioCard: Codable, Hashable, Sendable {
     public var since: Date?
     /// When all of it should be here, from what others like it have been taking. Nil until that is known.
     public var due: Date?
+    /// Whether it was expected by now and is still being made, so nobody can say when it will be here.
+    public var isLate: Bool?
+    /// Whether a server on the machine wakes the app when all of it is over, so silence means it is not.
+    public var isWatched: Bool?
     /// How far along it is, where there is no time to draw that from.
     public var reached: Double?
     /// How many more are owed once it is here.
@@ -65,7 +70,8 @@ public struct StudioCard: Codable, Hashable, Sendable {
 
     /// Pictures speak before a clip, because they are here first. Nil when nothing is out.
     public init?(
-        pictures: ImageGenOverview, clip: ForgeJob? = nil, clipMachine: String? = nil, now: Date = Date()
+        pictures: ImageGenOverview, clip: ForgeJob? = nil, clipMachine: String? = nil, isWatched: Bool = false,
+        now: Date = Date()
     ) {
         let clipIsOut = clip?.isBusy == true
         if let job = pictures.current {
@@ -73,7 +79,8 @@ public struct StudioCard: Codable, Hashable, Sendable {
             words = Self.short(job.ask.prompt)
             machine = job.endpoint.shortName
             since = job.startedAt.map { job.batch?.began ?? $0 }
-            due = pictures.due
+            due = Self.ahead(pictures.due, of: now)
+            isLate = pictures.due != nil && due == nil
             reached = due == nil ? job.bar.map(Self.tenths) : nil
             more = pictures.out - 1 + (clipIsOut ? 1 : 0)
             doing = Self.doing(job, now: now)
@@ -82,14 +89,19 @@ public struct StudioCard: Codable, Hashable, Sendable {
             words = Self.short(clip.recipe.prompt)
             machine = clipMachine ?? ""
             since = clip.ranAt
-            due = clip.due
+            due = Self.ahead(clip.due, of: now)
+            isLate = clip.due != nil && due == nil
             reached = due == nil ? clip.fraction.map(Self.tenths) : nil
             more = 0
             doing = Self.doing(clip, on: machine)
         } else {
             return nil
         }
+        self.isWatched = isWatched
     }
+
+    /// A guess that is still to come. One that has passed was wrong.
+    private static func ahead(_ due: Date?, of now: Date) -> Date? { due.flatMap { $0 > now ? $0 : nil } }
 
     /// The part of the work it is in, without the count that would be wrong a second later and without its
     /// last moment, which is over before a card that says so has been drawn.
@@ -137,9 +149,22 @@ public struct StudioCard: Codable, Hashable, Sendable {
 
     /// From when on the card can only say that it should be ready: a little after it was due, or a couple of
     /// minutes from now for one nobody can time. iOS takes no moment closer than two minutes from when it was
-    /// last written, so a picture that takes less stands at nought until then.
+    /// last written. Where a server wakes the app at the end, silence says that it is still being made, and
+    /// the card doubts that only after far longer than the guess.
     public func staleAt(now: Date = Date()) -> Date {
-        due.map { max($0, now).addingTimeInterval(4) } ?? now.addingTimeInterval(120)
+        guard isWatched == true else {
+            return due.map { max($0, now).addingTimeInterval(4) } ?? now.addingTimeInterval(120)
+        }
+        let guess = span.map { $0.upperBound.timeIntervalSince($0.lowerBound) } ?? 0
+        return max(due ?? now, now).addingTimeInterval(max(Self.patience, guess * 2))
+    }
+
+    private static let patience: TimeInterval = 600
+
+    /// The time a ring with no room for words is drawn over: it is three quarters round when the guess comes
+    /// true, because one that stands full reads as done.
+    public var ringSpan: ClosedRange<Date>? {
+        span.map { $0.lowerBound...$0.upperBound.addingTimeInterval($0.upperBound.timeIntervalSince($0.lowerBound) / 3) }
     }
 }
 
