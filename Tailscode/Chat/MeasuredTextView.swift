@@ -1,3 +1,4 @@
+import TailscodeCore
 import UIKit
 
 /// A text view whose height is whatever its owner measured.
@@ -50,6 +51,15 @@ final class MeasuredTextView: UITextView {
     /// transcript are still selected with a double tap, the way a chat app's bubbles are.
     var yieldsHoldToMenu = false {
         didSet { textDragInteraction?.isEnabled = !yieldsHoldToMenu }
+    }
+
+    /// Copies the selected words alone: UIKit's own Copy leaves the glyph a tidied reply ends on in
+    /// the text as a character nothing else can draw.
+    override func copy(_ sender: Any?) {
+        guard selectedRange.length > 0 else { return super.copy(sender) }
+        let words = CopiedWords.plain((textStorage.string as NSString).substring(with: selectedRange))
+        guard !words.isEmpty else { return }
+        UIPasteboard.general.string = words
     }
 
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {

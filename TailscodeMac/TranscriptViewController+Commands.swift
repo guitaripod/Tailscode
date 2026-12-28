@@ -438,7 +438,7 @@ extension TranscriptViewController {
         }
 
         if mono {
-            let scrollable = NSTextView.scrollableTextView()
+            let scrollable = PlainCopyTextView.scrollableTextView()
             let text = scrollable.documentView as? NSTextView
             text?.isEditable = false
             text?.string = body

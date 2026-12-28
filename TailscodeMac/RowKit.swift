@@ -112,6 +112,11 @@ enum RowKit {
         /// dragged away is taken back.
         private var pressedLink: URL?
 
+        override class var cellClass: AnyClass? {
+            get { PlainCopyCell.self }
+            set {}
+        }
+
         override init(frame frameRect: NSRect) {
             super.init(frame: frameRect)
         }

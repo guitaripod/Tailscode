@@ -32,7 +32,7 @@ final class AgentCardSheet: NSObject {
     private let keySave = NSButton()
     private var keyEnv: String?
     private let console = NSStackView()
-    private let consoleText = NSTextView()
+    private let consoleText = PlainCopyTextView()
     private let consoleState = NSTextField(labelWithString: "")
     private let consoleLinks = NSStackView()
     private let consoleInput = NSTextField()

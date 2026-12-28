@@ -502,7 +502,7 @@ enum MasterBriefSheet {
         let size = NSTextField(labelWithString: tokens.map(MasterWords.tokens) ?? "")
         size.font = MacTheme.Ramp.font(.panelFootnote)
         size.textColor = MacTheme.Color.secondaryLabel
-        let textView = NSTextView()
+        let textView = PlainCopyTextView()
         textView.isEditable = false
         textView.isSelectable = true
         textView.font = MacTheme.Ramp.font(.code)

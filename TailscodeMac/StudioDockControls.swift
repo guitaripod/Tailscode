@@ -451,7 +451,7 @@ final class StudioRewriteCard: StudioRaisedView {
 
     private let headline = StudioTheme.label(.panelLabel, color: MacTheme.Color.label)
     private let scroll = NSScrollView()
-    private let text = NSTextView()
+    private let text = PlainCopyTextView()
     private let use = NSButton(title: ImageGenRewriteWords.useTitle, target: nil, action: nil)
     private let keep = NSButton(title: ImageGenRewriteWords.keepTitle, target: nil, action: nil)
     private let again = NSButton(title: ImageGenRewriteWords.againTitle, target: nil, action: nil)

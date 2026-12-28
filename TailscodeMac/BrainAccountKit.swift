@@ -415,7 +415,7 @@ enum AccountGlyphs {
 /// the caret in a note, so every key but a command chord goes to the account first; a click both
 /// sets the cursor to the step the words belong to and lets the selection begin.
 @MainActor
-final class AccountTextView: NSTextView, BrainKeyTaker {
+final class AccountTextView: PlainCopyTextView, BrainKeyTaker {
     var onPress: (() -> Void)?
     var onLink: ((String) -> Void)?
     var keys: ((NSEvent) -> Bool)?

@@ -778,7 +778,7 @@ final class DelegateWindowController: NSWindowController {
         alert.alertStyle = .warning
         alert.messageText = refusal.title
         if refusal.bodyIsOutput {
-            let scroll = NSTextView.scrollableTextView()
+            let scroll = PlainCopyTextView.scrollableTextView()
             scroll.frame = NSRect(x: 0, y: 0, width: 420, height: 140)
             scroll.borderType = .bezelBorder
             if let text = scroll.documentView as? NSTextView {

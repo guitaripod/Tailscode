@@ -287,6 +287,7 @@ extension SelfTest {
         try expect(
             MessageHoverBar.words(of: answer) == "First **paragraph**.\n\nSecond.",
             "a message's Copy is its words as written, thoughts left out")
+        checks += try checkSelectedWords()
         try expect(
             MessageHoverBar.stamp(now, now: now) == now.formatted(date: .omitted, time: .shortened),
             "a message written today is stamped with its time alone")
@@ -295,6 +296,34 @@ extension SelfTest {
                 > MessageHoverBar.stamp(now, now: now).count,
             "and an older one says which day")
         return checks
+    }
+
+    /// What selecting an answer's words and copying them leaves on a clipboard: the words, with no
+    /// rich text beside them.
+    private static func checkSelectedWords() throws -> Int {
+        let label = RowKit.attributedLabel(MacMarkdown.render("A **bold** word and [a link](https://example.com)."))
+        label.frame = NSRect(x: 0, y: 0, width: 300, height: 60)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 320, height: 80), styleMask: [.titled], backing: .buffered,
+            defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView?.addSubview(label)
+        label.selectText(nil)
+        guard let editor = label.currentEditor() as? NSTextView else {
+            throw SelfTestFailure("an answer's words can be selected")
+        }
+        let clipboard = NSPasteboard.withUniqueName()
+        defer { clipboard.releaseGlobally() }
+        editor.selectAll(nil)
+        clipboard.clearContents()
+        _ = editor.writeSelection(to: clipboard, types: editor.writablePasteboardTypes)
+        guard clipboard.string(forType: .string) == "A bold word and a link." else {
+            throw SelfTestFailure("selected words are copied: \(clipboard.string(forType: .string) ?? "nothing")")
+        }
+        guard clipboard.data(forType: .rtf) == nil, clipboard.data(forType: .html) == nil else {
+            throw SelfTestFailure("selected words are copied without the type they are set in")
+        }
+        return 2
     }
 
     /// The subagent row's live line, which is the whole of what a reader saw go wrong: a sidecar

@@ -211,7 +211,7 @@ ssh macbook 'bash -l -c "TAILSCODE_HOST=<tailnet-ip>:4098 \
 ```
 
 `TAILSCODE_SELFTEST_ONLY=<check>` runs one family alone and needs no server for the ones that draw
-from fixtures (`firstrun`, `machine`, `studio`, `party`, `quickask`, `terminal`, `sidebar`, `journal`). With
+from fixtures (`firstrun`, `machine`, `pointer`, `studio`, `party`, `quickask`, `terminal`, `sidebar`, `journal`). With
 `TAILSCODE_SELFTEST_SHOTS=<folder>` those checks also write what they drew as PNGs (`SelfTest.picture`,
 `MacShot.png(of:)`), from windows and views that never reach a screen, so a surface can be looked at
 on a Mac somebody is using. A selftest never becomes the app: `MacCLI.runHeadless()` keeps the

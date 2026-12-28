@@ -166,7 +166,7 @@ extension CapabilityRegistry {
         CapabilityDefinition(
             id: .markdownRendering, area: "transcript", title: "Markdown prose",
             spec:
-                "Assistant prose renders headings (a `#` only with the space the grammar demands), emphasis, lists — numbered with `.` or `)`, task items as boxes (`- [ ]`/`- [x]` → ☐/☑) — links, inline code and fenced code from the shared grammar; never raw markdown source. A pipe table is lifted out of prose by MessageSegment.split alongside fences and drawn by its own capability (tableRendering). Prose never carries more than one blank line in a row — extra emptiness is the model exhaling, not paragraph structure."),
+                "Assistant prose renders headings (a `#` only with the space the grammar demands), emphasis, lists — numbered with `.` or `)`, task items as boxes (`- [ ]`/`- [x]` → ☐/☑) — links, inline code and fenced code from the shared grammar; never raw markdown source. A pipe table is lifted out of prose by MessageSegment.split alongside fences and drawn by its own capability (tableRendering). Prose never carries more than one blank line in a row — extra emptiness is the model exhaling, not paragraph structure. Words selected in it are copied as plain text (CopiedWords): never rich text or HTML beside them, so a paste takes the type of wherever it lands, and never the glyph a tidied reply ends on."),
         CapabilityDefinition(
             id: .tableRendering, area: "transcript", title: "A table is a table",
             spec:

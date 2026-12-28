@@ -903,7 +903,7 @@ final class UpdateLogWindowController: NSWindowController {
     required init?(coder: NSCoder) { fatalError() }
 
     private static func makeContent(log: String) -> NSView {
-        let textView = NSTextView()
+        let textView = PlainCopyTextView()
         textView.string = log
         textView.isEditable = false
         textView.isSelectable = true

@@ -702,7 +702,7 @@ final class MasterNoteViewController: NSViewController {
     private let row: MasterRow
     private let titleLabel = NSTextField(wrappingLabelWithString: "")
     private let summary = NSTextField(wrappingLabelWithString: "")
-    private let body = NSTextView()
+    private let body = PlainCopyTextView()
     private let facts = NSTextField(wrappingLabelWithString: "")
     private let openTask = NSButton()
     var onOpenTask: ((String) -> Void)?

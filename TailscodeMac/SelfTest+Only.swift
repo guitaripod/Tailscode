@@ -76,6 +76,7 @@ extension SelfTest {
             case "transform": report("transformation: \(try await checkTransformation()) claims hold")
             case "journal": report("journal: \(try checkJournal()) claims hold")
             case "power": report("power page: \(try await checkPowerPage()) claims hold")
+            case "pointer": report("pointer and selection: \(try checkPointerFeedback()) claims hold")
             case "terminal":
                 if let problem = await checkTerminal() { throw SelfTestFailure("terminal: \(problem)") }
                 report("terminal: a shell held by a server draws what is typed and what it answers")

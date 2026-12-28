@@ -568,7 +568,7 @@ final class GitDiffWindowController: NSWindowController {
     /// being a diff line. Reaching the rest of a long one is `maxSize` as much as
     /// `isHorizontallyResizable`: the flag alone lets the view grow only up to a bound AppKit
     /// takes from the clip, which is exactly the width the line already overflowed.
-    private let text = NSTextView()
+    private let text = PlainCopyTextView()
 
     init(title: String, subtitle: String, load: @escaping @Sendable () async -> String?) {
         self.load = load
