@@ -32,7 +32,7 @@ extension SelfTest {
                 ],
                 ["233", "60fps Cutscenes", "**Reignited Interpolated 60fps Cutscenes** (2.1GB .rar)"],
             ])
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         let widget = TranscriptRow.table(table, key: "selftest")
         g_object_ref_sink(UnsafeMutableRawPointer(widget))
         defer { g_object_unref(UnsafeMutableRawPointer(widget)) }
@@ -112,7 +112,7 @@ extension SelfTest {
     /// about this: the clipping lives between the scroller asking its child for a height at one
     /// width and the child being handed another, which only a real allocation shows.
     static func checkTableFitsItsCard() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         // The app's own sheet, because a row's air and a header's tracking are CSS, and a table
         // measured without them is a table no one ever sees.
         MatrixTheme.install()
@@ -232,7 +232,7 @@ extension SelfTest {
     /// table that follows a draft starts below full opacity, and a table nobody watched arrive
     /// starts fully lit, because a settled fact does not animate.
     static func checkTableArrival() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         let table = MarkdownTable(
             header: ["Band", "BSSID", "Sig"],
             alignments: [.leading, .leading, .leading],

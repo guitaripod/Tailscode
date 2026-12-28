@@ -10,7 +10,7 @@ extension SelfTest {
     /// wide the font draws it, a chip that arrives moves what follows it by its own width and once,
     /// and a pane too narrow still hides facts from the end instead of widening.
     static func checkBandHoldsStill() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("status band holds still: \(label)") }

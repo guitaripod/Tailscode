@@ -9,7 +9,7 @@ extension SelfTest {
     /// tree by whose it is, the history as the lines git draws with the chats inside them, no row
     /// leading with a hash, and every class the panel wears styled.
     static func checkGitStrata() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("git strata: \(label)") }

@@ -16,7 +16,7 @@ extension SelfTest {
             guard condition else { throw SelfTestFailure("moving day: \(label)") }
             checks += 1
         }
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         for name in MovingDayFixtures.names {
             guard let day = MovingDayFixtures.day(named: name) else {
                 throw SelfTestFailure("moving day: no state \(name)")

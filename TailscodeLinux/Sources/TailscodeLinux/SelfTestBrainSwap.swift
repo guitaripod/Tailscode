@@ -14,7 +14,7 @@ extension SelfTest {
             guard condition else { throw SelfTestFailure("readout swap: \(label)") }
             checks += 1
         }
-        guard gtk_init_check() != 0, NeuralAssetFiles.isAvailable else { return checks }
+        guard Gtk.hasDisplay, NeuralAssetFiles.isAvailable else { return checks }
         Gtk.installStyle()
         tailscode_set_animations_enabled(1)
         tailscode_notify_animations()

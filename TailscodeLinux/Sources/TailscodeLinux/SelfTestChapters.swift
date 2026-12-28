@@ -65,7 +65,7 @@ extension SelfTest {
         }
         checks += 1
 
-        if let heading = rows.first(where: { $0.key == "chapter:chapter-demo-u3" }) {
+        if Gtk.hasDisplay, let heading = rows.first(where: { $0.key == "chapter:chapter-demo-u3" }) {
             let widget = heading.makeWidget(context: TranscriptContext())
             g_object_ref_sink(widget)
             g_object_unref(widget)

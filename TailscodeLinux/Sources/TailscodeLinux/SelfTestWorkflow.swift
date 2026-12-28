@@ -24,7 +24,7 @@ extension SelfTest {
     /// and building it costs what a small run costs. One row per agent laid 660 rows into a phone
     /// cell, and the watchdog killed the app opening the chat.
     static func checkWorkflowCardWindow() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else {
@@ -177,6 +177,7 @@ extension SelfTest {
                     + finished.headline(at: now.addingTimeInterval(604_800)))
         }
 
+        guard Gtk.hasDisplay else { return 26 + marks }
         let answering = ToolCall(id: "wf-answer", name: "Workflow", status: .completed)
         let context = TranscriptContext()
         context.workflowRuns[answering.id] = WorkflowRun(
@@ -226,7 +227,7 @@ extension SelfTest {
     static func checkWorkflowCardMark(
         call: ToolCall, live: WorkflowRun, launch: ChatMessage, agents: [SubagentSummary], now: Date
     ) throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         let context = TranscriptContext()
         context.liveNow = now
         context.workflowRuns[call.id] = live

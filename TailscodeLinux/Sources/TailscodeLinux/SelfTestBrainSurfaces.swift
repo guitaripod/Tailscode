@@ -67,7 +67,7 @@ extension SelfTest {
     /// The claims about the card, the open row's geometry, the readout and the leader, the move
     /// between them, and what the performance work promised, each on a real widget in a window.
     static func checkBrainSurfaces(_ expect: (Bool, String) throws -> Void) throws {
-        guard gtk_init_check() != 0, NeuralAssetFiles.isAvailable else { return }
+        guard Gtk.hasDisplay, NeuralAssetFiles.isAvailable else { return }
         Gtk.installStyle()
         tailscode_set_animations_enabled(1)
         tailscode_notify_animations()

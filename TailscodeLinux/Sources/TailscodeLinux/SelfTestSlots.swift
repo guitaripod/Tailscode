@@ -248,6 +248,7 @@ extension SelfTest {
             guard condition else { throw SelfTestFailure("model dial: \(label)") }
             checks += 1
         }
+        guard Gtk.hasDisplay else { return checks }
         let picked = PickBox()
         let dial = ModelDialPopover(
             makeState: { DialDemo.state() },
@@ -375,7 +376,7 @@ extension SelfTest {
             ChatRowVerbStrip.icon(.save, on: true) != ChatRowVerbStrip.icon(.save, on: false),
             "a saved chat's star is filled")
 
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         let overlay = gtk_overlay_new()!
         g_object_ref_sink(UnsafeMutableRawPointer(overlay))
         defer { g_object_unref(UnsafeMutableRawPointer(overlay)) }

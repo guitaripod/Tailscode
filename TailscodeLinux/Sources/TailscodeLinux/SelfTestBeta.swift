@@ -31,7 +31,7 @@ extension SelfTest {
         try checkBetaReport(expect)
         try checkBetaSeenStore(expect)
         try checkBetaParity(expect)
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         for key in keys { SettingsFile.set(nil, forKey: key) }
         try checkBetaBadge(expect)
         return checks
@@ -113,7 +113,7 @@ extension SelfTest {
                 .since(heading: BetaWords.sinceYouLastLooked, lines: ["It got better."])),
             "a settled card does not repeat it")
 
-        guard gtk_init_check() != 0 else { return }
+        guard Gtk.hasDisplay else { return }
         for feature in BetaFeature.allCases {
             let card = feature.card
             let view = BetaCardView(card: card, freshness: .unseen, onCopy: {}, onClose: {})

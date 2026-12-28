@@ -21,7 +21,7 @@ extension SelfTest {
     /// A picture painted for a fine screen reaches it pixel for pixel: a face, a badge or a chart
     /// smeared through one pixel a point reads as low resolution on a screen at twice the size.
     static func checkPictureSharpness() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         let scales: [Int32] = [1, 2, 3]
         for scale in scales {
             let loss = tailscode_picture_loss(scale)
@@ -38,7 +38,7 @@ extension SelfTest {
     /// answer, the viewer opens over it with the versions of one picture in reach, and Escape closes
     /// one sheet at a time.
     static func checkPictureFeed() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("picture feed: \(label)") }
@@ -128,7 +128,7 @@ extension SelfTest {
     /// The Icons page and its picker: a press wears an icon everywhere a mark is drawn, a decoration
     /// is chosen on its own, None is not Automatic, and Reset leaves nothing behind.
     static func checkAvatars() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         adw_init()
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {

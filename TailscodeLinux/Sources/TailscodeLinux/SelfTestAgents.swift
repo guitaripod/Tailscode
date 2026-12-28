@@ -152,7 +152,7 @@ extension SelfTest {
     /// What leads to the Colosseum and says what is in it while it is shut: the sidebar's card, the
     /// orb, and the shortcut.
     static func checkAgents() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         MatrixTheme.install()
         var claims = 0
         func expect(_ condition: Bool, _ label: String) throws {

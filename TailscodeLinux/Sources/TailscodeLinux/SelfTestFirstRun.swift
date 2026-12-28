@@ -32,7 +32,7 @@ extension SelfTest {
             LaunchLink.isHeadlessConnect(arguments: ["tailscode", "--connect", "100.64.0.9"]),
             "--connect with an address stays headless")
 
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         try checkFirstRunWindow(expect)
         return checks
     }

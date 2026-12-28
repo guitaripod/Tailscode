@@ -15,7 +15,7 @@ extension SelfTest {
     /// A player needs a file and a real GL area, which no other check makes; the harness names one
     /// in `TAILSCODE_SELFTEST_CLIP`. Without it the check reports nothing and holds.
     static func checkInlineVideo() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         guard
             let path = ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_CLIP"],
             FileManager.default.fileExists(atPath: path), tailscode_mpv_available() != 0

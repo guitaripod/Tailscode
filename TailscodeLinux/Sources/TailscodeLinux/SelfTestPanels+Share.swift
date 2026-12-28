@@ -362,7 +362,7 @@ extension SelfTest {
     /// canvas, a module switched off or a price hidden is a different picture, a preset arrives
     /// whole, and a roll of the dice is a different valid set each time it lands.
     static func checkShareDialog() throws {
-        guard gtk_init_check() != 0 else { return }
+        guard Gtk.hasDisplay else { return }
         Gtk.installStyle()
         guard let analytics = ShareFixtures.analytics(named: "oneModel") else {
             throw SelfTestFailure("the single-model fixture is missing")

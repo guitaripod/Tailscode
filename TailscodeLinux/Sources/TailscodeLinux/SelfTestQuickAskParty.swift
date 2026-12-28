@@ -13,7 +13,7 @@ extension SelfTest {
     /// window and screen allow, and the party is the one the chat's pill reads. The device's own
     /// party, aim and catalogs are put aside while this runs and put back after.
     static func checkQuickAskParty() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var claims = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("quick ask party: \(label)") }

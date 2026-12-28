@@ -10,7 +10,7 @@ extension SelfTest {
     /// takes a line away for good, the pill's spark is lit until the party has been shown, and the
     /// chooser leads with the New section. The device's party and news are put aside and put back.
     static func checkModelNews() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var claims = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("model news: \(label)") }

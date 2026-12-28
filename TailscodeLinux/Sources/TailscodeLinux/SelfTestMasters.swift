@@ -72,7 +72,7 @@ extension SelfTest {
         let notes = try mastersWait { try await own.expertNotes("demo-x-ipad", retired: false) }
         try expect(notes.count >= finished.proposals.filter { $0.op == .add }.count, "and the notes are written")
 
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         func pump(_ seconds: Double) {
             let end = Date().addingTimeInterval(seconds)
             while Date() < end {

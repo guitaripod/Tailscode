@@ -23,7 +23,7 @@ extension SelfTest {
             tailscode_tip_fade_ms() >= 80 && tailscode_tip_fade_ms() <= 180,
             "help fades over a visible but short moment")
 
-        guard gtk_init_check() != 0 else { return claims }
+        guard Gtk.hasDisplay else { return claims }
 
         let glyph = gtk_button_new_with_label("⚙")!
         Tip.set(glyph, "Settings and more")

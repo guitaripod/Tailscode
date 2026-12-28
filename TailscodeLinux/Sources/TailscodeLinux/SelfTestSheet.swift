@@ -11,7 +11,7 @@ extension SelfTest {
     /// travel, nothing inside re-lays-out while it moves, both lanes are reachable and every
     /// dialog's parent is the one main window.
     static func checkStudioSheet() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("studio sheet: \(label)") }

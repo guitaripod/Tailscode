@@ -278,7 +278,7 @@ extension SelfTest {
     }
 
     private static func checkBrainWidget(_ expect: (Bool, String) throws -> Void) throws {
-        guard gtk_init_check() != 0, NeuralAssetFiles.isAvailable else { return }
+        guard Gtk.hasDisplay, NeuralAssetFiles.isAvailable else { return }
         Gtk.installStyle()
         func pump(_ seconds: Double, until done: () -> Bool = { false }) -> Bool {
             let end = Date().addingTimeInterval(seconds)
@@ -523,7 +523,7 @@ extension SelfTest {
                 "a machine with no layers still gets a hero: the glyph drawn large")
         }
 
-        guard gtk_init_check() != 0, NeuralAssetFiles.isAvailable else { return }
+        guard Gtk.hasDisplay, NeuralAssetFiles.isAvailable else { return }
         BrainPoster.heroWidthOverride = 320
         defer { BrainPoster.heroWidthOverride = nil }
         var made: [String: PosterSurface] = [:]
@@ -600,7 +600,7 @@ extension SelfTest {
     /// A brain opening or closing above the reader's place: the row at the top of the viewport stays
     /// where it is while the stage is built and laid out, though the page grows by the stage's height.
     private static func checkBrainAnchor(_ expect: (Bool, String) throws -> Void) throws {
-        guard gtk_init_check() != 0, NeuralAssetFiles.isAvailable else { return }
+        guard Gtk.hasDisplay, NeuralAssetFiles.isAvailable else { return }
         Gtk.installStyle()
         let (brain, builder) = try settledBrain()
         var closed = brain

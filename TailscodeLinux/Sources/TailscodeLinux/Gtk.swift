@@ -21,6 +21,10 @@ func ptr<T>(_ pointer: UnsafeMutableRawPointer) -> UnsafeMutablePointer<T> {
 }
 
 enum Gtk {
+    /// Whether there is a screen to put a widget on. `gtk_init_check` says no only the first time it is
+    /// asked and yes ever after, so the display itself is asked too.
+    static var hasDisplay: Bool { gtk_init_check() != 0 && gdk_display_get_default() != nil }
+
     /// Whether the shift modifier is held, read from the widget's display's keyboard at signal
     /// time — a "clicked" handler receives no event, so the state is asked for rather than handed
     /// over. Range marks ride on this.

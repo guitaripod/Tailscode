@@ -3,10 +3,11 @@ import Foundation
 import TailscodeCore
 
 extension SelfTest {
-    /// Everything about the Studio that takes no machine to be sure of.
+    /// Everything about the Studio that takes no machine to be sure of. What draws a widget or copies
+    /// something waits for a display.
     static func studioChecks() -> [String] {
-        StudioLayoutCheck.run() + StudioShelfCheck.run() + studioWidgetChecks() + studioRoomChecks()
-            + studioPhotoChecks() + studioPasteChecks()
+        StudioLayoutCheck.run() + StudioShelfCheck.run() + studioRoomChecks() + studioPhotoChecks()
+            + (Gtk.hasDisplay ? studioWidgetChecks() + studioPasteChecks() : [])
     }
 
     /// What a paste into the words is taken for. A picture by itself is something to start from, and one
@@ -54,6 +55,7 @@ extension SelfTest {
             header(416, unread: true).title == header(416).title,
             "and an unread chat never makes the name come and go")
 
+        guard Gtk.hasDisplay else { return failures }
         let helper = gtk_menu_button_new()!
         let frame = StudioFrame(helper: helper, window: false)
         frame.shelf.update(tiles: [StudioTile(id: "a", words: "a")], selection: "a")

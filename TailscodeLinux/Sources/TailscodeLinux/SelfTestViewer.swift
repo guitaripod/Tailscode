@@ -12,7 +12,7 @@ extension SelfTest {
     /// from, nothing inside moves or re-lays-out while a viewer travels, and no second toplevel is
     /// ever made.
     static func checkMediaViewer() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("media viewer: \(label)") }

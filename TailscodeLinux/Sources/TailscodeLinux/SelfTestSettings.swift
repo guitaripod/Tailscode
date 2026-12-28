@@ -14,7 +14,7 @@ extension SelfTest {
             guard condition else { throw SelfTestFailure("settings: \(label)") }
             checks += 1
         }
-        guard gtk_init_check() != 0 else { throw SelfTestFailure("settings: no display to build the pages on") }
+        guard Gtk.hasDisplay else { return checks }
         adw_init()
         let host = gtk_window_new()!
         defer { gtk_window_destroy(ptr(host)) }

@@ -100,7 +100,7 @@ extension SelfTest {
                     == .run(action),
                 "\(spec) reaches \(action)")
         }
-        if gtk_init_check() != 0 { claims += try checkChatChromeWidgets() }
+        if Gtk.hasDisplay { claims += try checkChatChromeWidgets() }
 
         for theme in AppTheme.all {
             for dark in [true, false] {
@@ -383,7 +383,7 @@ extension SelfTest {
     /// card was built and a week later — because a clock that grows is only ever caught by asking
     /// a second time.
     static func checkSubagentCard() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         let now = Date()
         let aWeekOn = now.addingTimeInterval(604_800)
         var call = ToolCall(

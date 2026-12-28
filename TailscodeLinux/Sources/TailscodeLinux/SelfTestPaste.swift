@@ -80,7 +80,7 @@ extension SelfTest {
                 TranscriptGaps.margin(at: $0, in: rows, metrics: metrics) == margins[$0]
             }, "one row's margin agrees with the whole transcript's")
 
-        guard gtk_init_check() != 0 else { return claims }
+        guard Gtk.hasDisplay else { return claims }
         MatrixTheme.install()
         tailscode_set_animations_enabled(0)
         let context = TranscriptContext()

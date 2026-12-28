@@ -9,7 +9,7 @@ extension SelfTest {
     /// window's pane shows from the foot of the list, at a share of the list Core chose; it is
     /// lit while up, the card keeps its size and its foot, and a second press puts it away.
     static func checkQuickAskTerminal() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var claims = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("quick ask terminal: \(label)") }

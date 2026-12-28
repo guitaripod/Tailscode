@@ -161,7 +161,7 @@ extension SelfTest {
         guard row.searchText.contains("Rate limited") else {
             throw SelfTestFailure("a retry card is searchable")
         }
-        if gtk_init_check() != 0 {
+        if Gtk.hasDisplay {
             _ = row.makeWidget(context: TranscriptContext())
         }
         return 6
@@ -207,7 +207,7 @@ extension SelfTest {
         guard row.searchText.contains("Building and installing Crucible") else {
             throw SelfTestFailure("a background card is searchable")
         }
-        if gtk_init_check() != 0 {
+        if Gtk.hasDisplay {
             _ = row.makeWidget(context: TranscriptContext())
             let stuckRow = TranscriptRow(key: "background:stuck", kind: .backgroundTurn(stalled))
             _ = stuckRow.makeWidget(context: TranscriptContext())
@@ -278,7 +278,7 @@ extension SelfTest {
         guard resting.searchText.contains("Wound back") else {
             throw SelfTestFailure("a revert banner is searchable")
         }
-        if gtk_init_check() != 0 {
+        if Gtk.hasDisplay {
             _ = resting.makeWidget(context: TranscriptContext())
             _ = restoring.makeWidget(context: TranscriptContext())
         }
@@ -291,7 +291,7 @@ extension SelfTest {
     /// out and the next answer wrote into a dead label. Watched through weak pointers, so the
     /// claim is read without ever touching a widget that might be gone.
     static func checkReplaceChildren() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         let box = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
         g_object_ref_sink(UnsafeMutableRawPointer(box))
         defer { g_object_unref(UnsafeMutableRawPointer(box)) }

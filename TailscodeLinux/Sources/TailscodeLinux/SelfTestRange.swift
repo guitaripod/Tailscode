@@ -55,7 +55,7 @@ extension SelfTest {
         if case .implemented(let named) = ParityManifest.evidence(for: .range) { anchor = named }
         try expect(anchor == "RangePanel", "the manifest answers the range with RangePanel")
 
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         if let session {
             let withTick = PaceBar.make(session, height: 6, glance: false)
             var width: Int32 = 0

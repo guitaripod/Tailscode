@@ -45,7 +45,7 @@ extension SelfTest {
         try checkClockInks(expect)
         try checkClockWatch(expect, now: now)
         try checkClockParity(expect)
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         try checkClockWidgets(expect, now: now)
         return checks
     }

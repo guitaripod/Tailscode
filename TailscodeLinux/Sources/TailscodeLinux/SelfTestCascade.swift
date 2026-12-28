@@ -127,7 +127,7 @@ extension SelfTest {
         guard let whole = CascadePainter.renderedText(of: markup) else {
             throw SelfTestFailure("the sentence under test does not render")
         }
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         let label = Gtk.markupLabel("", css: "agent-prose")
         let painter = CascadePainter()
         painter.focus(
@@ -206,7 +206,7 @@ extension SelfTest {
     /// makes. A frame that only paints, and a measure at any width, must not allocate a layout of
     /// their own; a change of text or of type size must be measured again and hang by the new width.
     static func checkListHang() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("list hang case failed: \(label)") }

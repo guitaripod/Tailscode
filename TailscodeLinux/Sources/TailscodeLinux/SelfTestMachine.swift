@@ -81,7 +81,7 @@ extension SelfTest {
         } else {
             try expect(false, "the schedules are answered for")
         }
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         try checkMachineWindows(expect, backend: backend, profile: profile, schedules: schedules)
         return checks
     }

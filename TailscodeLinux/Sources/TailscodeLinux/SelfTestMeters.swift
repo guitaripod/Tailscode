@@ -16,7 +16,7 @@ extension SelfTest {
             guard condition else { throw SelfTestFailure("live meters: \(label)") }
             checks += 1
         }
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         let stage = MeterStage.shared
         var visible = Int32(TAILSCODE_METER_SEEN)
         stage.seeing = { _ in visible }

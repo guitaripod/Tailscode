@@ -13,7 +13,7 @@ extension SelfTest {
     }
 
     private static func checkControllerWindow() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var claims = 0
         func expect(_ condition: Bool, _ words: String) throws {
             guard condition else { throw SelfTestFailure("controller: \(words)") }

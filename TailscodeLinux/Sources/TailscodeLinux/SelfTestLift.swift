@@ -11,7 +11,7 @@ extension SelfTest {
     /// unseen until the blow, and both are home again once the level has settled; a desk asking for
     /// less lifts nothing and leaves no clock behind.
     static func checkTransformationLift() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("transformation lift: \(label)") }

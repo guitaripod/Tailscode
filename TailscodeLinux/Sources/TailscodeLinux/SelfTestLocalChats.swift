@@ -39,7 +39,7 @@ extension SelfTest {
             guard condition else { throw SelfTestFailure("local chats: \(label())") }
             claims += 1
         }
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         adw_init()
         Gtk.installStyle()
         tailscode_set_animations_enabled(0)

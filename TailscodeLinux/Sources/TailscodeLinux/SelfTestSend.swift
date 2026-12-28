@@ -15,7 +15,7 @@ extension SelfTest {
     /// that broke on the wire is retired when its words turn up, and a row that did not go changes
     /// its state in place rather than being rebuilt.
     static func checkSendMoment() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         MatrixTheme.install()
         var claims = 0
         func expect(_ condition: Bool, _ label: String) throws {

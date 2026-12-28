@@ -157,10 +157,10 @@ extension SelfTest {
                 if let problem = try runBlocking({ await checkTerminal() }) { throw SelfTestFailure(problem) }
                 report("terminal: a shell held by a server draws what is typed and what it answers")
             case "chapters":
-                if gtk_init_check() == 0 { report("chapters: no display"); exit(2) }
+                if !Gtk.hasDisplay { report("chapters: no display"); exit(2) }
                 report("chapters: \(try checkChapters()) claims hold")
             case "compact":
-                if gtk_init_check() == 0 { report("compact chat: no display"); exit(2) }
+                if !Gtk.hasDisplay { report("compact chat: no display"); exit(2) }
                 MatrixTheme.install()
                 report("compact chat: \(try checkCompactChat()) claims hold")
             case "background": report("background card: \(try checkBackgroundTurnCard()) claims hold")
@@ -227,13 +227,13 @@ extension SelfTest {
             case "raidsound": report("raid sound: \(try runBlocking { try await checkRaidSound() }) claims hold")
             case "themes": report("themes: \(try checkPalettes()) themes read in both appearances")
             case "fold":
-                if gtk_init_check() == 0 { report("preview fold: no display"); exit(2) }
+                if !Gtk.hasDisplay { report("preview fold: no display"); exit(2) }
                 report("preview fold: \(try checkPreviewFold()) claims hold — the angle, its chords and its drag")
             case "lift":
-                if gtk_init_check() == 0 { report("transformation lift: no display"); exit(2) }
+                if !Gtk.hasDisplay { report("transformation lift: no display"); exit(2) }
                 report("transformation lift: \(try checkTransformationLift()) claims hold")
             case "preview":
-                if gtk_init_check() == 0 { report("preview: no display"); exit(2) }
+                if !Gtk.hasDisplay { report("preview: no display"); exit(2) }
                 report("preview: \(try checkPreviewPane()) claims hold")
             default: report("no check named \(name)"); exit(2)
             }
@@ -267,7 +267,7 @@ extension SelfTest {
     /// state, both sounds play, another call replaces this one, and capture and playback are
     /// stopped after every way a call can end.
     static func checkCall() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("call: \(label)") }

@@ -9,7 +9,7 @@ extension SelfTest {
     /// the list, one model is suggested under Yours, the pane compares a model with the person's
     /// own, and the week's board leads with what their machines run and moves the list onto it.
     static func checkModelIntel() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var claims = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("model intel: \(label)") }

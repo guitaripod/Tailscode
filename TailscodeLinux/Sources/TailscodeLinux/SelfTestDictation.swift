@@ -129,7 +129,7 @@ extension SelfTest {
     /// the default take whose words wait for its end: the box untouched and the ribbon up while it
     /// listens, the words landing as one undo step, and a key pressed mid-take landing after them.
     static func checkDictation() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         let keptLive = DictationPreferences.showsWordsLive
         DictationPreferences.showsWordsLive = true
         defer { DictationPreferences.showsWordsLive = keptLive }
@@ -327,7 +327,7 @@ extension SelfTest {
     /// question is out, Send mid-take settles first, and a window put away mid-take files what it
     /// showed as the machine's draft.
     static func checkQuickAskDictation() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         let keptLive = DictationPreferences.showsWordsLive
         DictationPreferences.showsWordsLive = true
         defer { DictationPreferences.showsWordsLive = keptLive }

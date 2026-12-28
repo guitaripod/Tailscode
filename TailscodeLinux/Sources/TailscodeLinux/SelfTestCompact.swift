@@ -66,7 +66,7 @@ extension SelfTest {
         try checkPlacementAndTiming(expect)
         try checkGalleries(expect)
         try checkDensityStyle(expect)
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         try checkRailWidgets(expect)
         try checkTextureCache(expect)
         try checkDecodeGate(expect)
@@ -569,6 +569,17 @@ extension SelfTest {
         if case .file = TranscriptRow.gallery([clip("a.mp4")])[0].kind {} else {
             throw SelfTestFailure("a lone video keeps its own tile")
         }
+        let table = TranscriptRow.rows(
+            for: ChatMessage(
+                id: "m", role: .assistant, agentType: .claudeCode,
+                parts: [
+                    MessagePart(id: "1", kind: .file(picture("1.png"))),
+                    MessagePart(id: "2", kind: .file(picture("2.png"))),
+                ], createdAt: Date()), sealed: true)
+        try expect(
+            TranscriptRow.gallery(table).count == 1,
+            "two pictures of one message are one gallery")
+        guard Gtk.hasDisplay else { return }
         let gallery = TranscriptRow(key: named[0].key, kind: .pictures(named))
         let widget = gallery.makeWidget(context: context)
         var leastWidth: Int32 = 0
@@ -618,16 +629,6 @@ extension SelfTest {
             drawn == snapped.tiles.map { Int($0.width) },
             "the tiles are drawn at the snapped widths, so a gutter is never a pixel wider than the next: \(drawn)")
         gtk_widget_unparent(widget)
-        let table = TranscriptRow.rows(
-            for: ChatMessage(
-                id: "m", role: .assistant, agentType: .claudeCode,
-                parts: [
-                    MessagePart(id: "1", kind: .file(picture("1.png"))),
-                    MessagePart(id: "2", kind: .file(picture("2.png"))),
-                ], createdAt: Date()), sealed: true)
-        try expect(
-            TranscriptRow.gallery(table).count == 1,
-            "two pictures of one message are one gallery")
     }
 
     private static func checkDensityStyle(

@@ -12,7 +12,7 @@ extension SelfTest {
     /// wrap break lands on both lines, a right-to-left run hands the row back to the label, and a
     /// hundred frames leave the layout exactly as it was.
     static func checkRevealGeometry() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("reveal geometry: \(label)") }
@@ -239,7 +239,7 @@ extension SelfTest {
     /// claims are read against — the same number the sweep ends on, so nothing here leaves one
     /// turning behind it.
     static func checkRepeatingMotion() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("repeating motion: \(label)") }

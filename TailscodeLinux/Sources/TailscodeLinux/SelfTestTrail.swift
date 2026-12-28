@@ -15,7 +15,7 @@ extension SelfTest {
             guard condition else { throw SelfTestFailure("chat trail: \(label)") }
             checks += 1
         }
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         Gtk.installStyle()
         tailscode_set_animations_enabled(0)
 

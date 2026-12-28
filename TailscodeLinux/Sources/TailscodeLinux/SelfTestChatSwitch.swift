@@ -36,7 +36,7 @@ extension SelfTest {
             checks += 1
         }
         try checkRowMemo(expect)
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         Gtk.installStyle()
         try checkSwitchedPage(expect)
         return checks

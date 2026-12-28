@@ -62,7 +62,7 @@ extension SelfTest {
             }
             CleanChatLevels.set(previous, for: chat)
         }
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         Gtk.installStyle()
         tailscode_set_animations_enabled(0)
         let host = MainWindow()

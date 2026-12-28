@@ -45,7 +45,7 @@ extension SelfTest {
                 > SidebarCadence.interval(at: .calm, visible: true),
             "the interval grows with the shed level")
 
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         let holder = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         let button = gtk_button_new()!
         gtk_widget_add_css_class(button, "session-row")

@@ -26,7 +26,7 @@ extension SelfTest {
     /// more room than its tile, a divider is an accessible separator with a resize cursor, and
     /// letting go of the canvas lets go of every child.
     static func checkTileCanvas() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("tile canvas: \(label)") }
@@ -199,7 +199,7 @@ extension SelfTest {
     /// Core's clamp; a pin, a pause and a resume do what they say; and the snapshot still
     /// carries both generations of itself.
     static func checkTileHost() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("tile host: \(label)") }
@@ -530,7 +530,7 @@ extension SelfTest {
     /// The old nested panes still boot behind `TAILSCODE_LEGACY_TILING=1`, build the same tree and
     /// answer the same verbs.
     static func checkLegacyTiling() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("legacy tiling: \(label)") }

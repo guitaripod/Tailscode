@@ -102,7 +102,7 @@ extension SelfTest {
             opensWorld(0x41, KeyChord.controlMask | KeyChord.shiftMask) && !opensWorld(0x61, 0),
             "Ctrl+Shift+A opens the Colosseum and a bare a is no binding of it")
 
-        guard gtk_init_check() != 0 else { return claims }
+        guard Gtk.hasDisplay else { return claims }
         MatrixTheme.install()
         claims += try checkAgentsStillness(expect: expect)
         claims += try checkAgentsMotion(expect: expect, pump: pump)

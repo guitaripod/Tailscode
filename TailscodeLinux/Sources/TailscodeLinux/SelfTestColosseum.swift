@@ -100,7 +100,7 @@ extension SelfTest {
     /// command approved by holding and refused by a press, the closer look, a window of its own, the
     /// screen kept awake, its settings, and the person's own model for words.
     static func checkColosseum() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         MatrixTheme.install()
         let style = Preferences.colosseumStyle, hadWindow = Preferences.colosseumHasWindow
         Preferences.setColosseumStyle(nil)

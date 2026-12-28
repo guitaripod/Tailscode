@@ -60,7 +60,7 @@ extension SelfTest {
     /// the desk, follows its job to the end and finishes; the server screen's section shows what is
     /// available and nothing else; and the call control's press opens the checklist.
     static func checkSetup() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("setup: \(label)") }

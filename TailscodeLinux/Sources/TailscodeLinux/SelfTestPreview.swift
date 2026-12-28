@@ -9,7 +9,7 @@ extension SelfTest {
     /// from real JPEG bytes, the address the driver and the asking pane read, and the promise that
     /// a pane which is parked or shut down owns no frame clock.
     static func checkPreviewPane() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("preview: \(label)") }

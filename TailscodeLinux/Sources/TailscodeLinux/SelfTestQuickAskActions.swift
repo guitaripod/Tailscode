@@ -11,7 +11,7 @@ extension SelfTest {
     /// list and a pick names the chat in the box, Esc sets a gathering aside without closing the
     /// window, and a question put off for later is kept with its aim and leaves the box empty.
     static func checkQuickAskActions() throws -> Int {
-        guard gtk_init_check() != 0 else { return 0 }
+        guard Gtk.hasDisplay else { return 0 }
         var claims = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("quick ask actions: \(label)") }

@@ -28,7 +28,7 @@ extension SelfTest {
             try expect(tall >= 213 && tall <= 215, "\(stop.rawValue) is painted for the display's own pixels")
         }
 
-        guard gtk_init_check() != 0 else { return checks }
+        guard Gtk.hasDisplay else { return checks }
         let restKeys = [PhoneOffer.hidesKey, PhoneOffer.hiddenReleaseKey, PhoneOffer.hiddenAtKey]
         let kept = restKeys.map { UserDefaults.standard.object(forKey: $0) }
         defer { for (key, value) in zip(restKeys, kept) { SettingsFile.set(value, forKey: key) } }

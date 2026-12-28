@@ -105,7 +105,7 @@ extension SelfTest {
         try expect(
             TranscriptRow.carriedMarkup(carried[0].1).contains("<b>Fix reconnect test</b>"),
             "the carried line sets its source in bold")
-        guard gtk_init_check() != 0 else { return claims }
+        guard Gtk.hasDisplay else { return claims }
         MatrixTheme.install()
         let context = TranscriptContext()
         for row in [rows[seams[0].0], rows[carried[0].0]] {
