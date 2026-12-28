@@ -159,28 +159,13 @@ final class ComposerAura: NSObject {
     /// Answers a pick that brought the box from `old` to the tier it wears, from over the key it was
     /// pressed on where that was the keyboard's.
     func answer(from old: PowerTier, moved: Bool, box: UIView) {
-        let key = keyboard?.answer(gathering: chargedFrom != nil)
+        let key = keyboard?.answer()
         guard var shift = Power.current.shift(from: old, to: tier, moved: moved) else { return }
         if let key, let host, let screen = host.window?.windowScene?.screen {
             let x = host.convert(key, from: screen.coordinateSpace).x
             shift = shift.picked(at: ringLoop(host.bounds).share(atBottom: Double(x - Self.ringInset)))
         }
-        play(chargedFrom == nil ? shift : shift.gathering, from: old, box: box)
-    }
-
-    private var chargedFrom: PowerTier?
-
-    /// A hold on the level begins: until it lands, each rung it climbs moves the box alone.
-    func charge() { chargedFrom = tier }
-
-    /// The finger lifts off a charge, and everything it held back lands at once in the tier it
-    /// climbed to.
-    func land(box: UIView) {
-        guard let from = chargedFrom else { return }
-        chargedFrom = nil
-        keyboard?.land(from: from)
-        guard tier > from, let shift = Power.current.shift(from: from, to: tier, moved: true) else { return }
-        play(shift, from: tier, box: box)
+        play(shift, from: old, box: box)
     }
 
     private func play(_ shift: PowerShift, from old: PowerTier, box: UIView) {

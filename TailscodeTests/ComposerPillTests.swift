@@ -11,6 +11,19 @@ import UIKit
 struct ComposerPillTests {
     private static let claude = ["low", "medium", "high", "xhigh", "max", "ultracode"]
 
+    @Test("a finger on the level's bars reaches nothing that answers it, and the model's half still opens")
+    func theLevelIsOnlyRead() throws {
+        let pill = ModelDialPill(on: .lane)
+        pill.content = ModelDialPill.Content(
+            modelWord: "Opus", chip: nil, effort: "high", options: Self.claude, choosesModel: true)
+        pill.frame.size = pill.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        pill.layoutIfNeeded()
+        #expect(pill.showsLevel)
+        let bars = pill.hitTest(CGPoint(x: pill.bounds.maxX - 12, y: pill.bounds.midY), with: nil)
+        #expect(!(bars is UIControl) && bars?.gestureRecognizers?.isEmpty != false)
+        #expect(pill.hitTest(CGPoint(x: 14, y: pill.bounds.midY), with: nil) is UIButton)
+    }
+
     private func composer(width: CGFloat = 402) -> ComposerView {
         let composer = ComposerView(frame: CGRect(x: 0, y: 0, width: width, height: 200))
         composer.layoutIfNeeded()

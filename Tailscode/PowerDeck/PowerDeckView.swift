@@ -185,9 +185,9 @@ final class PowerDeckView: UIControl, PowerKeys {
     }
 
     /// The level in force changed because somebody picked it: the agent goes to its key and lands on it as
-    /// the power has it, or without a blow while it is only being charged. One a finger rests on is taken where
+    /// the power has it. One a finger rests on is taken where
     /// it holds the agent up. Says where on the screen the key is when it was pressed here.
-    func answer(gathering: Bool) -> CGPoint? {
+    func answer() -> CGPoint? {
         guard isOwed, let content else { return nil }
         isOwed = false
         let leap = asked ?? .row, isPressed = asked != nil, from = stands.map { content.deck.keys[$0].tier } ?? .rest
@@ -202,13 +202,13 @@ final class PowerDeckView: UIControl, PowerKeys {
         } else if held != nil {
             stands = to
         } else {
-            strike(to, press: gathering ? press.gathering : press, from: leap)
+            strike(to, press: press, from: leap)
         }
         guard isPressed, let screen = window?.windowScene?.screen else { return nil }
         return convert(source(layout, to), to: screen.coordinateSpace)
     }
 
-    /// Strikes the key the agent stands on with a charge's whole blow, from the tier it began at.
+    /// Strikes the key the agent stands on with the whole blow of a pick from `old`.
     func land(from old: PowerTier) {
         guard held == nil, let stands, let deck = content?.deck, deck.keys[stands].tier > old else { return }
         strike(stands, press: Power.current.press(from: old, to: deck.keys[stands].tier, moved: true), from: .row)

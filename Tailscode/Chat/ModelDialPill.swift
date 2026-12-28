@@ -10,10 +10,10 @@ import UIKit
 /// sheet. The model half wears its maker's mark and opens the models the moment a finger is down on it.
 /// The level half says the level in bars and their heat, never in a word, and is there while nothing
 /// else says it: a keyboard with a row of levels on it does (`PowerKeyboard.stands`), so the half folds
-/// away as that row comes and is back as it goes. One tap on it lifts the ladder out as a rail
-/// (`EffortRailPresenter`) to pick a level on, holding it charges the power up a rung at a
-/// time (`EffortCharge`), and to a screen reader it is an adjustable element that steps one level at a
-/// time. Hue is who answers and heat is how hard, so colour sits on the mark and on the bars and the
+/// away as that row comes and is back as it goes. It is read and never pressed: a level is picked on the
+/// keyboard's row, and a finger on the bars changes nothing. A hardware keyboard's chord lifts the ladder
+/// out as a rail (`EffortRailPresenter`), and to a screen reader the half is an adjustable element that
+/// steps one level at a time. Hue is who answers and heat is how hard, so colour sits on the mark and on the bars and the
 /// words stay in ink.
 @MainActor
 final class ModelDialPill: UIView {
@@ -117,18 +117,6 @@ final class ModelDialPill: UIView {
     var onScrub: ((String?) -> Void)?
     var footer: ((EffortRung) -> String?)?
 
-    /// A hold on the effort half charging the power: it begins, climbs a rung at a time, and lands
-    /// when the finger lifts.
-    enum ChargeMoment {
-        case began
-        case rung(String?)
-        case landed
-    }
-
-    /// A charge as it happens, for a host that wears each rung at once and saves the blow for when
-    /// the charge lands; without it each rung is set like a level picked on the keyboard's row.
-    var onCharge: ((ChargeMoment) -> Void)?
-
     /// The screen the rail opens over, and the view it must stay beneath so the thing being aimed
     /// is never covered. Held weakly because the chip lives inside that very screen, so a strong
     /// reference would keep a popped chat's whole view tree alive.
@@ -159,8 +147,6 @@ final class ModelDialPill: UIView {
     private lazy var fold = effortZone.widthAnchor.constraint(equalToConstant: Self.ending)
     private static let ending: CGFloat = 3
     private var presenter: EffortRailPresenter?
-    private var charge: (began: CFTimeInterval, climbed: Int, level: String?, from: String?)?
-    private var chargeLink: CADisplayLink?
 
     init(on seat: Seat) {
         self.seat = seat
@@ -244,14 +230,6 @@ final class ModelDialPill: UIView {
         effortZone.accessibilityLabel = String(localized: "Effort")
         effortZone.onIncrement = { [weak self] in self?.step(by: 1) }
         effortZone.onDecrement = { [weak self] in self?.step(by: -1) }
-
-        let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
-        hold.minimumPressDuration = 0.3
-        let tap = PressGesture(target: self, action: #selector(effortTapped))
-        tap.require(toFail: hold)
-        effortZone.addGestureRecognizer(tap)
-        effortZone.addGestureRecognizer(hold)
-        effortZone.answersPointer(cornerRadius: CGFloat(metrics.height) / 2)
 
         row.axis = .horizontal
         row.alignment = .fill
@@ -368,8 +346,7 @@ final class ModelDialPill: UIView {
         effortZone.accessibilityValue =
             ModelEffort.surviving(content.effort, options: content.options) == nil
             ? String(localized: "server decides") : face.effortWord
-        effortZone.accessibilityHint = String(
-            localized: "Opens the levels. Hold to charge up, or swipe up or down to change")
+        effortZone.accessibilityHint = String(localized: "Swipe up or down to change")
     }
 
     private var takesLevels = false
@@ -383,7 +360,6 @@ final class ModelDialPill: UIView {
     private func foldLevel() {
         guard fold.isActive == showsLevel else { return }
         let shown = showsLevel
-        effortZone.isUserInteractionEnabled = shown
         effortZone.isAccessibilityElement = shown
         fold.isActive = !shown
         guard window != nil else {
@@ -432,7 +408,7 @@ final class ModelDialPill: UIView {
         offerCostTip(from: old, to: level)
     }
 
-    /// Opens the rail to be tapped, from a key command, a slash command or a tap on the meter.
+    /// Opens the rail to be tapped, from a key command.
     func openRail() {
         guard isEnabled, ModelEffort.isOffered(options: content.options),
             let presenter = railPresenter()
@@ -443,94 +419,9 @@ final class ModelDialPill: UIView {
             current: ModelEffort.surviving(content.effort, options: content.options))
     }
 
-    @objc private func effortTapped() { openRail() }
-
     #if DEBUG
         func openMenu() { onOpenModels?() }
     #endif
-
-    /// Holding the effort half charges the power: a rung the moment the hold is felt, then rung
-    /// after rung, each sooner and felt harder than the last, the pill swelling with each, until
-    /// the finger lifts or the ladder runs out. It only climbs, and it never lands on the server's
-    /// own stop.
-    @objc private func held(_ press: UILongPressGestureRecognizer) {
-        switch press.state {
-        case .began: beginCharge()
-        case .ended, .cancelled, .failed: endCharge()
-        default: break
-        }
-    }
-
-    private func beginCharge() {
-        guard isEnabled, ModelEffort.isOffered(options: content.options) else { return }
-        presenter?.dismiss(committing: false)
-        let level = ModelEffort.surviving(content.effort, options: content.options)
-        charge = (CACurrentMediaTime(), 0, level, content.effort)
-        onCharge?(.began)
-        let link = CADisplayLink(target: self, selector: #selector(charging))
-        link.preferredFrameRateRange = MidgarFrameRate.ambient.range()
-        link.add(to: .main, forMode: .common)
-        chargeLink = link
-        charging()
-    }
-
-    private func endCharge() {
-        chargeLink?.invalidate()
-        chargeLink = nil
-        guard let held = charge else { return }
-        charge = nil
-        onCharge?(.landed)
-        offerCostTip(from: held.from, to: content.effort)
-    }
-
-    #if DEBUG
-        /// A hold of `seconds` on the effort half, for a scripted walk that has no finger.
-        func holdEffort(for seconds: Double) async {
-            beginCharge()
-            try? await Task.sleep(for: .seconds(seconds))
-            endCharge()
-        }
-    #endif
-
-    @objc private func charging() {
-        guard var held = charge else { return }
-        let due = EffortCharge.rungs(after: CACurrentMediaTime() - held.began)
-        while held.climbed < due {
-            let next = ModelDial.step(held.level, by: 1, options: content.options)
-            guard next != held.level else {
-                chargeLink?.invalidate()
-                chargeLink = nil
-                break
-            }
-            HapticEngine.shared.play(.hold, share: EffortCharge.weight(of: held.climbed))
-            held.climbed += 1
-            held.level = next
-            charge = held
-            if let onCharge { onCharge(.rung(next)) } else { (onScrub ?? onEffort)?(next) }
-            swell()
-        }
-        charge = held
-    }
-
-    /// The effort half swelling for a rung it climbs and springing back.
-    private func swell() {
-        guard !UIAccessibility.isReduceMotionEnabled else { return }
-        effortZone.transform = CGAffineTransform(scaleX: 1.12, y: 1.12)
-        UIView.animate(
-            withDuration: 0.28, delay: 0, usingSpringWithDamping: 0.55, initialSpringVelocity: 0.8,
-            options: [.allowUserInteraction]
-        ) { self.effortZone.transform = .identity }
-    }
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        guard window == nil else { return }
-        chargeLink?.invalidate()
-        chargeLink = nil
-        guard charge != nil else { return }
-        charge = nil
-        onCharge?(.landed)
-    }
 
     /// One level hotter or colder, for a screen reader's increment and decrement.
     private func step(by delta: Int) {

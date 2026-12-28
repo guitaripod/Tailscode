@@ -6,10 +6,9 @@ import UIKit
 /// Levels on a keyboard, which answer a pick with the box the keyboard writes in.
 @MainActor
 protocol PowerKeys: AnyObject {
-    /// Answers a level that was picked, on the keyboard or anywhere else, or only follows it while it is
-    /// being charged, and says where on the screen the key it was pressed on is, for one pressed here.
-    func answer(gathering: Bool) -> CGPoint?
-    /// Lands a charge that began at `old`.
+    /// Answers a level that was picked, on the keyboard or anywhere else, and says where on the screen the key it was pressed on is, for one pressed here.
+    func answer() -> CGPoint?
+    /// Lands the level in force with its whole blow, as a pick from `old`.
     func land(from old: PowerTier)
     /// Takes the blow of a message going out, `delay` seconds from now.
     func flare(after delay: Double)
@@ -246,9 +245,9 @@ final class PowerKeyboard: PowerKeys {
         tell()
     }
 
-    func answer(gathering: Bool) -> CGPoint? {
+    func answer() -> CGPoint? {
         guard let deck = row?.deck, deck.window != nil else { return nil }
-        return deck.answer(gathering: gathering)
+        return deck.answer()
     }
 
     func land(from old: PowerTier) { row?.deck.land(from: old) }

@@ -126,7 +126,8 @@ it where a chat's strip stands:
   bars and their colour alone: a word beside them cost the machine's name its end.
 - **A finger drawn along the row only scrolls it.** The level's bars used to take that finger and walk the
   levels with it, so moving the row could change how hard the next message thinks. Marcus on 2026-12-27:
-  remove it. A tap opens the rail and a hold charges, there and on the new-chat sheet.
+  remove it. On 2026-12-28 the tap that opened the rail and the hold that charged went too: *effort is
+  changed with the keyboard slider*. The bars only say the level, there and on the new-chat sheet.
 - What shows between the pills is the board, and a press there is the board's.
 - **The row is the new lane's at once.** Every pill has its place and is pressed there from the first
   frame, and only what the last lane did not have fades in. The first build hid and showed pills inside

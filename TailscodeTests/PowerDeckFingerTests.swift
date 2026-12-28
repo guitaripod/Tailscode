@@ -32,7 +32,7 @@ struct PowerDeckFingerTests {
                 if let level, refuses.contains(level) { return }
                 self.effort = level
                 show()
-                _ = deck.answer(gathering: false)
+                _ = deck.answer()
             }
             deck.onRest = { [unowned self] level in rested.append(level) }
         }
