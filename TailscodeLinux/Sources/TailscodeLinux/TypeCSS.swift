@@ -9,10 +9,21 @@ import TailscodeCore
 /// font with fontconfig's idea of one.
 enum TypeCSS {
     static func declarations(_ role: TypeRole) -> String {
+        declarations(role, scale: Preferences.scale(area(Typography.spec(role).axis)))
+    }
+
+    /// The type of Ironwit's panels: the ramp at its normal size whatever the window is set at. A
+    /// panel is laid out in points of its own and magnified whole, the window's zoom included, and
+    /// the zoom reaches a `rem` through the font resolution, so it is divided out here.
+    static func panelDeclarations(_ role: TypeRole) -> String {
+        declarations(role, scale: TypeScale.standard / UIScale.factor)
+    }
+
+    private static func declarations(_ role: TypeRole, scale: Double) -> String {
         let spec = Typography.spec(role)
         var out: [String] = []
         if let family = family(spec.family) { out.append("font-family: \(family);") }
-        out.append("font-size: \(number(spec.size(base: 1, scale: Preferences.scale(area(spec.axis)))))rem;")
+        out.append("font-size: \(number(spec.size(base: 1, scale: scale)))rem;")
         out.append("font-weight: \(spec.weight.rawValue);")
         if spec.italic { out.append("font-style: italic;") }
         if spec.tracking != 0 { out.append("letter-spacing: \(number(spec.tracking))em;") }

@@ -27,7 +27,7 @@ extension AppCapability {
             .reading
         case .permissionCards, .questionCells, .pullRequestReview:
             .approvals
-        case .neuralTrace, .ironwitInShort, .receipts, .inShortOnDevice:
+        case .neuralTrace, .ironwitInShort, .ironwitPanels, .receipts, .inShortOnDevice:
             .ironwit
         case .cleanMode:
             .clean

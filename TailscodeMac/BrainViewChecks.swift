@@ -140,6 +140,7 @@ enum BrainViewChecks {
         checks += try BrainAccountChecks.run(expect)
         checks += try BrainReaderChecks.run(expect)
         checks += try BrainScrollChecks.run(expect)
+        checks += try BrainPanelChecks.run(expect)
         return checks
     }
 }

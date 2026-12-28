@@ -534,6 +534,7 @@ extension ChatPane {
         tearDownAllRows()
         placeholderShown = true
         rebuildTranscriptRows()
+        for view in brains.liveViews { view.panelsChanged() }
     }
 
     func retheme() {

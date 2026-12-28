@@ -70,6 +70,12 @@ extension PreferencesWindow {
         ActivityStyleSetting.set(ActivityStyle.allCases[sender.indexOfSelectedItem])
     }
 
+    @objc func gistChanged(_ sender: NSButton) { NeuralGistSetting.set(sender.state == .on) }
+
+    @objc func listStartChanged(_ sender: NSPopUpButton) {
+        NeuralListStart.set(NeuralListStart.Choice.allCases[sender.indexOfSelectedItem])
+    }
+
     @objc func usageMeterThemeChanged(_ sender: NSPopUpButton) {
         let themes = UsageMeterTheme.all
         let index = sender.indexOfSelectedItem

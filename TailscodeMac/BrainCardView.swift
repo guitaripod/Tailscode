@@ -306,10 +306,9 @@ final class BrainCardView: NSView {
         hasher.combine(hoverTarget.map { "\($0)" })
         hasher.combine(pressed.map { "\($0)" })
         hasher.combine(pressesCard)
-        hasher.combine(window?.backingScaleFactor ?? 2)
+        hasher.combine(pixelsPerPoint)
         hasher.combine(effectiveAppearance.name.rawValue)
         hasher.combine("\(content.card.edge)\(content.card.edgeTone)\(content.face)")
-        for area in TypeArea.allCases { hasher.combine(MacTheme.UIScale.factor(for: area)) }
         return hasher.finalize()
     }
 
@@ -337,7 +336,7 @@ final class BrainCardView: NSView {
     }
 
     private func makeRestPicture(key: Int, id: ObjectIdentifier) -> CGImage? {
-        let scale = window?.backingScaleFactor ?? 2
+        let scale = pixelsPerPoint
         let size = bounds.size
         guard size.width > 1, size.height > 1,
             let context = CGContext(

@@ -131,7 +131,7 @@ extension BrainStage {
         place(namesPicture)
         cairo_destroy(cr)
         cairo_surface_mark_dirty(surface)
-        gtk_widget_queue_draw(merged)
+        tailscode_layer_painted(merged)
         recomposeNanoseconds += DispatchTime.now().uptimeNanoseconds - started
         recomposes += 1
     }

@@ -18,7 +18,7 @@ final class BrainLeaderLayer {
 
     private final class Leg {
         let id: String
-        let width: Double
+        let metrics: NeuralStageMetrics
         let revision: Int
         let group = CALayer()
         let stroke = CAShapeLayer()
@@ -27,9 +27,9 @@ final class BrainLeaderLayer {
         let tab = CAShapeLayer()
         let route: [NeuralPoint]
 
-        init(id: String, width: Double, revision: Int, route: [NeuralPoint]) {
+        init(id: String, metrics: NeuralStageMetrics, revision: Int, route: [NeuralPoint]) {
             self.id = id
-            self.width = width
+            self.metrics = metrics
             self.revision = revision
             self.route = route
             for shape in [stroke, halo, dot, tab] {
@@ -55,7 +55,7 @@ final class BrainLeaderLayer {
         nodes: [NeuralPoint], reduceMotion: Bool
     ) {
         let wanted: String? = metrics.hasLeader ? stepID : nil
-        if let held = current, held.id == wanted, held.width == metrics.width,
+        if let held = current, held.id == wanted, held.metrics == metrics,
             held.revision == model.revision
         {
             return
@@ -66,7 +66,7 @@ final class BrainLeaderLayer {
             let line = NeuralLeader.line(forNodeAt: node, in: metrics, around: nodes)
         else { return }
         searches += 1
-        let leg = Leg(id: wanted, width: metrics.width, revision: model.revision, route: line.route)
+        let leg = Leg(id: wanted, metrics: metrics, revision: model.revision, route: line.route)
         let tone = inks.page(step.zone)
         let path = CGMutablePath()
         for (index, point) in line.route.enumerated() {

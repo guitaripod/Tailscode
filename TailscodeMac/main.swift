@@ -143,6 +143,7 @@ if TranscriptBench.isRequested {
     NeuralGistDesk.shared.isMuted = true
     ComposerPrediction.isMuted = true
     NeuralListStart.override = .everything
+    BrainPanels.override = .standard
     Money.speaksDollarsOnly = true
     ModelNews.isMuted = true
     ModelIntelDesk.isMuted = true

@@ -152,7 +152,7 @@ extension BrainRowView {
     }
 
     private func flushHover() {
-        guard let (id, delay) = pendingHover, stage != nil else {
+        guard let (id, delay) = pendingHover, isBuilt else {
             pendingHover = nil
             return
         }
@@ -229,7 +229,7 @@ extension BrainRowView {
     }
 
     func brainKeyApplies(_ event: NSEvent) -> Bool {
-        guard phase == .open, stage != nil, hasBrainFocus else { return false }
+        guard phase == .open, isBuilt, hasBrainFocus else { return false }
         let reserved: NSEvent.ModifierFlags = [.command, .control, .option]
         guard event.modifierFlags.intersection(reserved).isEmpty else { return false }
         return Self.browseKey(from: event) != nil
@@ -277,7 +277,7 @@ extension BrainRowView {
         popover.contentViewController = controller
         popover.contentSize = controller.view.frame.size
         legend = popover
-        let anchor: NSView = (currentMetrics.arrangement == .accordion ? account : list) ?? self
+        let anchor: NSView = (currentMetrics.arrangement == .accordion ? account : list) ?? account ?? self
         popover.show(
             relativeTo: NSRect(x: anchor.bounds.midX, y: anchor.bounds.minY + 24, width: 1, height: 1),
             of: anchor, preferredEdge: .maxY)

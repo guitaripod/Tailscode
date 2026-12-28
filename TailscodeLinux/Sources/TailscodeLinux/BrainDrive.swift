@@ -52,6 +52,8 @@ extension MainWindow {
             Preferences.applyAppearance()
             MatrixTheme.install()
             splitHost.eachPane { $0.retheme() }
+        case "panels":
+            NeuralPanelStore.set(Self.panelSetup(value))
         case "state":
             host.force(activity: Self.brainActivity(value))
         case "reduce":
@@ -331,6 +333,21 @@ extension MainWindow {
                 gaps.filter { $0 > 0.025 }.count)
             FileHandle.standardOutput.write(Data(line.utf8))
             return false
+        }
+    }
+
+    /// `story:1.5,-head,right`: a panel's size, `all` for the whole, a panel taken away, the side of
+    /// the column. Nothing is the setup nobody made.
+    private static func panelSetup(_ words: String) -> NeuralPanelSetup {
+        words.split(separator: ",").reduce(.standard) { setup, word in
+            let parts = word.split(separator: ":").map(String.init)
+            if let side = NeuralPanelSetup.ColumnSide(rawValue: String(word)) { return setup.standing(side) }
+            if word.hasPrefix("-"), let panel = NeuralPanel(rawValue: String(word.dropFirst())) {
+                return setup.showing(panel, false)
+            }
+            guard parts.count == 2, let size = Double(parts[1]) else { return setup }
+            if parts[0] == "all" { return setup.sizingWhole(to: size) }
+            return NeuralPanel(rawValue: parts[0]).map { setup.sizing($0, to: size) } ?? setup
         }
     }
 

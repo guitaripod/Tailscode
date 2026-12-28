@@ -7,14 +7,15 @@ extension BrainRowView {
         let width: Double
         let density: ChatDensity
         let bucket: Int
+        let panels: NeuralPanels
     }
 
     func metrics(forWidth width: Double) -> NeuralStageMetrics {
         let viewport = store?.viewportHeight?().map { Double($0) }
-        let key = MetricsKey(width: width, density: density, bucket: Int(viewport ?? 0))
+        let key = MetricsKey(width: width, density: density, bucket: Int(viewport ?? 0), panels: BrainPanels.current)
         if let memo = metricsMemo, memo.key == key { return memo.value }
         let made = NeuralStageMetrics.make(
-            width: width, density: density, viewportHeight: viewport)
+            width: width, density: density, viewportHeight: viewport, panels: key.panels)
         metricsMemo = (key, made)
         return made
     }
@@ -22,6 +23,26 @@ extension BrainRowView {
     var currentMetrics: NeuralStageMetrics {
         let width = Double(bounds.width > 0 ? bounds.width : (lastWidth > 0 ? lastWidth : 600))
         return metrics(forWidth: width)
+    }
+
+    /// The row's metrics in one panel's own points, which is what the panel lays itself out from.
+    func metrics(of panel: NeuralPanel) -> NeuralStageMetrics { currentMetrics.seen(by: panel) }
+
+    /// The setup changed: panels that were taken away leave the open Ironwit and ones that came
+    /// back are built into it, sizes are taken up, and nothing the person was reading is lost.
+    func panelsChanged() {
+        BrainPanels.forget()
+        metricsMemo = nil
+        if let mover { finishMove(snapOpen: mover.isOpening) }
+        if isBuilt { syncParts() }
+        syncReplayClock()
+        widthChanged()
+        wordmarkKey = 0
+        leader.clear()
+        needsLayout = true
+        relayout()
+        layoutSubtreeIfNeeded()
+        updateLeader()
     }
 
     var restingHeight: CGFloat {
@@ -39,19 +60,22 @@ extension BrainRowView {
         if let mover, abs(mover.metricsWidth - Double(lastWidth)) > 0.5 { finishMove(snapOpen: mover.isOpening) }
         syncCard()
         stage?.needsLayout = true
-        list?.configure(metrics: currentMetrics)
-        chips?.configure(metrics: currentMetrics)
+        list?.configure(metrics: metrics(of: .steps))
+        chips?.configure(metrics: metrics(of: .steps))
         account?.geometryChanged()
         footer?.needsLayout = true
     }
 
-    /// Every part at the rectangle Core gives it for this width and phase.
+    /// Every part at the rectangle Core gives it for this width and phase. The card's picture is
+    /// made at the head's rectangle and carried to the card; with no head it is made at the card's.
     func place() {
         let m = currentMetrics
         let width = bounds.width
-        card.frame = CGRect(x: 0, y: 0, width: width, height: bounds.height)
+        cardPlace.place(
+            CGRect(x: 0, y: 0, width: width, height: bounds.height), zoom: m.panels.scale(.card))
         carrier.frame = bounds
-        let stageRect = rect(m.stage)
+        let head = m.panels.shows(.head) ? m.stage : m.card.picture
+        let stageRect = rect(head)
         switch phase {
         case .closed:
             placeClosed(m)
@@ -60,7 +84,7 @@ extension BrainRowView {
         case .moving:
             applyMoveFrame(m)
         }
-        picture.place(m.stage)
+        picture.place(head)
         if phase != .moving {
             applyCarrier(rect: phase == .closed ? rect(m.card.picture) : stageRect, stage: stageRect)
         }
@@ -94,7 +118,8 @@ extension BrainRowView {
             if !wordmark.isHidden { wordmark.isHidden = true }
             return
         }
-        let font = MacTheme.Ramp.font(.sectionLabel)
+        let zoom = m.panels.scale(.head)
+        let font = MacTheme.Ramp.font(.sectionLabel, scale: zoom)
         var hasher = Hasher()
         hasher.combine(effectiveAppearance.name.rawValue)
         hasher.combine(font.pointSize)
@@ -103,7 +128,7 @@ extension BrainRowView {
             wordmarkKey = key
             wordmark.words = NSAttributedString(
                 string: NeuralReading.wordmark,
-                attributes: MacTheme.Ramp.attributes(.sectionLabel, color: inks.textDim))
+                attributes: MacTheme.Ramp.attributes(.sectionLabel, color: inks.textDim, scale: zoom))
         }
         wordmark.isHidden = false
         wordmark.alphaValue = alpha
@@ -117,7 +142,7 @@ extension BrainRowView {
         let extra = m.narrowExtra
         stage?.isHidden = false
         stage?.frame = stageRect
-        footer?.frame = rect(m.footer).offsetBy(dx: 0, dy: extra)
+        footerPlace?.place(rect(m.footer).offsetBy(dx: 0, dy: extra), zoom: m.panels.scale(.controls))
         placeWordmark(m, alpha: stage == nil ? 0 : 1)
         placeBrowse(m, readout: nil)
         placeLeader(m)
@@ -125,20 +150,17 @@ extension BrainRowView {
 
     func placeBrowse(_ m: NeuralStageMetrics, readout moved: NeuralRect?) {
         let narrow = m.arrangement == .accordion
-        if let rect = m.filterChips { chips?.frame = self.rect(rect) }
-        if narrow {
-            list?.isHidden = true
-        } else {
-            list?.isHidden = false
-            list?.frame = rect(m.list)
-        }
+        let stepsZoom = m.panels.scale(.steps)
+        if let rect = m.filterChips { chipsPlace?.place(self.rect(rect), zoom: stepsZoom) }
+        list?.isHidden = narrow
+        if !narrow { listPlace?.place(rect(m.list), zoom: stepsZoom) }
         let rest =
             narrow
             ? NeuralRect(x: 0, y: m.list.y, width: m.width, height: m.narrowAccountHeight) : m.readout
         var target = rest
         if let moved { target = narrow ? rest.offsetBy(dx: moved.x, dy: moved.y) : moved }
         slide?.frame = rect(rest)
-        account?.frame = CGRect(origin: .zero, size: rect(rest).size)
+        accountPlace?.place(CGRect(origin: .zero, size: rect(rest).size), zoom: m.panels.scale(.story))
         slide?.setTravel(
             CGAffineTransform(translationX: CGFloat(target.x - rest.x), y: CGFloat(target.y - rest.y)))
     }

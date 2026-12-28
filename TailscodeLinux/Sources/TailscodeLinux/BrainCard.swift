@@ -303,7 +303,8 @@ final class BrainCard: @unchecked Sendable {
 
     func requestPicture() {
         guard pictureRect.width > 1, NeuralAssetFiles.isAvailable, BrainBudget.stageAllowed else { return }
-        let scale = max(1, Int(gtk_widget_get_scale_factor(owner.widget)))
+        let display = Double(max(1, gtk_widget_get_scale_factor(owner.widget)))
+        let scale = Int((display * owner.currentMetrics.panels.scale(.card)).rounded(.up))
         requestLivePictures(scale: scale)
         if live.reading != nil { return }
         let table = NeuralToneTable(palette: MatrixTheme.palette, face: owner.model.face)

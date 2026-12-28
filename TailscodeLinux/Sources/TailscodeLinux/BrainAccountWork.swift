@@ -25,7 +25,7 @@ final class WorkRows: @unchecked Sendable {
         self.ids = ids
         self.before = before
         self.after = after
-        painter = BrainRowPainter(fonts: BrainListFonts(), input: owner.currentMetrics.input)
+        painter = BrainRowPainter(fonts: BrainListFonts(), input: owner.metrics(of: .story).input)
         let holder = Holder()
         _ = Gtk.releaseInstalled
         canvas = tailscode_canvas_new(
@@ -404,7 +404,7 @@ extension BrainAccount {
     /// above it already says why.
     func cardView(_ spec: CardSpec, cell: AccountCell, hang: Bool) -> UnsafeMutablePointer<GtkWidget> {
         let model = owner.model
-        let metrics = owner.currentMetrics
+        let metrics = owner.metrics(of: .story)
         guard let readout = owner.readout, let step = model.step(id: spec.id) else {
             return gtk_label_new("")!
         }

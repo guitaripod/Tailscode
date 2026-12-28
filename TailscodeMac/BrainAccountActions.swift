@@ -351,7 +351,8 @@ extension BrainAccountView {
     func readoutValue(at clock: Double) -> NeuralReadout {
         NeuralReadout.make(
             model: model, subject: currentSubject(at: clock), now: Date(), tz: .current, clock: clock,
-            answer: answerOrNil, outputLines: metrics.outputLinesShown)
+            answer: answerOrNil,
+            outputLines: (host?.currentMetrics ?? metrics).seen(by: .detail).outputLinesShown)
     }
 
     /// Brings the detail beside the story, or over it for a dive or a replay, to what the model
@@ -370,7 +371,7 @@ extension BrainAccountView {
         if detail == nil {
             let page = AccountReadoutPage(owner: self, mode: .column)
             page.alphaValue = bodyAlpha
-            addSubview(page, positioned: .above, relativeTo: scroll)
+            detailPlace.addSubview(page)
             detail = page
             needsLayout = true
         }

@@ -269,7 +269,7 @@ struct MatrixStylesheet {
         .tool-line, .mono { \(t(.toolDetail)) }
         .tool-name { color: \(info); \(t(.toolName)) }
         .tool-detail { color: \(textDim); \(t(.toolDetail)) }
-        \(BrainCSS.rules(palette: palette, t: t))
+        \(BrainCSS.rules(palette: palette, t: TypeCSS.panelDeclarations, windowType: t))
         .glyph-done { color: alpha(\(accent), 0.72); }
         .glyph-running { color: \(accent); }
         .glyph-needs { color: \(warn); }

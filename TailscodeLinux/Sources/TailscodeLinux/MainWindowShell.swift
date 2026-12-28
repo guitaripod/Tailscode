@@ -324,6 +324,19 @@ extension MainWindow {
 
     /// Everything the settings window can change that is not a colour: the window's own pane
     /// sizes here, and each conversation pane restyling itself.
+    /// Every open Ironwit takes the setup that is held now. A slider sends a run of changes in one
+    /// drag, and they are answered once a pause instead of once each.
+    func settleIronwitPanels() {
+        ironwitPanelsTicket &+= 1
+        let mine = ironwitPanelsTicket
+        Gtk.after(30) { [weak self] in
+            guard let self, self.ironwitPanelsTicket == mine else { return }
+            self.splitHost.eachPane { pane in
+                for view in pane.brains.liveViews { view.panelsChanged() }
+            }
+        }
+    }
+
     func applyLayoutPreferences() {
         applySidebarEdge()
         if let terminalPaned {

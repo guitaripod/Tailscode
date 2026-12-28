@@ -339,6 +339,7 @@ enum ParityManifest {
         case .chatDensity: return .implemented("ChatSpacing")
         case .neuralTrace: return .implemented("NeuralBrainCell")
         case .ironwitInShort: return .implemented("BrainDeskGistView")
+        case .ironwitPanels: return .notApplicable("an iPhone\u{2019}s and an iPad\u{2019}s Ironwit follow the system\u{2019}s text size, and the phone\u{2019}s is one short stage with no panels to arrange")
         case .receipts: return .implemented("BrainCheckRow(claim:")
         case .inShortOnDevice: return .implemented("DeviceTeller")
         case .shippedOnDevice: return .implemented("DeviceTeller")

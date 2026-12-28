@@ -83,7 +83,7 @@ enum AccountType {
     static func attributes(
         _ role: TypeRole, _ color: NSColor, lineBreak: NSLineBreakMode = .byWordWrapping
     ) -> [NSAttributedString.Key: Any] {
-        var attributes = MacTheme.Ramp.attributes(role, color: color)
+        var attributes = BrainType.attributes(role, color: color)
         let paragraph =
             ((attributes[.paragraphStyle] as? NSParagraphStyle)?.mutableCopy() as? NSMutableParagraphStyle)
             ?? NSMutableParagraphStyle()
@@ -98,7 +98,7 @@ enum AccountType {
         NSAttributedString(string: text, attributes: attributes(role, color, lineBreak: lineBreak))
     }
 
-    static func font(_ role: TypeRole) -> NSFont { MacTheme.Ramp.font(role) }
+    static func font(_ role: TypeRole) -> NSFont { BrainType.font(role) }
 
     /// The width of `text` on one line, tracking included: what `draw` will take.
     static func width(_ text: String, _ role: TypeRole) -> CGFloat {

@@ -16,6 +16,7 @@ extension PreferencesWindow {
         case icons
         case power
         case conversation
+        case ironwit
         case clean
         case notifications
         case accounts
@@ -33,6 +34,7 @@ extension PreferencesWindow {
             case .icons: return MarkLookWords.pageTitle
             case .power: return PowerBoard.Words.title
             case .conversation: return Localized.text("Conversation")
+            case .ironwit: return NeuralPanelWords.pageTitle
             case .clean: return CleanSetting.title
             case .notifications: return Localized.text("Notifications")
             case .accounts: return Localized.text("Accounts")
@@ -52,6 +54,7 @@ extension PreferencesWindow {
             case .icons: return "pawprint"
             case .power: return "flame"
             case .conversation: return "text.bubble"
+            case .ironwit: return "brain.head.profile"
             case .clean: return "text.line.last.and.arrowtriangle.forward"
             case .notifications: return "bell"
             case .accounts: return "person.crop.circle"
@@ -71,6 +74,7 @@ extension PreferencesWindow {
             case .appearance, .icons: return .look
             case .power: return .models
             case .conversation: return .reading
+            case .ironwit: return .ironwit
             case .clean: return .clean
             case .notifications: return .notifications
             case .accounts: return .usage
@@ -129,6 +133,7 @@ extension PreferencesWindow {
         case .icons: return iconsPane()
         case .power: return powerPane()
         case .conversation: return conversationPane()
+        case .ironwit: return ironwitPane()
         case .clean: return cleanPane()
         case .notifications: return notificationsPane()
         case .accounts: return accountsPane()
@@ -305,6 +310,36 @@ extension PreferencesWindow {
         return build.map { "\(MacCLI.version) (\($0))" } ?? MacCLI.version
     }
 
+    /// Everything that decides how a turn's work is told and drawn, on one page.
+    private func ironwitPane() -> NSView {
+        let column = newColumn()
+        column.addArrangedSubview(MacDialogs.sectionHeader(NeuralPanelWords.readingTitle))
+        column.addArrangedSubview(
+            popUpRow(
+                title: ActivityStyleSetting.title,
+                subtitle: MacBrain.isAvailable
+                    ? ActivityStyleSetting.explanation
+                    : Localized.text(
+                        "This Mac cannot draw the head, so every turn stays as flat lines."),
+                options: ActivityStyle.allCases.map(\.title),
+                selected: ActivityStyle.allCases.firstIndex(of: ActivityStyleSetting.current) ?? 0,
+                action: #selector(activityStyleChanged)))
+        column.addArrangedSubview(
+            switchRow(
+                title: NeuralGistWords.settingTitle, subtitle: NeuralGistWords.settingSubtitle,
+                value: NeuralGistSetting.isOn, action: #selector(gistChanged)))
+        column.addArrangedSubview(
+            popUpRow(
+                title: NeuralListStart.title, subtitle: NeuralListStart.explanation,
+                options: NeuralListStart.Choice.allCases.map(\.title),
+                selected: NeuralListStart.Choice.allCases.firstIndex(of: NeuralListStart.current) ?? 0,
+                action: #selector(listStartChanged)))
+        gap(column)
+        let panels = IronwitSettingsView()
+        column.addArrangedSubview(panels)
+        return scrolled(column)
+    }
+
     private func appearancePane() -> NSView {
         let column = newColumn()
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Appearance")))
@@ -323,16 +358,6 @@ extension PreferencesWindow {
                 options: ChatDensity.allCases.map(\.title),
                 selected: ChatDensity.allCases.firstIndex(of: ChatDensitySetting.current) ?? 0,
                 action: #selector(chatDensityChanged)))
-        column.addArrangedSubview(
-            popUpRow(
-                title: ActivityStyleSetting.title,
-                subtitle: MacBrain.isAvailable
-                    ? ActivityStyleSetting.explanation
-                    : Localized.text(
-                        "This Mac cannot draw the head, so every turn stays as flat lines."),
-                options: ActivityStyle.allCases.map(\.title),
-                selected: ActivityStyle.allCases.firstIndex(of: ActivityStyleSetting.current) ?? 0,
-                action: #selector(activityStyleChanged)))
 
         gap(column)
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Usage meters")))

@@ -25,14 +25,66 @@ extension BrainRowView {
         for part in held.remaining() { build(part) }
     }
 
+    /// Brings what is built to what the setup shows: the parts of a panel that was taken away go,
+    /// and the parts of one that is back are made, in an Ironwit that stays open.
+    func syncParts() {
+        let panels = currentMetrics.panels
+        if !panels.shows(.head), let stage {
+            keepFocus(from: stage)
+            dismissLegend()
+            updateModel {
+                $0.setDiving(false)
+                $0.setDive(zone: nil)
+            }
+            self.stage = nil
+            leader.clear()
+            bury([stage])
+        }
+        if !panels.shows(.steps), let list {
+            keepFocus(from: list)
+            bury([listPlace, chipsPlace].compactMap { $0 as NSView? })
+            self.list = nil
+            chips = nil
+            listPlace = nil
+            chipsPlace = nil
+            clearFilters()
+        }
+        if !panels.shows(.controls), let footer {
+            keepFocus(from: footer)
+            if model.isReplaying { updateModel { $0.stopReplay() } }
+            bury([footerPlace].compactMap { $0 as NSView? })
+            self.footer = nil
+            footerPlace = nil
+        }
+        for part in [NeuralOpenPart.head, .steps, .footer] { build(part) }
+        stage?.beginOverlay()
+        stage?.reveal = nil
+        refreshAll()
+    }
+
+    /// The keyboard goes to the account when the panel that held it is taken away.
+    private func keepFocus(from view: NSView) {
+        guard let responder = window?.firstResponder as? NSView, responder === view || responder.isDescendant(of: view)
+        else { return }
+        window?.makeFirstResponder(account)
+    }
+
+    /// Without its list a turn has no chip to undo a filter with, so the filters go with the list.
+    private func clearFilters() {
+        guard model.stepList.filter.isChosen else { return }
+        browse(.key(.character("0")), grabFocus: false)
+    }
+
     private func build(_ part: NeuralOpenPart, paced: Bool = false) {
+        isBuilt = true
+        let panels = currentMetrics.panels
         switch part {
-        case .head: buildHead()
-        case .steps: buildSteps()
+        case .head: if panels.shows(.head) { buildHead() }
+        case .steps: if panels.shows(.steps) { buildSteps() }
         case .nodes: stage?.beginOverlay()
         case .account: buildAccount(paced: paced)
         case .story: account?.refresh(immediate: true)
-        case .footer: buildFooter()
+        case .footer: if panels.shows(.controls) { buildFooter() }
         }
     }
 
@@ -55,11 +107,15 @@ extension BrainRowView {
 
     private func buildSteps() {
         guard list == nil else { return }
-        let m = currentMetrics
+        let m = metrics(of: .steps)
         let chipView = BrainFilterChips(host: self)
         let listView = BrainListView(host: self)
-        addSubview(chipView)
-        addSubview(listView)
+        let chipsHeld = BrainPanelView(chipView)
+        let listHeld = BrainPanelView(listView)
+        addSubview(chipsHeld)
+        addSubview(listHeld)
+        chipsPlace = chipsHeld
+        listPlace = listHeld
         chips = chipView
         list = listView
         chipView.configure(metrics: m)
@@ -69,12 +125,14 @@ extension BrainRowView {
 
     private func buildAccount(paced: Bool) {
         guard account == nil else { return }
-        if !updateModel({ $0.startList() }).isEmpty { syncBrowse() }
+        if currentMetrics.panels.shows(.steps), !updateModel({ $0.startList() }).isEmpty { syncBrowse() }
         let accountView = BrainAccountView(host: self)
         if paced { accountView.makeCap = Self.itemsPerFrame }
         let carrier = BrainCarrierView()
-        carrier.addSubview(accountView)
+        let held = BrainPanelView(accountView)
+        carrier.addSubview(held)
         addSubview(carrier)
+        accountPlace = held
         slide = carrier
         account = accountView
     }
@@ -82,7 +140,9 @@ extension BrainRowView {
     private func buildFooter() {
         guard footer == nil else { return }
         let footerView = BrainFooterView(host: self)
-        addSubview(footerView)
+        let held = BrainPanelView(footerView)
+        addSubview(held)
+        footerPlace = held
         footer = footerView
         footerView.onReplay = { [weak self] in self?.toggleReplay() }
         footerView.onScrub = { [weak self] fraction in self?.scrub(to: fraction) }
@@ -117,10 +177,15 @@ extension BrainRowView {
 
     func dropParts() {
         schedule = nil
-        guard stage != nil else { return }
+        guard isBuilt else { return }
+        isBuilt = false
         returnFocusFromBrain()
         dismissLegend()
-        bury([slide, list, chips, footer, stage].compactMap { $0 as NSView? })
+        bury([slide, listPlace, chipsPlace, footerPlace, stage].compactMap { $0 as NSView? })
+        chipsPlace = nil
+        listPlace = nil
+        accountPlace = nil
+        footerPlace = nil
         stage = nil
         chips = nil
         list = nil

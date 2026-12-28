@@ -90,6 +90,8 @@ final class MainWindow: @unchecked Sendable {
     var sidebarPane: UnsafeMutablePointer<GtkWidget>?
     var sidebarEdge: SidebarEdge?
     var sidebarHandleWidth: Int32 = 1
+    /// The newest change of Ironwit's setup that is waiting to be drawn.
+    var ironwitPanelsTicket = 0
     var sidebarTitle: UnsafeMutablePointer<GtkWidget>?
     /// The name's own width, remembered rather than re-measured: GTK measures a hidden widget as
     /// nothing, so a title taken off for being too wide would measure zero, look like it fits, and

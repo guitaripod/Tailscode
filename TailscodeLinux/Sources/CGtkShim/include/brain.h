@@ -50,6 +50,10 @@ void tailscode_layer_set_offset(GtkWidget *layer, double ox, double oy);
 /// before the layer has one. A move paints it scaled, which is how the head travels.
 cairo_surface_t *tailscode_layer_surface(GtkWidget *layer);
 
+/// The caller drew on the layer's own surface: it is shown from here on, in place of the picture
+/// held from before the layer's last resize.
+void tailscode_layer_painted(GtkWidget *layer);
+
 /// What the layer's surface holds, in bytes, for the harness.
 gsize tailscode_layer_footprint(GtkWidget *layer);
 
@@ -131,6 +135,12 @@ void tailscode_brain_row_invalidate(GtkWidget *row);
 void tailscode_brain_row_remeasure(GtkWidget *row);
 void tailscode_brain_row_place(
     TailscodeBrainRowSink *sink, GtkWidget *child, int x, int y, int width, int height);
+
+/// Places a child of `width` by `height` in its own points at `x`, `y` of the row, drawn `zoom`
+/// times larger: GTK lays it out and picks in it as if it were its normal size, and its words and
+/// lines are drawn at the pixels they land on.
+void tailscode_brain_row_place_magnified(
+    TailscodeBrainRowSink *sink, GtkWidget *child, int x, int y, int width, int height, double zoom);
 
 /// Focus arriving on `widget` or one of its descendants, and leaving it, announced once each way.
 /// The widget keeps its own behaviour; the handler's data is released with it.

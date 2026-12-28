@@ -236,7 +236,7 @@ extension BrainAccount {
 
     func measureChrome(width: Double) {
         var changed = false
-        if (owner.currentMetrics.arrangement == .accordion) != headerWasNarrow { refreshEntityHeader() }
+        if (owner.metrics(of: .story).arrangement == .accordion) != headerWasNarrow { refreshEntityHeader() }
         let wanted = max(40, measure(header, width: width))
         if abs(wanted - headerHeight) > 0.5 {
             headerHeight = wanted

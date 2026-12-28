@@ -21,8 +21,9 @@ extension BrainAccountView {
         headerHeight = header.fit(width: width)
         header.frame = CGRect(x: 0, y: 0, width: width, height: headerHeight)
         var top = headerHeight
-        narrowBar.isHidden = split
-        if !split {
+        let showsBar = !split && m.panels.shows(.steps)
+        narrowBar.isHidden = !showsBar
+        if showsBar {
             narrowBar.frame = CGRect(x: 0, y: top, width: width, height: 32)
             top += 32
         }
@@ -67,7 +68,7 @@ extension BrainAccountView {
         } else {
             detailRect = nil
         }
-        if let detail, let detailRect { detail.frame = detailRect }
+        if let detailRect { detailPlace.place(detailRect, zoom: m.panels.scale(.detail) / m.panels.scale(.story)) }
         let widthChanged = abs(box - boxWidth) > 0.5
         let sizeChanged = widthChanged || abs(viewHeight - storyRect.height) > 0.5 || abs(regionWidth - region) > 0.5
         if sizeChanged {

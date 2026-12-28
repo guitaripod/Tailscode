@@ -314,7 +314,15 @@ enum MacTheme {
         /// row asks for the same few again on every pass, so each is made once for the scale it
         /// is set at.
         static func font(_ role: TypeRole, in area: TypeArea) -> NSFont {
-            let scale = Double(UIScale.factor(for: area))
+            font(role, in: area, scale: Double(UIScale.factor(for: area)))
+        }
+
+        /// A role at a scale of its own, whatever the window and its areas are set at.
+        static func font(_ role: TypeRole, scale: Double) -> NSFont {
+            font(role, in: TypeArea(role: role), scale: scale)
+        }
+
+        private static func font(_ role: TypeRole, in area: TypeArea, scale: Double) -> NSFont {
             let key = FontKey(role: role, area: area, scale: scale)
             fontsLock.lock()
             let held = fonts[key]
@@ -349,10 +357,10 @@ enum MacTheme {
 
         static func attributes(
             _ role: TypeRole, color: NSColor = MacTheme.Color.label,
-            alignment: NSTextAlignment = .natural
+            alignment: NSTextAlignment = .natural, scale: Double? = nil
         ) -> [NSAttributedString.Key: Any] {
             let spec = Typography.spec(role)
-            let font = font(role)
+            let font = scale.map { self.font(role, scale: $0) } ?? font(role)
             var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
             if spec.tracking != 0 {
                 attributes[.tracking] = spec.tracking(forSize: Double(font.pointSize))
@@ -408,10 +416,12 @@ enum MacTheme {
         static func step(_ delta: Double) {
             let next = min(2.0, max(0.6, ((Double(zoom) + delta) * 10).rounded() / 10))
             UserDefaults.standard.set(next, forKey: key)
+            MainThread.call { BrainPanels.forget() }
         }
 
         static func reset() {
             UserDefaults.standard.removeObject(forKey: key)
+            MainThread.call { BrainPanels.forget() }
         }
     }
 

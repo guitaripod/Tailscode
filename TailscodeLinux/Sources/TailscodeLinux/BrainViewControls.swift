@@ -118,8 +118,10 @@ extension BrainView {
         relayout()
     }
 
+    /// Dives into a zone on the head, or, in an Ironwit whose head was taken away, narrows the
+    /// steps to it.
     func dive(into zone: NeuralZone) {
-        stage?.dive(into: zone)
+        if let stage { stage.dive(into: zone) } else if list != nil { browse(.zoneChip(zone, solo: true), grabFocus: false) }
     }
 
     /// Opens the brain already diving into a zone, from the card's chip.
@@ -130,7 +132,7 @@ extension BrainView {
 
     func applyPendingDive() {
         guard let zone = host?.pendingDive.removeValue(forKey: turnID) else { return }
-        stage?.dive(into: zone)
+        dive(into: zone)
     }
 
     /// Opens the poster sheet for this turn as it stands at rest.
@@ -315,6 +317,8 @@ extension BrainView {
                 tempo = .stopped
             }
             if needsDraw, tempo == .stopped { tempo = .activity }
+        } else if isBuilt, model.isReplaying {
+            tempo = .activity
         }
         headTempo = tempo
         let busy = leaderAnimating || contentFade != nil || (list?.isAnimating ?? false) || (account?.isAnimating ?? false)

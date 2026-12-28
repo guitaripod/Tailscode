@@ -31,7 +31,7 @@ enum SettingsFile {
     /// the server came back from the file at the next launch.
     private static let removablePrefixes = [
         "tailscode.selectedModel.", "tailscode.effort.", "tailscode.image.endpoint", "tailscode.image.helper",
-        "tailscode.icons.",
+        "tailscode.icons.", "tailscode.ironwit.",
     ]
 
     private static let capturedPrefixes = [
@@ -45,7 +45,7 @@ enum SettingsFile {
         "tailscode.slash.recents", "tailscode.forge.", "tailscode.image.", "tailscode.studio.", "tailscode.usageWindow",
         "tailscode.shareCardStyle", "tailscode.shareModules", "tailscode.shareFormat", "tailscode.shareMoney", "tailscode.brainShareLook", "tailscode.quotaBoard", "tailscode.chatDensity", "tailscode.activityStyle", "tailscode.beta.seen.",
         "tailscode.preview.", "tailscode.worldClock", "tailscode.notify.", "tailscode.agentNews.",
-        "tailscode.money.", "tailscode.neural.listStart", "tailscode.shipped.",
+        "tailscode.money.", "tailscode.neural.listStart", "tailscode.ironwit.", "tailscode.shipped.",
         "tailscode.movingDay.", "tailscode.bridgeMove", "tailscode.chatList", "tailscode.clean.",
         "tailscode.phoneOffer.", "tailscode.power.", "tailscode.icons.", LocalChatsStore.storageKey,
     ]

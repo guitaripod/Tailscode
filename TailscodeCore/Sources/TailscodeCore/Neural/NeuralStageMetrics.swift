@@ -35,6 +35,16 @@ public struct NeuralRect: Sendable, Equatable {
     public func offsetBy(dx: Double = 0, dy: Double = 0) -> NeuralRect {
         NeuralRect(x: x + dx, y: y + dy, width: width, height: height)
     }
+
+    /// The rectangle seen `factor` times closer, about the origin.
+    public func scaled(by factor: Double) -> NeuralRect {
+        NeuralRect(x: x * factor, y: y * factor, width: width * factor, height: height * factor)
+    }
+
+    /// The rectangle turned over left to right in a row of `width`.
+    func mirrored(in width: Double) -> NeuralRect {
+        NeuralRect(x: width - maxX, y: y, width: self.width, height: height)
+    }
 }
 
 /// Where everything of a brain's row goes at a given row width: the collapsed card, and the open
@@ -114,6 +124,13 @@ public struct NeuralStageMetrics: Sendable, Equatable {
             let crop = NeuralStageMetrics.designCrop
             return (picture.width / crop.width, picture.height / crop.height)
         }
+
+        func scaled(by factor: Double) -> Card {
+            guard factor != 1 else { return self }
+            return Card(
+                layout: layout, height: height * factor, edge: edge * factor, inset: inset * factor,
+                picture: picture.scaled(by: factor), text: text.scaled(by: factor))
+        }
     }
 
     /// One thing in the open row's footer.
@@ -190,6 +207,17 @@ public struct NeuralStageMetrics: Sendable, Equatable {
     /// hundreds of steps is walked.
     public static let rowsComfort = 6
     public static let headShortestShare = 0.7
+    /// The narrowest an account is still two columns' neighbour, in its own points: magnified past
+    /// it, the row stacks and gives the story its whole width.
+    public static let accountFloor = 320.0
+    /// The narrowest a panel is ever laid out, in its own points: a panel in a narrow row stops
+    /// growing here, because words cut at every line are not easier to read for being larger.
+    public static let panelFloor = 280.0
+    /// The most of the row the left column takes when its panels are magnified.
+    public static let columnMostShare = 0.42
+    public static let columnLeast = 240.0
+    /// The least the readout's floor shrinks to under a small story.
+    public static let readoutLeastHeight = 340.0
     /// The narrow open row's account is this share of the pane, between these.
     public static let narrowAccountShare = 0.62
     public static let narrowAccountMin = 340.0
@@ -374,14 +402,22 @@ public struct NeuralStageMetrics: Sendable, Equatable {
     /// Whether this is the phone's compact open stage: no scroller in it, one bar for the zone
     /// chips and the search, a list of `rowsShown` slots, and the account in a sheet.
     public let isPhone: Bool
+    /// The panels the row was laid out for, each at the size it was given room for.
+    public let panels: NeuralPanels
+    /// Whether the column stands on the right of the account.
+    public var isMirrored: Bool { arrangement == .split && panels.columnSide == .right && panels.hasColumn }
+    /// The x of the hairline between the column and the account, which a leader lands on.
+    public var hairlineX: Double { isMirrored ? readout.maxX : readout.x }
     /// The box of the open stage's wordmark in the row's coordinates; nil where the row's corner is
     /// not clear of the head.
     public var stageWordmark: NeuralRect? {
+        guard panels.shows(.head) else { return nil }
+        let zoom = panels.scale(.head)
         let box = NeuralRect(
-            x: Self.stageWordmarkInset.x, y: Self.stageWordmarkInset.y,
-            width: Self.stageWordmarkSize.width, height: Self.stageWordmarkSize.height)
+            x: column.x + Self.stageWordmarkInset.x * zoom, y: Self.stageWordmarkInset.y * zoom,
+            width: Self.stageWordmarkSize.width * zoom, height: Self.stageWordmarkSize.height * zoom)
         let besideHead = stage.x >= box.maxX + Self.stageWordmarkGap
-        let overWideHead = stage.width >= Self.stageWordmarkOverHeadMinWidth
+        let overWideHead = stage.width >= Self.stageWordmarkOverHeadMinWidth * max(zoom, 1)
         return besideHead || overWideHead ? box : nil
     }
 
@@ -404,7 +440,7 @@ public struct NeuralStageMetrics: Sendable, Equatable {
     public var head: NeuralRect { stage }
 
     /// Whether a leader line ties the node being read to the readout: only beside it.
-    public var hasLeader: Bool { arrangement == .split }
+    public var hasLeader: Bool { arrangement == .split && panels.shows(.head) }
 
     /// The most the list's rows may take of this layout's input in an accordion.
     public var listMaxHeight: Double { Self.listMaxHeight(input: input) }
@@ -445,7 +481,8 @@ public struct NeuralStageMetrics: Sendable, Equatable {
         NeuralTransition.Geometry(
             picture: stage, rowHeight: rowHeight, readout: readout, footer: footer,
             readoutTravel: arrangement == .split
-                ? NeuralPoint(Self.readoutTravel, 0) : NeuralPoint(0, Self.stackedReadoutTravel),
+                ? NeuralPoint(isMirrored ? -Self.readoutTravel : Self.readoutTravel, 0)
+                : NeuralPoint(0, Self.stackedReadoutTravel),
             list: list, panel: filterPanel ?? filterChips ?? .zero)
     }
 
@@ -481,7 +518,7 @@ public struct NeuralStageMetrics: Sendable, Equatable {
         guard hasLeader else { return nil }
         let scale = designScale
         return NeuralPoint(
-            Self.designCrop.x + (readout.x - stage.x) / scale,
+            Self.designCrop.x + (hairlineX - stage.x) / scale,
             (leaderRow(forNodeAt: design) - stage.y) / scale + Self.designCrop.y)
     }
 
@@ -490,7 +527,7 @@ public struct NeuralStageMetrics: Sendable, Equatable {
         guard hasLeader else { return nil }
         let size = Self.tabSize
         return NeuralRect(
-            x: readout.x - (size.width - 1) / 2, y: leaderRow(forNodeAt: design) - size.height / 2,
+            x: hairlineX - (size.width - 1) / 2, y: leaderRow(forNodeAt: design) - size.height / 2,
             width: size.width, height: size.height)
     }
 
@@ -514,7 +551,9 @@ public struct NeuralStageMetrics: Sendable, Equatable {
         return parts
     }
 
-    public func footerParts() -> [FooterPart] { Self.footerParts(width: width) }
+    public func footerParts() -> [FooterPart] {
+        panels.shows(.controls) ? Self.footerParts(width: width / panels.scale(.controls)) : []
+    }
 
     /// The left column's width at a row width: 27 percent of it between 320 and 360.
     public static func columnWidth(rowWidth width: Double) -> Double {
@@ -551,16 +590,21 @@ public struct NeuralStageMetrics: Sendable, Equatable {
     }
 
     /// One column below an account of 924, two from it.
-    public static func accountLayout(accountWidth: Double) -> AccountLayout {
-        accountWidth >= splitAccountMin ? .split : .single
+    public static func accountLayout(accountWidth: Double, panels: NeuralPanels = .standard) -> AccountLayout {
+        guard panels.shows(.detail) else { return .single }
+        let least = storyMin * panels.scale(.story) + gutter + detailMin * panels.scale(.detail)
+        return accountWidth >= least ? .split : .single
     }
 
     /// The story's width: 42 percent of the account between 440 and 680 when it splits, otherwise
     /// the account held to 760.
-    public static func storyWidth(accountWidth: Double) -> Double {
-        switch accountLayout(accountWidth: accountWidth) {
-        case .split: return min(max((accountWidth * storyShare).rounded(), storyMin), storySplitMax)
-        case .single: return min(accountWidth, storyMax)
+    public static func storyWidth(accountWidth: Double, panels: NeuralPanels = .standard) -> Double {
+        let zoom = panels.scale(.story)
+        switch accountLayout(accountWidth: accountWidth, panels: panels) {
+        case .split:
+            let most = min(storySplitMax * zoom, accountWidth - gutter - detailMin * panels.scale(.detail))
+            return min(max((accountWidth * storyShare).rounded(), storyMin * zoom), most)
+        case .single: return min(accountWidth, storyMax * zoom)
         }
     }
 
@@ -572,11 +616,11 @@ public struct NeuralStageMetrics: Sendable, Equatable {
     /// How tall an accordion's account is in a pane of `viewportHeight` (nil: `assumedViewportHeight`
     /// and no cap), given what stands above it and below it, and the list it replaces.
     static func narrowAccountHeight(
-        viewportHeight: Double?, above: Double, below: Double, list: Double
+        viewportHeight: Double?, above: Double, below: Double, list: Double, zoom: Double = 1
     ) -> Double {
         let wanted = min(
             max(((viewportHeight ?? assumedViewportHeight) * narrowAccountShare).rounded(),
-                narrowAccountMin), narrowAccountMax)
+                narrowAccountMin * zoom), narrowAccountMax * max(zoom, 1))
         guard let viewportHeight else { return wanted }
         let room = openHeightLimit(viewportHeight: viewportHeight) - above - below
         return max(list, min(wanted, room))
@@ -605,33 +649,52 @@ public struct NeuralStageMetrics: Sendable, Equatable {
     ///   - tablet: a touch row in a tablet's window splits from `tabletSplitBreakpoint`.
     ///   - textScale: how much larger than the design's the reader's type is, one or more; the
     ///     compact stage's rows, bar and footer grow with it up to `phoneMaxTextScale`.
+    ///   - panels: a desk's own setup: how much each panel is magnified, which are taken away and
+    ///     the side the column stands on. A panel's rectangle here is what it takes of the row;
+    ///     `seen(by:)` is the same layout in the panel's own points. `cardMinHeight` is in the
+    ///     card's own points.
     public static func make(
         width rawWidth: Double, density: ChatDensity, input: ChatInput = .pointer,
         rows: Int? = nil, viewportHeight: Double? = nil, cardMinHeight: Double = 0, phone: Bool = false,
-        tablet: Bool = false, textScale: Double = 1
+        tablet: Bool = false, textScale: Double = 1, panels wanted: NeuralPanels = .standard
     ) -> NeuralStageMetrics {
         let width = max(rawWidth, 0)
-        let split = splits(width: width, input: input, tablet: tablet)
+        let fitted = fitting(wanted, width: width)
+        let split = splits(width: width, input: input, tablet: tablet) && standsBeside(fitted, width: width)
         let compactStage = phone && input == .touch && !split
+        let panels = split ? fitted : stacking(fitted, width: width)
+        let cardZoom = panels.scale(.card)
+        let cardWidth = width / cardZoom
         let card =
             compactStage && cardLayout(width: width) == .narrow
             ? makePhoneCard(density: density, width: width, minHeight: cardMinHeight)
-            : makeCard(width: width, density: density, minHeight: cardMinHeight)
+            : makeCard(width: cardWidth, density: density, minHeight: cardMinHeight).scaled(by: cardZoom)
         if compactStage {
             return makePhone(
                 width: width, density: density, card: card, rows: rows, textScale: textScale)
         }
-        let rowHeight = listRowHeight(input: input)
-        let footerHeight: Double = density == .compact ? 30 : 36
-        let footerGap: Double = density == .compact ? 6 : 8
-        var headWidth = split ? splitColumnWidth(rowWidth: width) : headWidth(rowWidth: width)
+        let showsHead = panels.shows(.head)
+        let showsSteps = panels.shows(.steps)
+        let showsFooter = panels.shows(.controls)
+        let stepsZoom = panels.scale(.steps)
+        let storyZoom = panels.scale(.story)
+        let rowHeight = listRowHeight(input: input) * stepsZoom
+        let footerHeight = showsFooter ? (density == .compact ? 30 : 36) * panels.scale(.controls) : 0
+        let footerGap: Double = showsFooter ? (density == .compact ? 6 : 8) : 0
+        let columnWidth = split ? columnWidth(rowWidth: width, panels: panels) : width
+        let fullHeadWidth = headWidth(rowWidth: width, columnWidth: columnWidth, split: split, panels: panels)
+        var headWidth = fullHeadWidth
         var headHeight = headWidth * aspect
-        let gap = regionGap
-        var hintShown = width >= hintMinWidth
-        if split, rows == nil, let viewportHeight {
-            let fixed = gap + chipsBlock + listHeaderHeight + listFootPadding + footerGap + footerHeight
+        let gap = showsHead ? regionGap : 0
+        let chipsRoom = showsSteps ? chipsBlock * stepsZoom : 0
+        let headerRoom = showsSteps ? listHeaderHeight * stepsZoom : 0
+        let footPadding = showsSteps ? listFootPadding * stepsZoom : 0
+        let hintRoom = listHintHeight * stepsZoom
+        var hintShown = showsSteps && width >= hintMinWidth
+        if split, showsHead, showsSteps, rows == nil, let viewportHeight {
+            let fixed = gap + chipsRoom + headerRoom + footPadding + footerGap + footerHeight
             let room = openHeightLimit(viewportHeight: viewportHeight) - fixed - Double(rowsComfort) * rowHeight
-            if room < headHeight + (hintShown ? listHintHeight : 0) {
+            if room < headHeight + (hintShown ? hintRoom : 0) {
                 hintShown = false
                 headHeight = min(headHeight, max(headHeight * headShortestShare, room))
                 headWidth = headHeight / aspect
@@ -644,63 +707,62 @@ public struct NeuralStageMetrics: Sendable, Equatable {
         if !split {
             shown = min(shown, Int((listMaxHeight(input: input) / rowHeight).rounded(.down)))
         }
-        let hintHeight = hintShown ? listHintHeight : 0
-        let belowRows = listFootPadding + hintHeight + footerGap + footerHeight
+        let hintHeight = hintShown ? hintRoom : 0
+        let belowRows = footPadding + hintHeight + footerGap + footerHeight
         if rows == nil, let viewportHeight {
             shown = rowsFitting(
                 shown, viewportHeight: viewportHeight,
-                above: headHeight + gap + chipsBlock + listHeaderHeight, below: belowRows,
+                above: headHeight + gap + chipsRoom + headerRoom, below: belowRows,
                 rowHeight: rowHeight)
         }
-        shown = max(shown, 1)
-
-        let columnWidth: Double
-        let readoutWidth: Double
-        if split {
-            columnWidth = splitColumnWidth(rowWidth: width)
-            readoutWidth = max(width - gutter - columnWidth, 0)
-        } else {
-            readoutWidth = 0
-            columnWidth = width
+        shown = showsSteps ? max(shown, 1) : 0
+        let readoutWanted = max(readoutMinHeight * storyZoom, readoutLeastHeight)
+        let readoutFloor =
+            viewportHeight.map {
+                min(readoutWanted, max(openHeightLimit(viewportHeight: $0) - footerGap - footerHeight, 0))
+            } ?? readoutWanted
+        if split, showsSteps, !showsHead, rows == nil {
+            let above = chipsRoom + headerRoom + footPadding + hintHeight
+            shown = max(shown, Int(((readoutFloor - above) / rowHeight).rounded(.down)))
         }
-        let headX = split ? 0 : max((width - headWidth) / 2, 0)
+
+        let gutter = split && !panels.hasColumn ? 0 : Self.gutter
+        let readoutWidth = split ? max(width - gutter - columnWidth, 0) : 0
+        let headX = split ? (columnWidth - fullHeadWidth) / 2 : max((width - headWidth) / 2, 0)
         let head = NeuralRect(x: headX, y: 0, width: headWidth, height: headHeight)
         let style = FilterStyle.chips
         let panel: NeuralRect? = nil
         var cursor = headHeight + gap
-        let chips = NeuralRect(x: 0, y: cursor, width: columnWidth, height: chipsHeight)
-        cursor += chipsBlock
+        let chips = showsSteps
+            ? NeuralRect(x: 0, y: cursor, width: columnWidth, height: chipsHeight * stepsZoom) : nil
+        cursor += chipsRoom
         let listWidth = split ? max(columnWidth - listScrollbarRoom, 0) : columnWidth
-        let header = NeuralRect(x: 0, y: cursor, width: listWidth, height: listHeaderHeight)
+        let header = NeuralRect(x: 0, y: cursor, width: listWidth, height: headerRoom)
         let rowsRect = NeuralRect(
             x: 0, y: header.maxY, width: listWidth, height: Double(shown) * rowHeight)
-        let blockHeight = listHeaderHeight + rowsRect.height + listFootPadding + hintHeight
+        let blockHeight = headerRoom + rowsRect.height + footPadding + hintHeight
         let list = NeuralRect(x: 0, y: cursor, width: listWidth, height: blockHeight)
         let hint = hintShown
             ? NeuralRect(
-                x: 0, y: rowsRect.maxY + listFootPadding, width: listWidth, height: listHintHeight)
+                x: 0, y: rowsRect.maxY + footPadding, width: listWidth, height: hintRoom)
             : nil
-        let readoutFloor =
-            viewportHeight.map {
-                min(readoutMinHeight, max(openHeightLimit(viewportHeight: $0) - footerGap - footerHeight, 0))
-            } ?? readoutMinHeight
         let brain = split ? max(list.maxY, readoutFloor) : list.maxY
         let footer = NeuralRect(
             x: 0, y: brain + footerGap, width: width, height: footerHeight)
         let readout = split
             ? NeuralRect(x: columnWidth + gutter, y: 0, width: readoutWidth, height: brain) : .zero
         let region = split ? readout : NeuralRect(x: 0, y: list.y, width: list.width, height: list.height)
-        let layout = split ? accountLayout(accountWidth: region.width) : AccountLayout.single
+        let layout = split ? accountLayout(accountWidth: region.width, panels: panels) : AccountLayout.single
         let storyRect = NeuralRect(
             x: region.x, y: region.y,
-            width: split ? storyWidth(accountWidth: region.width) : region.width,
+            width: split ? storyWidth(accountWidth: region.width, panels: panels) : region.width,
             height: region.height)
         let detailRect: NeuralRect? = layout == .split
             ? NeuralRect(
                 x: storyRect.maxX + gutter, y: region.y,
                 width: region.width - storyRect.width - gutter, height: region.height)
             : nil
-        return NeuralStageMetrics(
+        let made = NeuralStageMetrics(
             width: width, density: density, input: input, arrangement: split ? .split : .accordion,
             filterStyle: style, readoutType: split && readoutWidth < 440 ? .stepDown : .regular,
             card: card, stage: head,
@@ -715,8 +777,9 @@ public struct NeuralStageMetrics: Sendable, Equatable {
                 ? 0
                 : narrowAccountHeight(
                     viewportHeight: viewportHeight, above: list.y, below: footerGap + footerHeight,
-                    list: list.height),
-            isPhone: false)
+                    list: list.height, zoom: storyZoom),
+            isPhone: false, panels: panels)
+        return made.isMirrored ? made.mirrored() : made
     }
 
     /// How many of `wanted` rows a list may have in a pane of `viewportHeight`: as many as keep the
@@ -758,7 +821,8 @@ public struct NeuralStageMetrics: Sendable, Equatable {
             filterChips: bar, list: list, listHeader: bar, listRows: rowsRect, listHint: nil,
             listRowHeight: rowHeight, rowsShown: slots, readout: .zero, accountLayout: .single,
             account: rowsRect, story: rowsRect, detail: nil, footer: footer,
-            brainHeight: list.maxY, rowHeight: footer.maxY, narrowAccountHeight: 0, isPhone: true)
+            brainHeight: list.maxY, rowHeight: footer.maxY, narrowAccountHeight: 0, isPhone: true,
+            panels: .standard)
     }
 
     /// How much smaller than the client's ramp this open stage sets its type: `deskTypeScale` for

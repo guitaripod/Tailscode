@@ -5,17 +5,17 @@ import TailscodeCore
 /// change of the type scale is one rebuild of it and no list invents a size.
 @MainActor
 struct BrainListFonts {
-    let title = MacTheme.Ramp.font(.rowTitleStrong)
-    let argument = MacTheme.Ramp.font(.toolDetail)
-    let number = MacTheme.Ramp.font(.rowMeta)
-    let note = MacTheme.Ramp.font(.thought)
-    let status = MacTheme.Ramp.font(.rowMeta)
-    let count = MacTheme.Ramp.font(.rowStamp)
-    let cap = MacTheme.Ramp.font(.rowStamp)
-    let chipCount = MacTheme.Ramp.font(.gauge)
-    let pill = MacTheme.Ramp.font(.rowMeta)
-    let control = MacTheme.Ramp.font(.control)
-    let said = MacTheme.Ramp.attributes(.sectionLabel)
+    let title = BrainType.font(.rowTitleStrong)
+    let argument = BrainType.font(.toolDetail)
+    let number = BrainType.font(.rowMeta)
+    let note = BrainType.font(.thought)
+    let status = BrainType.font(.rowMeta)
+    let count = BrainType.font(.rowStamp)
+    let cap = BrainType.font(.rowStamp)
+    let chipCount = BrainType.font(.gauge)
+    let pill = BrainType.font(.rowMeta)
+    let control = BrainType.font(.control)
+    let said = BrainType.attributes(.sectionLabel)
     let monoWidth: CGFloat
 
     init() {

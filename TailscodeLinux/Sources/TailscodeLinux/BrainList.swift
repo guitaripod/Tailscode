@@ -72,8 +72,8 @@ final class BrainList: @unchecked Sendable {
 
     init(owner: BrainView) {
         ref = WeakBrainView(owner)
-        layout = owner.currentMetrics
-        painter = BrainRowPainter(fonts: BrainListFonts(), input: owner.currentMetrics.input)
+        layout = owner.metrics(of: .steps)
+        painter = BrainRowPainter(fonts: BrainListFonts(), input: owner.metrics(of: .steps).input)
         let holder = DrawHolder()
         _ = Gtk.releaseInstalled
         canvas = tailscode_list_canvas_new(
@@ -663,7 +663,7 @@ final class BrainList: @unchecked Sendable {
         paintHeader(cr, list: list, inks: inks, width: listWidth)
         let viewTop = Self.headerHeight
         let viewHeight = viewportHeight
-        let scale = tailscode_widget_device_scale(canvas)
+        let scale = tailscode_widget_device_scale(canvas) * layout.panels.scale(.steps)
         pictures.begin(scale: scale, look: "\(inks.hex.accent)|\(inks.hex.info)|\(fonts.title)")
         defer { pictures.end() }
         cairo_save(cr)

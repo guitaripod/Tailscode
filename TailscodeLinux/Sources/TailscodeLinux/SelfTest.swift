@@ -20,6 +20,7 @@ public enum SelfTest {
     public static func run() async -> Never {
         muteDesks()
         NeuralListStart.override = .everything
+        BrainPanels.override = .standard
         Money.speaksDollarsOnly = true
         let only = ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_ONLY"]
         startWatchdog(seconds: only == nil ? 420 : 600)

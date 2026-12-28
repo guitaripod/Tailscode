@@ -125,8 +125,8 @@ extension BrainRowView {
         movesRun += 1
         maxFrameGap = 0
         setPhase(.moving)
-        list?.configure(metrics: m)
-        chips?.configure(metrics: m)
+        list?.configure(metrics: m.seen(by: .steps))
+        chips?.configure(metrics: m.seen(by: .steps))
         if opening { footer?.sync(now: now) }
         leader.clear()
         stage?.alphaValue = 1
@@ -195,7 +195,7 @@ extension BrainRowView {
             applyPendingDive()
             let fromFind = store?.pendingFind[turnID] != nil
             applyPendingFind()
-            if phase == .open, !fromFind, focusOnLanding { window?.makeFirstResponder(list ?? stage) }
+            if phase == .open, !fromFind, focusOnLanding { window?.makeFirstResponder(list ?? stage ?? account) }
             focusOnLanding = false
             context?.revealRow?(self)
         } else {
@@ -215,7 +215,8 @@ extension BrainRowView {
         card.isHidden = false
         card.presentation = BrainCardView.Presentation(
             surfaceAlpha: f.cardSurfaceAlpha, textAlpha: f.cardTextAlpha,
-            textOffsetX: f.cardTextOffsetX, edgeX: f.edge.x, edgeAlpha: f.edge.alpha)
+            textOffsetX: f.cardTextOffsetX / m.panels.scale(.card),
+            edgeX: f.edge.x / m.panels.scale(.card), edgeAlpha: f.edge.alpha)
         let traveller = rect(f.traveller)
         applyCarrier(rect: traveller, stage: stageRect)
         let travelScale = traveller.width / CGFloat(NeuralStageMetrics.designWidth)
@@ -246,17 +247,18 @@ extension BrainRowView {
         let target = opening ? m.stageGeometry : m.stageGeometry
         placeBrowse(m, readout: target.readout.offsetBy(dx: f.readoutOffset.x, dy: f.readoutOffset.y))
         account?.alphaValue = CGFloat(f.readoutAlpha)
-        footer?.frame = rect(target.footer)
+        footerPlace?.place(rect(target.footer), zoom: m.panels.scale(.controls))
         footer?.alphaValue = CGFloat(f.footerAlpha)
     }
 
     private func moveCardContent(for m: NeuralStageMetrics) -> BrainCardView.Content? {
         guard let entry = store?.entry(turnID) else { return nil }
         let model = entry.model
+        let own = m.seen(by: .card)
         return BrainCardView.Content(
             card: model.brainCard(now: Date()), showsRows: row.showsRows, isReplaying: false,
-            canReplay: false, inks: inks, density: density, width: m.width,
-            geometry: m.card, face: model.face, reduceMotion: reduceMotion)
+            canReplay: false, inks: inks, density: density, width: own.width,
+            geometry: own.card, face: model.face, reduceMotion: reduceMotion)
     }
 }
 

@@ -93,16 +93,6 @@ enum SettingsAppearancePage {
                 Preferences.setChatDensity(densities[index])
             },
             to: group)
-        let styles = ActivityStyle.allCases
-        SettingsRows.add(
-            SettingsRows.segmentedRow(
-                title: ActivityStyleSetting.title, subtitle: ActivityStyleSetting.explanation,
-                options: styles.map(\.title),
-                selected: styles.firstIndex(of: Preferences.activityStyle) ?? 0
-            ) { index in
-                Preferences.setActivityStyle(styles[index])
-            },
-            to: group)
     }
 
     /// How much a chat row says, how Recent is filed, the views and the two behaviours. The list

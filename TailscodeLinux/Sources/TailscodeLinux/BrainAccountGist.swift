@@ -51,7 +51,7 @@ extension BrainAccount {
     /// The run of steps the list is the index of: the open stage, where a telling has a pane to
     /// open one in.
     private var gistRange: ClosedRange<Int>? {
-        gistPane != nil && owner.currentMetrics.arrangement == .split ? gistScope : nil
+        gistPane != nil && owner.metrics(of: .story).arrangement == .split ? gistScope : nil
     }
 
     /// Brings the telling to what a press, a key or a filter just did, before anything is drawn
@@ -61,7 +61,7 @@ extension BrainAccount {
     func gistFollowBrowse() {
         let cursor = owner.model.pinnedStep
         defer { gistSeenCursor = cursor }
-        if let pane = gistPane, !pane.isWriting, owner.currentMetrics.arrangement == .split, let cursor,
+        if let pane = gistPane, !pane.isWriting, owner.metrics(of: .story).arrangement == .split, let cursor,
             cursor != gistSeenCursor, gistScope != nil || gistLeads,
             let row = pane.row(holding: cursor, in: owner.model.stepList), row.numbers != gistScope
         {
@@ -85,7 +85,7 @@ extension BrainAccount {
 
     /// The telling stands in the story's place, stages and all. A narrow account has no room for
     /// that: there the telling only leads, and the story stays under it.
-    var showsShort: Bool { gistLeads && owner.currentMetrics.arrangement == .split }
+    var showsShort: Bool { gistLeads && owner.metrics(of: .story).arrangement == .split }
 
     /// What the header's switcher says, so the header is made again when it changes.
     var gistStamp: String {
@@ -156,7 +156,7 @@ extension BrainAccount {
         let live = pane.isRunning && askPin == nil ? 22.0 + 8 : 0
         let foot = result.isEmpty ? 0 : gistResultHeight
         let room = NeuralGistPane.rowsFitting(
-            height: owner.currentMetrics.account.height - headerHeight - Self.footerHeight - above - live - 8 - 24
+            height: owner.metrics(of: .story).account.height - headerHeight - Self.footerHeight - above - live - 8 - 24
                 - foot,
             rowHeight: gistRowHeight)
         guard room != gistRoom else { return }
@@ -187,7 +187,7 @@ extension BrainAccount {
     /// The two-part switch in the header: in short, and what it told you with how much of it
     /// is showing. Nil when nothing is told, which leaves the header as it always was.
     func gistSwitcher() -> UnsafeMutablePointer<GtkWidget>? {
-        guard let pane = gistPane, owner.currentMetrics.arrangement == .split else { return nil }
+        guard let pane = gistPane, owner.metrics(of: .story).arrangement == .split else { return nil }
         let box = BrainUI.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0, "bn-gs-switch")
         gtk_widget_set_valign(box, GTK_ALIGN_CENTER)
         let short = BrainUI.label(
@@ -557,7 +557,7 @@ extension BrainAccount {
     /// leaves an open stage once the search, the filters and the cursor are already let go, so
     /// the way back is one rung at a time and the cover comes before the card.
     func gistKeyAnywhere(_ key: NeuralBrowse.Key) -> Bool {
-        guard gistPane != nil, owner.currentMetrics.arrangement == .split else { return false }
+        guard gistPane != nil, owner.metrics(of: .story).arrangement == .split else { return false }
         if key == .character("i") {
             gistToggle()
             return true

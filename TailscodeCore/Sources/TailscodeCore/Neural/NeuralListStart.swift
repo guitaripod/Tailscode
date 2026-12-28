@@ -5,9 +5,21 @@ import Foundation
 /// hundred commands is the work and forty notes are the account of it; the choice a person makes
 /// on the SAID chip is the start from then on, so someone who wants every step is asked once.
 public enum NeuralListStart {
-    public enum Choice: String, Sendable {
+    public enum Choice: String, CaseIterable, Sendable {
         case said
         case everything
+
+        public var title: String {
+            switch self {
+            case .said: return Localized.text("What it said")
+            case .everything: return Localized.text("Every step")
+            }
+        }
+    }
+
+    public static var title: String { Localized.text("Step list starts on") }
+    public static var explanation: String {
+        Localized.text("Only what the agent said, or every step it took. The SAID chip changes it too")
     }
 
     public static let key = "tailscode.neural.listStart"
@@ -25,6 +37,11 @@ public enum NeuralListStart {
         guard override == nil, !filter.failedOnly, filter.query.isEmpty else { return }
         let choice: Choice
         if filter.zones == [.say] { choice = .said } else if filter.zones.isEmpty { choice = .everything } else { return }
+        set(choice)
+    }
+
+    /// Turns opened from now on start on `choice`; one already open keeps what it shows.
+    public static func set(_ choice: Choice) {
         guard choice != current else { return }
         UserDefaults.standard.set(choice.rawValue, forKey: key)
     }

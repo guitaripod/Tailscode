@@ -30,6 +30,14 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
     var turnID: String { row.turnID }
 
     let card = BrainCardView()
+    /// Where each panel stands, magnified to its size (`BrainPanelView`).
+    private(set) lazy var cardPlace = BrainPanelView(card)
+    var chipsPlace: BrainPanelView?
+    var listPlace: BrainPanelView?
+    var accountPlace: BrainPanelView?
+    var footerPlace: BrainPanelView?
+    /// The parts of the open Ironwit exist, whichever of them the setup shows.
+    var isBuilt = false
     let picture = BrainPictureLayer()
     let carrier = BrainCarrierView()
     let leader = BrainLeaderLayer()
@@ -49,6 +57,7 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
     var movedFrames = 0
     var parkReasons = Set<String>()
     var startReplayOnOpen = false
+    private var replayClock: BrainClock?
     var legend: NSPopover?
     var metricsMemo: (key: MetricsKey, value: NeuralStageMetrics)?
     var lastWidth: CGFloat = 0
@@ -106,7 +115,7 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
     private func build() {
         carrier.frame = bounds
         carrier.autoresizingMask = [.width, .height]
-        addSubview(card)
+        addSubview(cardPlace)
         addSubview(carrier)
         carrier.layer?.addSublayer(picture.container)
         layer?.addSublayer(leader.layer)
@@ -125,6 +134,10 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
         contextObservers.append(
             center.addObserver(forName: ChatDensitySetting.didChange, object: nil, queue: .main) {
                 [weak self] _ in MainThread.call { self?.densityChanged() }
+            })
+        contextObservers.append(
+            center.addObserver(forName: NeuralPanelStore.didChange, object: nil, queue: .main) {
+                [weak self] _ in MainThread.call { self?.panelsChanged() }
             })
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(motionChanged),
@@ -216,7 +229,11 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
         stage?.refresh(force: true)
     }
 
-    func dive(into zone: NeuralZone) { stage?.dive(into: zone) }
+    /// Dives into a zone on the head, or, in an Ironwit whose head was taken away, narrows the
+    /// steps to it.
+    func dive(into zone: NeuralZone) {
+        if let stage { stage.dive(into: zone) } else if list != nil { browse(.zoneChip(zone, solo: true), grabFocus: false) }
+    }
 
     func showInRows(_ stepID: String) {
         if !row.showsRows { store?.toggleRows(turnID) }
@@ -400,7 +417,7 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
     func syncCard() {
         guard let store, let entry = store.entry(turnID) else { return }
         let model = entry.model
-        let m = currentMetrics
+        let m = metrics(of: .card)
         wantCardInShort(model)
         let brainCard = model.brainCard(now: Date()).telling(NeuralGistDesk.shared.line(for: turnID))
         let content = BrainCardView.Content(
@@ -479,8 +496,7 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
     private func prefetchStage() {}
 
 
-    var isOpenShown: Bool { phase != .closed && stage != nil }
-    var hasStage: Bool { stage != nil }
+    var isOpenShown: Bool { phase != .closed && isBuilt }
 
     /// Whether this brain may build its stage: the person asked, and a Metal head can be drawn.
     private var stageMayOpen: Bool { MacBrain.isAvailable }
@@ -493,7 +509,7 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
         }
         guard phase == .closed, stageMayOpen else { return }
         let swapped = store?.consumeSwap(turnID) ?? false
-        if animated && canMove {
+        if animated && canMove && currentMetrics.panels.shows(.head) {
             schedule = NeuralOpenSchedule()
             prefetchAccount()
             startMove(opening: true, swapped: swapped)
@@ -509,7 +525,7 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
         }
         guard phase == .open else { return }
         let swapped = store?.consumeSwap(turnID) ?? false
-        if animated && canMove { startMove(opening: false, swapped: swapped) } else { hideStage() }
+        if animated && canMove && stage != nil { startMove(opening: false, swapped: swapped) } else { hideStage() }
     }
 
     private var canMove: Bool {
@@ -531,18 +547,19 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
         if startReplayOnOpen {
             startReplayOnOpen = false
             updateModel { $0.startReplay(now: BrainClock.now) }
+            syncReplayClock()
         }
         applyPendingDive()
         refreshAll()
         let fromFind = store?.pendingFind[turnID] != nil
         applyPendingFind()
-        if !fromFind, focusOnLanding { window?.makeFirstResponder(list ?? stage) }
+        if !fromFind, focusOnLanding { window?.makeFirstResponder(list ?? stage ?? account) }
         focusOnLanding = false
         relayout()
     }
 
     func hideStage() {
-        guard phase != .closed || stage != nil else { return }
+        guard phase != .closed || isBuilt else { return }
         mover = nil
         carrier.setTravel(.identity)
         dropParts()
@@ -554,6 +571,7 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
 
     func setPhase(_ next: Phase) {
         phase = next
+        defer { syncReplayClock() }
         setAccessibilityExpanded(next != .closed)
         card.isHidden = next != .closed && next != .moving
         relayout()
@@ -583,7 +601,7 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
 
     func applyPendingDive() {
         guard let zone = store?.pendingDive.removeValue(forKey: turnID) else { return }
-        stage?.dive(into: zone)
+        dive(into: zone)
     }
 
     func diveChanged(_ zone: NeuralZone?) {
@@ -628,12 +646,35 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
 
     func replayEnded() { afterReplayChange() }
 
+    /// A replay is carried by the head's own clock. An Ironwit without a head carries it here, so
+    /// the scrubber still walks and the replay still ends.
+    func syncReplayClock() {
+        guard phase == .open, stage == nil, model.isReplaying else {
+            replayClock?.stop()
+            replayClock = nil
+            return
+        }
+        let clock = replayClock ?? BrainClock(view: self, tempo: .activity) { [weak self] time in self?.replayTick(time) }
+        replayClock = clock
+        clock.run()
+    }
+
+    private func replayTick(_ time: Double) {
+        guard model.replayDone(now: time) else {
+            stageActivity()
+            return
+        }
+        updateModel { $0.stopReplay() }
+        replayEnded()
+    }
+
     private func afterReplayChange() {
         stage?.refresh(force: true)
         stage?.head.setNeedsRender()
         syncCard()
         footer?.sync(now: BrainClock.now)
         account?.refresh()
+        syncReplayClock()
         invalidateIntrinsicContentSize()
         needsLayout = true
     }

@@ -16,7 +16,7 @@ extension BrainView {
         _ action: NeuralBrowse.Action, grabFocus: Bool = true, menuAt: (Double, Double)? = nil,
         menuParent: UnsafeMutablePointer<GtkWidget>? = nil
     ) {
-        guard !disposed, stage != nil else { return }
+        guard !disposed, isBuilt else { return }
         let effects = model.browse(action)
         if case .zoneChip = action { SettingsFile.capture() }
         applyBrowse(effects, grabFocus: grabFocus, menuAt: menuAt, menuParent: menuParent)
@@ -197,7 +197,7 @@ extension BrainView {
     }
 
     private func flushHover() {
-        guard let (id, delay) = pendingHover, stage != nil else {
+        guard let (id, delay) = pendingHover, isBuilt else {
             pendingHover = nil
             return
         }
@@ -222,7 +222,11 @@ extension BrainView {
     // MARK: focus
 
     func focusList() {
-        guard let list, !disposed, list.canvas != nil else { return }
+        guard !disposed else { return }
+        guard let list else {
+            account?.focus()
+            return
+        }
         gtk_widget_grab_focus(list.canvas)
     }
 
@@ -325,7 +329,7 @@ extension BrainView {
     /// A key the list, the head or the readout has: mapped to the reducer's vocabulary, never
     /// when the person is typing in the search field or holds a chord that belongs to the window.
     func brainKey(keyval: UInt32, state: UInt32) -> Bool {
-        guard !disposed, phase == .open, stage != nil else { return false }
+        guard !disposed, phase == .open, isBuilt else { return false }
         let reserved = GDK_CONTROL_MASK.rawValue | GDK_ALT_MASK.rawValue | GDK_SUPER_MASK.rawValue
         guard state & reserved == 0 else { return false }
         guard let key = Self.browseKey(keyval) else { return false }
@@ -425,15 +429,15 @@ extension BrainView {
 
     func presentLegend() {
         dismissLegend()
-        let narrow = currentMetrics.arrangement == .accordion
+        let narrow = currentMetrics.arrangement == .accordion || list == nil
         guard let anchor = narrow ? account?.root : list?.canvas else { return }
         let popover = gtk_popover_new()!
         gtk_widget_set_parent(popover, anchor)
         gtk_popover_set_has_arrow(ptr(popover), 0)
         gtk_popover_set_autohide(ptr(popover), 0)
-        let m = currentMetrics
+        let m = metrics(of: narrow ? .story : .steps)
         var rect = GdkRectangle(
-            x: gint((narrow ? m.width : m.list.width) / 2), y: gint(NeuralStageMetrics.listHeaderHeight + 24),
+            x: gint((narrow ? (m.readout.width > 0 ? m.readout.width : m.width) : m.list.width) / 2), y: gint(NeuralStageMetrics.listHeaderHeight + 24),
             width: 1, height: 1)
         gtk_popover_set_pointing_to(ptr(popover), &rect)
         gtk_popover_set_position(ptr(popover), GTK_POS_BOTTOM)

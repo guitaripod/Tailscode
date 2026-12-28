@@ -9,7 +9,7 @@ extension BrainAccount {
     /// beside the open step's detail when there is room for two columns, and the footer's key
     /// hints, which the narrow account drops.
     func frame(width: Double, height: Double) -> Frame {
-        let m = owner.currentMetrics
+        let m = owner.metrics(of: .story)
         let split = m.arrangement == .split
         let twoColumns = split && m.accountLayout == .split
         let headerRect = NeuralRect(x: 0, y: 0, width: width, height: headerHeight)

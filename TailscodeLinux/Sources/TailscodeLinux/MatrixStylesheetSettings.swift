@@ -37,6 +37,7 @@ extension MatrixStylesheet {
         .type-sample-code { \(t(.code)) }
         .type-sample-shell { font-family: monospace; font-size: \(shell)rem; color: \(textDim); }
         .type-value { font-feature-settings: "tnum"; min-width: 44px; }
+        .ironwit-source { font-size: 0.85em; color: \(textDim); }
         \(settingsShellRules())
         """
     }

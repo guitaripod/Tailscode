@@ -96,7 +96,7 @@ extension BrainAccount {
     /// The steps of a work line whose card is open under them: the cursor's, the hovered one's as
     /// a preview beside it, and the step a running turn is on while the account follows it.
     func cardSteps(for entry: AccountEntry, work: AccountEntry.Work) -> [CardSpec] {
-        guard owner.currentMetrics.accountLayout == .single || owner.currentMetrics.arrangement == .accordion
+        guard owner.metrics(of: .story).accountLayout == .single || owner.metrics(of: .story).arrangement == .accordion
         else { return [] }
         let model = owner.model
         var out: [CardSpec] = []
@@ -105,7 +105,7 @@ extension BrainAccount {
             out.append(CardSpec(id: cursor, preview: false, live: isRunningStep(cursor)))
         }
         if let hovered = model.browseState.hovered, hovered != cursor, work.stepIDs.contains(hovered),
-            owner.currentMetrics.arrangement != .accordion || true
+            owner.metrics(of: .story).arrangement != .accordion || true
         {
             out.append(CardSpec(id: hovered, preview: true, live: false))
         }

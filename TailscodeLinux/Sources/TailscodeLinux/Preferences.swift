@@ -130,6 +130,7 @@ enum Preferences {
         write(
             min(2.5, max(0.6, (value * 20).rounded() / 20)),
             forKey: "tailscode.scale.\(area.rawValue)")
+        BrainPanels.forget()
     }
 
     static func stepScale(_ delta: Double, for area: Area) {
@@ -138,6 +139,7 @@ enum Preferences {
 
     static func resetScales() {
         for area in Area.allCases { write(nil, forKey: "tailscode.scale.\(area.rawValue)") }
+        BrainPanels.forget()
     }
 
     /// Terminal type is VTE's own business — it scales its font rather than its CSS.

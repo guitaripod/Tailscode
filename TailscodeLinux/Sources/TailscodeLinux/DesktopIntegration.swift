@@ -199,6 +199,7 @@ enum UIScale {
         let next = min(2.0, max(0.6, ((factor + delta) * 10).rounded() / 10))
         SettingsFile.set(next, forKey: key)
         tailscode_set_text_scale(next)
+        BrainPanels.typeMoved()
     }
 
     /// Back to 1.0 in the file as well as the session: the settings file only ever learns values
@@ -207,5 +208,6 @@ enum UIScale {
     static func reset() {
         SettingsFile.set(nil, forKey: key)
         tailscode_set_text_scale(1.0)
+        BrainPanels.typeMoved()
     }
 }

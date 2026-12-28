@@ -19,7 +19,7 @@ extension BrainCardView {
 
         let replayTitle = content.isReplaying ? Localized.text("Stop") : NeuralReading.replayLabel
         let rowsTitle = NeuralReading.rowsLabel
-        let controlFont = MacTheme.Ramp.font(.control)
+        let controlFont = BrainType.font(.control)
         func buttonWidth(_ title: String, icon: Bool) -> CGFloat {
             let text = (title as NSString).size(withAttributes: [.font: controlFont]).width
             return ceil(text) + 20 + (icon ? 16 : 0)
@@ -41,7 +41,7 @@ extension BrainCardView {
         out.headlineRight = narrow ? textRight : buttonsLeft - 10
         out.wordmark = NSAttributedString(
             string: NeuralReading.wordmark,
-            attributes: MacTheme.Ramp.attributes(.sectionLabel, color: inks.textDim))
+            attributes: BrainType.attributes(.sectionLabel, color: inks.textDim))
         let wordmarkSize = out.wordmark.size()
         out.wordmarkSize = CGSize(width: ceil(wordmarkSize.width), height: ceil(wordmarkSize.height))
 
@@ -66,7 +66,7 @@ extension BrainCardView {
 
         let parts = content.card.fit(width: width)
         if !narrow, parts.contains(.zoneStrip) {
-            let badge = MacTheme.Ramp.font(.badge)
+            let badge = BrainType.font(.badge)
             var cursor = textLeft
             for chip in content.card.chips {
                 let label = chip.label.uppercased()
@@ -167,8 +167,8 @@ extension BrainCardView {
 
     private func headlineFonts(_ content: Content) -> (number: NSFont, unit: NSFont, duration: NSFont) {
         (
-            MacTheme.Ramp.font(.metricLarge), MacTheme.Ramp.font(.panelLabel),
-            MacTheme.Ramp.font(.rowStamp)
+            BrainType.font(.metricLarge), BrainType.font(.panelLabel),
+            BrainType.font(.rowStamp)
         )
     }
 
@@ -205,7 +205,7 @@ extension BrainCardView {
         }
         if let tally = card.headline.piece(.tally) {
             let parts = tally.text.split(separator: " ", maxSplits: 1).map(String.init)
-            let diff = MacTheme.Ramp.font(.diff)
+            let diff = BrainType.font(.diff)
             draw(parts.first ?? "", font: diff, color: inks.page(.live, face: content.face), gap: 4)
             if parts.count > 1 { draw(parts[1], font: diff, color: NSColor(hex: inks.palette.danger) ?? .systemRed) }
         }
@@ -220,7 +220,7 @@ extension BrainCardView {
         _ text: String, kind: NeuralBrainCard.Piece.Kind, tone: NSColor, x: inout CGFloat,
         baseline: CGFloat, inks: BrainInks
     ) {
-        let font = MacTheme.Ramp.font(.control)
+        let font = BrainType.font(.control)
         let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: tone]
         let string = text
         let size = (string as NSString).size(withAttributes: attributes)
@@ -253,7 +253,7 @@ extension BrainCardView {
         let compact = content.density == .compact
         let reading = live.reading(now: now, lastActivity: lastActivity)
         let tone = inks.page(reading.tone, face: content.face)
-        let wordFont = MacTheme.Ramp.font(.cardTitle)
+        let wordFont = BrainType.font(.cardTitle)
         let sized = NSFont(descriptor: wordFont.fontDescriptor, size: compact ? 14 : 16) ?? wordFont
         let mono = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .regular)
         let baseline = layout.headlineCenterY + lift
@@ -421,7 +421,7 @@ extension BrainCardView {
                 centerY: rect.midY, told: card.told)
             return
         }
-        let font = MacTheme.Ramp.font(.panelDetail)
+        let font = BrainType.font(.panelDetail)
         let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: inks.textDim]
         let text = fitted(rect.width) { card.digest(fitting: $0) } measure: {
             ($0 as NSString).size(withAttributes: attributes).width
@@ -481,7 +481,7 @@ extension BrainCardView {
         let nameSize = (speaker as NSString).size(withAttributes: nameAttributes)
         (speaker as NSString).draw(
             at: CGPoint(x: nameX, y: centerY - nameSize.height / 2), withAttributes: nameAttributes)
-        let detailFont = MacTheme.Ramp.font(.panelDetail)
+        let detailFont = BrainType.font(.panelDetail)
         let wordsFont = told == nil ? italic(detailFont) : detailFont
         let wordsAttributes: [NSAttributedString.Key: Any] = [.font: wordsFont, .foregroundColor: inks.text]
         let wordsX = nameX + ceil(nameSize.width) + 8
@@ -521,7 +521,7 @@ extension BrainCardView {
         line.setStroke()
         path.lineWidth = 1
         path.stroke()
-        let font = MacTheme.Ramp.font(.control)
+        let font = BrainType.font(.control)
         let ink = (isHot || on) ? accent : inks.textDim
         let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: ink]
         let size = (title as NSString).size(withAttributes: attributes)
@@ -573,7 +573,7 @@ extension BrainCardView {
             cg.strokePath()
             cg.restoreGState()
         }
-        let font = MacTheme.Ramp.font(.badge)
+        let font = BrainType.font(.badge)
         let ink = said ? accent : inks.text
         let labelAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: ink, .kern: 0.6]
         let label = chip.label.uppercased()

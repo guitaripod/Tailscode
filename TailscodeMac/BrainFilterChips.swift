@@ -273,7 +273,7 @@ final class BrainFilterChips: NSView, NSViewToolTipOwner {
         var textX = glyphX + 13
         if let word = entry.label {
             let attributed = NSAttributedString(
-                string: word, attributes: MacTheme.Ramp.attributes(.sectionLabel, color: colors.accent))
+                string: word, attributes: BrainType.attributes(.sectionLabel, color: colors.accent))
             let size = attributed.size()
             attributed.draw(at: CGPoint(x: textX, y: (height - size.height) / 2))
             textX += ceil(size.width) + 8

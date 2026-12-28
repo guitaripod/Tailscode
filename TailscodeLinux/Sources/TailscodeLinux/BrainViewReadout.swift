@@ -36,7 +36,7 @@ extension BrainView {
 
     /// What the readout says right now, as Core reads it.
     func readoutValue(at clock: Double) -> NeuralReadout {
-        let metrics = currentMetrics
+        let metrics = metrics(of: .detail)
         return NeuralReadout.make(
             model: model, subject: currentSubject(at: clock), now: Date(), tz: .current, clock: clock,
             answer: row.answer.isEmpty ? nil : row.answer, outputLines: metrics.outputLinesShown)
@@ -46,7 +46,7 @@ extension BrainView {
     /// the step they are about. Only a change of subject builds anything in the detail; the same
     /// words arriving again are left alone, and a layout with no detail builds none.
     func refreshReadout(animate: Bool) {
-        guard stage != nil, phase != .closed || moveState != nil || pendingOpen != nil else { return }
+        guard isBuilt, phase != .closed || moveState != nil || pendingOpen != nil else { return }
         account?.refresh()
         let now = BrainClock.now
         let metrics = currentMetrics
@@ -56,7 +56,7 @@ extension BrainView {
             return
         }
         let value = readoutValue(at: now)
-        let stamp = BrainReadout.Stamp(look: MatrixTheme.palette.name, lines: metrics.outputLinesShown)
+        let stamp = BrainReadout.Stamp(look: MatrixTheme.palette.name, lines: self.metrics(of: .detail).outputLinesShown)
         readout?.show(value, stamp: stamp, animate: animate && moveState == nil)
         if let readout { announceIfNeeded(readout) }
         updateLeader(stepID: leaderStep(for: value))

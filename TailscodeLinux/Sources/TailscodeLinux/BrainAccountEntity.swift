@@ -38,7 +38,7 @@ extension BrainAccount {
     /// and effort, the verdict's pill with its glyph, the sentence (the amber clause carries the
     /// retry arrow), and the counts at the right, or on a second line in a narrow window.
     func refreshEntityHeader() {
-        let narrow = owner.currentMetrics.arrangement == .accordion
+        let narrow = owner.metrics(of: .story).arrangement == .accordion
         let header = account.header
         let vitals = account.vitals(now: Date(), lastActivity: lastActivityAt)
         let stamp = [

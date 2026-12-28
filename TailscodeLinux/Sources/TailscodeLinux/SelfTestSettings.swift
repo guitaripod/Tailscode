@@ -22,7 +22,7 @@ extension SelfTest {
             window: Gtk.WeakWidget(host), onLayoutChanged: {}, onShortcutsChanged: {},
             onShowCheatsheet: {}, onOrbChanged: {}, onUsageKeysChanged: {}, onServersChanged: {},
             onOpenUpdates: {}, isPaneShown: { _ in true }, setPaneShown: { _, _ in })
-        try expect(SettingsPage.allCases.count == 14, "fourteen pages: General, Servers, Appearance, Icons, Power levels, Conversation, Clean, Notifications, Accounts, Keyboard, Controller, Your model, Advanced, Guide")
+        try expect(SettingsPage.allCases.count == 15, "fifteen pages: General, Servers, Appearance, Icons, Power levels, Conversation, Ironwit, Clean, Notifications, Accounts, Keyboard, Controller, Your model, Advanced, Guide")
         for page in SettingsPage.allCases {
             let root = page.build(context)
             guard let built = SettingsShell.find(adw_preferences_page_get_type(), in: root) else {

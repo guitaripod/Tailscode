@@ -12,6 +12,8 @@ extension SelfTest {
         do {
             switch name {
             case "firstrun": report("first run: \(try FirstRunChecks.run()) claims hold")
+            case "brain": report("neural trace views: \(try BrainViewChecks.run()) claims hold")
+            case "ironwit": report("ironwit's panels: \(try BrainPanelChecks.runAlone()) claims hold")
             case "theme": report("theme: \(try checkTheme()) palettes reach AppKit and keep their meanings")
             case "scenery": report("scenery: \(try checkScenery()) claims hold")
             case "shipped": report("shipped: \(try checkShipped()) claims hold")

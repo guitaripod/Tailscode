@@ -152,6 +152,12 @@ enum BrainListChecks {
         view.cacheDisplay(in: rect, to: rep)
     }
 
+    /// Whether a part stands at a rectangle of its row, wherever in the row's views it is held.
+    private static func near(_ part: NSView, _ rect: NeuralRect, in row: BrainRowView) -> Bool {
+        let at = row.convert(part.bounds, from: part)
+        return abs(at.minX - rect.x) < 0.01 && abs(at.minY - rect.y) < 0.01 && abs(at.width - rect.width) < 0.01
+            && abs(at.height - rect.height) < 0.01
+    }
 
     private static func layout(_ expect: Expect) throws {
         for width in [1300, 1050, 910] as [CGFloat] {
@@ -161,7 +167,7 @@ enum BrainListChecks {
             let name = "\(Int(m.width)) wide"
             try expect(m.arrangement == .split, "\(name) is a split")
             try expect(
-                env.list.frame == env.view.rect(m.list), "\(name): the list stands where Core puts it")
+                near(env.list, m.list, in: env.view), "\(name): the list stands where Core puts it")
             try expect(env.list.header.frame.height == 36, "\(name): the header is 36 high")
             try expect(
                 env.list.scroll.frame.height == CGFloat(m.rowsShown) * 28,
@@ -175,7 +181,7 @@ enum BrainListChecks {
                 env.list.hint.frame.minY == 36 + env.list.scroll.frame.height + 4,
                 "\(name): the hint sits 4 under the rows")
             try expect(
-                env.chips.frame == env.view.rect(m.filterChips ?? .zero),
+                near(env.chips, m.filterChips ?? .zero, in: env.view),
                 "\(name): the chips stand where Core puts them")
             try expect(env.chips.frame.height == 28, "\(name): chips are 28 high")
             if let last = env.chips.entries.last {

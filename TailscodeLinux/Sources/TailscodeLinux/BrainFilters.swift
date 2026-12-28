@@ -22,7 +22,7 @@ final class BrainFilters: @unchecked Sendable {
 
     init(owner: BrainView) {
         ref = WeakBrainView(owner)
-        layout = owner.currentMetrics
+        layout = owner.metrics(of: .steps)
         let holder = DrawHolder()
         _ = Gtk.releaseInstalled
         canvas = tailscode_canvas_new(

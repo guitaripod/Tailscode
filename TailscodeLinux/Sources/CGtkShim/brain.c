@@ -67,7 +67,34 @@ typedef struct {
     double zoom;
     double ox;
     double oy;
+    cairo_surface_t *held;
+    double held_height;
+    double held_ox;
 } TailscodeLayer;
+
+/// How much larger the widget is than a picture `held` points high: a panel resized while it is
+/// open shows the picture it has at the new size until one is rendered for it. A pixel of rounding
+/// is none.
+static double layer_stretch(double held, int height) {
+    return held > 0 && fabs(held - height) > 1.5 ? height / held : 1.0;
+}
+
+static void layer_drop_held(TailscodeLayer *layer) {
+    if (layer->held) cairo_surface_destroy(layer->held);
+    layer->held = NULL;
+}
+
+/// Keeps the picture on screen while the surface made for the new size is still empty, and only
+/// that of a layer somebody sees. One already held stays: the empty surface it covers is no picture.
+static void layer_hold(GtkWidget *widget, TailscodeLayer *layer) {
+    if (layer->held || !gtk_widget_get_mapped(widget)) {
+        cairo_surface_destroy(layer->surface);
+        return;
+    }
+    layer->held = layer->surface;
+    layer->held_height = layer->height / layer->scale;
+    layer->held_ox = layer->ox;
+}
 
 static void layer_draw(GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointer raw) {
     TailscodeLayer *layer = raw;
@@ -77,9 +104,12 @@ static void layer_draw(GtkDrawingArea *area, cairo_t *cr, int width, int height,
         cairo_scale(cr, layer->zoom, layer->zoom);
         cairo_translate(cr, -layer->cx * width, -layer->cy * height);
     }
+    double stretch = layer_stretch(layer->held ? layer->held_height : layer->height / layer->scale, height);
+    if (stretch != 1.0) cairo_scale(cr, stretch, stretch);
     cairo_set_operator(cr, layer->opaque ? CAIRO_OPERATOR_SOURCE : CAIRO_OPERATOR_OVER);
-    cairo_set_source_surface(cr, layer->surface, -layer->ox, -layer->oy);
-    gboolean exact = layer->zoom == 1.0 && layer->scale >= (double)gtk_widget_get_scale_factor(GTK_WIDGET(area));
+    if (layer->held) cairo_set_source_surface(cr, layer->held, -layer->held_ox, 0);
+    else cairo_set_source_surface(cr, layer->surface, -layer->ox, -layer->oy);
+    gboolean exact = !layer->held && layer->zoom == 1.0 && stretch == 1.0 && layer->scale >= (double)gtk_widget_get_scale_factor(GTK_WIDGET(area));
     cairo_pattern_set_filter(cairo_get_source(cr), exact ? CAIRO_FILTER_NEAREST : CAIRO_FILTER_GOOD);
     cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_PAD);
     cairo_paint(cr);
@@ -88,6 +118,7 @@ static void layer_draw(GtkDrawingArea *area, cairo_t *cr, int width, int height,
 static void layer_free(gpointer raw) {
     TailscodeLayer *layer = raw;
     if (layer->surface) cairo_surface_destroy(layer->surface);
+    layer_drop_held(layer);
     g_free(layer);
 }
 
@@ -119,7 +150,7 @@ void tailscode_layer_resize_scaled(GtkWidget *widget, int width, int height, dou
     if (layer->surface && layer->width == width && layer->height == height &&
         layer->scale == scale)
         return;
-    if (layer->surface) cairo_surface_destroy(layer->surface);
+    if (layer->surface) layer_hold(widget, layer);
     layer->surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
     cairo_surface_set_device_scale(layer->surface, scale, scale);
     layer->width = width;
@@ -131,6 +162,7 @@ void tailscode_layer_resize_scaled(GtkWidget *widget, int width, int height, dou
 void tailscode_layer_release(GtkWidget *widget) {
     TailscodeLayer *layer = layer_of(widget);
     if (!layer || !layer->surface) return;
+    layer_drop_held(layer);
     cairo_surface_destroy(layer->surface);
     layer->surface = NULL;
     layer->width = 0;
@@ -148,6 +180,7 @@ void tailscode_layer_blit(
     int x1 = MIN(width, x + w);
     int y1 = MIN(height, y + h);
     if (x1 <= x0 || y1 <= y0) return;
+    layer_drop_held(layer);
     cairo_surface_flush(layer->surface);
     guint8 *dest = cairo_image_surface_get_data(layer->surface);
     int stride = cairo_image_surface_get_stride(layer->surface);
@@ -182,6 +215,13 @@ void tailscode_layer_set_offset(GtkWidget *widget, double ox, double oy) {
 cairo_surface_t *tailscode_layer_surface(GtkWidget *widget) {
     TailscodeLayer *layer = layer_of(widget);
     return layer ? layer->surface : NULL;
+}
+
+void tailscode_layer_painted(GtkWidget *widget) {
+    TailscodeLayer *layer = layer_of(widget);
+    if (!layer) return;
+    layer_drop_held(layer);
+    gtk_widget_queue_draw(widget);
 }
 
 gsize tailscode_layer_footprint(GtkWidget *widget) {
@@ -541,6 +581,7 @@ typedef struct {
     int y;
     int width;
     int height;
+    float zoom;
 } BrainSlot;
 
 struct TailscodeBrainRowSink {
@@ -613,6 +654,7 @@ static void brain_row_allocate(GtkWidget *widget, int width, int height, int bas
         int h = placed->height < minimum_height ? minimum_height : placed->height;
         graphene_point_t origin = GRAPHENE_POINT_INIT((float)placed->x, (float)placed->y);
         GskTransform *transform = gsk_transform_translate(NULL, &origin);
+        if (placed->zoom != 1.0f) transform = gsk_transform_scale(transform, placed->zoom, placed->zoom);
         gtk_widget_allocate(child, w, h, -1, transform);
     }
     g_array_free(sink.slots, TRUE);
@@ -676,7 +718,12 @@ void tailscode_brain_row_remeasure(GtkWidget *row) { gtk_widget_queue_resize(row
 
 void tailscode_brain_row_place(
     TailscodeBrainRowSink *sink, GtkWidget *child, int x, int y, int width, int height) {
-    BrainSlot slot = {child, x, y, width, height};
+    tailscode_brain_row_place_magnified(sink, child, x, y, width, height, 1.0);
+}
+
+void tailscode_brain_row_place_magnified(
+    TailscodeBrainRowSink *sink, GtkWidget *child, int x, int y, int width, int height, double zoom) {
+    BrainSlot slot = {child, x, y, width, height, (float)zoom};
     g_array_append_val(sink->slots, slot);
 }
 

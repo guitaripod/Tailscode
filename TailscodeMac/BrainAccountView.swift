@@ -71,6 +71,8 @@ final class BrainAccountView: NSView, BrainKeyTaker {
     var nowSignature = ""
     var planSignature = ""
     var detail: AccountReadoutPage?
+    /// Where the detail stands, at its own size beside a story at another.
+    let detailPlace = BrainPanelView()
     private var hairline = AccountRuleView()
 
     var viewHeight: CGFloat = 0
@@ -161,6 +163,7 @@ final class BrainAccountView: NSView, BrainKeyTaker {
         scroll.acceptsFocus = false
         scroll.contentView.drawsBackground = false
         addSubview(scroll)
+        addSubview(detailPlace)
         addSubview(footerStrip)
         followPill.emphasis = "End"
         followPill.host = host
@@ -216,7 +219,7 @@ final class BrainAccountView: NSView, BrainKeyTaker {
 
     var paint: AccountPaint { AccountPaint(host?.inks ?? BrainInks.current(for: effectiveAppearance)) }
     var model: NeuralBrainModel { host?.model ?? NeuralBrainModel(turn: NeuralTurn(id: "")) }
-    var metrics: NeuralStageMetrics { host?.currentMetrics ?? NeuralStageMetrics.make(width: 600, density: .comfortable) }
+    var metrics: NeuralStageMetrics { (host?.currentMetrics ?? NeuralStageMetrics.make(width: 600, density: .comfortable)).seen(by: .story) }
     var reduceMotion: Bool { host?.reduceMotion ?? false }
 
     var promptText: String? {
@@ -470,7 +473,10 @@ final class BrainAccountView: NSView, BrainKeyTaker {
         let paint = paint
         if metrics.arrangement == .split {
             paint.rule2.setFill()
-            NSRect(x: 0, y: 0, width: 1, height: bounds.height).fill()
+            let onRight = metrics.isMirrored
+            if metrics.panels.hasColumn {
+                NSRect(x: onRight ? bounds.width - 1 : 0, y: 0, width: 1, height: bounds.height).fill()
+            }
         }
         if window?.firstResponder === self, !storyRect.isEmpty {
             paint.accent.withAlphaComponent(0.55).setStroke()

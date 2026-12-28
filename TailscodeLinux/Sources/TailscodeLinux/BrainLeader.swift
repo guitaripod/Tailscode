@@ -14,7 +14,7 @@ struct BrainLeaderState {
         let route: [NeuralPoint]
         let node: NeuralPoint
         let anchor: NeuralPoint
-        let width: Double
+        let metrics: NeuralStageMetrics
         let revision: Int
         let start: Double
         var fadeStart: Double?
@@ -55,7 +55,7 @@ extension BrainView {
         let wanted: String? = metrics.hasLeader && stage != nil && phase == .open ? stepID : nil
         let now = BrainClock.now
         if let current = leaderState.current,
-            wanted != current.stepID || current.width != metrics.width
+            wanted != current.stepID || current.metrics != metrics
                 || current.revision != model.revision
         {
             var gone = current
@@ -76,12 +76,12 @@ extension BrainView {
 
     private func makeLeg(for id: String, metrics: NeuralStageMetrics, at time: Double) -> BrainLeaderState.Leg? {
         guard let step = model.step(id: id), let node = model.point(of: model.layout.representative(of: id)),
-            let anchor = metrics.leaderAnchor(forNodeAt: node), let stage
+            let anchor = metrics.leaderAnchor(forNodeAt: node), let stage,
+            let route = NeuralLeader.line(forNodeAt: node, in: metrics, around: stage.nodeCentres)?.route
         else { return nil }
-        let route = NeuralLeader.route(from: node, to: anchor, around: stage.nodeCentres)
         leaderState.searches += 1
         return BrainLeaderState.Leg(
-            stepID: id, zone: step.zone, route: route, node: node, anchor: anchor, width: metrics.width,
+            stepID: id, zone: step.zone, route: route, node: node, anchor: anchor, metrics: metrics,
             revision: model.revision, start: BrainBudget.reduceMotion ? time - 1 : time, fadeStart: nil,
             length: NeuralLeader.length(route), pinned: model.pinnedStep == id)
     }
@@ -99,11 +99,23 @@ extension BrainView {
         }
     }
 
+    /// What the leader's canvas covers of the row: the head and the gutter to the account's
+    /// hairline, whichever side the account is on, with room for the tab that ends the line.
+    func leaderRegion(_ m: NeuralStageMetrics) -> NeuralRect {
+        guard m.arrangement == .split else { return m.stage }
+        let left = m.isMirrored ? m.hairlineX - 6 : m.stage.x
+        let right = m.isMirrored ? m.stage.maxX : m.hairlineX + 6
+        return NeuralRect(x: left, y: m.stage.y, width: right - left, height: m.readout.height)
+    }
+
     /// Paints the leader and the stage's focus ring on the layer above the head.
     func paintLeader(_ cr: OpaquePointer, width: Double, height: Double) {
         guard let stage else { return }
         let metrics = currentMetrics
         let now = BrainClock.now
+        cairo_save(cr)
+        defer { cairo_restore(cr) }
+        cairo_translate(cr, metrics.stage.x - leaderRegion(metrics).x, 0)
         if stage.scene.focused {
             let rect = metrics.stage
             let accent = inks.accent
@@ -186,14 +198,14 @@ extension BrainView {
         let unit = stage.unit
         let end = NeuralPoint((anchor.x - crop.x) * unit, anchor.y * unit)
         let target = NeuralPoint(end.x, min(max(start.y, 56), max(56, metrics.stage.height - 48)))
-        let stub = 18.0
-        let first = NeuralPoint(start.x + stub, start.y)
+        let way = metrics.isMirrored ? -1.0 : 1.0
+        let first = NeuralPoint(start.x + 18 * way, start.y)
         let rise = abs(target.y - start.y)
         var points = [start, first]
         if rise > 1 {
-            let along = max(first.x, target.x - rise - 10)
+            let along = way * max(way * first.x, way * target.x - rise - 10)
             points.append(NeuralPoint(along, start.y))
-            points.append(NeuralPoint(along + rise, target.y))
+            points.append(NeuralPoint(along + rise * way, target.y))
         }
         points.append(target)
         return points

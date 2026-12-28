@@ -6,7 +6,9 @@ import TailscodeCore
 /// the ramp does not hold. Colours are the theme's own slots; a zone's colour is carried by a
 /// class on the panel it belongs to (`bn-z-shell`) and read by the parts that wear it.
 enum BrainCSS {
-    static func rules(palette: Palette, t: (TypeRole) -> String) -> String {
+    static func rules(
+        palette: Palette, t: (TypeRole) -> String, windowType: (TypeRole) -> String
+    ) -> String {
         let canvas = palette.canvas
         let raised = palette.canvasRaised
         let rule = palette.rule
@@ -36,7 +38,7 @@ enum BrainCSS {
             """
         }
         return """
-        .brain-row { }
+        .brain-row { font-size: \(String(format: "%.3f", 1 / UIScale.factor))rem; }
         brain-frame:focus-visible {
             outline: 2px solid alpha(\(accent), 0.55);
             outline-offset: -2px;
@@ -277,11 +279,11 @@ enum BrainCSS {
             padding: 12px 16px;
         }
         popover.bn-menu > contents { padding: 6px; }
-        .bn-legend-keys { \(t(.toolDetail)) color: \(text); }
-        .bn-legend-does { \(t(.rowDetail)) color: \(dim); }
+        .bn-legend-keys { \(windowType(.toolDetail)) color: \(text); }
+        .bn-legend-does { \(windowType(.rowDetail)) color: \(dim); }
         button.bn-menu-item { min-height: 26px; padding: 2px 10px; border-radius: 6px; }
-        .bn-menu-title { \(t(.control)) color: \(text); }
-        .bn-menu-key { \(t(.rowStamp)) color: \(dim); }
+        .bn-menu-title { \(windowType(.control)) color: \(text); }
+        .bn-menu-key { \(windowType(.rowStamp)) color: \(dim); }
         \(BrainAccountCSS.rules(palette: palette, t: t))
         """
     }

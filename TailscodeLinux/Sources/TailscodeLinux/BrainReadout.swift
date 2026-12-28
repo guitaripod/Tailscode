@@ -579,7 +579,7 @@ final class BrainReadout: @unchecked Sendable {
         let left = BrainUI.label(Self.factsLeft(facts), "bn-fact", ellipsize: true)
         let end = BrainUI.label(right ?? facts.turnBegan ?? "", "bn-fact")
         gtk_label_set_xalign(op(end), 1)
-        let width = Double(owner.currentMetrics.readoutContentWidth)
+        let width = Double(owner.metrics(of: .detail).readoutContentWidth)
         func natural(_ widget: UnsafeMutablePointer<GtkWidget>) -> Double {
             var value: Int32 = 0
             gtk_widget_measure(widget, GTK_ORIENTATION_HORIZONTAL, -1, nil, &value, nil, nil)

@@ -81,6 +81,7 @@ extension SelfTest {
         try timedBrain("browse") { try checkBrainBrowse(expect) }
         try timedBrain("live") { try checkBrainLive(expect) }
         try timedBrain("account") { try checkBrainAccount(expect) }
+        try timedBrain("panels") { try checkBrainPanels(expect) }
     }
 
     /// Runs one group of brain claims and says how long it took, because the whole group has a

@@ -412,6 +412,7 @@ enum ParityManifest {
         case .chatDensity: return .implemented("ChatLayout")
         case .neuralTrace: return .implemented("BrainRowView")
         case .ironwitInShort: return .implemented("AccountGistView")
+        case .ironwitPanels: return .implemented("BrainPanelView")
         case .receipts: return .implemented("AccountWords.claims")
         case .inShortOnDevice: return .implemented("DeviceTeller")
         case .shippedOnDevice: return .implemented("DeviceTeller")

@@ -46,7 +46,7 @@ class BrainPillButton: NSView {
     override var acceptsFirstResponder: Bool { NSApp.isFullKeyboardAccessEnabled }
 
     private var font: NSFont {
-        isMono ? NSFont.monospacedSystemFont(ofSize: 11.5, weight: .regular) : MacTheme.Ramp.font(role)
+        isMono ? NSFont.monospacedSystemFont(ofSize: 11.5, weight: .regular) : BrainType.font(role)
     }
 
     override var intrinsicContentSize: NSSize {
@@ -184,7 +184,7 @@ final class BrainChipStrip: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        caption.font = MacTheme.Ramp.font(.sectionLabel)
+        caption.font = BrainType.font(.sectionLabel)
         caption.stringValue = Localized.text("In the answer").uppercased()
         addSubview(caption)
         setAccessibilityRole(.group)
@@ -403,7 +403,7 @@ final class BrainFooterView: NSView {
         scrubber.onEnd = { [weak self] in self?.onScrubEnd?() }
         chips.onHover = { [weak self] token in self?.onChipHover?(token) }
         chips.onPress = { [weak self] token in self?.onChipPress?(token) }
-        clock.font = MacTheme.Ramp.font(.rowStamp)
+        clock.font = BrainType.font(.rowStamp)
         clock.alignment = .right
         for view in [replay, scrubber, clock, chips, rows, share, close] as [NSView] { addSubview(view) }
         setAccessibilityRole(.group)

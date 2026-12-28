@@ -290,6 +290,25 @@ extension MainWindow {
             Gtk.onMain { [weak self] in self?.applyLayoutPreferences() }
         }
         NotificationCenter.default.addObserver(
+            forName: NeuralPanelStore.didChange, object: nil, queue: nil
+        ) { [weak self] _ in
+            SettingsFile.capture()
+            BrainPanels.forget()
+            Gtk.onMain { [weak self] in self?.settleIronwitPanels() }
+        }
+        NotificationCenter.default.addObserver(
+            forName: BrainPanels.typeDidMove, object: nil, queue: nil
+        ) { [weak self] _ in
+            Gtk.onMain { [weak self] in
+                self?.splitHost.eachPane { pane in
+                    for view in pane.brains.liveViews {
+                        view.rethemed()
+                        view.panelsChanged()
+                    }
+                }
+            }
+        }
+        NotificationCenter.default.addObserver(
             forName: QuotaBoardStore.didChange, object: nil, queue: nil
         ) { [weak self] _ in
             SettingsFile.capture()

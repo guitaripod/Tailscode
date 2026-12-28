@@ -51,10 +51,24 @@ public enum NeuralLeader {
         guard let anchor = metrics.leaderAnchor(forNodeAt: design),
             let tab = metrics.leaderTab(forNodeAt: design)
         else { return nil }
-        let road = route(from: design, to: anchor, around: nodes, labels: labels)
         let row = metrics.leaderRow(forNodeAt: design)
-        return Line(
-            route: road, tab: tab, dot: NeuralPoint(metrics.readout.x + 0.5, row), row: row)
+        let dot = NeuralPoint(metrics.hairlineX + 0.5, row)
+        guard metrics.isMirrored else {
+            return Line(route: route(from: design, to: anchor, around: nodes, labels: labels), tab: tab, dot: dot, row: row)
+        }
+        let turned = route(
+            from: mirrored(design), to: mirrored(anchor), around: nodes.map(mirrored), labels: labels.map(mirrored))
+        return Line(route: turned.map(mirrored), tab: tab, dot: dot, row: row)
+    }
+
+    /// A point of the head turned over left to right: the search only walks toward the right, so a
+    /// readout on the left is reached by turning the head over, walking, and turning the way back.
+    private static func mirrored(_ point: NeuralPoint) -> NeuralPoint {
+        NeuralPoint(NeuralDesign.width - point.x, point.y)
+    }
+
+    private static func mirrored(_ rect: NeuralRect) -> NeuralRect {
+        NeuralRect(x: NeuralDesign.width - rect.maxX, y: rect.y, width: rect.width, height: rect.height)
     }
 
     /// The polyline from `node` to `anchor` around `nodes` (every node's centre; the one at

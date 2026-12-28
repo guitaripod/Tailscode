@@ -60,7 +60,7 @@ final class BrainView: @unchecked Sendable {
     var announcement: String?
 
     var metricsMemo:
-        (width: Double, density: ChatDensity, viewport: Int, need: Double, value: NeuralStageMetrics)?
+        (width: Double, density: ChatDensity, viewport: Int, need: Double, panels: NeuralPanels, value: NeuralStageMetrics)?
     var lastWidth = 0.0
     var lastDensity = ChatDensity.comfortable
     var scaleFactor = 1
@@ -102,6 +102,8 @@ final class BrainView: @unchecked Sendable {
 
     var isOpen: Bool { row.open }
     var hasStage: Bool { stage != nil }
+    /// The parts of the open Ironwit exist, whichever of them the setup shows.
+    var isBuilt = false
 
     /// Whether this brain may build its stage: always when the person opened it, and otherwise
     /// only while the governor allows a head to be drawn. A shed window refuses to open the latest

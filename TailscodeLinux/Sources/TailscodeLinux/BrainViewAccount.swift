@@ -166,7 +166,7 @@ extension BrainView {
     /// the open step's detail and back, Space opens what is long, and every other key is the
     /// list's, because there is one cursor and one key table.
     func accountKey(keyval: UInt32, state: UInt32) -> Bool {
-        guard !disposed, phase == .open, stage != nil, let account, account.hasFocus else { return false }
+        guard !disposed, phase == .open, isBuilt, let account, account.hasFocus else { return false }
         let reserved = GDK_CONTROL_MASK.rawValue | GDK_ALT_MASK.rawValue | GDK_SUPER_MASK.rawValue
         guard state & reserved == 0, let key = Self.browseKey(keyval) else { return false }
         if key == .tab { return false }

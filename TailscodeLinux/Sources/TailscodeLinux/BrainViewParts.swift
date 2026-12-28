@@ -43,8 +43,7 @@ extension BrainView {
             footer?.sync(BrainClock.now)
         }
         stage?.modelChanged()
-        footer?.rebuildChips(width: currentMetrics.width)
-        footer?.configure(width: currentMetrics.width, running: model.turn.outcome == .running)
+        fitFooter()
         refreshReadout(animate: false)
         redrawNow()
         updateClock()
@@ -116,7 +115,7 @@ extension BrainView {
             stage?.invalidate()
             needsDraw = true
         }
-        if row.open, stage == nil, phase == .closed, allowed, !isSuspended, moveState == nil {
+        if row.open, !isBuilt, phase == .closed, allowed, !isSuspended, moveState == nil {
             showStage()
         }
         motionChanged()
@@ -189,7 +188,7 @@ extension BrainView {
         guard phase == .closed else { return }
         guard stageMayOpen, NeuralAssetFiles.isAvailable else { return }
         let swapped = host?.consumeSwap(turnID) ?? false
-        guard animated, canMove else {
+        guard animated, canMove, currentMetrics.panels.shows(.head) else {
             showStage()
             return
         }
@@ -250,14 +249,10 @@ extension BrainView {
     /// building them with the rest was one turn of ten to twenty-five milliseconds before the
     /// first picture moved.
     func makeHead() {
-        guard stage == nil else { return }
-        let filterPart = BrainFilters(owner: self)
-        filters = filterPart
-        tailscode_brain_row_add(widget, filterPart.canvas)
-        let made = BrainStage(owner: self)
-        made.drawing = BrainBudget.stageAllowed
-        stage = made
-        for part in made.widgets { tailscode_brain_row_add(widget, part) }
+        guard !isBuilt else { return }
+        isBuilt = true
+        makeFilters()
+        makeStage()
         let readout = BrainReadout(owner: self)
         self.readout = readout
         let clip = gtk_fixed_new()!
@@ -265,26 +260,102 @@ extension BrainView {
         gtk_fixed_put(ptr(clip), readout.widget, 0, 0)
         readoutClip = clip
         tailscode_brain_row_add(widget, clip)
-        let footer = BrainFooter(owner: self)
-        self.footer = footer
-        tailscode_brain_row_add(widget, footer.widget)
+        makeFooter()
+        installMoveCanvas()
+        fitFooter()
+    }
+
+    private func makeFilters() {
+        guard filters == nil, currentMetrics.panels.shows(.steps) else { return }
+        let made = BrainFilters(owner: self)
+        filters = made
+        tailscode_brain_row_add(widget, made.canvas)
+    }
+
+    private func makeFooter() {
+        guard footer == nil, currentMetrics.panels.shows(.controls) else { return }
+        let made = BrainFooter(owner: self)
+        footer = made
+        tailscode_brain_row_add(widget, made.widget)
+    }
+
+    /// The head and the name in its corner.
+    private func makeStage() {
+        guard stage == nil, currentMetrics.panels.shows(.head) else { return }
+        let made = BrainStage(owner: self)
+        made.drawing = BrainBudget.stageAllowed
+        stage = made
+        for part in made.widgets { tailscode_brain_row_add(widget, part) }
         let mark = BrainUI.label(NeuralReading.wordmark, "bn-label")
         tailscode_set_accessible_hidden(mark, 1)
         gtk_widget_set_can_target(mark, 0)
         wordmark = mark
         tailscode_brain_row_add(widget, mark)
-        installMoveCanvas()
-        let m = currentMetrics
-        made.configure(
-            width: Int(m.stage.width.rounded()), height: Int(m.stage.height.rounded()),
-            scaleFactor: max(1, Int(gtk_widget_get_scale_factor(widget))))
-        footer.configure(width: m.width, running: model.turn.outcome == .running)
-        footer.rebuildChips(width: m.width)
+        configureStage()
         if isSuspended { made.suspend() }
     }
 
+    /// Brings what is built to what the setup shows: the parts of a panel that was taken away go,
+    /// and the parts of one that is back are made, in an Ironwit that stays open.
+    func syncParts() {
+        guard isBuilt, phase == .open else { return }
+        let panels = currentMetrics.panels
+        let hadFocus = hasBrainFocus
+        if !panels.shows(.head) { dropStage() }
+        if !panels.shows(.steps) { dropSteps() }
+        if !panels.shows(.controls) { dropFooter() }
+        if hadFocus, !hasBrainFocus { account?.focus() }
+        makeFilters()
+        makeList()
+        makeFooter()
+        if stage == nil, panels.shows(.head) {
+            makeStage()
+            stage?.ensureRenderer()
+            stage?.modelChanged()
+        }
+        raiseOverlays()
+        footer?.sync(BrainClock.now)
+        refitFooterSoon()
+        updateClock()
+    }
+
+    private func dropStage() {
+        guard let held = stage else { return }
+        dropPopovers()
+        stage = nil
+        held.releaseSurfaces()
+        held.teardown()
+        for part in held.widgets { tailscode_brain_row_remove(widget, part) }
+        if let wordmark { tailscode_brain_row_remove(widget, wordmark) }
+        wordmark = nil
+        leaderState = BrainLeaderState()
+        model.setDiving(false)
+        model.setDive(zone: nil)
+    }
+
+    /// The list goes with its filters: without its chips nothing would undo them.
+    private func dropSteps() {
+        guard let held = list else { return }
+        dropPopovers()
+        if model.stepList.filter.isChosen { browse(.key(.character("0")), grabFocus: false) }
+        for part in held.widgets { tailscode_brain_row_remove(widget, part) }
+        if let filters { tailscode_brain_row_remove(widget, filters.canvas) }
+        list = nil
+        filters = nil
+    }
+
+    private func dropFooter() {
+        guard let held = footer else { return }
+        if model.isReplaying {
+            model.stopReplay()
+            afterReplayChange()
+        }
+        tailscode_brain_row_remove(widget, held.widget)
+        footer = nil
+    }
+
     func makeList() {
-        guard list == nil, stage != nil else { return }
+        guard list == nil, isBuilt, currentMetrics.panels.shows(.steps) else { return }
         if !model.startList().isEmpty { refreshDimming() }
         let listPart = BrainList(owner: self)
         list = listPart
@@ -293,7 +364,7 @@ extension BrainView {
     }
 
     func makeAccount(paced: Bool = false) {
-        guard account == nil, stage != nil else { return }
+        guard account == nil, isBuilt else { return }
         let accountPart = BrainAccount(owner: self)
         if paced { accountPart.makeCap = 3 }
         account = accountPart
@@ -359,13 +430,15 @@ extension BrainView {
 
     func dropParts() {
         openSchedule = nil
-        guard let held = stage else { return }
+        guard isBuilt else { return }
+        isBuilt = false
+        let held = stage
         stage = nil
-        held.releaseSurfaces()
-        held.teardown()
+        held?.releaseSurfaces()
+        held?.teardown()
         returnFocusFromBrain()
         dropPopovers()
-        for part in held.widgets { tailscode_brain_row_remove(widget, part) }
+        if let held { for part in held.widgets { tailscode_brain_row_remove(widget, part) } }
         if let list { for part in list.widgets { tailscode_brain_row_remove(widget, part) } }
         if let filters { tailscode_brain_row_remove(widget, filters.canvas) }
         if let readoutClip { tailscode_brain_row_remove(widget, readoutClip) }
@@ -404,24 +477,22 @@ extension BrainView {
 
     /// The stage, readout and footer, in place with no move.
     func showStage() {
-        guard stage == nil || phase != .open else { return }
+        guard !isBuilt || phase != .open else { return }
         guard stageMayOpen, NeuralAssetFiles.isAvailable else {
             setPhase(.closed)
             return
         }
         makeParts()
-        guard let made = stage else { return }
         pendingOpen = nil
         host?.anchor?()
         setPhase(.open)
-        if isSuspended { made.suspend() } else { made.ensureRenderer() }
-        footer?.rebuildChips(width: currentMetrics.width)
-        footer?.configure(width: currentMetrics.width, running: model.turn.outcome == .running)
+        if isSuspended { stage?.suspend() } else { stage?.ensureRenderer() }
+        fitFooter()
         if replayWhenOpen {
             replayWhenOpen = false
             model.startReplay(now: BrainClock.now)
         }
-        made.render(BrainClock.now)
+        stage?.render(BrainClock.now)
         refreshReadout(animate: false)
         footer?.sync(BrainClock.now)
         refitFooterSoon()
@@ -438,15 +509,13 @@ extension BrainView {
                 guard let self, !self.disposed, let footer = self.footer,
                     self.isLive(footer.widget)
                 else { return }
-                let width = self.currentMetrics.width
-                footer.rebuildChips(width: width)
-                footer.configure(width: width, running: self.model.turn.outcome == .running)
+                self.fitFooter()
             }
         }
     }
 
     func hideStage() {
-        guard stage != nil || phase != .closed else { return }
+        guard isBuilt || phase != .closed else { return }
         host?.anchor?()
         moveState = nil
         revealOverride = nil
@@ -517,7 +586,7 @@ extension BrainView {
     /// The compositor the stage will want, started while the pointer is on the card, so the move
     /// begins on the press rather than after a build.
     func prefetchStage() {
-        guard prefetched == nil, canMove, NeuralAssetFiles.isAvailable else {
+        guard prefetched == nil, canMove, currentMetrics.panels.shows(.head), NeuralAssetFiles.isAvailable else {
             prefetchTicket += 1
             scheduleRelease()
             return

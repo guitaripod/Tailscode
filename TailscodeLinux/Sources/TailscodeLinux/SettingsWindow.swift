@@ -12,6 +12,7 @@ enum SettingsPage: String, CaseIterable {
     case icons
     case power
     case conversation
+    case ironwit
     case clean
     case notifications
     case accounts
@@ -34,6 +35,7 @@ enum SettingsPage: String, CaseIterable {
         case .appearance: return Localized.text("Appearance")
         case .icons: return MarkLookWords.pageTitle
         case .conversation: return Localized.text("Conversation")
+        case .ironwit: return NeuralPanelWords.pageTitle
         case .clean: return CleanSetting.title
         case .notifications: return Localized.text("Notifications")
         case .power: return PowerBoard.Words.title
@@ -53,6 +55,7 @@ enum SettingsPage: String, CaseIterable {
         case .appearance: return AppIcon.appearance.name
         case .icons: return AppIcon.icons.name
         case .conversation: return AppIcon.conversation.name
+        case .ironwit: return AppIcon.ironwit.name
         case .clean: return AppIcon.clean.name
         case .notifications: return AppIcon.notifications.name
         case .power: return AppIcon.power.name
@@ -75,6 +78,7 @@ enum SettingsPage: String, CaseIterable {
         case .appearance: return .special
         case .icons: return .info
         case .conversation: return .accent
+        case .ironwit: return .info
         case .clean: return .special
         case .notifications: return .danger
         case .power: return .warn
@@ -95,6 +99,7 @@ enum SettingsPage: String, CaseIterable {
         case .appearance, .icons: return .look
         case .power: return .models
         case .conversation: return .reading
+        case .ironwit: return .ironwit
         case .clean: return .clean
         case .notifications: return .notifications
         case .accounts: return .usage
@@ -114,6 +119,7 @@ enum SettingsPage: String, CaseIterable {
         case .appearance: SettingsAppearancePage.fill(page, context)
         case .icons: AvatarsPage.fill(page, context)
         case .conversation: SettingsConversationPage.fill(page, context)
+        case .ironwit: IronwitPage.fill(page, context)
         case .clean: SettingsCleanPage.fill(page, context)
         case .notifications: SettingsNotificationsPage.fill(page, context)
         case .power: break
