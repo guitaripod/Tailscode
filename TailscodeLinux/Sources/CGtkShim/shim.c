@@ -2045,29 +2045,47 @@ typedef struct {
     void (*down)(void *);
     void (*up)(void *);
     void *data;
+    gboolean held;
 } TailscodeHold;
 
 TAILSCODE_RECORD_DESTROY(tailscode_hold_destroy, TailscodeHold)
 
-static void tailscode_hold_down(
-    GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer raw) {
-    (void)gesture; (void)n_press; (void)x; (void)y;
-    TailscodeHold *box = raw;
-    box->down(box->data);
-}
-
-static void tailscode_hold_up(
-    GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer raw) {
-    (void)gesture; (void)n_press; (void)x; (void)y;
-    TailscodeHold *box = raw;
+static void tailscode_hold_end(TailscodeHold *box) {
+    if (!box->held) return;
+    box->held = FALSE;
     box->up(box->data);
 }
 
-static void tailscode_hold_cancelled(
-    GtkGesture *gesture, GdkEventSequence *sequence, gpointer raw) {
-    (void)gesture; (void)sequence;
+/// Every button over the widget, read off the events themselves. A click gesture does not do: a
+/// selectable label claims the press, and a gesture above it that loses the sequence is told
+/// neither that the button came up nor that it was cancelled. A drag of selected words takes the
+/// release with it, so a pointer that moves with no button down says the press is over as well.
+static gboolean tailscode_hold_event(
+    GtkEventControllerLegacy *controller, GdkEvent *event, gpointer raw) {
+    (void)controller;
     TailscodeHold *box = raw;
-    box->up(box->data);
+    const GdkModifierType buttons = GDK_BUTTON1_MASK | GDK_BUTTON2_MASK | GDK_BUTTON3_MASK
+        | GDK_BUTTON4_MASK | GDK_BUTTON5_MASK;
+    switch (gdk_event_get_event_type(event)) {
+    case GDK_BUTTON_PRESS:
+    case GDK_TOUCH_BEGIN:
+        box->held = TRUE;
+        box->down(box->data);
+        break;
+    case GDK_BUTTON_RELEASE:
+    case GDK_TOUCH_END:
+    case GDK_TOUCH_CANCEL:
+    case GDK_GRAB_BROKEN:
+        tailscode_hold_end(box);
+        break;
+    case GDK_MOTION_NOTIFY:
+    case GDK_ENTER_NOTIFY:
+        if (!(gdk_event_get_modifier_state(event) & buttons)) tailscode_hold_end(box);
+        break;
+    default:
+        break;
+    }
+    return GDK_EVENT_PROPAGATE;
 }
 
 void tailscode_on_press_hold(
@@ -2076,14 +2094,11 @@ void tailscode_on_press_hold(
     box->down = down;
     box->up = up;
     box->data = data;
-    GtkGesture *click = gtk_gesture_click_new();
-    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), 0);
-    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(click), GTK_PHASE_CAPTURE);
-    g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_hold_down), box, NULL, 0);
-    g_signal_connect(click, "released", G_CALLBACK(tailscode_hold_up), box);
-    g_signal_connect_data(click, "cancel", G_CALLBACK(tailscode_hold_cancelled), box,
+    GtkEventController *watch = gtk_event_controller_legacy_new();
+    gtk_event_controller_set_propagation_phase(watch, GTK_PHASE_CAPTURE);
+    g_signal_connect_data(watch, "event", G_CALLBACK(tailscode_hold_event), box,
                           tailscode_hold_destroy, 0);
-    gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
+    gtk_widget_add_controller(widget, watch);
 }
 
 typedef struct {

@@ -138,12 +138,13 @@ extension ChatPane {
         if complete, gtk_widget_get_visible(findBar) != 0 { runFind() }
     }
 
-    /// A press the toolkit never finishes — a gesture claimed and then dropped without a cancel —
-    /// must not stop the transcript for the rest of the turn. Long enough that no click reaches it.
+    /// A press this pane never sees the end of (a release another window took) must not stop the
+    /// transcript for the rest of the turn. Long enough that no click reaches it.
     static let pointerHoldCeiling: UInt32 = 1200
 
     func releasePointer() {
         pointerHeld = false
+        quietHover()
         let replacements = heldReplacements
         heldReplacements = []
         if let rows = heldRows {

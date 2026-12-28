@@ -42,6 +42,13 @@ extension ChatPane {
         guard hoverPointer != nil else { return }
         messageBar.dismiss()
         rails.dismiss()
+        quietHover()
+    }
+
+    /// Looks again at what is under the pointer once the page has been still for a moment: after a
+    /// scroll, and after a press, which took the plate down over a pointer that may not move again.
+    func quietHover() {
+        guard hoverPointer != nil else { return }
         hoverHeldOff = true
         hoverQuietToken &+= 1
         let token = hoverQuietToken
@@ -60,7 +67,7 @@ extension ChatPane {
     /// interval and nothing at all while the pointer is elsewhere.
     func scheduleHoverRefresh() {
         hoverDirty = true
-        guard hoverPointer != nil, messageBar.shownID != nil, !hoverRefreshQueued else { return }
+        guard hoverPointer != nil, !hoverRefreshQueued else { return }
         hoverRefreshQueued = true
         Gtk.after(Self.hoverRefreshEvery) { [weak self] in
             Gtk.onMain { [weak self] in

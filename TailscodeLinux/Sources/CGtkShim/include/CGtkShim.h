@@ -423,8 +423,8 @@ void tailscode_on_press_capture(
 
 /// Whether a pointer button is currently held anywhere inside `widget`, reported as it goes down
 /// and again as it comes back up. Watched from the capture phase and never claimed, so the press
-/// keeps its ordinary meaning; a sequence the toolkit cancels (a drag that became a scroll) counts
-/// as coming up. A transcript uses it to know that a click is in flight and that the row under the
+/// keeps its ordinary meaning; a press whose release goes elsewhere (a drag of selected words, a
+/// menu that took it) counts as up once the pointer moves with no button down. A transcript uses it to know that a click is in flight and that the row under the
 /// pointer must not be torn down before the release lands on it.
 void tailscode_on_press_hold(
     GtkWidget *widget, void (*down)(void *), void (*up)(void *), void *data);
