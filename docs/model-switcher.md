@@ -59,7 +59,7 @@ Clients: Linux `PartyPopover`, `PartyCardView`, `PartyCardMenu`, `PartyLadder`, 
 - A first sketch kept Edit on the desks beside the menu. Two ways to do each thing; Edit went.
 - On the phone I put the door in the server pill too, and the card then said Anthropic twice, once under the title and once in the pill. The pill went back to the server alone.
 
-Outside the app, the same surface is shown in two places and both are reshot when it changes: the Mac store set's model panel (`scripts/store/shoot-mac.py`, `compose.py` and `stage.py`, as `docs/marketing-2.4.md` says), and the landing page's `mac-switcher` figure (`--open party` on a 1512x982 display in Far Reach, night and day, then `scripts/landing-figures.py`). The first reshoot found the ladder folding into two rows in Finnish, whose word for the server's choice is long; the bar now gives the ladder the line whenever the name still reads whole beside it.
+Outside the app, the same surface is shown in two places and both are reshot when it changes: the Mac store set's model panel (`scripts/store/shoot-mac.py`, `compose.py` and `stage.py`, as `docs/marketing-2.3-day.md` says), and the landing page's `mac-switcher` figure (`--open party` on a 1512x982 display in Far Reach, night and day, then `scripts/landing-figures.py`). The first reshoot found the ladder folding into two rows in Finnish, whose word for the server's choice is long; the bar now gives the ladder the line whenever the name still reads whole beside it.
 
 ## 6. Implement
 

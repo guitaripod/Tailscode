@@ -1,10 +1,10 @@
-# Store listing for the version after 2.3: a day with the app (2026-12-27)
+# Store listing for the second 2.3: a day with the app (2026-12-27)
 
 The set of 2.3 led with the avatars. A person who looks for this app has an agent at work on a computer in another room, and wants to know what they can do about it from here. So every panel now says one thing the app does for them and shows it on the app's own screen, and an avatar is seen only where the app itself puts one. The name, the subtitle and the keywords stand, and so does the rule of `docs/marketing-2.2.md`: no other company's name, logo, letter or colour in anything a store shows.
 
-**`store/shots`, `marketing/appstore/creative` and `store/previews` on master are this set.** 2.3 went to review with its own pictures and keeps them. Nothing here goes up before the next version.
+**`store/shots`, `marketing/appstore/creative` and `store/previews` on master are this set.** App Review refused the first 2.3 (build 364) on 2026-12-28, so master went back as 2.3 and this set went with it.
 
-**The description and the promotional text are new too**, in all eighteen languages: `store/metadata/ios/version/2.4` and `store/metadata/macos/version/2.4`. They go through the same day in the order of the panels, with the panels' headlines as their headings, and the avatars are one line of forty. The description also names the monthly plan ($7.99, D85), which is sold from this version on and goes to review with it: attach `com.guitaripod.tailscode.pro.monthly` to the submission, and let `whatsNew` say it. If the version gets another number, rename the two folders; `whatsNew` is written into them when it is cut.
+**The description and the promotional text are new too**, in all eighteen languages: `store/metadata/ios/version/2.3` and `store/metadata/macos/version/2.3`. They go through the same day in the order of the panels, with the panels' headlines as their headings, and the avatars are one line of forty. The description also names the monthly plan ($7.99, D85), which is sold from this version on: `com.guitaripod.tailscode.pro.monthly` goes to review beside it, and `whatsNew` says it.
 
 ## 1. The idea
 
