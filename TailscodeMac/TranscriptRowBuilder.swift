@@ -163,7 +163,8 @@ final class TranscriptRowBuilder {
         let brains = brains.flatMap { $0.isActive ? $0 : nil }
         clean = cleanChat.map {
             CleanReading.of(
-                messages, chat: $0, surface: .regular, turnOpen: turnOpen, staysHere: staysHere, scans: scans)
+                messages, chat: $0, surface: .regular, turnOpen: turnOpen, staysHere: staysHere,
+                workIsHeld: brains != nil, scans: scans)
         } ?? .off
         seams = seamTracker.update(messages, catalog: catalog)
         let same = isLastMessages(messages)
@@ -226,9 +227,6 @@ final class TranscriptRowBuilder {
             shaped = nil
         }
         if clean.hides(message) { rows = [] }
-        if !rows.isEmpty, let bar = clean.updatesBar(above: message) {
-            rows.insert(TranscriptRow(key: "\(message.id):updates", kind: .cleanBar(bar)), at: 0)
-        }
         if !rows.isEmpty, let change = seams[message.id] {
             rows.insert(Self.seamRow(change, before: message), at: 0)
         }

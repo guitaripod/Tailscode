@@ -40,10 +40,10 @@ import Testing
         #expect(!CleanMark.press(web))
     }
 
-    @Test func aLineWithAnOfferOrFoldedUpdatesKeepsItsRow() {
+    @Test func onlyALineWithAnOfferKeepsItsRow() {
         #expect(CleanMark.fits(bar(key: "a", chat: "c")))
         #expect(!CleanMark.fits(bar(key: "a", chat: "c", suggestion: .edited)))
-        #expect(!CleanMark.fits(bar(key: "a", chat: "c", folded: 3)))
+        #expect(CleanMark.fits(bar(key: "a", chat: "c", folded: 3)))
     }
 }
 

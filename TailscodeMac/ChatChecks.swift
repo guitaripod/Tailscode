@@ -135,6 +135,7 @@ enum ChatChecks {
         try railViews(expect)
         try carrying(expect)
         try pasting(expect)
+        try foldingUpdates(expect)
         try party(expect)
         try partyNews(expect)
         return checks

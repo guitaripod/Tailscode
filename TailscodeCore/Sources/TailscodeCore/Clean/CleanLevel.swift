@@ -86,7 +86,7 @@ public enum CleanLevel: Int, Sendable, CaseIterable, Codable, Comparable, Hashab
     public var hidesNarration: Bool { self >= .briefing }
 
     /// Whether a run of short status lines, one message each as background work reports in, reads
-    /// as its newest line with the rest folded behind a bar (`CleanUpdates`).
+    /// as its newest line with the rest folded behind its mark (`CleanUpdates`).
     public var foldsUpdates: Bool { self >= .briefing }
 
     public func shorter(_ steps: Int = 1) -> CleanLevel {

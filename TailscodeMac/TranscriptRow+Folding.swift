@@ -124,7 +124,7 @@ extension TranscriptRow {
                         rows[index].writesCleaned = true
                     }
                 }
-                if let cleaned { clean.append(cleaned, key: key, to: &rows) }
+                if let cleaned { clean.append(cleaned, key: key, of: message, to: &rows) }
             case .reasoning(let text):
                 let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmed.isEmpty else { continue }

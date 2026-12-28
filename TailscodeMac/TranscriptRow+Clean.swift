@@ -23,7 +23,7 @@ extension TranscriptRow {
         strip.addArrangedSubview(line)
         strip.addArrangedSubview(
             RowKit.linkButton(bar.toggleTitle) {
-                CleanUnfold.toggle(bar.key, chat: bar.chat, level: bar.level)
+                bar.toggle()
             })
         if let offer = bar.suggestionTitle, let chat = bar.chat {
             strip.addArrangedSubview(

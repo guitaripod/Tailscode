@@ -43,7 +43,7 @@ enum ChatRowBuilder {
             clean.isOn
             ? CleanReading.of(
                 messages, chat: clean.chat, surface: clean.surface, turnOpen: turnOpen, staysHere: clean.staysHere,
-                scans: scans)
+                workIsHeld: !brains.isEmpty, scans: scans)
             : .off
         let eligible = reading.eligible
         let updates = reading.updates
@@ -111,10 +111,6 @@ enum ChatRowBuilder {
                     content: .modelSeam(seam)))
             }
             let contentStart = rows.count
-            if let bar = updates.bars[message.id] {
-                rows.append(
-                    ChatRow(id: "\(message.id):updates", messageID: message.id, role: message.role, content: .cleanBar(bar)))
-            }
             /// A time is put above what a message draws where it stays, and a message the brain took
             /// whole draws nothing, as does one whose pictures were only looked at or gather up
             /// under the turn's card: a stamp left standing there is a date over an empty gap, and
@@ -327,7 +323,9 @@ enum ChatRowBuilder {
                                 }
                             }
                         }
-                        if let bar = cleaned?.bar, !Self.markLastWords(&rows, with: bar, of: id) {
+                        if let cleaned, let bar = reading.bar(under: cleaned, key: id, of: message),
+                            !Self.markLastWords(&rows, with: bar, of: id)
+                        {
                             rows.append(
                                 ChatRow(
                                     id: "\(id):clean", messageID: message.id, role: message.role,
@@ -596,7 +594,7 @@ enum ChatRowBuilder {
     /// replacement the whole text at once — the reveal snaps to the end and starts again on an
     /// empty code block. The index is the one name a paragraph keeps while everything after it
     /// grows. Both desktops have always built it unconditionally; this client was the outlier.
-    /// Hangs a tidied reply's Clean mark on its last run of prose, even when code or a table follows
+    /// Hangs a reply's Clean mark on its last run of prose, even when code or a table follows
     /// it, so the mark costs no line of its own. A reply with no prose, and a bar offering a fuller
     /// stop, keep the line, since a glyph cannot carry the offer.
     private static func markLastWords(_ rows: inout [ChatRow], with bar: CleanBar, of id: String) -> Bool {

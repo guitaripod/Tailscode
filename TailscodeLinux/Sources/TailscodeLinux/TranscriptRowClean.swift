@@ -5,10 +5,10 @@ import Foundation
 import TailscodeCore
 
 extension CleanReading {
-    /// What follows a tidied reply's words: its mark on its last run of prose, even with code or a
+    /// What follows a reply's words: its mark on its last run of prose, even with code or a
     /// table after it, or its line when it has no prose or an offer to make, then its questions.
-    func append(_ shown: CleanShown, key: String, to rows: inout [TranscriptRow]) {
-        if let bar = shown.bar, !Self.mark(bar, lastOf: key, in: &rows) {
+    func append(_ shown: CleanShown, key: String, of message: ChatMessage, to rows: inout [TranscriptRow]) {
+        if let bar = bar(under: shown, key: key, of: message), !Self.mark(bar, lastOf: key, in: &rows) {
             rows.append(TranscriptRow(key: "\(key):clean", kind: .cleanBar(bar)))
         }
         if let asking = asking(shown, key: key) {
@@ -58,7 +58,7 @@ extension TranscriptRow {
         gtk_box_append(
             ptr(row),
             ChatChips.plain(bar.toggleTitle) {
-                Gtk.onMain { CleanUnfold.toggle(bar.key, chat: bar.chat, level: bar.level) }
+                Gtk.onMain { bar.toggle() }
             })
         if let offer = bar.suggestionTitle, let chat = bar.chat {
             let toast = context.toast

@@ -250,6 +250,16 @@ public enum CleanUnfold {
         lock.withLock { loadLocked().open[key] != nil }
     }
 
+    /// Opens a reply and the run of status lines folded above it together, or folds both again once
+    /// both are open. Only the reply counts toward the chat's offer of a fuller stop.
+    static func toggle(_ key: String, updates: String?, chat: String?, level: CleanLevel) {
+        guard let updates else { return toggle(key, chat: chat, level: level) }
+        let states = (reply: isOpen(key), run: isOpen(updates))
+        let opened = states.reply && states.run
+        if states.reply == opened { toggle(key, chat: chat, level: level) }
+        if states.run == opened { toggle(updates, chat: nil, level: level) }
+    }
+
     public static func toggle(_ key: String, chat: String?, level: CleanLevel) {
         lock.withLock {
             var state = loadLocked()

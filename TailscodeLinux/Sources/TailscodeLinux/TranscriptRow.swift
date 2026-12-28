@@ -351,7 +351,8 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         let web = Preferences.linkEmbeds(staysHere: staysHere)
         let look = Self.look(web: web)
         let clean = chat.map {
-            CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen, staysHere: staysHere)
+            CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen, staysHere: staysHere,
+                workIsHeld: Preferences.effectiveActivityStyle == .brain)
         } ?? .off
         let writing = messages.last?.id
         var prompt: ChatMessage?
@@ -404,13 +405,15 @@ final class TranscriptRowBuilder: @unchecked Sendable {
             chapterHeadings = ChapterReading.headings(chapters)
         }
         let headings = chapterHeadings
+        let activity = currentBrainSettings
         let clean = chat.map {
             CleanReading.of(
-                messages, chat: $0.id, surface: .regular, turnOpen: turnOpen, staysHere: $0.staysHere, scans: scans)
+                messages, chat: $0.id, surface: .regular, turnOpen: turnOpen, staysHere: $0.staysHere,
+                workIsHeld: activity.style == .brain, scans: scans)
         } ?? .off
         var brain = brains.pass(
             messages: messages, running: turnOpen, awaiting: awaiting,
-            settings: currentBrainSettings)
+            settings: activity)
         publish(policy: brains.policy, messages: messages)
         var all: [TranscriptRow] = []
         let writing = messages.last?.id
@@ -442,9 +445,6 @@ final class TranscriptRowBuilder: @unchecked Sendable {
             }
             if let seam = seams[message.id] {
                 all.append(TranscriptRow(key: "seam:\(message.id)", kind: .modelSeam(seam)))
-            }
-            if let bar = clean.updatesBar(above: message) {
-                all.append(TranscriptRow(key: "updates:\(message.id)", kind: .cleanBar(bar)))
             }
             all += rows
         }

@@ -1,8 +1,9 @@
 import CodingAgentKit
 import Foundation
 
-/// The line under a tidied reply: the stop, how many words it saved, who tidied it, and the press
-/// that shows the reply whole.
+/// What a press under an agent's words opens: the reply Clean tidied (its stop, how many words it
+/// saved, who tidied it), the status lines folded under its newest one, or both at once. Drawn as a
+/// mark after the last word (`CleanMark`), or as a line where it has an offer to make.
 public struct CleanBar: Sendable, Equatable, Hashable {
     public let key: String
     public let chat: String?
@@ -18,25 +19,39 @@ public struct CleanBar: Sendable, Equatable, Hashable {
     public let writing: Bool
     /// The stop the chat could move to, because the person keeps opening replies whole.
     public let suggestion: CleanLevel?
-    /// How many status lines this bar folds above the newest one (`CleanUpdates`); 0 for the bar
-    /// under a tidied reply.
+    /// How many status lines are folded above the newest one (`CleanUpdates`); 0 where none are.
     public let folded: Int
+    /// The run of status lines folded above a line that was itself tidied, which the same press opens.
+    public private(set) var updates: String? = nil
 
-    /// "✦ Telegram · 619 → 48 words"; the mark only when a model wrote. "21 earlier updates" over
-    /// a run of status lines.
+    /// "✦ Telegram · 619 → 48 words"; the mark only when a model wrote. "21 earlier updates" for
+    /// a run of status lines, after the words when the newest one was tidied too.
     public var line: String {
-        if folded > 0 {
-            return folded == 1
-                ? Localized.text("1 earlier update") : Localized.text("%lld earlier updates", folded)
-        }
+        let earlier = folded == 1 ? Localized.text("1 earlier update") : Localized.text("%lld earlier updates", folded)
+        guard isTidied else { return earlier }
         let counts = Localized.text("%ld → %ld words", wordsBefore, wordsAfter)
         let mark = writer == nil ? "" : "\u{2726} "
-        return "\(mark)\(name) · \(counts)"
+        return "\(mark)\(name) · \(counts)" + (folded > 0 ? " · \(earlier)" : "")
     }
+
+    private var isTidied: Bool { folded == 0 || updates != nil }
+
+    /// This reply's bar opening the run folded above it as well: whole only once both are.
+    func folding(_ run: CleanBar) -> CleanBar {
+        var both = CleanBar(
+            key: key, chat: chat, level: level, name: name, wordsBefore: wordsBefore, wordsAfter: wordsAfter,
+            writer: writer, place: place, unfolded: unfolded && run.unfolded, writing: writing,
+            suggestion: suggestion, folded: run.folded)
+        both.updates = run.key
+        return both
+    }
+
+    /// Opens everything the bar stands for, or folds it all again.
+    public func toggle() { CleanUnfold.toggle(key, updates: updates, chat: chat, level: level) }
 
     /// Who tidied, for an accessibility label and a tooltip.
     public var credit: String {
-        if folded > 0 { return Localized.text("Earlier status updates, folded away") }
+        guard isTidied else { return Localized.text("Earlier status updates, folded away") }
         guard let writer else { return Localized.text("Tidied by the rules on this device") }
         if let place, !place.isEmpty { return Localized.text("Tidied by %@ %@", writer, place) }
         return Localized.text("Tidied by %@", writer)
@@ -96,6 +111,8 @@ public enum CleanTranscript {
     /// How many of a chat's newest answers a model may tidy; older ones keep the rules' version.
     public static let newestForModel = 3
 
+    /// A reply the stop would leave nothing of is drawn as written.
+    ///
     /// - Parameters:
     ///   - key: the words' own row id, stable while the message stands.
     ///   - isAnswer: the words end the message (no tool call after them), which is what a reply is;
@@ -139,7 +156,8 @@ public enum CleanTranscript {
         }
         let cut = result.wordsAfter < result.wordsBefore
         let write = live
-        if short || (!cut && result.decisions.isEmpty) {
+        let isEmptied = result.text.isEmpty && result.decisions.isEmpty
+        if short || isEmptied || (!cut && result.decisions.isEmpty) {
             guard !result.decisions.isEmpty, !unfolded else {
                 return write ? CleanShown(text: text, bar: nil, decisions: [], write: true) : .plain(text)
             }
@@ -482,7 +500,7 @@ public struct CleanReading: Sendable {
     public let isOn: Bool
     /// The chat is one this computer only watches, whose words no model elsewhere reads.
     public let staysHere: Bool
-    /// The status lines folded under newer ones, and the bar above each run's newest.
+    /// The status lines folded under newer ones, and what opens each run from its newest.
     public let updates: CleanUpdates
     /// Older answers whose questions the open one asks again, which draw no questions row.
     public let superseded: Set<String>
@@ -491,24 +509,30 @@ public struct CleanReading: Sendable {
         chat: nil, surface: .regular, eligible: [], open: nil, isOn: false, staysHere: false, updates: .none,
         superseded: [])
 
+    /// - Parameter workIsHeld: Ironwit draws each turn's work, the words before its last step among
+    ///   it (`CleanUpdates`).
     public static func of(
         _ messages: [ChatMessage], chat: String?, surface: CleanSurface, turnOpen: Bool, staysHere: Bool = false,
-        scans: TranscriptScans? = nil
+        workIsHeld: Bool = false, scans: TranscriptScans? = nil
     ) -> CleanReading {
         let open = turnOpen ? nil : CleanTranscript.newestAnswer(messages)
         return CleanReading(
             chat: chat, surface: surface, eligible: CleanTranscript.eligible(messages), open: open, isOn: true,
             staysHere: staysHere,
             updates: CleanUpdates.read(
-                messages, chat: chat, surface: surface, turnOpen: turnOpen, scans: scans),
+                messages, chat: chat, surface: surface, turnOpen: turnOpen, workIsHeld: workIsHeld, scans: scans),
             superseded: CleanTranscript.superseded(messages, open: open))
     }
 
     /// Whether a message is a status line folded under a newer one, and draws nothing.
     public func hides(_ message: ChatMessage) -> Bool { updates.hidden.contains(message.id) }
 
-    /// The bar that stands above the newest status line of a run, naming the ones before it.
-    public func updatesBar(above message: ChatMessage) -> CleanBar? { updates.bars[message.id] }
+    /// What the words end on: their own bar when they were tidied, the run folded above them when
+    /// they are the last words of its newest status line, or one bar that opens both.
+    public func bar(under shown: CleanShown, key: String, of message: ChatMessage) -> CleanBar? {
+        guard let run = updates.bars[message.id], key == CleanUpdates.lastWords(of: message) else { return shown.bar }
+        return shown.bar?.folding(run) ?? run
+    }
 
     /// The words as Clean shows them, or nil when Clean is off and they are drawn as written.
     /// `isAnswer` is whether `key` is one of `CleanTranscript.answerKeys(of:)` of its message.
@@ -526,17 +550,23 @@ public struct CleanReading: Sendable {
     }
 
     /// The number a message's rows depend on: its reply's own Clean number, whether its questions are the
-    /// open ones, and whose words it is. A client keys a settled message's memo on it, so a chat that a
+    /// open ones, whose words it is, and the run of status lines it opens. A client keys a settled message's memo on it, so a chat that a
     /// server takes over, or that is only watched again, has each reply read anew.
     public func stamp(of message: ChatMessage) -> Int {
         guard isOn else { return 0 }
         let open = open.map { $0.hasPrefix(message.id + ":") } ?? false
         let stoodDown = superseded.contains { $0.hasPrefix(message.id + ":") }
-        return CleanState.generation(of: message) &* 8 &+ (staysHere ? 4 : 0) &+ (open ? 2 : 0) &+ (stoodDown ? 1 : 0)
+        let own = CleanState.generation(of: message) &* 8 &+ (staysHere ? 4 : 0) &+ (open ? 2 : 0) &+ (stoodDown ? 1 : 0)
+        guard let run = updates.bars[message.id] else { return own }
+        var hasher = Hasher()
+        hasher.combine(own)
+        hasher.combine(run)
+        return hasher.finalize()
     }
 }
 
-/// The glyph a tidied reply's last words end on, in place of a line of its own under the reply:
+/// The glyph an agent's last words end on where Clean left something out (a tidied reply, or the
+/// status lines folded above the newest one), in place of a line of its own:
 /// which symbol it wears, where a press on it is addressed, and what that press does. Every client
 /// draws the mark from here, so a reply reads the same and toggles the same on each.
 public enum CleanMark {
@@ -544,7 +574,7 @@ public enum CleanMark {
 
     /// A reply keeps its line instead of the mark when the line offers a fuller stop, since a glyph
     /// cannot carry the offer.
-    public static func fits(_ bar: CleanBar) -> Bool { bar.suggestion == nil && bar.folded == 0 }
+    public static func fits(_ bar: CleanBar) -> Bool { bar.suggestion == nil }
 
     /// Expand while the reply is tidied, compress once it is open whole.
     public static func symbol(_ bar: CleanBar) -> String {
@@ -572,6 +602,7 @@ public enum CleanMark {
             URLQueryItem(name: "key", value: bar.key),
             URLQueryItem(name: "level", value: String(bar.level.rawValue)),
         ] + (bar.chat.map { [URLQueryItem(name: "chat", value: $0)] } ?? [])
+            + (bar.updates.map { [URLQueryItem(name: "updates", value: $0)] } ?? [])
         return parts.url ?? URL(fileURLWithPath: "/")
     }
 
@@ -590,7 +621,9 @@ public enum CleanMark {
             let key = items.first(where: { $0.name == "key" })?.value,
             let level = items.first(where: { $0.name == "level" })?.value.flatMap(Int.init).flatMap(CleanLevel.init)
         else { return false }
-        CleanUnfold.toggle(key, chat: items.first { $0.name == "chat" }?.value, level: level)
+        CleanUnfold.toggle(
+            key, updates: items.first { $0.name == "updates" }?.value,
+            chat: items.first { $0.name == "chat" }?.value, level: level)
         return true
     }
 }

@@ -86,7 +86,7 @@ extension ChatViewController {
     }
 
     func toggleClean(_ bar: CleanBar) {
-        CleanUnfold.toggle(bar.key, chat: bar.chat, level: bar.level)
+        bar.toggle()
     }
 
     /// The mark's press as an action VoiceOver and Full Keyboard Access can reach, since a glyph

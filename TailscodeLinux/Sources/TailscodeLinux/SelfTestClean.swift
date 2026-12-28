@@ -54,6 +54,8 @@ extension SelfTest {
             !CleanTranscript.affects("another-message:a", messages: messages),
             "and another conversation's reply key does not")
 
+        try checkUpdates(expect)
+
         let previous = CleanChatLevels.level(for: chat)
         CleanChatLevels.set(.telegram, for: chat)
         defer {
@@ -115,5 +117,45 @@ extension SelfTest {
         try expect(!CleanUnfold.isOpen(key), "and the closed state survives a reload")
         withExtendedLifetime(host) {}
         return checks
+    }
+
+    /// Lines background work reports back with read as the newest one, whose last word opens the
+    /// ones before it, and take no line of their own to say so.
+    private static func checkUpdates(_ expect: (Bool, String) throws -> Void) throws {
+        let chat = "selftest-updates-\(UUID().uuidString)"
+        CleanChatLevels.set(.briefing, for: chat)
+        defer { CleanChatLevels.set(nil, for: chat) }
+        func words(_ id: String, _ role: MessageRole, _ text: String) -> ChatMessage {
+            ChatMessage(
+                id: "\(chat)-\(id)", role: role, agentType: .claudeCode,
+                parts: [MessagePart(id: "x", kind: .text(text))], createdAt: Date(timeIntervalSince1970: 1_780_000_000))
+        }
+        let messages = [
+            words("q", .user, "Rebuild the sync."), words("r", .assistant, "The builder runs."),
+            words("p1", .assistant, "The builder is at three of nine."),
+            words("p2", .assistant, "The builder is at nine of nine."),
+        ]
+        let builder = TranscriptRowBuilder()
+        builder.setCleanChat(chat)
+        func read() -> (prose: [String], lines: Int, marks: Int) {
+            var found = (prose: [String](), lines: 0, marks: 0)
+            for row in builder.rows(for: messages) {
+                if case .cleanBar = row.kind { found.lines += 1 }
+                guard case .agentProse(let text, let markup) = row.kind else { continue }
+                found.prose.append(text)
+                if markup.contains("tailscode-clean:") { found.marks += 1 }
+            }
+            return found
+        }
+        let folded = read()
+        try expect(
+            folded.prose == ["The builder runs.", "The builder is at nine of nine."] && folded.lines == 0
+                && folded.marks == 1,
+            "a run of updates reads as its newest line ending on the mark: \(folded)")
+        let key = "updates:\(chat)-p1"
+        CleanUnfold.toggle(key, chat: nil, level: .briefing)
+        let opened = read()
+        CleanUnfold.toggle(key, chat: nil, level: .briefing)
+        try expect(opened.prose.count == 3 && opened.lines == 0, "opened, every update stands: \(opened)")
     }
 }

@@ -122,7 +122,7 @@ extension TranscriptRow {
                         rows[index].writesCleaned = true
                     }
                 }
-                if let cleaned { clean.append(cleaned, key: key, to: &rows) }
+                if let cleaned { clean.append(cleaned, key: key, of: message, to: &rows) }
                 continue
             case .unknown:
                 continue

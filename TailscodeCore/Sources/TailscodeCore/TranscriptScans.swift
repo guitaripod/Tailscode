@@ -20,6 +20,7 @@ public final class TranscriptScans {
     var turnPictures = TurnPictures.Decisions()
     var workflows = MessageScans<TurnWorkflowGathering.Scan>()
     var statusLines = MessageScans<Bool>()
+    var steps = MessageScans<Bool>()
     private var calls = MessageScans<CardCalls>()
     private var board: (calls: [ToolCall], board: TaskBoard)?
 
