@@ -104,7 +104,9 @@ final class AgentCardSheet: NSObject {
         brainArea.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("A BRAIN")))
         brainArea.addArrangedSubview(brainRow)
         brainArea.addArrangedSubview(brainKey)
-        brainArea.addArrangedSubview(MacDialogs.detailLabel(MachineAgentReading.keyNote, wraps: true))
+        if ProviderKeys.areTaken {
+            brainArea.addArrangedSubview(MacDialogs.detailLabel(MachineAgentReading.keyNote, wraps: true))
+        }
         brainKey.widthAnchor.constraint(equalToConstant: 320).isActive = true
         brainArea.isHidden = true
 

@@ -30,6 +30,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             lockGuard.holdProvidersLockIfAsked()
         #endif
         ReviewPromptPolicy.migrateIfNeeded()
+        RetiredProviderKeys.clearOnce()
         LiveActivitySettings.suiteName = UsageWidgetStore.suiteName
         CastShelf.open()
         Task { await UploadDesk.shared.use(slimmer: AppleClipSlimmer(), hearer: ClipListener.device) }

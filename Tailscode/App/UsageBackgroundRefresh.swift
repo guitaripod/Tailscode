@@ -52,16 +52,6 @@ enum UsageBackgroundRefresh {
                 UsageWarnings.evaluate(quotas: quotas)
                 RangeRecorder.observe(quotas: quotas)
             }
-            if let deepseek = UsageWidgetStore.read()?.providers
-                .first(where: { $0.providerName == DeepSeekBalance.providerName })
-            {
-                UsageWarnings.evaluate(providers: [deepseek])
-            }
-            if let ollama = UsageWidgetStore.read()?.providers
-                .first(where: { $0.providerName == OllamaCloud.providerName })
-            {
-                UsageWarnings.evaluate(providers: [ollama])
-            }
             UsageWidgetStore.reloadTimelinesThrottled()
             MidgarLog.info(
                 "usage: background refresh finished — \(quotas.count) live quota(s)"

@@ -155,7 +155,7 @@ extension SettingsViewController {
         switch section {
         case .servers, .discovery, .permission, .finished, .needsYou, .studio, .desk, .muted, .usageAlerts,
             .liveActivities, .push, .testNotice, .composer, .dictation, .agentSteps, .answers, .resume, .terminal, .density,
-            .keys, .report, .legal, .usageMeters:
+            .report, .legal, .usageMeters:
             return true
         case .midgar, .alerts, .network, .experience, .accounts, .pro, .support, .addServer, .demo,
             .testServers, .tailnetStatus, .theme, .chatList, .logs, .version, .feedback, .results, .summary:
@@ -255,11 +255,6 @@ extension SettingsViewController {
             return TerminalRevealSetting.explanation
         case .density:
             return ChatDensitySetting.explanation
-        case .keys:
-            return String(
-                localized:
-                    "The DeepSeek API key is optional — set it only if you bill DeepSeek models straight to your own platform account, and its prepaid balance joins the usage meters."
-            )
         case .report:
             return String(
                 localized:
@@ -469,20 +464,6 @@ extension SettingsViewController {
             content.text = String(localized: "Usage")
             content.image = tile(SettingsTile("gauge.with.dots.needle.67percent", .orange))
             cell.accessories = [disclosure(item)]
-        case .deepseekKey:
-            content = quiet(.valueCell())
-            content.text = String(localized: "DeepSeek API key")
-            content.secondaryText =
-                facts.hasDeepSeekKey
-                ? String(localized: "Saved in Keychain") : String(localized: "Not set")
-            cell.accessories = [.disclosureIndicator()]
-        case .ollamaKey:
-            content = quiet(.valueCell())
-            content.text = String(localized: "Ollama Cloud API key")
-            content.secondaryText =
-                facts.hasOllamaKey
-                ? String(localized: "Saved in Keychain") : String(localized: "Not set")
-            cell.accessories = [.disclosureIndicator()]
         case .keyboardShortcuts:
             content.text = String(localized: "Keyboard shortcuts")
             cell.accessories = [.disclosureIndicator()]

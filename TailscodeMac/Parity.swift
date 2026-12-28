@@ -194,15 +194,21 @@ enum ParityManifest {
         case .liveMeters: return .implemented("MeterSurface")
         case .usageAnalytics: return .implemented("ShareCardPanel")
         case .deepseekBalance:
-            return .partial(
-                "DeepSeekBalance",
-                missing:
-                    "The key is held in the same Keychain the profiles use, the fetch is local and throttled, and the balance is drawn as money — no bar, no invented cap — in the sidebar strip, the quota panel and the settings row. What it does not yet reach is the model chooser's walls: those read the quota list MainWindowController.collectQuotas gathers from the servers, which no DeepSeek reading is folded into, so an empty balance greys no DeepSeek row.")
+            return .varies(
+                direct: .partial(
+                    "DeepSeekBalance",
+                    missing:
+                        "The key is held in the same Keychain the profiles use, the fetch is local and throttled, and the balance is drawn as money — no bar, no invented cap — in the sidebar strip, the quota panel and the settings row. What it does not yet reach is the model chooser's walls: those read the quota list MainWindowController.collectQuotas gathers from the servers, which no DeepSeek reading is folded into, so an empty balance greys no DeepSeek row."),
+                appStore: .notApplicable("a copy from the App Store takes no key bought from an AI provider (App Review 3.1.1)"),
+                because: "ProviderKeys.areTaken is false inside the sandbox, so the store copy neither asks for the key nor reads one")
         case .ollamaCloudUsage:
-            return .partial(
-                "OllamaUsage",
-                missing:
-                    "The key is held in the same Keychain the profiles use, the fetch is local and throttled, and the plan's session and weekly windows are drawn as ordinary gauges — with the plan's cost, no invented reset — in the sidebar strip, the quota panel and the settings row. What it does not yet reach is the model chooser's walls: those read the quota list MainWindowController.collectQuotas gathers, which the Ollama reading is folded into only at the usage surfaces, not into the chooser's own copy.")
+            return .varies(
+                direct: .partial(
+                    "OllamaUsage",
+                    missing:
+                        "The key is held in the same Keychain the profiles use, the fetch is local and throttled, and the plan's session and weekly windows are drawn as ordinary gauges — with the plan's cost, no invented reset — in the sidebar strip, the quota panel and the settings row. What it does not yet reach is the model chooser's walls: those read the quota list MainWindowController.collectQuotas gathers, which the Ollama reading is folded into only at the usage surfaces, not into the chooser's own copy."),
+                appStore: .notApplicable("a copy from the App Store takes no key bought from an AI provider (App Review 3.1.1)"),
+                because: "ProviderKeys.areTaken is false inside the sandbox, so the store copy neither asks for the key nor reads one")
         case .sessionSpend: return .implemented("SpendPanelViewController")
         case .contextWindow: return .implemented("RangePanelViewController")
         case .range: return .implemented("RangePanelViewController")

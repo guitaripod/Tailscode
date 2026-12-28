@@ -12,16 +12,13 @@ struct SettingsFacts {
     var resting: Set<String>
     var updates: UpdateRollup
     var tailnetKey: TailnetKey
-    var hasOllamaKey: Bool
-    var hasDeepSeekKey: Bool
 
     static func read() -> SettingsFacts {
         SettingsFacts(
             profiles: ConnectionController.shared.savedProfiles,
             resting: Set(ConnectionController.shared.savedProfiles.map(\.id).filter(ConnectionController.shared.isResting)),
             updates: UpdateLedger.rollup(),
-            tailnetKey: TailnetCredentials.key,
-            hasOllamaKey: OllamaCredentials.hasToken, hasDeepSeekKey: DeepSeekCredentials.hasToken)
+            tailnetKey: TailnetCredentials.key)
     }
 
     /// The facts a change in the profiles or the ledger moves, with the Keychain's left as read.

@@ -19,7 +19,9 @@ extension PreferencesWindow {
         case ironwit
         case clean
         case notifications
-        case accounts
+        #if !TAILSCODE_MAS
+            case accounts
+        #endif
         case keyboard
         case controller
         case yourModel
@@ -37,7 +39,9 @@ extension PreferencesWindow {
             case .ironwit: return NeuralPanelWords.pageTitle
             case .clean: return CleanSetting.title
             case .notifications: return Localized.text("Notifications")
-            case .accounts: return Localized.text("Accounts")
+            #if !TAILSCODE_MAS
+                case .accounts: return Localized.text("Accounts")
+            #endif
             case .keyboard: return Localized.text("Keyboard")
             case .controller: return PadWords.title
             case .yourModel: return YourModelWords.title
@@ -57,7 +61,9 @@ extension PreferencesWindow {
             case .ironwit: return "brain.head.profile"
             case .clean: return "text.line.last.and.arrowtriangle.forward"
             case .notifications: return "bell"
-            case .accounts: return "person.crop.circle"
+            #if !TAILSCODE_MAS
+                case .accounts: return "person.crop.circle"
+            #endif
             case .keyboard: return "keyboard"
             case .controller: return "gamecontroller"
             case .yourModel: return "sparkles"
@@ -77,7 +83,9 @@ extension PreferencesWindow {
             case .ironwit: return .ironwit
             case .clean: return .clean
             case .notifications: return .notifications
-            case .accounts: return .usage
+            #if !TAILSCODE_MAS
+                case .accounts: return .usage
+            #endif
             case .keyboard, .controller: return .keyboard
             case .yourModel: return .yourModel
             }
@@ -136,7 +144,9 @@ extension PreferencesWindow {
         case .ironwit: return ironwitPane()
         case .clean: return cleanPane()
         case .notifications: return notificationsPane()
-        case .accounts: return accountsPane()
+        #if !TAILSCODE_MAS
+            case .accounts: return accountsPane()
+        #endif
         case .keyboard: return keyboardPane()
         case .controller: return controllerPane()
         case .yourModel: return yourModelPane()
@@ -576,9 +586,10 @@ extension PreferencesWindow {
         return scrolled(column)
     }
 
-    private func accountsPane() -> NSView {
-        let column = newColumn()
-        #if !TAILSCODE_MAS
+    #if !TAILSCODE_MAS
+        /// The accounts this copy keeps. One from the App Store keeps none, so it has no such page.
+        private func accountsPane() -> NSView {
+            let column = newColumn()
             gap(column)
             column.addArrangedSubview(MacDialogs.sectionHeader(WatchAccounts.heading))
             column.addArrangedSubview(
@@ -588,28 +599,28 @@ extension PreferencesWindow {
             watchAccounts.spacing = MacTheme.Spacing.s
             column.addArrangedSubview(watchAccounts)
             renderWatchAccounts()
-        #endif
 
-        gap(column)
-        column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Usage")))
-        column.addArrangedSubview(
-            indented(
-                MacDialogs.detailLabel(
-                    Localized.text(
-                        "The full quota picture lives at the foot of the chat list; the Ollama Cloud and DeepSeek keys are the account facts this machine keeps."),
-                    wraps: true), by: 0))
-        deepseekRow.orientation = .vertical
-        deepseekRow.alignment = .leading
-        deepseekRow.spacing = MacTheme.Spacing.s
-        column.addArrangedSubview(deepseekRow)
-        renderDeepSeek()
-        ollamaRow.orientation = .vertical
-        ollamaRow.alignment = .leading
-        ollamaRow.spacing = MacTheme.Spacing.s
-        column.addArrangedSubview(ollamaRow)
-        renderOllama()
-        return scrolled(column)
-    }
+            gap(column)
+            column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Usage")))
+            column.addArrangedSubview(
+                indented(
+                    MacDialogs.detailLabel(
+                        Localized.text(
+                            "The full quota picture lives at the foot of the chat list; the Ollama Cloud and DeepSeek keys are the account facts this machine keeps."),
+                        wraps: true), by: 0))
+            deepseekRow.orientation = .vertical
+            deepseekRow.alignment = .leading
+            deepseekRow.spacing = MacTheme.Spacing.s
+            column.addArrangedSubview(deepseekRow)
+            renderDeepSeek()
+            ollamaRow.orientation = .vertical
+            ollamaRow.alignment = .leading
+            ollamaRow.spacing = MacTheme.Spacing.s
+            column.addArrangedSubview(ollamaRow)
+            renderOllama()
+            return scrolled(column)
+        }
+    #endif
 
     private func keyboardPane() -> NSView {
         let column = newColumn()

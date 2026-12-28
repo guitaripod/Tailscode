@@ -44,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Self.forgetTheKeysForPanesThisCopyLacks()
         #if TAILSCODE_MAS
             Self.keepShortcutsWhereTheContainerCanReachThem()
+            Self.forgetProviderKeysOnce()
         #endif
         SessionSeenStore.bootstrapIfNeeded()
         SessionMarkSync.shared.configure { profileID in
@@ -213,6 +214,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ).first
         }
 
+    #endif
+
+    #if TAILSCODE_MAS
+        /// Takes away the providers' keys an earlier store copy kept, which this one neither asks for
+        /// nor reads (`ProviderKeys`).
+        private static func forgetProviderKeysOnce() {
+            let done = "providerKeys.retired"
+            guard !UserDefaults.standard.bool(forKey: done) else { return }
+            DeepSeekCredentials.clearToken()
+            OllamaCredentials.clearToken()
+            UserDefaults.standard.set(true, forKey: done)
+        }
     #endif
 
     /// The keys for panes this client does not contain. The registry is Core's and a package never

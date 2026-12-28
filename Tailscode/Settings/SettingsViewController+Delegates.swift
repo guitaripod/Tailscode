@@ -119,22 +119,6 @@ extension SettingsViewController: UICollectionViewDelegate {
             }
         case .usage:
             show(UsageViewController(), selecting: item)
-        case .deepseekKey:
-            Theme.Haptics.tap()
-            let editor = DeepSeekKeyViewController()
-            editor.onChange = { [weak self] in
-                self?.applySnapshot()
-                Task { await DeepSeekBalance.refresh() }
-            }
-            navigationController?.pushViewController(editor, animated: true)
-        case .ollamaKey:
-            Theme.Haptics.tap()
-            let editor = OllamaKeyViewController()
-            editor.onChange = { [weak self] in
-                self?.applySnapshot()
-                Task { await OllamaUsage.refresh() }
-            }
-            navigationController?.pushViewController(editor, animated: true)
         case .pro:
             Theme.Haptics.tap()
             ProUpgradeViewController.present(from: self, placement: .settings)

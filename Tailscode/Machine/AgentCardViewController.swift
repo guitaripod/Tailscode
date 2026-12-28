@@ -130,21 +130,6 @@ final class AgentCardViewController: UIViewController {
             pill.isEnabled = !busy
             row.trail(pill)
         }
-        if case .enterKey(let env)? = step.press, let key = agent.keys.first(where: { $0.env == env }),
-            let raw = key.url, let url = URL(string: raw)
-        {
-            var link = UIButton.Configuration.plain()
-            link.title = Localized.text("Get a %@", key.name)
-            link.image = UIImage(systemName: "arrow.up.right.square")
-            link.imagePlacement = .trailing
-            link.imagePadding = 4
-            link.contentInsets = .zero
-            link.baseForegroundColor = Theme.Color.accent
-            let button = UIButton(configuration: link)
-            button.contentHorizontalAlignment = .leading
-            button.addAction(UIAction { [weak self] _ in self?.openLink(url) }, for: .touchUpInside)
-            row.attach(button)
-        }
         return row
     }
 
@@ -179,57 +164,16 @@ final class AgentCardViewController: UIViewController {
                 showsBrains = true
                 render()
             }
-        case .enterKey(let env): askForKey(env: env)
         case .signIn(let method): startSignIn(method)
         case .startChat: startChat()
         case .remove: confirmRemove()
-        case .open: break
+        case .open, .enterKey: break
         }
     }
 
     private func choose(_ option: BrainOption) {
-        if let choice = option.choice {
-            run { try await $0.setAgentBrain($1, choice) }
-            return
-        }
-        guard let provider = option.keyProvider else { return }
-        let alert = UIAlertController(
-            title: option.title.replacingOccurrences(of: "…", with: ""), message: MachineAgentReading.keyNote,
-            preferredStyle: .alert)
-        alert.addTextField { field in
-            field.isSecureTextEntry = true
-            field.placeholder = MachineAgentReading.keyPlaceholder
-            field.textContentType = .password
-        }
-        alert.addAction(UIAlertAction(title: Localized.text("Cancel"), style: .cancel))
-        alert.addAction(
-            UIAlertAction(title: Localized.text("Use"), style: .default) { [weak self, weak alert] _ in
-                guard let key = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
-                    !key.isEmpty
-                else { return }
-                self?.run { try await $0.setAgentBrain($1, .key(provider: provider, key: key)) }
-            })
-        present(alert, animated: true)
-    }
-
-    private func askForKey(env: String) {
-        let name = agent.keys.first { $0.env == env }?.name ?? env
-        let alert = UIAlertController(title: name, message: MachineAgentReading.keyNote, preferredStyle: .alert)
-        alert.addTextField { field in
-            field.isSecureTextEntry = true
-            field.placeholder = MachineAgentReading.keyPlaceholder
-            field.textContentType = .password
-        }
-        alert.addAction(UIAlertAction(title: Localized.text("Cancel"), style: .cancel))
-        alert.addAction(
-            UIAlertAction(title: Localized.text("Keep on %@", profile.name), style: .default) {
-                [weak self, weak alert] _ in
-                guard let value = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
-                    !value.isEmpty
-                else { return }
-                self?.run { try await $0.setAgentKey($1, env: env, value: value) }
-            })
-        present(alert, animated: true)
+        guard let choice = option.choice else { return }
+        run { try await $0.setAgentBrain($1, choice) }
     }
 
     /// A press that changes the agent: the card says the machine is working while it does, and

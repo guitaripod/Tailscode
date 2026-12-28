@@ -66,8 +66,6 @@ extension SettingsViewController {
                 (.density, [.chatDensity]),
                 (.chatList, [.chatList]),
             ]
-        case .keys:
-            return [(.keys, [.ollamaKey, .deepseekKey])]
         case .diagnostics:
             return [
                 (.logs, [.viewLogs]),
@@ -90,7 +88,7 @@ extension SettingsViewController {
             (.alerts, alerts),
             (.network, [.page(.connections), .page(.tailnet), .softwareUpdate]),
             (.experience, [.page(.notifications), .page(.chat), .clean, .yourModel, .page(.appearance), .icons, .power, .haptics, .controller]),
-            (.accounts, [.usage, .page(.keys)]),
+            (.accounts, [.usage]),
             (.pro, [.pro]),
             (.support, [.guide, .page(.diagnostics), .page(.about)]),
         ]
@@ -258,13 +256,6 @@ extension SettingsViewController {
         case .usage:
             return String(
                 localized: "usage limits quota gauges plan spend", comment: "search keywords")
-        case .ollamaKey:
-            return String(
-                localized: "ollama cloud api key plan session weekly windows",
-                comment: "search keywords")
-        case .deepseekKey:
-            return String(
-                localized: "deepseek api key balance prepaid token", comment: "search keywords")
         case .keyboardShortcuts:
             return String(
                 localized: "keyboard shortcuts keys hardware cheatsheet rebind",

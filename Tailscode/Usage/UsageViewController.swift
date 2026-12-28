@@ -39,7 +39,6 @@ final class UsageViewController: UIViewController {
             analytics: { [weak self] in self?.openAnalytics() }))
     private let heroCard = HeroCard()
     private let cardsStack = UIStackView()
-    private let moreCard = MoreProvidersCard()
     private let countingFooter = CountingFooter()
     private let monthCard = MonthCard()
     private var loadTask: Task<Void, Never>?
@@ -55,8 +54,6 @@ final class UsageViewController: UIViewController {
     /// machine refines the account's numbers instead of replacing them.
     private var reports: [(String, UsageQuota)] = []
     /// This phone's own readings: doors no bridge holds a key for.
-    private var deepseek: UsageQuota?
-    private var ollama: UsageQuota?
 
     private lazy var emptyStateView = EmptyStateView(
         symbol: "gauge.with.dots.needle.67percent",
@@ -182,7 +179,6 @@ final class UsageViewController: UIViewController {
         heroCard.isHidden = true
         cardsStack.axis = .vertical
         cardsStack.spacing = Theme.Spacing.m
-        moreCard.isHidden = true
         countingFooter.isHidden = true
         monthCard.addTarget(self, action: #selector(openAnalytics), for: .touchUpInside)
 
@@ -190,7 +186,6 @@ final class UsageViewController: UIViewController {
         contentStack.addArrangedSubview(boardBar)
         contentStack.addArrangedSubview(heroCard)
         contentStack.addArrangedSubview(cardsStack)
-        contentStack.addArrangedSubview(moreCard)
         contentStack.addArrangedSubview(monthCard)
         contentStack.addArrangedSubview(countingFooter)
         contentStack.isHidden = true
@@ -214,20 +209,6 @@ final class UsageViewController: UIViewController {
         Theme.Haptics.tap()
         navigationController?.pushViewController(
             AnalyticsViewController(analytics: analytics), animated: true)
-    }
-
-    private func openDeepSeekEditor() {
-        Theme.Haptics.tap()
-        let editor = DeepSeekKeyViewController()
-        editor.onChange = { [weak self] in self?.startLoad() }
-        navigationController?.pushViewController(editor, animated: true)
-    }
-
-    private func openOllamaEditor() {
-        Theme.Haptics.tap()
-        let editor = OllamaKeyViewController()
-        editor.onChange = { [weak self] in self?.startLoad() }
-        navigationController?.pushViewController(editor, animated: true)
     }
 
     private func refreshUpdatedLabel() {
@@ -267,12 +248,8 @@ final class UsageViewController: UIViewController {
         refreshUpdatedLabel()
         render()
 
-        async let bridges = fetchReports(
+        let fetched = await fetchReports(
             profiles: claudeProfiles, controller: controller, deadline: Self.fetchDeadline)
-        async let deepseekReading = DeepSeekBalance.refresh()
-        async let ollamaReading = OllamaUsage.refresh()
-        let fetched = await bridges
-        let readings = await (deepseekReading, ollamaReading)
         guard !Task.isCancelled else { return }
 
         if !fetched.isEmpty {
@@ -280,19 +257,6 @@ final class UsageViewController: UIViewController {
             reports = QuotaKeeping.carry(fetched, held: held, now: now)
             held = QuotaKeeping.remember(fetched, into: held, now: now)
         }
-        if let reading = readings.0 {
-            deepseek = Self.deepseekQuota(reading)
-        } else if deepseek == nil {
-            deepseek = Self.savedQuota(named: DeepSeekBalance.providerName)
-        }
-        if let reading = readings.1 {
-            ollama = OllamaCloud.snapshot(for: reading)
-        } else if ollama == nil {
-            ollama = Self.savedQuota(named: OllamaCloud.providerName)
-        }
-        if !DeepSeekCredentials.hasToken { deepseek = nil }
-        if !OllamaCredentials.hasToken { ollama = nil }
-
         refreshing = false
         if hasClaudeProfile, fetched.isEmpty, reports.isEmpty {
             MidgarLog.info(
@@ -304,7 +268,7 @@ final class UsageViewController: UIViewController {
         }
         if !fetched.isEmpty {
             lastRefreshed = Date()
-            RangeRecorder.observe(quotas: QuotaRollup.account(from: allReports()).map(\.quota))
+            RangeRecorder.observe(quotas: QuotaRollup.account(from: reports).map(\.quota))
         }
         refreshUpdatedLabel()
         refresher.endRefreshing()
@@ -383,18 +347,10 @@ final class UsageViewController: UIViewController {
         held = UsageWidgetStore.heldReadings()
         var seeded: [(String, UsageQuota)] = []
         for provider in entry.providers where !provider.gauges.isEmpty {
-            switch ProviderBrand.brand(provider.providerName) {
-            case "deepseek": deepseek = Self.quota(from: provider)
-            case "ollama-cloud": ollama = Self.quota(from: provider)
-            default: seeded.append(("", Self.quota(from: provider)))
-            }
+            seeded.append(("", Self.quota(from: provider)))
         }
         if reports.isEmpty { reports = seeded }
         if lastRefreshed == nil, !seeded.isEmpty { lastRefreshed = entry.date }
-    }
-
-    private static func savedQuota(named name: String) -> UsageQuota? {
-        UsageWidgetStore.read()?.providers.first { $0.providerName == name }.map(quota(from:))
     }
 
     /// A stored snapshot as a report: whatever name the server that answered used, its windows as
@@ -416,55 +372,9 @@ final class UsageViewController: UIViewController {
             schema: provider.schema)
     }
 
-    /// The prepaid balance as a report: money with no ceiling, which every renderer draws as the
-    /// number itself, with what the money is made of behind the card.
-    private static func deepseekQuota(_ reading: DeepSeekBalance.Reading) -> UsageQuota {
-        UsageQuota(
-            providerName: DeepSeekBalance.providerName,
-            subtitle: String(localized: "Prepaid balance · direct API"),
-            source: "api.deepseek.com",
-            live: true,
-            gauges: [
-                UsageQuota.Gauge(
-                    key: "balance", label: String(localized: "Balance"),
-                    fraction: reading.isAvailable ? 0 : 1, resetsAt: nil, trustedReset: false,
-                    usedUSD: reading.total, limitUSD: nil, currency: reading.currency)
-            ],
-            details: [
-                UsageQuota.Detail(
-                    key: String(localized: "Topped up"),
-                    value: DeepSeekBalance.currency(reading.toppedUp, reading.currency)),
-                UsageQuota.Detail(
-                    key: String(localized: "Granted"),
-                    value: DeepSeekBalance.currency(reading.granted, reading.currency)),
-            ])
-    }
-
-    private func allReports() -> [(String, UsageQuota)] {
-        var all = reports
-        if let deepseek { all.append(("", deepseek)) }
-        if let ollama { all.append(("", ollama)) }
-        return all
-    }
-
-    /// The doors this phone can only offer a key for, offered only where they could matter:
-    /// opencode is what fronts these models.
-    private func offers(reported: Set<String>) -> [QuotaBoard.Offer] {
-        let fronted = HostedAgentSightings.has(.openCode)
-        var out: [QuotaBoard.Offer] = []
-        if !reported.contains("deepseek"), fronted || DeepSeekCredentials.hasToken {
-            out.append(QuotaBoard.Offer(key: "deepseek", name: DeepSeekBalance.providerName))
-        }
-        if !reported.contains("ollama-cloud"), fronted || OllamaCredentials.hasToken {
-            out.append(QuotaBoard.Offer(key: "ollama-cloud", name: OllamaCloud.providerName))
-        }
-        return out
-    }
-
     private func render() {
         let preferences = QuotaBoardStore.current
-        let holdings = QuotaRollup.account(from: allReports())
-        let offers = offers(reported: Set(holdings.map(QuotaBoard.key)))
+        let holdings = QuotaRollup.account(from: reports)
         let applyChange: ((inout QuotaBoardPreferences) -> Void) -> Void = {
             [weak self] change in
             QuotaBoardStore.update(change)
@@ -472,7 +382,7 @@ final class UsageViewController: UIViewController {
             self?.render()
         }
         boardBar.render(
-            QuotaBoard.choices(holdings: holdings, offers: offers, preferences: preferences),
+            QuotaBoard.choices(holdings: holdings, offers: [], preferences: preferences),
             change: applyChange)
         navigationItem.rightBarButtonItems = [BoardBar.arrangeItem(preferences: preferences, change: applyChange)]
         explain(.usage)
@@ -492,7 +402,7 @@ final class UsageViewController: UIViewController {
         }
 
         cardsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        if holdings.isEmpty, offers.isEmpty {
+        if holdings.isEmpty {
             cardsStack.addArrangedSubview(
                 Self.note(
                     refreshing
@@ -514,21 +424,6 @@ final class UsageViewController: UIViewController {
             }
             cardsStack.addArrangedSubview(card)
         }
-        let shownOffers = offers.filter { QuotaBoard.shows($0, preferences: preferences) }
-        moreCard.isHidden = shownOffers.isEmpty
-        moreCard.render(
-            offers: shownOffers, accent: Self.accent(for:),
-            open: { [weak self] key in
-                if key == "deepseek" {
-                    self?.openDeepSeekEditor()
-                } else {
-                    self?.openOllamaEditor()
-                }
-            },
-            hide: { [weak self] key in
-                QuotaBoardStore.update { $0.setHidden(key, true) }
-                self?.render()
-            })
         countingFooter.isHidden = visible.isEmpty
         countingFooter.render(visible)
         monthCard.isHidden = !hasClaudeProfile

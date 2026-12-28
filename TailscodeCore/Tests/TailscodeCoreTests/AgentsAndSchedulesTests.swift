@@ -341,6 +341,24 @@ struct MachineAgentReadingTests {
         #expect(MachineAgentReading.row(signedOut, machine: "arch").tone == .attention)
     }
 
+    @Test("A copy that takes no provider's key asks for none: an agent that wants one needs setup on its machine")
+    func noKeysTaken() throws {
+        let gemini = MachineAgent(
+            id: "gemini", name: "Gemini CLI", version: "0.66.0", source: "found", added: true, state: .needsKey,
+            keys: [MachineAgent.Key(env: "GEMINI_API_KEY", name: "Gemini API key", set: false)], distribution: "npx")
+        let steps = MachineAgentReading.steps(gemini, machine: "arch", takesKeys: false)
+        #expect(steps.map(\.id) == ["machine", "setup", "answered"])
+        #expect(steps[1].press == nil)
+        #expect(MachineAgentReading.primary(gemini, brains: [], machine: "arch", takesKeys: false)?.0 == .check)
+        let words = steps.flatMap { [$0.title, $0.detail] } + [MachineAgentReading.row(gemini, machine: "arch", takesKeys: false).subtitle]
+        #expect(!words.contains { $0.localizedCaseInsensitiveContains("key") })
+
+        let signedOut = MachineAgentReading.steps(antigravity(.needsSignIn), machine: "arch", takesKeys: false)
+        #expect(signedOut.map(\.id) == ["machine", "signin", "answered"])
+        let options = MachineAgentReading.brains(brains, for: hermes, machine: "arch", takesKeys: false)
+        #expect(options.map(\.title) == ["Bolt"])
+    }
+
     @Test("Signed in with its account, the key it never needed is not listed; signed in with the key, the key is")
     func keyOnlyWhenItMatters() {
         let account = MachineAgentReading.steps(antigravity(.ready), machine: "arch")

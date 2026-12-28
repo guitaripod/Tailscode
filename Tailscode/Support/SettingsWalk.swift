@@ -136,8 +136,6 @@
                 ("ledgerRollup", { _ = UpdateLedger.rollup() }),
                 ("profiles", { _ = ConnectionController.shared.profiles }),
                 ("tailnetKey", { _ = TailnetCredentials.key }),
-                ("ollamaKey", { _ = OllamaCredentials.hasToken }),
-                ("deepseekKey", { _ = DeepSeekCredentials.hasToken }),
                 ("newSwitch", { _ = UISwitch() }),
                 ("symbol", { _ = UIImage(systemName: "gauge.with.dots.needle.67percent") }),
             ]

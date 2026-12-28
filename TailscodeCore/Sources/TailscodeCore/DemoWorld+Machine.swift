@@ -86,7 +86,7 @@ extension DemoWorld {
                     brainStyle: "hermes", distribution: "uvx", checkedAt: ago(600)),
                 MachineAgent(
                     id: "antigravity-acp", name: "Antigravity", version: "1.5.18",
-                    description: "Google's coding agent on Gemini, with your Google AI plan or a Gemini API key.",
+                    description: "Google's coding agent on Gemini.",
                     website: "https://antigravity.google", source: "found", added: true,
                     state: .needsSignIn, failure: "Authentication required",
                     keys: [

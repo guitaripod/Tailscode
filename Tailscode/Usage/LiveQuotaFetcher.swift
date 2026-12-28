@@ -18,14 +18,10 @@ enum LiveQuotaFetcher {
     /// partial haul. An unreachable tailnet yields `[]` and the caller keeps
     /// serving its stored snapshot.
     static func fetch(deadline: TimeInterval) async -> [UsageQuota] {
-        async let deepseek: DeepSeekBalance.Reading? = DeepSeekBalance.refresh()
-        async let ollama: OllamaCloud.Reading? = OllamaUsage.refresh()
         guard
             let store = try? SharedConnectionStore.make(),
             let profiles = try? store.profiles()
         else {
-            _ = await deepseek
-            _ = await ollama
             return []
         }
         let bridges = profiles.filter { $0.backend == .claudeCode }.enumerated()
@@ -33,8 +29,6 @@ enum LiveQuotaFetcher {
                 (try? store.makeBackend(profile, policy: policy)).map { (index, profile.name, $0) }
             }
         guard !bridges.isEmpty else {
-            _ = await deepseek
-            _ = await ollama
             return []
         }
         let results = await withTaskGroup(
@@ -57,8 +51,6 @@ enum LiveQuotaFetcher {
         }
         let reports = results.sorted(by: { $0.index < $1.index })
             .flatMap { entry in entry.quotas.map { (entry.server, $0) } }
-        _ = await deepseek
-        _ = await ollama
         return QuotaRollup.account(from: reports).map(\.quota)
     }
 

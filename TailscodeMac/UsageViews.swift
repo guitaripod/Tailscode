@@ -579,6 +579,7 @@ final class UsagePanelViewController: NSViewController {
     /// opencode is what fronts these models, so an account that has never touched them is not
     /// told about them.
     private func offers(reported: Set<String>) -> [QuotaBoard.Offer] {
+        guard ProviderKeys.areTaken else { return [] }
         let fronted = HostedAgentSightings.has(.openCode)
         var out: [QuotaBoard.Offer] = []
         if !reported.contains("deepseek"), fronted || DeepSeekCredentials.hasToken {
@@ -768,7 +769,7 @@ final class UsagePanelViewController: NSViewController {
             ])
             note.orientation = .vertical
             note.spacing = MacTheme.Spacing.xs
-            if quota.errorCode == "key_expired" || quota.errorCode == "no_subscription" {
+            if ProviderKeys.areTaken, quota.errorCode == "key_expired" || quota.errorCode == "no_subscription" {
                 note.addArrangedSubview(
                     RowKit.linkButton(Localized.text("Open Console")) {
                         guard let url = URL(string: "https://opencode.ai/console") else { return }

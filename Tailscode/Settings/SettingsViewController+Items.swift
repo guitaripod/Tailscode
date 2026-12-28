@@ -8,7 +8,7 @@ extension SettingsViewController {
     /// pages. A page doubles as a deep-link target, so anything that spots a broken setting can send
     /// the person straight at it: `tailscode://settings/notifications`.
     enum Page: String, CaseIterable {
-        case root, connections, tailnet, notifications, chat, appearance, keys, diagnostics, about
+        case root, connections, tailnet, notifications, chat, appearance, diagnostics, about
 
         /// The slugs links were written with before Settings had pages: a section that became a
         /// row on the first page opens the first page.
@@ -29,7 +29,6 @@ extension SettingsViewController {
             case .notifications: return String(localized: "Notifications")
             case .chat: return String(localized: "Chat")
             case .appearance: return String(localized: "Appearance")
-            case .keys: return String(localized: "API Keys")
             case .diagnostics: return String(localized: "Diagnostics")
             case .about: return String(localized: "About")
             }
@@ -43,7 +42,6 @@ extension SettingsViewController {
             case .notifications: .notifications
             case .chat: .composer
             case .appearance: .look
-            case .keys: .usage
             }
         }
 
@@ -55,7 +53,6 @@ extension SettingsViewController {
             case .notifications: return SettingsTile("bell.badge.fill", .red)
             case .chat: return SettingsTile("bubble.left.and.text.bubble.right.fill", .green)
             case .appearance: return SettingsTile("paintpalette.fill", .cyan)
-            case .keys: return SettingsTile("key.fill", .gray)
             case .diagnostics: return SettingsTile("stethoscope", .gray)
             case .about: return SettingsTile("info", .gray)
             }
@@ -73,7 +70,6 @@ extension SettingsViewController {
         case testNotice
         case composer, dictation, agentSteps, answers, resume, terminal
         case theme, density, chatList
-        case keys
         case logs, report
         case version, feedback, legal
         case results(Page)
@@ -270,8 +266,6 @@ extension SettingsViewController {
         case pushState(String)
         case testNotification
         case usage
-        case ollamaKey
-        case deepseekKey
         case keyboardShortcuts
         case dictationLanguage
         case dictationEars

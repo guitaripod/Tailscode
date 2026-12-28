@@ -13,6 +13,7 @@ enum DeepSeekCredentials {
     private static let keychain = KeychainSecretStore()
 
     static var token: String? {
+        guard ProviderKeys.areTaken else { return nil }
         let stored = (try? keychain.value(for: apiKey)) ?? nil
         guard let stored, !stored.isEmpty else { return nil }
         return stored

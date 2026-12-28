@@ -314,31 +314,11 @@ extension HomeViewController {
         quotas = QuotaKeeping.carry(
             fetched.map { ("", $0) }, held: UsageWidgetStore.heldReadings(), now: Date()
         ).map(\.1)
-        if let deepseek = UsageWidgetStore.cachedQuotas()
-            .first(where: { $0.providerName == DeepSeekBalance.providerName })
-        {
-            quotas = quotas.filter { $0.providerName != DeepSeekBalance.providerName } + [deepseek]
-        }
-        if let ollama = UsageWidgetStore.cachedQuotas()
-            .first(where: { $0.providerName == OllamaCloud.providerName })
-        {
-            quotas = quotas.filter { $0.providerName != OllamaCloud.providerName } + [ollama]
-        }
         guard !quotas.isEmpty else { return }
         quotasAnsweredAt = Date()
         UsageWidgetStore.writeLive(fetched)
         UsageWarnings.evaluate(quotas: fetched)
         RangeRecorder.observe(quotas: quotas)
-        if let deepseek = UsageWidgetStore.read()?.providers
-            .first(where: { $0.providerName == DeepSeekBalance.providerName })
-        {
-            UsageWarnings.evaluate(providers: [deepseek])
-        }
-        if let ollama = UsageWidgetStore.read()?.providers
-            .first(where: { $0.providerName == OllamaCloud.providerName })
-        {
-            UsageWarnings.evaluate(providers: [ollama])
-        }
         forgetStoreReadings()
         applySnapshot()
     }

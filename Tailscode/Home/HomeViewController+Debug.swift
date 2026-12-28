@@ -32,7 +32,7 @@ extension HomeViewController {
                     "Grok", [window("credits", "Weekly credits", name == "wall" ? 1 : 0.71, 352_800)]),
                 account("opencode go", [window("week", "Weekly", 0.12, 400_000)]),
                 UsageQuota(
-                    providerName: DeepSeekBalance.providerName, subtitle: "", source: "staged",
+                    providerName: "DeepSeek", subtitle: "", source: "staged",
                     live: true,
                     gauges: [
                         UsageQuota.Gauge(

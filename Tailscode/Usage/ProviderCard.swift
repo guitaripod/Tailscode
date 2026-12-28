@@ -58,18 +58,6 @@ final class ProviderCard: UIView {
         let row = UIStackView(arrangedSubviews: [label])
         row.axis = .vertical
         row.spacing = Theme.Spacing.xs
-        if quota.errorCode == "key_expired" || quota.errorCode == "no_subscription" {
-            let open = UIButton(type: .system)
-            open.setTitle(Localized.text("Open Console"), for: .normal)
-            open.titleLabel?.font = Theme.Ramp.font(.panelFootnote)
-            open.contentHorizontalAlignment = .leading
-            open.addAction(
-                UIAction { _ in
-                    guard let url = URL(string: "https://opencode.ai/console") else { return }
-                    UIApplication.shared.open(url)
-                }, for: .touchUpInside)
-            row.addArrangedSubview(open)
-        }
         return row
     }
 

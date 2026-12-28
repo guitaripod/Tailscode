@@ -87,7 +87,9 @@ public enum MachineAgentReading {
     }
 
     /// The machine's own agent first, then every other one it knows.
-    public static func rows(_ report: MachineAgentsReport?, machine: String, builtIn: AgentType?) -> [AgentRowReading] {
+    public static func rows(
+        _ report: MachineAgentsReport?, machine: String, builtIn: AgentType?, takesKeys: Bool = ProviderKeys.areTaken
+    ) -> [AgentRowReading] {
         var rows: [AgentRowReading] = []
         if let builtIn {
             rows.append(
@@ -96,12 +98,14 @@ public enum MachineAgentReading {
                     tone: .ready, press: nil, pressTitle: nil, initial: initial(builtIn.displayName),
                     isBuiltIn: true))
         }
-        for agent in report?.agents ?? [] { rows.append(row(agent, machine: machine)) }
+        for agent in report?.agents ?? [] { rows.append(row(agent, machine: machine, takesKeys: takesKeys)) }
         return rows
     }
 
-    public static func row(_ agent: MachineAgent, machine: String) -> AgentRowReading {
-        let (subtitle, tone) = state(agent, machine: machine)
+    public static func row(
+        _ agent: MachineAgent, machine: String, takesKeys: Bool = ProviderKeys.areTaken
+    ) -> AgentRowReading {
+        let (subtitle, tone) = state(agent, machine: machine, takesKeys: takesKeys)
         var press: AgentPress?
         var pressTitle: String?
         if !agent.added, agent.state == .notAdded {
@@ -114,7 +118,9 @@ public enum MachineAgentReading {
     }
 
     /// The agent's state in a few words, and the tone they wear.
-    public static func state(_ agent: MachineAgent, machine: String) -> (String, AgentTone) {
+    public static func state(
+        _ agent: MachineAgent, machine: String, takesKeys: Bool = ProviderKeys.areTaken
+    ) -> (String, AgentTone) {
         switch agent.state {
         case .ready:
             if let brain = agent.brain {
@@ -145,7 +151,7 @@ public enum MachineAgentReading {
                 return (Localized.text("Runs on %@ with %@", machine, agent.distribution ?? "uvx"), .neutral)
             }
         case .needsBrain: return (Localized.text("Needs a brain"), .attention)
-        case .needsKey: return (Localized.text("Needs a key"), .attention)
+        case .needsKey: return (takesKeys ? Localized.text("Needs a key") : Localized.text("Needs setup"), .attention)
         case .needsSignIn: return (Localized.text("Needs sign-in"), .attention)
         case .missingRuntime:
             return (Localized.text("Needs %@ on %@", runtimeName(agent.runtime), machine), .attention)
@@ -169,7 +175,9 @@ public enum MachineAgentReading {
     /// it needs one, a key or a sign-in when it asks, and the real session that proves it answers.
     /// An agent whose own sign-in is the usual way in lists its key after the sign-in, as the
     /// other way in, and only while it is signed out or the key is the way it got in.
-    public static func steps(_ agent: MachineAgent, machine: String, now: Date = Date()) -> [AgentSetupStep] {
+    public static func steps(
+        _ agent: MachineAgent, machine: String, now: Date = Date(), takesKeys: Bool = ProviderKeys.areTaken
+    ) -> [AgentSetupStep] {
         var steps: [AgentSetupStep] = []
         let onMachineDone = agent.state != .missingRuntime && agent.state != .installing
         steps.append(
@@ -189,8 +197,12 @@ public enum MachineAgentReading {
                     state: has ? .done : (agent.state == .needsBrain ? .next : .waiting),
                     press: has ? nil : .giveBrain, pressTitle: has ? nil : Localized.text("Choose")))
         }
-        for key in agent.keys where key.alternative != true {
-            steps.append(keyStep(key, agent: agent, machine: machine))
+        if takesKeys {
+            for key in agent.keys where key.alternative != true {
+                steps.append(keyStep(key, agent: agent, machine: machine))
+            }
+        } else if agent.state == .needsKey {
+            steps.append(setupElsewhere(agent, machine: machine))
         }
         if agent.state == .needsSignIn, let method = agent.signIn.first(where: { $0.kind == "terminal" }) ?? agent.signIn.first {
             steps.append(
@@ -199,11 +211,19 @@ public enum MachineAgentReading {
                     detail: method.description ?? method.name, state: .next,
                     press: .signIn(method: method.id), pressTitle: Localized.text("Sign in")))
         }
-        for key in agent.keys where key.alternative == true && (key.set || agent.state == .needsSignIn) {
+        for key in agent.keys where takesKeys && key.alternative == true && (key.set || agent.state == .needsSignIn) {
             steps.append(keyStep(key, agent: agent, machine: machine))
         }
         steps.append(answered(agent, machine: machine, now: now))
         return steps
+    }
+
+    /// The step of an agent that waits for something only its computer can be given.
+    private static func setupElsewhere(_ agent: MachineAgent, machine: String) -> AgentSetupStep {
+        AgentSetupStep(
+            id: "setup", title: Localized.text("Set up"),
+            detail: Localized.text("Finish setting up %@ on %@, then check again.", agent.name, machine),
+            state: .next, press: nil, pressTitle: nil)
     }
 
     private static func keyStep(_ key: MachineAgent.Key, agent: MachineAgent, machine: String) -> AgentSetupStep {
@@ -276,7 +296,9 @@ public enum MachineAgentReading {
 
     /// The brains the card offers: every model a server on the machine runs, then the providers
     /// a key would open.
-    public static func brains(_ report: MachineAgentsReport?, for agent: MachineAgent, machine: String) -> [BrainOption] {
+    public static func brains(
+        _ report: MachineAgentsReport?, for agent: MachineAgent, machine: String, takesKeys: Bool = ProviderKeys.areTaken
+    ) -> [BrainOption] {
         var options: [BrainOption] = []
         for server in report?.brains ?? [] {
             for model in server.models {
@@ -287,7 +309,7 @@ public enum MachineAgentReading {
                         choice: .local(brain: server.id, model: model.id), keyProvider: nil))
             }
         }
-        if agent.brainStyle == "hermes" {
+        if takesKeys, agent.brainStyle == "hermes" {
             for provider in [("openrouter", "OpenRouter"), ("anthropic", "Anthropic"), ("deepseek", "DeepSeek"), ("xai", "xAI")] {
                 options.append(
                     BrainOption(
@@ -299,13 +321,16 @@ public enum MachineAgentReading {
     }
 
     /// The press the card leads with, worded.
-    public static func primary(_ agent: MachineAgent, brains: [BrainOption], machine: String) -> (AgentPress, String)? {
+    public static func primary(
+        _ agent: MachineAgent, brains: [BrainOption], machine: String, takesKeys: Bool = ProviderKeys.areTaken
+    ) -> (AgentPress, String)? {
         switch agent.state {
         case .notAdded: return (.add, Localized.text("Add to %@", machine))
         case .needsBrain:
             guard let first = brains.first(where: { $0.choice != nil }) else { return nil }
             return (.giveBrain, Localized.text("Think with %@", first.title))
         case .needsKey:
+            guard takesKeys else { return (.check, Localized.text("Check again")) }
             guard let key = agent.keys.first(where: { !$0.set }) else { return nil }
             return (.enterKey(env: key.env), Localized.text("Paste a %@", key.name))
         case .needsSignIn:
