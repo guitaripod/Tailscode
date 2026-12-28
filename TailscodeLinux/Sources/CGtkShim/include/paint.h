@@ -58,6 +58,11 @@ void tailscode_snap_outline(
     GtkSnapshot *snapshot, const double *steps, int count, double red, double green, double blue, double alpha,
     double line);
 
+/// A circle about (`x`, `y`) traced `line` wide.
+void tailscode_snap_circle(
+    GtkSnapshot *snapshot, double x, double y, double radius, double line, double red, double green, double blue,
+    double alpha);
+
 /// A radial gradient about (`cx`, `cy`) from `inner` to `outer`, drawn over the square that holds
 /// the outer circle. `stops` is `count` runs of offset, red, green, blue, alpha.
 void tailscode_snap_radial(
@@ -78,5 +83,10 @@ gboolean tailscode_widget_sight_in(GtkWidget *widget, GtkWidget *space, double *
 /// Clips what follows to a rounded rectangle; `gtk_snapshot_pop` ends it.
 void tailscode_snap_push_rounded_clip(
     GtkSnapshot *snapshot, double x, double y, double width, double height, double radius);
+
+/// How many square points of what `widget` draws itself GTK rasterises or copies through a picture of
+/// their own before the GPU sees them, for a self test to hold what moves every frame to; -1 before it
+/// has a size.
+double tailscode_widget_painted_area(GtkWidget *widget);
 
 #endif

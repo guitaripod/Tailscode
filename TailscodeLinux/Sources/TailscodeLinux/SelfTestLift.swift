@@ -119,7 +119,7 @@ extension SelfTest {
         let face = AgentsFace(size: .header)
         let talk = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
         gtk_box_append(ptr(talk), face.widget)
-        gtk_overlay_set_child(op(ground), talk)
+        gtk_overlay_set_child(op(ground), WindowSway.hold(talk))
         gtk_window_set_child(ptr(UnsafeMutableRawPointer(doomed)), ground)
         gtk_window_present(ptr(UnsafeMutableRawPointer(doomed)))
         face.show(crest(.rest), icon: nil, settled: false, seed: "doomed", finishedAt: nil)
@@ -132,11 +132,27 @@ extension SelfTest {
         pump(0.2)
         try expect(
             TransformationLift.isLifted && TransformationStage.running == 1, "a send lifts a face and races the window's edge")
+        try expect(WindowSway.running == 1, "with a blow for the window to take")
+        let screen = 900.0 * 700
+        var dearest = -1.0
+        for _ in 0..<12 {
+            pump(0.07)
+            var layer = gtk_widget_get_first_child(ground)
+            while let next = layer {
+                if String(cString: g_type_name_from_instance(ptr(next))) == "TailscodeEdgeRun" {
+                    dearest = max(dearest, tailscode_widget_painted_area(next))
+                }
+                layer = gtk_widget_get_next_sibling(next)
+            }
+        }
+        try expect(
+            dearest >= 0 && dearest < screen * 0.05,
+            "the light round the window is drawn by the GPU and never painted window-sized: \(Int(dearest)) square points")
         gtk_window_destroy(ptr(UnsafeMutableRawPointer(doomed)))
         pump(0.1)
         try expect(
-            !TransformationLift.isLifted && TransformationStage.running == 0,
-            "and a window closed in the middle of it takes both with it")
+            !TransformationLift.isLifted && TransformationStage.running == 0 && WindowSway.running == 0,
+            "and a window closed in the middle of it takes all of it along")
         return checks + (try checkArrival())
     }
 

@@ -327,3 +327,59 @@ TAILSCODE_DRIVE_FILE=$RUN/drive.txt GDK_BACKEND=wayland GTK_A11Y=none \
   TailscodeLinux/.build/release/tailscode --force-desktop &
 sleep 14; echo chooser-bench=8 >> $RUN/drive.txt
 ```
+
+## Power: a level picked, a message sent at one
+
+Picking max or ultracode drew the window a third as often as the display asked for. The light that
+races the window's edge was strokes under blurs, and GTK's GPU renderer has no shader for either: a
+stroke is painted with cairo into a picture as large as its bounds and uploaded, a blur is a picture
+of the same size again, so a line three points wide round a 4K window cost every frame eight million
+pixels several times over. Beside it, the class that knocked the window had every widget in it
+matched against the whole sheet twice, about 12 ms each time, on the frames the blow is seen in.
+
+### What was measured
+
+The effect's own span (0.6 to 0.8 s from the pick), demo data, 3840x2160 on a hidden 144 Hz
+gamescope, runs of the two builds in turn on a machine at a load of about 20, so the absolute numbers
+are pessimistic for both. Budget 6.94 ms.
+
+| | before | after |
+|---|---|---|
+| high: fps, mean frame | 111-118, 4.2-4.7 ms | 133-140, 1.6-2.0 ms |
+| xhigh | 103-107, 4.9-5.5 ms | 126-135, 1.8-2.5 ms |
+| max | 33, 20 ms | 126-129, 2.1-2.3 ms |
+| max: frames over 16 ms | 8 of 23 | 0 of 80 |
+| ultracode | 32-34, 20 ms | 119-128, 2.2-2.7 ms |
+| the edge alone at 4K, mean frame | 15-84 ms | 0.7 ms |
+
+### What changed
+
+- `edgerun.c` draws with what the GPU has a shader for: a straight stretch is a strip of gradient over
+  the shadow a box standing off the window throws back, a corner a small stroke whose path is kept, and
+  everything is inside four bands, so a frame damages the bands and never the window between them.
+  `EdgeLoop.legs` (Core) cuts the loop into the sides and corners it needs.
+- The ring round the box (`aura.c`) is gradient strips too. It was a cairo drawing, painted and
+  uploaded again whenever anything over or under it moved.
+- The window takes its blow in `sway.c`: a widget that draws its child moved. No class, no restyle.
+- `HeldFlag` (Core) keeps a switch that rows and pills ask for, because the first read of the defaults
+  after any write takes 8 ms or more on Linux.
+- A sky's banks of cloud are laid by the pane canvas (`PaneGround`), and a bow is several gradients of
+  at most seven stops. A repeated background and a longer gradient are each a picture made anew, with
+  its own GPU allocation, in every frame that touches them.
+
+### The rules that keep it
+
+Nothing that moves every frame may be a stroke, a fill, a blur, a mask, a cairo node or a group with an
+opacity unless its bounds are small; a gradient has seven stops at the most; a class is never put on
+the window's content for a movement. `tailscode_widget_painted_area` counts what a widget has GTK
+paint, and the self test holds the edge run and the ring to a twentieth of their size
+(`TAILSCODE_SELFTEST_ONLY=lift` and `settings`).
+
+### Measuring it again
+
+In the gamescope above at 3840x2160, with `TAILSCODE_DRIVE` as below; each `BRAIN meter` line is one
+pick. Warm GTK's pipeline cache with a run first, or the first frames are shader compiles.
+
+```
+2500:openid=demo-c4;4000:level=low;6500:shed=0;9990:brain=meter=0.62;10000:level=max
+```

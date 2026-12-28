@@ -10,10 +10,11 @@ import TailscodeCore
 /// so the light, the knock and, when it is on, the sound (`AuraSpeaker`) carry it. Which of them
 /// there are, and how strong, is the person's to set.
 ///
-/// The shudder and the knock are CSS animations sampled from Core (`PowerStylesheet`), so GTK
-/// plays them with nothing asked of this side; the run is one widget of render nodes (edgerun.c) laid
-/// over the window for the second it lasts, fed a frame of Core's geometry on each tick of its own
-/// frame clock at the display's rate, because a streak this fast stutters at the activity tempo.
+/// The shudder is a CSS animation sampled from Core (`PowerStylesheet`), so GTK plays it with nothing
+/// asked of this side; the knock is the content drawn where Core throws it (`WindowSway`); the run is
+/// one widget of render nodes (edgerun.c) laid over the window for the second it lasts, fed a frame of
+/// Core's geometry on each tick of its own frame clock at the display's rate, because a streak this
+/// fast stutters at the activity tempo.
 /// The person asked for this moment, so a window shedding work still plays it, only without the
 /// blurred glow, which is the one part whose cost grows with its reach.
 final class TransformationStage: @unchecked Sendable {
@@ -63,9 +64,7 @@ final class TransformationStage: @unchecked Sendable {
         guard RepeatingMotion.deskAllows, let surface = surface ?? Surface.window(of: box) else { return }
         if let lift, move.lifts { TransformationLift.play(lift, move: move, over: surface.overlay) }
         if let quake = move.quake { animate(box, PowerStylesheet.quakeClass(move.tier), until: quake.duration) }
-        if let jolt = move.jolt, let content = gtk_overlay_get_child(op(surface.overlay)) {
-            animate(content, PowerStylesheet.joltClass(move.tier), until: move.impact + jolt.duration)
-        }
+        if let jolt = move.jolt { WindowSway.throwContent(of: surface.overlay, by: jolt, after: move.impact) }
         guard let edge = move.edge else { return }
         let course = Course(
             origin: 0, startsAt: move.edgeStart, lasts: max(move.duration, move.edgeStart + edge.over),
@@ -73,19 +72,16 @@ final class TransformationStage: @unchecked Sendable {
         TransformationStage(edge, course: course, over: surface.overlay).begin()
     }
 
-    /// What a picked level does beyond the prompt box (`PowerShift`), moving it from `old`: its sound
+    /// What a picked level does beyond the prompt box (`PowerShift`): its sound
     /// when the sounds are on, the light racing the window's edge as it races the box's, and the
     /// window taking the blow. The agent's face stays as it is until a message goes out at the level.
     /// Hands back the window's run for the next pick to end.
     static func play(
-        _ shift: PowerShift, from old: PowerTier, box: UnsafeMutablePointer<GtkWidget>, on surface: Surface? = nil
+        _ shift: PowerShift, box: UnsafeMutablePointer<GtkWidget>, on surface: Surface? = nil
     ) -> TransformationStage? {
         AuraSpeaker.shared.play(shift.sound)
         guard RepeatingMotion.deskAllows, let surface = surface ?? Surface.window(of: box) else { return nil }
-        if let jolt = shift.jolt, let content = gtk_overlay_get_child(op(surface.overlay)) {
-            animate(
-                content, PowerStylesheet.joltClass(from: old, to: shift.tier), until: shift.swellAt + jolt.duration)
-        }
+        if let jolt = shift.jolt { WindowSway.throwContent(of: surface.overlay, by: jolt, after: shift.swellAt) }
         return shift.edge.map { edge in
             let course = Course(
                 origin: 0, startsAt: 0, lasts: shift.duration, radius: surface.corners, inset: edge.glowLine / 2)
@@ -125,9 +121,8 @@ final class TransformationStage: @unchecked Sendable {
         let glow = [edge.glow.red, edge.glow.green, edge.glow.blue]
         let hot = [edge.hot.red, edge.hot.green, edge.hot.blue]
         tailscode_edge_run_style(
-            run, metal, Int32(edge.metal.count), glow, hot, edge.line, edge.glowLine,
-            CascadeBudget.budget.pulses ? 1 : 0)
-        gtk_widget_set_opacity(run, edge.light)
+            run, metal, Int32(edge.metal.count), glow, hot, edge.line, edge.glowLine, edge.light,
+            CascadeBudget.budget.pulses || tailscode_widget_draws_with_gpu(overlay) != 0 ? 1 : 0)
     }
 
     private func begin() {
@@ -164,32 +159,25 @@ final class TransformationStage: @unchecked Sendable {
             let fitted = EdgeLoop(
                 width: width - 2 * inset, height: height - 2 * inset, radius: max(0, course.radius - inset))
             loop = fitted
-            let whole = Self.flat(fitted.points(from: 0, to: 1, clockwise: true, step: 6), inset: inset)
-            tailscode_edge_run_loop(run, whole, Int32(whole.count / 2))
+            let whole = Self.flat(fitted.legs(from: 0, to: 1, clockwise: true), inset: inset)
+            tailscode_edge_run_loop(run, whole, Int32(whole.count / Self.legLength))
         }
         guard let loop else { return }
         let time = elapsed - course.startsAt
         var bodies: [Double] = []
-        var bodyCounts: [Int32] = []
         var heads: [Double] = []
-        var headCounts: [Int32] = []
         var glints: [Double] = []
+        let struck = edge.glints(at: time)
         for clockwise in [true, false] {
             if let span = edge.span(at: time) {
-                let body = Self.flat(
-                    loop.points(from: origin + span.from, to: origin + span.to, clockwise: clockwise, step: 4),
+                bodies += Self.flat(
+                    loop.legs(from: origin + span.from, to: origin + span.to, clockwise: clockwise), inset: inset)
+                heads += Self.flat(
+                    loop.legs(
+                        from: origin + max(span.from, span.to - 0.012), to: origin + span.to, clockwise: clockwise),
                     inset: inset)
-                bodies += body
-                bodyCounts.append(Int32(body.count / 2))
-                let head = Self.flat(
-                    loop.points(
-                        from: origin + max(span.from, span.to - 0.012), to: origin + span.to, clockwise: clockwise,
-                        step: 2),
-                    inset: inset)
-                heads += head
-                headCounts.append(Int32(head.count / 2))
             }
-            for glint in edge.glints(at: time) {
+            for glint in struck {
                 let place = loop.point(at: origin + glint.at, clockwise: clockwise)
                 glints += [place.x + inset, place.y + inset, glint.light]
             }
@@ -197,7 +185,7 @@ final class TransformationStage: @unchecked Sendable {
         write(at: time, on: loop)
         let sheen = 90 * max(0, time) / (edge.run + edge.ring)
         tailscode_edge_run_frame(
-            run, bodies, bodyCounts, Int32(bodyCounts.count), heads, headCounts, Int32(headCounts.count),
+            run, bodies, Int32(bodies.count / Self.legLength), heads, Int32(heads.count / Self.legLength),
             edge.ringing(at: time), glints, Int32(glints.count / 3), sheen)
     }
 
@@ -221,14 +209,24 @@ final class TransformationStage: @unchecked Sendable {
             [ink.light.red, ink.light.green, ink.light.blue])
     }
 
+    /// How many numbers `edgerun.c` reads a leg as.
+    private static let legLength = 6
+
+    private static func flat(_ legs: [EdgeLoop.Leg], inset: Double) -> [Double] {
+        legs.flatMap { leg in
+            [
+                Double(leg.place), leg.turns ? 1 : 0, leg.from.x + inset, leg.from.y + inset, leg.to.x + inset,
+                leg.to.y + inset,
+            ]
+        }
+    }
+
     private static func flat(_ points: [(x: Double, y: Double)], inset: Double) -> [Double] {
         points.flatMap { [$0.x + inset, $0.y + inset] }
     }
 
-    /// The box's shudder and the knock on the window's content, played by the stylesheet's keyframes
-    /// for `name`, which wait for the impact themselves where there is one, and taken off again once
-    /// they have played so the next climb can play them again. The run's light is laid over the
-    /// content, so it stays on the window's corners while the rest takes the blow.
+    /// The box's shudder, played by the stylesheet's keyframes for `name` and taken off again once
+    /// they have played so the next climb can play them again.
     private static func animate(_ widget: UnsafeMutablePointer<GtkWidget>, _ name: String, until end: Double) {
         Gtk.removeClass(widget, name)
         Gtk.addClass(widget, name)

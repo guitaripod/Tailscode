@@ -103,7 +103,7 @@ extension MainWindow {
         adw_toast_overlay_set_child(op(overlay), stack)
         toastOverlay = overlay
         let root = gtk_overlay_new()!
-        gtk_overlay_set_child(op(root), overlay)
+        gtk_overlay_set_child(op(root), WindowSway.hold(overlay))
         let headerHold = contentHeader.map { Gtk.WeakWidget($0) }
         let rootWindow = window
         studioSheet = StudioSheet(

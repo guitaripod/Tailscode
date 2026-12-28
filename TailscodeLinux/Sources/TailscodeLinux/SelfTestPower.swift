@@ -59,15 +59,21 @@ extension SelfTest {
                 whole.contains("@keyframes \(PowerStylesheet.quakeClass(tier)) ") == (move?.quake != nil),
                 "\(tier) shudders on GTK's own clock where Core says the box shakes, and only there")
             try expect(
-                whole.contains(".\(PowerStylesheet.joltClass(tier)) {") == (move?.jolt != nil),
-                "\(tier) knocks the window where Core says it takes the blow, and only there")
-            let shift = Power.standard.shift(from: .rest, to: tier, moved: true)
-            try expect(
-                whole.contains(".\(PowerStylesheet.joltClass(from: .rest, to: tier)) {") == (shift?.jolt != nil)
-                    && whole.contains(".\(PowerStylesheet.shiftClass(from: .rest, to: tier)) {"),
-                "\(tier) picked moves the box, and the window where it is strong enough")
+                whole.contains(".\(PowerStylesheet.shiftClass(from: .rest, to: tier)) {"), "\(tier) picked moves the box")
             try expect(whole.contains(".\(PowerStylesheet.nameClass(tier)) {"), "\(tier)'s name is lit in its own light")
         }
+        try expect(
+            !whole.contains("translateY"), "nothing in the sheet moves the window, whose every widget would be styled again for it")
+        let ring = AuraPainter()
+        ring.wear(.top)
+        let held = g_object_ref_sink(UnsafeMutableRawPointer(ring.widget))
+        defer { g_object_unref(held) }
+        gtk_widget_measure(ring.widget, GTK_ORIENTATION_HORIZONTAL, -1, nil, nil, nil, nil)
+        gtk_widget_allocate(ring.widget, 1500, 110, -1, nil)
+        let painted = tailscode_widget_painted_area(ring.widget)
+        try expect(
+            painted >= 0 && painted < 1500 * 110 * 0.05,
+            "the ring at rest is drawn by the GPU, not painted at the box's size: \(Int(painted)) square points")
         var off = PowerSetting.standard
         off.isOn = false
         try expect(PowerStylesheet.rules(for: Power(off), dark: true).isEmpty, "with power off nothing is left to move or light")

@@ -134,9 +134,11 @@ public struct FaceWake: Sendable {
         func ring(after delay: Double, lasts: Double, far: Double, line: Double, alpha: Double, color: FaceRGB) -> Part {
             Part(from: impact + delay, to: impact + delay + lasts) { time in
                 let age = time - impact - delay, k = age / lasts
+                let round = FaceLight.Circle(
+                    x: stand.x, y: stand.y, radius: stand.side * (0.5 + far * force * (1 - exp(-age / (0.3 * lasts)))))
                 return FaceLight(
-                    outline: circle(stand.x, stand.y, stand.side * (0.5 + far * force * (1 - exp(-age / (0.3 * lasts))))),
-                    color: color, alpha: inks.lit(alpha) * (1 - FaceScene.smooth(k)), line: line * (1 - 0.85 * k))
+                    outline: circle(round.x, round.y, round.radius), color: color,
+                    alpha: inks.lit(alpha) * (1 - FaceScene.smooth(k)), line: line * (1 - 0.85 * k), circle: round)
             }
         }
         let count = 14 + 2 * tier.rawValue
@@ -207,9 +209,11 @@ public struct FaceWake: Sendable {
         let home = journey.home, hit = journey.landsAt
         let ring = Part(from: hit, to: hit + 0.34) { time in
             let k = (time - hit) / 0.34
+            let round = FaceLight.Circle(x: home.x, y: home.y, radius: home.side * (0.42 + 0.85 * (1 - pow(1 - k, 3))))
             return FaceLight(
-                outline: circle(home.x, home.y, home.side * (0.42 + 0.85 * (1 - pow(1 - k, 3)))), color: inks.hot,
-                alpha: inks.lit(0.9) * (1 - FaceScene.smooth(k)), line: max(1.5, 0.06 * home.side) * (1 - 0.8 * k))
+                outline: circle(round.x, round.y, round.radius), color: inks.hot,
+                alpha: inks.lit(0.9) * (1 - FaceScene.smooth(k)), line: max(1.5, 0.06 * home.side) * (1 - 0.8 * k),
+                circle: round)
         }
         let thrown = Part(from: hit, to: journey.endsAt) { time in
             let age = time - hit

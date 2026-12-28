@@ -256,7 +256,7 @@ final class QuickAskWindow: @unchecked Sendable {
         gtk_box_append(ptr(field), dictation.chip)
         gtk_box_append(ptr(field), send)
         let frame = gtk_overlay_new()!
-        gtk_overlay_set_child(op(frame), field)
+        gtk_overlay_set_child(op(frame), WindowSway.hold(field))
         editor.wearAura(on: frame)
 
         let aim = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)

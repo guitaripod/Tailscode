@@ -77,6 +77,11 @@ extension PaintSnapshot {
     /// One of a face's lights, in the widget's own points.
     func light(_ light: FaceLight) {
         guard light.alpha > 0.002 else { return }
+        if let circle = light.circle, light.line > 0 {
+            let ink = light.color
+            return tailscode_snap_circle(
+                raw, circle.x, circle.y, circle.radius, light.line, ink.red, ink.green, ink.blue, light.alpha)
+        }
         var steps: [Double] = []
         steps.reserveCapacity(light.outline.steps.count * 7)
         for step in light.outline.steps {

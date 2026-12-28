@@ -135,6 +135,13 @@ public struct FaceLight: Sendable, Equatable {
     public var color: FaceRGB
     public var alpha: Double
     public var line: Double = 0
+    /// The circle its outline is, when it is one: a renderer with a circle of its own draws that in
+    /// place of a path, which it would have to paint into a picture as wide as the circle first.
+    public var circle: Circle?
+
+    public struct Circle: Sendable, Equatable {
+        public let x: Double, y: Double, radius: Double
+    }
 }
 
 /// A soft round light, `alpha` at its middle and gone at `radius`.

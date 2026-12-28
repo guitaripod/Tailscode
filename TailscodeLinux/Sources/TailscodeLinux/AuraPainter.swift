@@ -33,7 +33,7 @@ final class AuraPainter: @unchecked Sendable {
         watch = PowerWatch { [weak self] in self?.dress() }
     }
 
-    /// The drawing area itself, for the overlay that lays it over the prompt box.
+    /// The ring itself, for the overlay that lays it over the prompt box.
     var widget: UnsafeMutablePointer<GtkWidget> { area }
 
     /// Whether the ring is turning right now, for a harness that has to prove it rather than watch
@@ -105,12 +105,20 @@ final class AuraPainter: @unchecked Sendable {
     /// keep — and on a fast display an uncapped aura redraws every pane it wraps at the panel's own
     /// rate. Which tick the tempo owes is ``ActivityTuning/wantsFrame(at:lastDrawn:)``'s answer and
     /// not a comparison of its own, because the interval falls exactly on a 60Hz and 120Hz tick
-    /// boundary, where a bare comparison silently drops to two thirds of the rate.
+    /// boundary, where a bare comparison silently drops to two thirds of the rate. A power landing is
+    /// over in half a second beside light that runs at the display's own rate, so it is drawn at that.
     private func step() {
         let time = Self.now
-        guard ActivityTuning.wantsFrame(at: time, lastDrawn: lastPainted) else { return }
+        guard isAnswering(at: time) || ActivityTuning.wantsFrame(at: time, lastDrawn: lastPainted) else { return }
         lastPainted = time
         paint(at: time)
+    }
+
+    /// Whether the ring is waiting for its power to land or still burning with it.
+    private func isAnswering(at time: Double) -> Bool {
+        if let held, time < held.until { return true }
+        let since = (time - flareAt) * TransformationStage.pace
+        return since >= 0 && since < max(Self.swellLife, look?.burstSeconds ?? 0)
     }
 
     private func paint(at time: Double) {
@@ -158,7 +166,7 @@ final class AuraPainter: @unchecked Sendable {
         return lit
     }
 
-    /// Hands the marks and the weight of `look`'s lines to the drawing area. Its drawing ends at the
+    /// Hands the marks and the weight of `look`'s lines to the ring. Its drawing ends at the
     /// prompt box's edge, so what leaps out of the ring leaps into the box instead of losing itself
     /// past the edge.
     private func lay(_ marks: [(RingMark, Double)], _ look: PowerRing) {

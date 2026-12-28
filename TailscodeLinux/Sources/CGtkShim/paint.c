@@ -223,6 +223,22 @@ void tailscode_snap_outline(
     gsk_path_unref(path);
 }
 
+/// A circle traced `line` wide. It is the border of a box with corners as round as it is wide, which
+/// the GPU draws by itself: the same circle as a path is painted into a picture as wide as it first.
+void tailscode_snap_circle(
+    GtkSnapshot *snapshot, double x, double y, double radius, double line, double red, double green, double blue,
+    double alpha) {
+    double out = radius + line / 2;
+    if (alpha <= 0.002 || radius <= 0 || line <= 0) return;
+    float width = (float)MIN(line, out);
+    GdkRGBA ink = {(float)red, (float)green, (float)blue, (float)MIN(1, alpha)};
+    GskRoundedRect box;
+    gsk_rounded_rect_init_from_rect(
+        &box, &GRAPHENE_RECT_INIT((float)(x - out), (float)(y - out), (float)(2 * out), (float)(2 * out)), (float)out);
+    gtk_snapshot_append_border(
+        snapshot, &box, (float[4]){width, width, width, width}, (GdkRGBA[4]){ink, ink, ink, ink});
+}
+
 /// The finest scale of any screen the app may be on.
 static double finest_screen_scale(void) {
     GdkDisplay *display = gdk_display_get_default();
@@ -328,4 +344,52 @@ double tailscode_picture_loss(int scale) {
     gsk_renderer_unrealize(renderer);
     g_object_unref(renderer);
     return loss / (across * across);
+}
+
+
+/// How many square points of `node` GTK paints or copies through a picture of their own before the GPU
+/// sees them: cairo drawings, strokes and fills (rasterised with cairo and uploaded), blurs, masks and
+/// groups faded as one. What is clipped away is not counted.
+static double painted_area(GskRenderNode *node, const graphene_rect_t *seen) {
+    if (!node) return 0;
+    graphene_rect_t bounds;
+    gsk_render_node_get_bounds(node, &bounds);
+    if (seen && !graphene_rect_intersection(&bounds, seen, &bounds)) return 0;
+    double area = (double)bounds.size.width * bounds.size.height;
+    switch (gsk_render_node_get_node_type(node)) {
+    case GSK_CAIRO_NODE:
+    case GSK_STROKE_NODE:
+    case GSK_FILL_NODE:
+    case GSK_MASK_NODE: return area;
+    case GSK_BLUR_NODE: return area + painted_area(gsk_blur_node_get_child(node), seen);
+    case GSK_OPACITY_NODE: {
+        GskRenderNode *child = gsk_opacity_node_get_child(node);
+        double group = gsk_render_node_get_node_type(child) == GSK_CONTAINER_NODE ? area : 0;
+        return group + painted_area(child, seen);
+    }
+    case GSK_CLIP_NODE: return painted_area(gsk_clip_node_get_child(node), &bounds);
+    case GSK_ROUNDED_CLIP_NODE: return painted_area(gsk_rounded_clip_node_get_child(node), &bounds);
+    case GSK_TRANSFORM_NODE: return painted_area(gsk_transform_node_get_child(node), NULL);
+    case GSK_DEBUG_NODE: return painted_area(gsk_debug_node_get_child(node), seen);
+    case GSK_CONTAINER_NODE: {
+        double total = 0;
+        for (guint index = 0; index < gsk_container_node_get_n_children(node); index++) {
+            total += painted_area(gsk_container_node_get_child(node, index), seen);
+        }
+        return total;
+    }
+    default: return 0;
+    }
+}
+
+double tailscode_widget_painted_area(GtkWidget *widget) {
+    double width = gtk_widget_get_width(widget), height = gtk_widget_get_height(widget);
+    if (width <= 0 || height <= 0) return -1;
+    GtkSnapshot *snapshot = gtk_snapshot_new();
+    GTK_WIDGET_GET_CLASS(widget)->snapshot(widget, snapshot);
+    GskRenderNode *node = gtk_snapshot_free_to_node(snapshot);
+    if (!node) return -1;
+    double area = painted_area(node, NULL);
+    gsk_render_node_unref(node);
+    return area;
 }

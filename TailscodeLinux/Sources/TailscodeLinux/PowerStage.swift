@@ -192,7 +192,7 @@ final class PowerStage: @unchecked Sendable {
         for width in [250, 310, 190] as [Int32] { gtk_box_append(ptr(room), Self.words(width)) }
         gtk_box_append(ptr(air), room)
         gtk_box_append(ptr(chat), promptBox())
-        gtk_overlay_set_child(op(card), scene)
+        gtk_overlay_set_child(op(card), WindowSway.hold(scene))
     }
 
     private func list() -> UnsafeMutablePointer<GtkWidget> {

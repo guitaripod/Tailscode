@@ -2,12 +2,13 @@ import CAdw
 import Foundation
 import TailscodeCore
 
-/// Power's own part of the stylesheet: every shudder, breath and knock as a CSS animation sampled
+/// Power's own part of the stylesheet: every shudder and breath of the prompt box as a CSS animation sampled
 /// from Core's timelines, so GTK plays them on its own frame clock with nothing asked of this client
 /// per frame and a desk that turns animations off never sees them, and the names of the levels as
 /// they are called out on the blow. It is made from power as the person has it set and kept in a
 /// provider of its own, so a strength turned or a style changed reloads these few rules and never
-/// the whole sheet.
+/// the whole sheet. What moves the window is no class (`WindowSway`): one put on its content has every
+/// widget in the window matched against the sheet again.
 enum PowerStylesheet {
     private nonisolated(unsafe) static var provider: UnsafeMutablePointer<GtkCssProvider>?
     private nonisolated(unsafe) static var worn: PowerSetting?
@@ -34,7 +35,7 @@ enum PowerStylesheet {
     }
 
     static func rules(for power: Power, dark: Bool) -> String {
-        [quakes(power), shifts(power), jolts(power), names(power, dark: dark)].filter { !$0.isEmpty }
+        [quakes(power), shifts(power), names(power, dark: dark)].filter { !$0.isEmpty }
             .joined(separator: "\n")
     }
 
@@ -43,12 +44,6 @@ enum PowerStylesheet {
 
     /// The class that makes the prompt box answer a level picked, `from` one tier `to` another.
     static func shiftClass(from: PowerTier, to: PowerTier) -> String { "aura-shift-\(from)-\(to)" }
-
-    /// The class that knocks the window's content when `tier` lands with the agent's transformation.
-    static func joltClass(_ tier: PowerTier) -> String { "aura-jolt-\(tier)" }
-
-    /// The class that knocks it sooner, with the pick of a level.
-    static func joltClass(from: PowerTier, to: PowerTier) -> String { "aura-jolt-\(from)-\(to)" }
 
     /// The class that lights a name in its level's own colours, over `.form-name`.
     static func nameClass(_ tier: PowerTier) -> String { "form-name-\(tier)" }
@@ -75,27 +70,6 @@ enum PowerStylesheet {
                 return String(format: "translateX(%.2fpx) scale(%.4f)", stance.offset, stance.scale)
             }
             sheet.add(shiftClass(from: from, to: to), frames, timing: "\(milliseconds(shift.duration)) linear")
-        }
-        return sheet.text
-    }
-
-    /// Every knock on the window, each waiting for its blow before it plays, so a class put on at the
-    /// start of the moment lands on it.
-    private static func jolts(_ power: Power) -> String {
-        var sheet = Shared()
-        func add(_ name: String, _ jolt: PowerMoment.Jolt, at blow: Double) {
-            let frames = keyframes(steps: 24) { share in
-                String(format: "translateY(%.2fpx)", jolt.offset(since: jolt.duration * share))
-            }
-            sheet.add(name, frames, timing: "\(milliseconds(jolt.duration)) linear \(milliseconds(blow))")
-        }
-        for tier in PowerTier.lit {
-            guard let move = power.moment(from: .rest, to: tier), let jolt = move.jolt else { continue }
-            add(joltClass(tier), jolt, at: move.impact)
-        }
-        everyPick(power) { from, to, shift in
-            guard let jolt = shift.jolt else { return }
-            add(joltClass(from: from, to: to), jolt, at: shift.swellAt)
         }
         return sheet.text
     }

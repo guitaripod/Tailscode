@@ -732,7 +732,7 @@ int tailscode_meter_visibility(GtkWidget *area);
 guint tailscode_meter_clock_start(guint interval_ms, int (*tick)(void *), void *data);
 void tailscode_meter_clock_stop(guint source);
 
-/// The ultracode aura, drawn rather than themed: a drawing area to lay over the prompt box, whose
+/// The ultracode aura, drawn rather than themed: a widget to lay over the prompt box, whose
 /// perimeter carries the rainbow round and round under a soft glow. A CSS gradient cannot travel
 /// around a box — its angle sweeps across the whole rectangle, so the colour crosses the corners
 /// instead of running along the edge — and reloading a provider every frame restyles the entire
@@ -761,22 +761,22 @@ void tailscode_aura_set_bolts(
 GtkWidget *tailscode_edge_run_new(void);
 
 /// The run's look, set once: the metal's stops as flat RGB triples (at most 16), the glow and the
-/// head's colours, how wide the line and its glow are, and whether the glow is blurred soft (a
-/// machine already shedding work gets it sharp and fainter instead).
+/// head's colours, how wide the line and its glow are, how strongly the whole of it shows (0-1),
+/// and whether the glow is soft (a machine drawing without a GPU and already shedding work gets it
+/// sharp and fainter instead).
 void tailscode_edge_run_style(
     GtkWidget *run, const double *metal, int metal_count, const double *glow, const double *hot,
-    double line, double glow_line, gboolean soft);
+    double line, double glow_line, double light, gboolean soft);
 
-/// The whole edge as one closed polyline of x, y pairs, which the ring is stroked along.
-void tailscode_edge_run_loop(GtkWidget *run, const double *xy, int count);
+/// The whole edge as the legs of Core's `EdgeLoop.legs`, which the ring is drawn along: six numbers
+/// each, its place, whether it turns a corner, and where it begins and ends as x, y, x, y.
+void tailscode_edge_run_loop(GtkWidget *run, const double *legs, int count);
 
-/// One frame: the streaks' bodies and heads as polylines of x, y pairs laid end to end with each
-/// one's point count in `*_counts`, how lit the ring is (0-1), the glints as x, y, light triples
-/// (at most 64), and where the metal's bands stand, in degrees.
+/// One frame: the streaks' bodies and heads as legs, how lit the ring is (0-1), the glints as x, y,
+/// light triples (at most 64), and where the metal's bands stand, in degrees.
 void tailscode_edge_run_frame(
-    GtkWidget *run, const double *bodies, const int *body_counts, int body_count,
-    const double *heads, const int *head_counts, int head_count, double ring, const double *glints,
-    int glint_count, double sheen);
+    GtkWidget *run, const double *bodies, int body_count, const double *heads, int head_count, double ring,
+    const double *glints, int glint_count, double sheen);
 
 /// What the streaks have left written along the edge at the next frame: `stroke_count` runs of
 /// points laid end to end in `xy`, `counts[i]` points each and lit `lights[i]`, in `ink` over `glow`.
@@ -1048,6 +1048,7 @@ void tailscode_preferences_page_insert_placing(
 #include "brain.h"
 #include "selfdiag.h"
 #include "stage.h"
+#include "sway.h"
 #include "frames.h"
 #include "paint.h"
 #include "desk.h"

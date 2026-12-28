@@ -5,7 +5,7 @@ import TailscodeCore
 
 /// The prompt box's answer to a picked level (`PowerShift`): light racing round the ring, the box
 /// breathing or shuddering under it and its marks thrown as it lands, while the window around it
-/// takes what the level is strong enough to throw at it (`TransformationStage.play(_:from:)`). The
+/// takes what the level is strong enough to throw at it (`TransformationStage.play(_:box:)`). The
 /// run is `edgerun.c` over the box's overlay; the breath and the shudder are keyframes sampled from
 /// Core (`PowerStylesheet`). Each pick ends the one before. It lives on the GTK thread like the editor that
 /// holds it, which is what its unchecked sendability vouches for: `Gtk.after` hands it back on that
@@ -25,7 +25,7 @@ final class AuraShiftStage: @unchecked Sendable {
         run?.end()
         run = nil
         round?.end()
-        round = shift.strikes ? TransformationStage.play(shift, from: old, box: box, on: surface) : nil
+        round = shift.strikes ? TransformationStage.play(shift, box: box, on: surface) : nil
         guard RepeatingMotion.deskAllows else {
             if shift.bursts { aura.flare(after: 0) }
             return
