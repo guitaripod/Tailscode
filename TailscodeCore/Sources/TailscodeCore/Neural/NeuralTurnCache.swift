@@ -615,5 +615,5 @@ extension ChatMessage {
     /// answers in a turn of its own: tailscode-server sends the harness's line as a note in place
     /// of the prompt it was. opencode writes the same note inside the turn that is still running,
     /// so there it is that turn's work and opens nothing.
-    var opensHarnessTurn: Bool { agentType != .openCode && reportsWorkBack }
+    public var opensHarnessTurn: Bool { agentType != .openCode && reportsWorkBack }
 }
