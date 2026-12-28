@@ -346,9 +346,10 @@ final class NamedMediaStore {
         if let was { announce(was) }
     }
 
-    /// The song becomes the device's: audible with the ring switch off and the screen locked, on
-    /// the lock screen and in Control Center, under the headphones' buttons. The device's sound goes
-    /// back to whoever had it when the song ends.
+    /// The song becomes the device's: audible with the ring switch off, in Control Center and under
+    /// the headphones' buttons. The device's sound goes back to whoever had it when the song ends. An
+    /// iPhone or an iPad plays it only while the app is in front, because the app declares no
+    /// background audio (App Review 2.5.4), so it is paused where it was rather than cut off.
     private func becomeSystemPlayer() {
         #if os(iOS)
             let center = NotificationCenter.default
@@ -368,6 +369,11 @@ final class NamedMediaStore {
                     let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt)
                         .flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
                     guard reason == .oldDeviceUnavailable else { return }
+                    MainActor.assumeIsolated { self?.pauseForTheDevice() }
+                },
+                center.addObserver(
+                    forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+                ) { [weak self] _ in
                     MainActor.assumeIsolated { self?.pauseForTheDevice() }
                 },
             ]
@@ -468,7 +474,7 @@ final class NamedMediaStore {
             }
         }
 
-        /// Headphones pulled out pause the song rather than play it out loud.
+        /// Headphones pulled out pause the song rather than play it out loud, and so does leaving the app.
         private func pauseForTheDevice() {
             pause()
         }
