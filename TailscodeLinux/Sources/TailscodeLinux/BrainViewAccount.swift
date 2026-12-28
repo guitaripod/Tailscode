@@ -35,10 +35,59 @@ extension BrainView {
     /// the item is under the pointer already.
     func accountChooseStep(_ id: String, fromAccount: Bool, double: Bool = false) {
         guard !disposed, let account else { return }
-        if fromAccount, model.pinnedStep != id { account.suppressReveal = id }
+        if !fromAccount {
+            account.lastCursor = nil
+        } else if model.pinnedStep != id {
+            account.suppressReveal = id
+        }
         browse(.click(id, double: double), grabFocus: false)
         if double { focusReadoutOrAccount() }
         else if account.hasFocus == false { account.focus() }
+    }
+
+    /// A press on a step's row. In one column it opens the step's card under the row, or closes it,
+    /// and nothing else on the page changes; beside a readout the step is read there. The second
+    /// press of a double one finds the card open and goes on into it.
+    func accountPressStep(_ id: String, double: Bool) {
+        guard !disposed, let account else { return }
+        guard account.opensCardsInPlace else {
+            accountChooseStep(id, fromAccount: true, double: double)
+            return
+        }
+        let opened = (double && account.folds.showsCard(of: id)) || account.folds.press(step: id)
+        if opened {
+            accountChooseStep(id, fromAccount: true, double: double)
+        } else {
+            pauseFollowing()
+        }
+        account.refresh(immediate: true)
+    }
+
+    /// The number at the end of a work line: its line opens at that step, where it stands.
+    func accountOpenLine(at id: String) {
+        guard let account else { return }
+        account.folds.visit(step: id, line: account.account.item(containing: id)?.id)
+        accountChooseStep(id, fromAccount: true)
+        account.refresh(immediate: true)
+    }
+
+    /// Opens every work line, or folds them all when one is open.
+    func accountToggleAllLines() {
+        guard let account else { return }
+        let lines = account.entries.filter(\.isWork).map(\.id)
+        if lines.contains(where: { account.folds.isOpen(line: $0) }) {
+            account.folds.foldAll()
+        } else {
+            account.folds.open(lines: lines)
+        }
+        pauseFollowing()
+        account.refresh(immediate: true)
+    }
+
+    /// Somebody is reading here, so a running turn stops carrying the story to its end.
+    private func pauseFollowing() {
+        guard model.scrollStopsFollowing else { return }
+        browse(.scrolled(manual: true), grabFocus: false)
     }
 
     func accountHover(_ stepID: String?) {
@@ -56,18 +105,11 @@ extension BrainView {
         account.scheduleRealize()
     }
 
-    /// A press on a work line folds it or opens it. A line holding the cursor is open for that
-    /// reason, so folding it lets go of the cursor.
+    /// A press on a work line folds it or opens it, and changes nothing else.
     func accountToggleWork(_ id: String) {
         guard let account, let at = account.entryIndex[id], case .work(let work) = account.entries[at].kind else { return }
-        if account.isOpen(account.entries[at], work: work) {
-            account.unfolded.remove(id)
-            if let cursor = model.pinnedStep, work.stepIDs.contains(cursor) {
-                clearSelection()
-            }
-        } else {
-            account.unfolded.insert(id)
-        }
+        account.folds.toggle(line: id, steps: work.stepIDs)
+        pauseFollowing()
         account.refresh(immediate: true)
     }
 

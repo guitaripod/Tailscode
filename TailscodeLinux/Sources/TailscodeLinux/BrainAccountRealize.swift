@@ -91,13 +91,16 @@ extension BrainAccount {
             let key = cellKey(entry)
             if let held = cells[entry.id] {
                 if held.key == key, !held.stale { continue }
+                if !held.stale { handOver(held) }
                 drop(entry.id)
             }
             if let cap = makeCap, made >= cap {
                 capped = true
+                letGoOfHanded()
                 break
             }
             make(entry, key: key)
+            letGoOfHanded()
             made += 1
         }
         pendingRealize = capped
@@ -106,6 +109,24 @@ extension BrainAccount {
         if !capped, needsRealizeNow() { scheduleRealize() }
         tailscode_brain_row_invalidate(story)
         tailscode_brain_row_invalidate(root)
+    }
+
+    /// Takes the open cards off an item that is about to be made again, so a card is not made anew
+    /// because the one beside it was pressed.
+    private func handOver(_ cell: AccountCell) {
+        for held in cell.pages {
+            guard let parent = gtk_widget_get_parent(held.page.root) else { continue }
+            releaseFocus(in: held.page.root)
+            g_object_ref(UnsafeMutableRawPointer(held.page.root))
+            gtk_box_remove(ptr(parent), held.page.root)
+            handed.append(held)
+        }
+    }
+
+    /// Lets go of the cards the new item had no use for.
+    private func letGoOfHanded() {
+        for held in handed { g_object_unref(UnsafeMutableRawPointer(held.page.root)) }
+        handed = []
     }
 
     func make(_ entry: AccountEntry, key: String) {
@@ -235,15 +256,19 @@ extension BrainAccount {
 
     /// A cursor that moved from somewhere else (a row, a node, a key) brings its item into view:
     /// aligned to the note that came before the work, so what it said is read with what it did.
+    /// The work line it is in opens for it, and stays open when it moves on.
     func followCursor() {
         let cursor = owner.model.pinnedStep
         defer { lastCursor = cursor }
-        guard let cursor, cursor != lastCursor else { return }
-        if suppressReveal == cursor {
+        guard cursor != lastCursor else { return }
+        if let cursor, suppressReveal == cursor {
             suppressReveal = nil
             return
         }
-        revealStep(cursor)
+        let item = cursor.flatMap { account.item(containing: $0) }
+        let line = item.flatMap { found in entryIndex[found.id].flatMap { entries[$0].isWork ? found.id : nil } }
+        folds.visit(step: cursor, line: line)
+        if let cursor { revealStep(cursor) }
     }
 
     func revealStep(_ stepID: String) {

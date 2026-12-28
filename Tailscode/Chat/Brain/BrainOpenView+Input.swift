@@ -61,16 +61,56 @@ extension BrainOpenView {
             controller.presentedViewController == nil
         else { return }
         account.scope = stage?.numbers
-        let sheet = BrainReaderViewController(account: account, focus: focus ?? browseModel?.pinnedStep)
-        if let stage {
-            sheet.heading = BrainReaderViewController.Heading(
-                title: gistPane?.isModelWritten == false ? stage.says : "\(NeuralGistWords.mark) \(stage.says)",
-                detail: stage.facts(of: stages))
-        }
+        if stage == nil { store?.mutate(turnID) { _ = $0.openWhole() } }
+        let sheet = BrainReaderViewController(
+            account: account, focus: focus ?? browseModel?.pinnedStep, showsFilters: stage == nil)
+        sheet.opensFocus = focus != nil
+        sheet.heading = stage.map { heading(of: $0, of: stages) }
+        sheet.bar?.host = self
+        sheet.chips.onZone = { [weak self] zone, solo in self?.browse(.zoneChip(zone, solo: solo)) }
+        sheet.chips.onFailed = { [weak self] in self?.browse(.failedToggle) }
         sheet.onLayout = { [weak self] width in self?.configureReader(width: width) }
         sheet.onDismiss = { [weak self] in self?.readerDismissed() }
+        sheet.onFolds = { [weak self] in
+            guard let self else { return }
+            self.setAllLines(open: !self.hasOpenLines)
+        }
+        sheet.onStage = { [weak self] step in self?.walkStage(by: step) }
         reader = sheet
+        account.onFolds = { [weak self] in
+            guard let self else { return }
+            self.reader?.showFolds(anyOpen: self.hasOpenLines)
+        }
+        if stage == nil { refreshAll(fromBrowse: true) }
         controller.present(sheet, animated: true)
+    }
+
+    private func heading(of stage: NeuralGistPane.Row, of stages: Int) -> BrainReaderViewController.Heading {
+        BrainReaderViewController.Heading(
+            title: gistPane?.isModelWritten == false ? stage.says : "\(NeuralGistWords.mark) \(stage.says)",
+            detail: stage.facts(of: stages), hasPrevious: stage.index > 0, hasNext: stage.index + 1 < stages)
+    }
+
+    /// The page of the stage before or after the one that is open, from its beginning.
+    private func walkStage(by step: Int) {
+        guard let reader, let pane = gistPane, let scope = account.scope,
+            let open = pane.row(containing: scope.lowerBound), pane.rows.indices.contains(open.index + step)
+        else { return }
+        let row = pane.rows[open.index + step]
+        Theme.Haptics.selection()
+        account.scope = row.numbers
+        reader.heading = heading(of: row, of: pane.rows.count)
+        lastFilterKey = ""
+        refreshAll(fromBrowse: true)
+        account.scrollToStart(animated: false)
+        UIAccessibility.post(notification: .layoutChanged, argument: nil)
+    }
+
+    /// Brings the page's own filters and count to the list as it stands.
+    func refreshReader(list: NeuralStepList, searchOpen: Bool) {
+        guard let reader, let bar = reader.bar else { return }
+        reader.chips.configure(list: list, showsFailed: true)
+        bar.configure(list: list, searchOpen: searchOpen)
     }
 
     /// The account is set for the sheet's own width, which is its page rather than the row's.
@@ -86,8 +126,17 @@ extension BrainOpenView {
 
     private func readerDismissed() {
         reader = nil
+        leftReader()
+        refreshAll(fromBrowse: true)
+    }
+
+    /// The page has gone: the account is put away and the card's list goes back to its start.
+    private func leftReader() {
         madeAccount?.scope = nil
+        madeAccount?.onFolds = nil
+        madeAccount?.pageBar = nil
         madeAccount?.removeFromSuperview()
+        store?.mutate(turnID) { $0.closeWhole() }
     }
 
     /// The sheet goes with the row that opened it: a turn closed, a cell reused.
@@ -95,8 +144,7 @@ extension BrainOpenView {
         guard let reader else { return }
         self.reader = nil
         reader.dismiss(animated: false)
-        madeAccount?.scope = nil
-        madeAccount?.removeFromSuperview()
+        leftReader()
     }
 
     func showLegend() {

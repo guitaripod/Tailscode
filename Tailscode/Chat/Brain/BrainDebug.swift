@@ -192,7 +192,8 @@ enum BrainDebug {
     /// by name), `chip` (a zone's filter by its key digit), `dive` (a zone name: think, sense,
     /// act, shell, delegate, say), `replay` (a fraction to hold the playhead at), `prov` (the nth
     /// chip), `rows`, `share`, `scroll` (points to scroll the account), `reader` (points to scroll the open reader of a
-    /// whole file to, `y` or `y,x`), `unfold` (the nth work line), `told` (the steps where the turn
+    /// whole file to, `y` or `y,x`), `unfold` (the nth work line), `row` (a step's
+    /// row in the account, by its number), `folds` (every line opened or folded), `told` (the steps where the turn
     /// in short stands, `0` for the telling back) and `stage` (the sheet of the nth stage).
     static var walk: [(delay: Double, verb: String, value: String)] {
         #if DEBUG

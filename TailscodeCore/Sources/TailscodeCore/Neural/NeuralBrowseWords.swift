@@ -59,6 +59,7 @@ extension NeuralBrowse {
             LegendEntry(keys: "/", does: Localized.text("Search the steps")),
             LegendEntry(keys: "Enter", does: Localized.text("Move into the readout and back")),
             LegendEntry(keys: "Space o", does: Localized.text("Expand or fold long output")),
+            LegendEntry(keys: "z", does: Localized.text("Open or fold every line of the account")),
             LegendEntry(keys: "c C", does: Localized.text("Copy command or path; copy output")),
             LegendEntry(keys: "?", does: Localized.text("Show or hide these keys")),
             LegendEntry(

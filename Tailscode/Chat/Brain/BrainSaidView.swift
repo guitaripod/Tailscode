@@ -43,7 +43,7 @@ final class BrainSaidView: UIView, BrainAccountContent {
         env = newEnv
         itemID = item.id
         expanded = newEnv.interaction.expandedText.contains(item.id)
-        isCursor = newEnv.cursor == new.stepID
+        isCursor = newEnv.cursor == new.stepID && !newEnv.isPage
         isHover = newEnv.hovered == new.stepID
         copied = false
         bar.backgroundColor = Theme.Color.accent
@@ -63,10 +63,11 @@ final class BrainSaidView: UIView, BrainAccountContent {
         let chipTitle = "#\(new.number)"
         configureButton(chip, title: chipTitle, bordered: false) { [weak self] in
             guard let self, let said = self.said else { return }
-            self.env?.chooseStep(said.stepID, false)
+            self.env?.pressStepNote(said.stepID)
         }
+        chip.isHidden = newEnv.isPage
         chip.accessibilityLabel = Localized.text("Step %@", chipTitle)
-        if isCursor || isHover {
+        if isCursor {
             configureButton(reply, title: NeuralReading.replyLabel, bordered: true) { [weak self] in
                 guard let self, let said = self.said else { return }
                 self.env?.replyStep(said.stepID)
@@ -102,8 +103,14 @@ final class BrainSaidView: UIView, BrainAccountContent {
 
     @objc private func tapped() {
         guard let said, let env else { return }
+        guard env.isPage else {
+            Theme.Haptics.selection()
+            env.pressStepNote(said.stepID)
+            return
+        }
+        guard placement(width: bounds.width).showsMore else { return }
         Theme.Haptics.selection()
-        env.chooseStep(said.stepID, false)
+        env.toggleText(itemID)
     }
 
     @objc private func hovered(_ gesture: UIHoverGestureRecognizer) {
@@ -144,7 +151,7 @@ final class BrainSaidView: UIView, BrainAccountContent {
         let canClamp = lines > limit
         let shown = canClamp && !expanded ? BrainText.height(attributed, width: measure, lines: limit) : full
         let header: CGFloat = said.showsSpeaker ? 20 : 0
-        let actions: CGFloat = (isCursor || isHover) ? 34 : 0
+        let actions: CGFloat = isCursor && env?.isPage != true ? 34 : 0
         let moreHeight: CGFloat = canClamp ? 24 : 0
         return Placement(
             height: 4 + header + shown + moreHeight + actions + 4, header: header, textWidth: measure,

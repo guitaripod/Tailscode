@@ -776,7 +776,12 @@ final class BrainLiveMemory {
 /// brain scrolled away and back is where it was left.
 @MainActor
 final class BrainInteraction {
-    var unfolded = Set<String>()
+    /// The work lines and the step cards the person has open.
+    var folds = NeuralFolds()
+    /// The cursor the folds last followed, so a line is opened once for each visit.
+    var followedCursor: String?
+    /// The steps whose long output a page shows whole.
+    var wholeOutputs = Set<String>()
     var expandedText = Set<String>()
     var rowCaps: [String: Int] = [:]
     var accountOffset: CGFloat = 0

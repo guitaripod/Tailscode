@@ -12,6 +12,9 @@ import UIKit
             }
             switch verb {
             case "click": if let id = step(value) { browse(.click(id, double: false)) }
+            case "row": if let id = step(value) { env.pressStep(id, false) }
+            case "folds": setAllLines(open: !hasOpenLines)
+            case "pagesearch": browse(.key(.character("/")))
             case "doubleclick": if let id = step(value) { browse(.click(id, double: true)) }
             case "node": if let id = step(value) { browse(.clickNode(id, double: false)) }
             case "hover": browse(step(value).map { .hover($0) } ?? .hoverLeft)

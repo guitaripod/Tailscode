@@ -23,6 +23,8 @@ final class BrainStepRowView: UIControl {
         /// A phone's compact list: a note is one line like every other row, and the type may grow
         /// with `scale`, Core's text scale, because the row does.
         var compact = false
+        /// The row stands on a page of its own: an open one is washed rather than framed.
+        var isPage = false
         var scale: CGFloat = 1
     }
 
@@ -246,9 +248,11 @@ final class BrainStepRowView: UIControl {
         if context.isCursor {
             cg.setFillColor(accent.cgColor)
             cg.fill(CGRect(x: 3, y: 0, width: 2, height: height))
-            cg.setStrokeColor(accent.withAlphaComponent(0.9).cgColor)
-            cg.setLineWidth(1)
-            cg.stroke(bounds.insetBy(dx: 0.5, dy: 0.5))
+            if !context.isPage {
+                cg.setStrokeColor(accent.withAlphaComponent(0.9).cgColor)
+                cg.setLineWidth(1)
+                cg.stroke(bounds.insetBy(dx: 0.5, dy: 0.5))
+            }
         }
         drawBracket(cg, row: row, color: dim)
 
@@ -282,6 +286,7 @@ final class BrainStepRowView: UIControl {
                 ])
             let titleRoom = {
                 let rest = max(0, limit - Self.titleX)
+                if context.isPage { return row.printed.isEmpty && row.argument.isEmpty ? rest : rest * 0.7 }
                 if !row.printed.isEmpty {
                     return min(108, max(60, rest * 0.42))
                 }

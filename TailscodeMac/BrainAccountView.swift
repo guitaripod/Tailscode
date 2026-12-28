@@ -30,7 +30,8 @@ final class BrainAccountView: NSView, BrainKeyTaker {
     var offsets: [CGFloat] = []
     var total: CGFloat = 0
 
-    var unfolded = Set<String>()
+    /// The work lines and the step cards the person has open.
+    var folds = NeuralFolds()
     var expandedText = Set<String>()
     var rowCaps: [String: Int] = [:]
     var planStoryOverride: [String: Bool] = [:]
@@ -106,7 +107,6 @@ final class BrainAccountView: NSView, BrainKeyTaker {
     var holdAnchor: (id: String, delta: CGFloat)?
     var holdTicket = 0
     var copiedFlash: (stepID: String, until: Double)?
-    var localHover: String?
     var lastActivityAt: Date?
     var lastActivityMark = ""
     var secondTimer: Timer?

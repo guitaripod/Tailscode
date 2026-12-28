@@ -550,7 +550,10 @@ final class BrainReadout: @unchecked Sendable {
         }
     }
 
-    func header(for header: NeuralReadout.Header, to page: Page, lead: UnsafeMutablePointer<GtkWidget>? = nil) {
+    func header(
+        for header: NeuralReadout.Header, to page: Page, lead: UnsafeMutablePointer<GtkWidget>? = nil,
+        saysPinned: Bool = true
+    ) {
         let zone = header.zone
         let inks = self.inks
         if let lead { gtk_box_append(ptr(page.header), lead) }
@@ -559,7 +562,7 @@ final class BrainReadout: @unchecked Sendable {
         gtk_widget_set_valign(name, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(page.header), name)
         gtk_box_append(ptr(page.header), statusChip(header.chip))
-        if header.isPinned {
+        if header.isPinned, saysPinned {
             let pin = BrainUI.label("\u{25CF} " + BrainWords.pinned, "bn-pin")
             gtk_widget_set_valign(pin, GTK_ALIGN_CENTER)
             gtk_box_append(ptr(page.header), pin)

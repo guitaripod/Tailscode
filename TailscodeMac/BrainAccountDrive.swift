@@ -99,7 +99,7 @@
             let works = account.entries.filter(\.isWork)
             guard works.indices.contains(number - 1) else { return }
             let id = works[number - 1].id
-            if open { account.unfolded.insert(id) } else { account.unfolded.remove(id) }
+            if open != account.folds.isOpen(line: id) { account.toggleWork(id) }
         }
 
         private static func toggleText(_ account: BrainAccountView, _ number: Int, said: Bool) {

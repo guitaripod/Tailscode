@@ -33,6 +33,8 @@ extension BrainRowView {
                 focusSearchField()
             case .expandOutputToggle:
                 _ = account?.toggleCardOutput()
+            case .foldLinesToggle:
+                account?.toggleAllLines()
             case .showLegend:
                 presentLegend()
             case .hideLegend:

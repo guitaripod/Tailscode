@@ -14,11 +14,18 @@ final class BrainAccountEnv {
     var hovered: String?
     /// The open step's card unfolds under its row: there is no second column for it.
     var inlineCards = true
+    /// The account is a phone's page of its own rather than a panel beside the head: rows a thumb
+    /// can hit, air between the items, and presses that open what is under them.
+    var isPage = false
     var now = BrainDebug.now
     var lastActivity: Date?
     var justNow: Set<String> = []
 
     var chooseStep: (String, Bool) -> Void = { _, _ in }
+    /// A press on a note or a thought beside the head: the cursor goes to it where it stands.
+    var pressStepNote: (String) -> Void = { _ in }
+    /// A press on a step's row inside a work line: its card opens under it, or closes.
+    var pressStep: (String, Bool) -> Void = { _, _ in }
     var hoverStep: (String?) -> Void = { _ in }
     var copyStep: (String) -> Void = { _ in }
     var replyStep: (String) -> Void = { _ in }
@@ -26,16 +33,30 @@ final class BrainAccountEnv {
     var toggleText: (String) -> Void = { _ in }
     var toggleWork: (String) -> Void = { _ in }
     var moreRows: (String) -> Void = { _ in }
-    var toggleOutput: (Bool) -> Void = { _ in }
+    /// The whole of a step's long output was asked for, or put away.
+    var toggleOutput: (String, Bool) -> Void = { _, _ in }
     var openAgent: (String) -> Void = { _ in }
     var menu: (NeuralBrowse.MenuItem, String) -> Void = { _, _ in }
     var relationHover: ([String]?) -> Void = { _ in }
-    var heightChanged: () -> Void = {}
+    /// Something an item holds was folded or unfolded: the item is drawn and measured again with
+    /// its top held where it is.
+    var itemChanged: (String) -> Void = { _ in }
+    /// A card changed its own height; its line is measured again and drawn as it stands.
+    var cardChanged: (String) -> Void = { _ in }
     var goToAnswer: () -> Void = {}
     var jumpHandler: () -> Void = {}
     var askHandler: () -> Void = {}
     var scrolledHandler: () -> Void = {}
     var outputExpanded = false
+    /// Counts the times everything was to be drawn again: a new theme, a new width, a new type size.
+    var epoch = 0
+
+    /// Whether a step's card shows the whole of its output: the one the cursor is on follows the
+    /// model, and on a page each keeps what was pressed.
+    func showsWholeOutput(of step: String) -> Bool {
+        isPage ? interaction.wholeOutputs.contains(step) : outputExpanded && step == cursor
+    }
+
     var viewportHeight: CGFloat = 0
     var answerText = ""
     /// What the account's items worked out and keep while they are the same items.
@@ -52,18 +73,20 @@ final class BrainAccountEnv {
     var list: NeuralStepList { model.stepList }
     var isRunning: Bool { model.turn.outcome == .running }
 
-    /// A work line is open when the person unfolded it, when the cursor is inside it, or when the
-    /// running turn is writing into it and the account is following.
-    func isOpen(_ id: String, work: BrainAccountItem.Work) -> Bool {
-        if interaction.unfolded.contains(id) { return true }
-        if let cursor, work.stepIDs.contains(cursor) { return true }
-        return isLiveTip(work)
+    /// Whether a work line is open, which only a press on it or a visit to a step in it decides.
+    func isOpen(_ id: String) -> Bool { interaction.folds.isOpen(line: id) }
+
+    /// How tall a step's row is in a work line: the list's own height, or a thumb's on a page.
+    func rowHeight(_ row: NeuralStepList.Row?) -> CGFloat {
+        let height = CGFloat(row?.height(input: input) ?? 28)
+        return isPage ? max(TouchSlop.hit, ceil(height * CGFloat(metrics.typeScale) * rowTextScale)) : height
     }
 
-    func isLiveTip(_ work: BrainAccountItem.Work) -> Bool {
-        guard isRunning, list.isFollowing, model.pinnedStep == nil, let last = model.steps.last?.id
-        else { return false }
-        return work.stepIDs.last == last
+    /// How far a page's step rows grow with the size of text the person reads at. A row beside the
+    /// head keeps the list's own cap; a page has the room, up to where a title still fits its row.
+    var rowTextScale: CGFloat {
+        guard isPage else { return 1 }
+        return min(max(UIFontMetrics(forTextStyle: .body).scaledValue(for: 100) / 100, 1), 1.4)
     }
 }
 
@@ -110,6 +133,9 @@ final class BrainAccountMemo {
     }
 
     func removeAll() { entries = [:] }
+
+    /// Lets go of what one item worked out, so it is measured again.
+    func forget(_ id: String) { entries[id] = nil }
 }
 
 extension BrainAccountEnv {
@@ -213,6 +239,15 @@ final class BrainItemCell: UICollectionViewCell {
         view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     }
 
+    /// Uncovers the cell from the height it had to the one it has, so what a press opened appears as
+    /// the items under it make way.
+    func uncover(from height: CGFloat, motion: BrainAccountMotion) {
+        guard height < bounds.height else { return }
+        motion.uncover(contentView, from: height)
+    }
+
+    /// The height is kept with the item only while the cell shows it as it now is: the list asks a
+    /// cell that is about to be drawn again too, and what it was is not how tall it will be.
     override func preferredLayoutAttributesFitting(
         _ layoutAttributes: UICollectionViewLayoutAttributes
     ) -> UICollectionViewLayoutAttributes {
@@ -220,7 +255,9 @@ final class BrainItemCell: UICollectionViewCell {
         let width = attributes.size.width
         attributes.size.height = ScrollCost.time("account.\(reuseIdentifier ?? "-").size") {
             guard let content else { return 44 }
-            guard let env, let shownID else { return content.height(forWidth: width) }
+            guard let env, let shownID, env.itemKeys[shownID] == shownKey else {
+                return content.height(forWidth: width)
+            }
             return env.kept(shownID, width: width, .height) { content.height(forWidth: width) }
         }
         return attributes
@@ -254,22 +291,13 @@ extension BrainAccountEnv {
         let live: Bool
     }
 
-    /// The steps of a work line whose card is open under them: the cursor's, the hovered one's as
-    /// a preview, and the step a running turn is on while the account follows it.
+    /// The steps of a work line whose card is open under them: the ones that were pressed and the
+    /// one the cursor was brought to. A pointer passing over a row opens nothing.
     func cardSpecs(for work: BrainAccountItem.Work) -> [CardSpec] {
         guard inlineCards else { return [] }
-        var out: [CardSpec] = []
-        if let cursor, work.stepIDs.contains(cursor) {
-            out.append(CardSpec(stepID: cursor, preview: false, live: isRunningStep(cursor)))
+        return interaction.folds.openCards(in: work.stepIDs).map {
+            CardSpec(stepID: $0, preview: false, live: isRunningStep($0))
         }
-        if let hovered, hovered != cursor, work.stepIDs.contains(hovered) {
-            out.append(CardSpec(stepID: hovered, preview: true, live: false))
-        }
-        if out.isEmpty, isLiveTip(work), let last = work.stepIDs.last, isRunningStep(last) {
-            out.append(CardSpec(stepID: last, preview: false, live: true))
-        }
-        let order = Dictionary(uniqueKeysWithValues: work.stepIDs.enumerated().map { ($1, $0) })
-        return out.sorted { (order[$0.stepID] ?? 0) < (order[$1.stepID] ?? 0) }
     }
 
     func isRunningStep(_ id: String) -> Bool {
@@ -283,14 +311,14 @@ extension BrainAccountEnv {
     func makeCard(for spec: CardSpec) -> BrainStepCard? {
         let lines = metrics.outputLinesShown
         let card = BrainStepCard()
-        wire(card)
+        wire(card, step: spec.stepID)
         if spec.live {
             let value = NeuralReadout.make(
                 model: model, subject: .now, now: BrainDebug.now, tz: .current, clock: CACurrentMediaTime(),
                 answer: nil, outputLines: lines)
             guard case .now(let now) = value.body, let running = now.step else { return nil }
             card.configure(
-                step: running, model: model, style: .init(isPreview: false, isLive: true, bordered: true),
+                step: running, model: model, style: .init(isPreview: false, isLive: true, bordered: true, isPage: isPage),
                 outputExpanded: false, tail: now.tail)
             return card
         }
@@ -299,21 +327,27 @@ extension BrainAccountEnv {
             clock: CACurrentMediaTime(), answer: nil, outputLines: lines)
         guard case .step(let step) = value.body else { return nil }
         card.configure(
-            step: step, model: model, style: .init(isPreview: spec.preview, isLive: false, bordered: true),
-            outputExpanded: outputExpanded && !spec.preview)
+            step: step, model: model, style: .init(isPreview: spec.preview, isLive: false, bordered: true, isPage: isPage),
+            outputExpanded: showsWholeOutput(of: spec.stepID))
         return card
     }
 
-    func wire(_ card: BrainStepCard) {
+    private func wire(_ card: BrainStepCard, step: String) {
         card.onCopy = { [weak self] text in self?.copyText(text) }
         card.onRelation = { [weak self] ids in
             if let first = ids.first { self?.chooseStep(first, false) }
         }
         card.onRelationHover = { [weak self] ids in self?.relationHover(ids) }
         card.onOpenAgent = { [weak self] id in self?.openAgent(id) }
-        card.onToggleOutput = { [weak self] expanded in self?.toggleOutput(expanded) }
+        card.onToggleOutput = { [weak self] expanded in self?.toggleOutput(step, expanded) }
         card.readerViewport = { [weak self] in self?.viewportHeight ?? 0 }
         card.readerOffset = { [weak self] id in self?.interaction.readerOffsets[id] ?? .zero }
         card.onReaderScroll = { [weak self] id, offset in self?.interaction.readerOffsets[id] = offset }
     }
+}
+
+extension BrainAccountEnv {
+    func jumpToLatest() { jumpHandler() }
+    func goToAsk() { askHandler() }
+    func scrolledByHand() { scrolledHandler() }
 }

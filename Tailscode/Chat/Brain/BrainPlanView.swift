@@ -94,8 +94,10 @@ final class BrainPlanView: UIView, BrainAccountContent {
         guard let env else { return }
         Theme.Haptics.selection()
         env.interaction.planExpanded = !open
-        env.heightChanged()
+        env.itemChanged(BrainAccountItems.planID)
     }
+
+    private var side: CGFloat { env?.isPage == true ? 0 : 16 }
 
     func height(forWidth width: CGFloat) -> CGFloat {
         guard let plan else { return 0 }
@@ -106,7 +108,7 @@ final class BrainPlanView: UIView, BrainAccountContent {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let plan else { return }
-        card.setFrameKeepingTransform(CGRect(x: 16, y: 8, width: bounds.width - 32, height: bounds.height - 14))
+        card.setFrameKeepingTransform(CGRect(x: side, y: 8, width: bounds.width - side * 2, height: bounds.height - 14))
         chevron.frame = CGRect(x: 10, y: 0, width: 14, height: 28)
         let labelSize = label.attributedText?.size() ?? .zero
         label.frame = CGRect(x: 28, y: (28 - labelSize.height) / 2, width: ceil(labelSize.width) + 1, height: ceil(labelSize.height))

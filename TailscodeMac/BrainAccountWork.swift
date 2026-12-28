@@ -283,7 +283,7 @@ final class AccountRowsView: NSView {
             flashCopied(id)
             return
         }
-        owner.choose(id, fromAccount: true, double: event.clickCount >= 2)
+        owner.pressStep(id, double: event.clickCount >= 2)
     }
 
     override func rightMouseDown(with event: NSEvent) {
@@ -331,8 +331,10 @@ final class AccountRowsView: NSView {
 final class AccountWorkCell: AccountCell {
     struct CardSpec: Equatable {
         let id: String
-        let preview: Bool
         let live: Bool
+        /// What the step had done when the card was made: a card that would say the same is kept as
+        /// it is, with whatever was unfolded in it.
+        let mark: Int
     }
 
     private struct Chunk {
@@ -365,13 +367,16 @@ final class AccountWorkCell: AccountCell {
         let target = work.chipStepID ?? work.firstStepID
         line = AccountWorkLine(
             work: work, open: open, paint: owner.paint, host: owner.host,
-            chipTarget: { [weak owner] in if let target { owner?.choose(target, fromAccount: true) } })
+            chipTarget: { [weak owner] in if let target { owner?.openLine(at: target) } })
         super.init(entryID: entry.id, key: key, owner: owner)
         line.onToggle = { [weak owner, id = entry.id] in owner?.toggleWork(id) }
         addSubview(line)
     }
 
     override var drawnWords: [String] { line.words + (moreNote.isEmpty ? [] : [moreNote]) }
+
+    /// The steps whose cards are open in the line, in its order.
+    var openCards: [String] { pages.map(\.spec.id) }
 
     func toggleCursorCardOutput() -> Bool {
         guard let page = cursorPage else { return false }
@@ -382,7 +387,6 @@ final class AccountWorkCell: AccountCell {
     private func makeCard(_ spec: CardSpec) -> AccountReadoutPage {
         let model = owner.model
         let page = AccountReadoutPage(owner: owner, mode: .card)
-        page.isPreview = spec.preview
         page.isLive = spec.live
         let lines = owner.metrics.outputLinesShown
         if spec.live {
@@ -398,12 +402,17 @@ final class AccountWorkCell: AccountCell {
                 answer: nil, outputLines: lines)
             page.show(value, paint: owner.paint, animate: false)
         }
-        page.onHeight = { [weak self] in
-            guard let self else { return }
-            self.owner.cellHeightChanged(self)
-        }
         return page
     }
+
+    /// Gives up the cards for the cell that takes this one's place, so a card is not made again
+    /// because the one beside it was pressed.
+    func handOver() -> [(spec: CardSpec, page: AccountReadoutPage)] {
+        defer { pages = [] }
+        return pages
+    }
+
+    func take(_ handed: [(spec: CardSpec, page: AccountReadoutPage)]) { pages = handed }
 
     override func fit(width: CGFloat) -> CGFloat {
         let previous = pages
@@ -474,7 +483,6 @@ final class AccountWorkCell: AccountCell {
             rowsFrame = CGRect(x: 0, y: rowsTop, width: width, height: y - rowsTop)
         } else {
             rowsFrame = .zero
-            for spec in cards { y = addCard(spec, y: y, width: width) }
         }
         for entry in previous where !pages.contains(where: { $0.page === entry.page }) {
             entry.page.removeFromSuperview()
@@ -491,12 +499,16 @@ final class AccountWorkCell: AccountCell {
 
     private func addCard(_ spec: CardSpec, y: CGFloat, width: CGFloat) -> CGFloat {
         let page = reusable.first { $0.spec == spec }?.page ?? makeCard(spec)
+        page.onHeight = { [weak self] in
+            guard let self else { return }
+            self.owner.cellHeightChanged(self)
+        }
         let cardWidth = max(width - 36 - 12, 80)
         let height = page.fitCard(width: cardWidth)
         page.frame = CGRect(x: 36, y: y + 4, width: cardWidth, height: height)
         if page.superview !== self { addSubview(page) }
         pages.append((spec, page))
-        if !spec.preview { cursorPage = page }
+        if owner.model.pinnedStep == spec.id { cursorPage = page }
         return y + 4 + height + 8
     }
 
@@ -573,8 +585,9 @@ extension BrainAccountView {
             let marked = workStamps[entry.id] ?? 0
             let cards = cardSteps(for: entry, work: work)
             let open = isOpen(entry, work: work)
-            let cardKey = cards.map { "\($0.id)\($0.live)\($0.preview)" }.joined(separator: ",")
-            return "w|\(entry.id)|\(marked)|\(open)|\(cardKey)|\(rowCap(entry.id))|\(cursor ?? "-")|\(stamp)|\(work.clauses.map(\.text).joined(separator: "/"))"
+            let cardKey = cards.map { "\($0.id)\($0.live)" }.joined(separator: ",")
+            let cursorHere = cursor.flatMap { work.stepIDs.contains($0) ? $0 : nil }
+            return "w|\(entry.id)|\(marked)|\(open)|\(cardKey)|\(rowCap(entry.id))|\(cursorHere ?? "-")|\(stamp)|\(work.clauses.map(\.text).joined(separator: "/"))"
         case .asked(let asked):
             return "q|\(asked.id)|\(asked.text.utf8.count)|\(expandedText.contains(entry.id))|\(stamp)"
         case .plan(let plan):
@@ -585,27 +598,32 @@ extension BrainAccountView {
         }
     }
 
-    /// The steps of a work line whose card is open under them: the cursor's, the hovered one's as a
-    /// preview beside it when the hover came from outside the account, and the step a running
-    /// turn is on while the account follows it.
-    func cardSteps(for entry: AccountEntry, work: AccountEntry.Work) -> [AccountWorkCell.CardSpec] {
+    /// Whether a step's card opens under its row: in one column, where no detail stands beside.
+    var opensCardsInPlace: Bool {
         let m = metrics
-        guard m.accountLayout == .single || m.arrangement == .accordion else { return [] }
-        var out: [AccountWorkCell.CardSpec] = []
-        let model = model
-        let cursor = model.pinnedStep
-        if let cursor, work.stepIDs.contains(cursor) {
-            out.append(.init(id: cursor, preview: false, live: isRunningStep(cursor)))
+        return m.accountLayout == .single || m.arrangement == .accordion
+    }
+
+    /// The steps of an open work line whose cards the person has open under them. A step that is
+    /// only hovered, or that a running turn has come to, opens nothing.
+    func cardSteps(for entry: AccountEntry, work: AccountEntry.Work) -> [AccountWorkCell.CardSpec] {
+        guard opensCardsInPlace, folds.isOpen(line: entry.id) else { return [] }
+        return folds.openCards(in: work.stepIDs).map { id in
+            .init(id: id, live: isRunningStep(id), mark: cardMark(id))
         }
-        if let hovered = model.browseState.hovered, hovered != cursor, hovered != localHover,
-            work.stepIDs.contains(hovered)
-        {
-            out.append(.init(id: hovered, preview: true, live: false))
+    }
+
+    private func cardMark(_ id: String) -> Int {
+        var hasher = Hasher()
+        hasher.combine(model.turn.outcome)
+        hasher.combine(model.steps.count)
+        if let step = model.step(id: id) {
+            hasher.combine(step.status)
+            hasher.combine(step.recovered)
+            hasher.combine(step.outputLines.count)
+            hasher.combine(step.call?.call.output?.utf8.count ?? 0)
         }
-        if out.isEmpty, liveTip(work: work), let last = work.stepIDs.last, isRunningStep(last) {
-            out.append(.init(id: last, preview: false, live: true))
-        }
-        return out
+        return hasher.finalize()
     }
 
     private func isRunningStep(_ id: String) -> Bool {

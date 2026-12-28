@@ -311,15 +311,17 @@ extension BrainAccountView {
         for index in range {
             let entry = entries[index]
             let key = cellKey(entry)
+            var pages: [(spec: AccountWorkCell.CardSpec, page: AccountReadoutPage)] = []
             if let held = cells[entry.id] {
                 if held.key == key, !held.stale { continue }
+                if !held.stale, let work = held as? AccountWorkCell { pages = work.handOver() }
                 drop(entry.id)
             }
             if let cap = makeCap, made >= cap {
                 capped = true
                 break
             }
-            make(entry, key: key)
+            make(entry, key: key, pages: pages)
             made += 1
         }
         pendingRealize = capped
@@ -337,9 +339,12 @@ extension BrainAccountView {
         CGRect(x: 0, y: scrollY, width: regionWidth, height: viewHeight)
     }
 
-    private func make(_ entry: AccountEntry, key: String) {
+    private func make(
+        _ entry: AccountEntry, key: String, pages: [(spec: AccountWorkCell.CardSpec, page: AccountReadoutPage)]
+    ) {
         buildCount += 1
         let cell = buildCell(entry, key: key)
+        (cell as? AccountWorkCell)?.take(pages)
         cell.measuredHeight = cell.fit(width: boxWidth)
         cells[entry.id] = cell
         document.addSubview(cell)
@@ -489,15 +494,19 @@ extension BrainAccountView {
 
     /// A cursor that moved from somewhere else (a row, a node, a key) brings its item into view:
     /// aligned to the note that came before the work, so what it said is read with what it did.
+    /// The work line it is in opens for it, and stays open when it moves on.
     func followCursor() {
         let cursor = model.pinnedStep
         defer { lastCursor = cursor }
-        guard let cursor, cursor != lastCursor else { return }
-        if suppressReveal == cursor {
+        guard cursor != lastCursor else { return }
+        if let cursor, suppressReveal == cursor {
             suppressReveal = nil
             return
         }
-        revealStep(cursor)
+        let item = cursor.flatMap { account.item(containing: $0) }
+        let line = item.flatMap { found in entryIndex[found.id].flatMap { entries[$0].isWork ? found.id : nil } }
+        folds.visit(step: cursor, line: line)
+        if let cursor { revealStep(cursor) }
     }
 
     func jumpToLatest() {
@@ -507,18 +516,7 @@ extension BrainAccountView {
 
 
     func isOpen(_ entry: AccountEntry, work: AccountEntry.Work) -> Bool {
-        if unfolded.contains(entry.id) { return true }
-        if let cursor = model.pinnedStep, work.stepIDs.contains(cursor) { return true }
-        return liveTip(work: work)
-    }
-
-    /// The work line the running turn is writing into stays open while the account follows it.
-    func liveTip(work: AccountEntry.Work) -> Bool {
-        let model = model
-        guard model.turn.outcome == .running, model.stepList.isFollowing, model.pinnedStep == nil,
-            let last = model.steps.last?.id
-        else { return false }
-        return work.stepIDs.last == last
+        folds.isOpen(line: entry.id)
     }
 
     func rowCap(_ id: String) -> Int { rowCaps[id] ?? Self.initialRows }
@@ -534,19 +532,11 @@ extension BrainAccountView {
         scheduleRealize()
     }
 
-    /// A press on a work line folds it or opens it. A line holding the cursor is open for that
-    /// reason, so folding it lets go of the cursor.
+    /// A press on a work line folds it or opens it, and changes nothing else.
     func toggleWork(_ id: String) {
         guard let at = entryIndex[id], case .work(let work) = entries[at].kind else { return }
-        if isOpen(entries[at], work: work) {
-            unfolded.remove(id)
-            if let cursor = model.pinnedStep, work.stepIDs.contains(cursor) {
-                host?.browse(.key(.escape), grabFocus: false)
-                if model.pinnedStep != nil { host?.updateModel { $0.clearSelection() } }
-            }
-        } else {
-            unfolded.insert(id)
-        }
+        folds.toggle(line: id, steps: work.stepIDs)
+        pauseFollowing()
         refresh(immediate: true)
     }
 

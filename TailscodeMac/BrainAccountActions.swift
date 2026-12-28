@@ -10,7 +10,7 @@ extension BrainAccountView {
     /// the item is under the pointer already.
     func choose(_ id: String, fromAccount: Bool, double: Bool = false) {
         guard let host else { return }
-        if fromAccount, model.pinnedStep != id { suppressReveal = id }
+        if fromAccount { suppressReveal = id } else { lastCursor = nil }
         host.browse(.click(id, double: double), grabFocus: false)
         refresh(immediate: true)
         suppressReveal = nil
@@ -21,8 +21,44 @@ extension BrainAccountView {
         }
     }
 
+    /// A press on a step's row. In one column it opens the step's card under the row, or closes it,
+    /// and nothing else on the page changes; beside a detail column the step is read there. The
+    /// second press of a double one finds the card open and goes on into it.
+    func pressStep(_ id: String, double: Bool) {
+        guard opensCardsInPlace else {
+            choose(id, fromAccount: true, double: double)
+            return
+        }
+        let opened = (double && folds.showsCard(of: id)) || folds.press(step: id)
+        guard opened else {
+            pauseFollowing()
+            refresh(immediate: true)
+            return
+        }
+        choose(id, fromAccount: true, double: double)
+    }
+
+    /// The number at the end of a work line: its line opens at that step, where it stands.
+    func openLine(at id: String) {
+        folds.visit(step: id, line: account.item(containing: id)?.id)
+        choose(id, fromAccount: true)
+    }
+
+    /// Opens every work line, or folds them all when one is open.
+    func toggleAllLines() {
+        let lines = entries.filter(\.isWork).map(\.id)
+        if lines.contains(where: { folds.isOpen(line: $0) }) { folds.foldAll() } else { folds.open(lines: lines) }
+        pauseFollowing()
+        refresh(immediate: true)
+    }
+
+    /// Somebody is reading here, so a running turn stops carrying the story to its end.
+    func pauseFollowing() {
+        guard model.scrollStopsFollowing else { return }
+        host?.browse(.scrolled(manual: true), grabFocus: false)
+    }
+
     func hover(_ id: String?) {
-        localHover = id
         host?.hoverStep(id, on: .account)
     }
 

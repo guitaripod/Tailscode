@@ -144,6 +144,8 @@ public enum NeuralBrowse {
         case announce(String)
         case showMenu(String, [MenuItem])
         case showInRows(String)
+        /// Every work line of the account is opened, or all of them are folded when one is open.
+        case foldLinesToggle
     }
 
     public struct State: Sendable, Equatable {
@@ -308,7 +310,7 @@ public enum NeuralBrowse {
     /// else in a conversation.
     public static func uses(_ character: Character) -> Bool { letters.contains(character) }
 
-    private static let letters = Set("jkgGhl]n[pr1234560!x/cCosSa?")
+    private static let letters = Set("jkgGhl]n[pr1234560!x/cCosSaz?")
 
     private static func characterKey(_ character: Character, in state: inout State, effects: inout [Effect]) {
         switch character {
@@ -336,6 +338,7 @@ public enum NeuralBrowse {
         case "s": saidWalk(&state, &effects, forward: true)
         case "S": saidWalk(&state, &effects, forward: false)
         case "a": goToAsk(&state, &effects)
+        case "z": effects.append(.foldLinesToggle)
         case "?": toggleLegend(&state, &effects)
         default: break
         }

@@ -44,6 +44,8 @@ extension BrainView {
                 focusSearch()
             case .expandOutputToggle:
                 if account?.toggleCardOutput() != true { readout?.toggleOutput() }
+            case .foldLinesToggle:
+                accountToggleAllLines()
             case .showLegend:
                 presentLegend()
             case .hideLegend:

@@ -7,10 +7,12 @@ final class BrainWorkView: UIView, BrainAccountContent {
     private let chevron = UIImageView()
     private var markViews: [UIView] = []
     private let words = UILabel()
+    /// How many steps the line holds: a page's line is one target, so it says a number and links nowhere.
+    private let count = UILabel()
     private let chip = BrainTextButton(title: " ", bordered: false) {}
     private let frameView = UIView()
     private var rowViews: [BrainStepRowView] = []
-    private var cards: [(stepID: String, card: BrainStepCard)] = []
+    private var cards: [(stepID: String, card: BrainStepCard, key: Int)] = []
     private let moreButton = BrainTextButton(title: " ", bordered: false) {}
     private let moreNote = UILabel()
     private var item: BrainAccountItem?
@@ -20,6 +22,10 @@ final class BrainWorkView: UIView, BrainAccountContent {
     private var shown: [String] = []
     private var cardAfter: [String: BrainAccountEnv.CardSpec] = [:]
     private var capped = 0
+    /// How far down its own steps the line is held, so it stays at the top of the page.
+    private var pinned: CGFloat = 0
+    /// Where the rows stood before the work was last drawn again, for the slide to where they are.
+    private var rowsBefore: [String: CGFloat] = [:]
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -30,8 +36,10 @@ final class BrainWorkView: UIView, BrainAccountContent {
         chevron.contentMode = .center
         line.addSubview(chevron)
         words.lineBreakMode = .byTruncatingTail
+        words.numberOfLines = 1
         line.addSubview(words)
         line.addSubview(chip)
+        line.addSubview(count)
         addSubview(line)
         frameView.layer.borderWidth = 1
         frameView.layer.cornerRadius = 8
@@ -41,6 +49,7 @@ final class BrainWorkView: UIView, BrainAccountContent {
         frameView.addSubview(moreButton)
         moreNote.numberOfLines = 0
         frameView.addSubview(moreNote)
+        bringSubviewToFront(line)
         isAccessibilityElement = false
     }
 
@@ -53,10 +62,11 @@ final class BrainWorkView: UIView, BrainAccountContent {
     }
 
     func configure(item newItem: BrainAccountItem, work newWork: BrainAccountItem.Work, env newEnv: BrainAccountEnv) {
+        rowsBefore = item?.id == newItem.id && open ? currentRows() : [:]
         item = newItem
         work = newWork
         env = newEnv
-        open = newEnv.isOpen(newItem.id, work: newWork)
+        open = newEnv.isOpen(newItem.id)
         chevron.image = BrainCanvas.image(open ? "chevron.down" : "chevron.right", size: 9, weight: .bold)?
             .withTintColor(Theme.Color.secondaryLabel.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
         line.backgroundColor = BrainCanvas.raised
@@ -68,7 +78,7 @@ final class BrainWorkView: UIView, BrainAccountContent {
         frameView.layer.borderColor = BrainCanvas.rule.resolvedColor(with: traitCollection).cgColor
         buildLine(newWork)
         buildRows(newWork)
-        accessibilityElements = [line] + rowViews
+        accessibilityElements = readingOrder()
         line.isAccessibilityElement = true
         line.accessibilityLabel = words.attributedText?.string
         line.accessibilityTraits = .button
@@ -98,6 +108,12 @@ final class BrainWorkView: UIView, BrainAccountContent {
             let last = work.numbers.last ?? first
             return first == last ? "#\(first)" : "#\(first)\u{2013}\(last)"
         } ?? ""
+        count.isHidden = env?.isPage != true
+        chip.isHidden = !count.isHidden
+        count.attributedText = NSAttributedString(
+            string: "\(work.stepIDs.count)",
+            attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
+        words.numberOfLines = env?.isPage == true ? 2 : 1
         let target = work.firstFailedStepID ?? work.stepIDs.first
         chip.configure(title: range, bordered: false) { [weak self] in
             guard let target else { return }
@@ -189,7 +205,7 @@ final class BrainWorkView: UIView, BrainAccountContent {
         while rowViews.count > count { rowViews.removeLast().removeFromSuperview() }
         while rowViews.count < count {
             let view = BrainStepRowView()
-            view.onClick = { [weak self] id, double in self?.env?.chooseStep(id, double) }
+            view.onClick = { [weak self] id, double in self?.env?.pressStep(id, double) }
             view.onHover = { [weak self] id in self?.env?.hoverStep(id) }
             view.onMenu = { [weak self] item, id in self?.env?.menu(item, id) }
             view.menuSections = { [weak self] row in
@@ -202,8 +218,9 @@ final class BrainWorkView: UIView, BrainAccountContent {
     }
 
     private func buildRows(_ work: BrainAccountItem.Work) {
-        for entry in cards { entry.card.removeFromSuperview() }
+        var held = cards
         cards = []
+        defer { for entry in held { entry.card.removeFromSuperview() } }
         cardAfter = [:]
         shown = []
         guard open, let env, let itemID = item?.id else {
@@ -227,7 +244,9 @@ final class BrainWorkView: UIView, BrainAccountContent {
             var context = BrainStepRowView.Context()
             context.previous = index > 0 ? list.row(id: shown[index - 1]) : nil
             context.next = index + 1 < shown.count ? list.row(id: shown[index + 1]) : nil
-            context.isCursor = env.cursor == id
+            context.isCursor = env.isPage ? env.interaction.folds.showsCard(of: id) : env.cursor == id
+            context.isPage = env.isPage
+            context.scale = env.rowTextScale
             context.isHovered = env.hovered == id && env.cursor != id
             context.query = list.filter.query
             context.input = env.input
@@ -235,10 +254,16 @@ final class BrainWorkView: UIView, BrainAccountContent {
             rowViews[index].configure(row: row, context: context)
         }
         for spec in specs where shown.contains(spec.stepID) {
+            let key = cardKey(spec, env: env)
+            if let at = held.firstIndex(where: { $0.stepID == spec.stepID && $0.key == key }) {
+                cards.append(held.remove(at: at))
+                cardAfter[spec.stepID] = spec
+                continue
+            }
             guard let card = env.makeCard(for: spec) else { continue }
-            card.onLayoutChange = { [weak env] in env?.heightChanged() }
+            card.onLayoutChange = { [weak env] in env?.cardChanged(itemID) }
             frameView.addSubview(card)
-            cards.append((spec.stepID, card))
+            cards.append((spec.stepID, card, key))
             cardAfter[spec.stepID] = spec
         }
         let remaining = work.stepIDs.count - cap
@@ -264,6 +289,78 @@ final class BrainWorkView: UIView, BrainAccountContent {
         }
     }
 
+    /// What a card was made for: a card that would say the same is kept as it is, with whatever was
+    /// unfolded in it.
+    private func cardKey(_ spec: BrainAccountEnv.CardSpec, env: BrainAccountEnv) -> Int {
+        var hasher = Hasher()
+        hasher.combine(spec.live)
+        hasher.combine(env.showsWholeOutput(of: spec.stepID))
+        hasher.combine(env.model.turn.outcome)
+        hasher.combine(traitCollection.userInterfaceStyle)
+        hasher.combine(env.epoch)
+        if let step = env.model.step(id: spec.stepID) {
+            hasher.combine(step.status)
+            hasher.combine(step.recovered)
+            hasher.combine(step.outputLines.count)
+            hasher.combine(step.call?.call.output?.utf8.count ?? 0)
+        }
+        return hasher.finalize()
+    }
+
+    /// The line, then each step with its card after it.
+    private func readingOrder() -> [Any] {
+        var order: [Any] = [line]
+        for (id, view) in zip(shown, rowViews) {
+            order.append(view)
+            if let card = cards.first(where: { $0.stepID == id })?.card { order.append(card) }
+        }
+        if !moreButton.isHidden, open { order.append(moreButton) }
+        return order
+    }
+
+    /// Holds the line `depth` points down the steps it is the head of, never past the last of them.
+    func pin(at depth: CGFloat) {
+        let lowest = max(0, bounds.height - line.bounds.height - 8)
+        let next = open && env?.isPage == true ? min(max(depth, 0), lowest) : 0
+        guard next != pinned else { return }
+        pinned = next
+        line.frame.origin.y = next
+    }
+
+    /// Where a step's row stands in the view, nil where it is not among the rows made.
+    func rowFrame(of step: String) -> CGRect? {
+        guard open, let at = shown.firstIndex(of: step), rowViews.indices.contains(at) else { return nil }
+        layoutIfNeeded()
+        return rowViews[at].frame.offsetBy(dx: 0, dy: frameView.frame.minY)
+    }
+
+    private func currentRows() -> [String: CGFloat] {
+        Dictionary(zip(shown, rowViews.map(\.frame.minY)), uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Slides the rows under a card that opened or closed to where they now stand, and uncovers the
+    /// card as they go.
+    func settle(_ motion: BrainAccountMotion) {
+        layoutIfNeeded()
+        let before = rowsBefore
+        rowsBefore = [:]
+        guard open, !before.isEmpty else { return }
+        for (id, view) in zip(shown, rowViews) {
+            if let was = before[id] { motion.slide(view, from: was - view.frame.minY) }
+        }
+        guard let moved = zip(shown, rowViews).first(where: { id, view in
+            before[id].map { abs($0 - view.frame.minY) > 0.5 } ?? false
+        }), let at = shown.firstIndex(of: moved.0), at > 0 else { return }
+        for (index, entry) in cards.enumerated() {
+            guard let row = shown.firstIndex(of: entry.stepID) else { continue }
+            if row == at - 1 {
+                motion.uncover(entry.card, from: 0)
+            } else if row >= at, cards.indices.contains(index), let was = before[entry.stepID] {
+                motion.slide(entry.card, from: was - rowViews[row].frame.minY)
+            }
+        }
+    }
+
     private struct Placement {
         var line: CGFloat
         var rows: [CGRect]
@@ -274,37 +371,50 @@ final class BrainWorkView: UIView, BrainAccountContent {
     }
 
     private func placement(width: CGFloat) -> Placement {
-        let line: CGFloat = 36
+        let line = lineHeight(width: width)
         guard open, let env else {
             return Placement(line: line, rows: [], cards: [], more: 0, frame: 0, total: line)
         }
         let inner = width - 2
+        let lead: CGFloat = env.isPage ? 10 : 36
+        let tail: CGFloat = env.isPage ? 10 : 12
         var y: CGFloat = 4
         var rowFrames: [CGRect] = []
         var cardFrames: [CGRect] = []
         let list = env.list
         var cardIndex = 0
         for id in shown {
-            let height = CGFloat(list.row(id: id)?.height(input: env.input) ?? 28)
+            let height = env.rowHeight(list.row(id: id))
             rowFrames.append(CGRect(x: 0, y: y, width: inner, height: height))
             y += height
             if cardIndex < cards.count, cards[cardIndex].stepID == id {
                 let card = cards[cardIndex].card
-                let cardWidth = inner - 36 - 12
+                let cardWidth = inner - lead - tail
                 let fit = card.fittedHeight(width: cardWidth)
-                cardFrames.append(CGRect(x: 36, y: y + 4, width: cardWidth, height: fit))
+                cardFrames.append(CGRect(x: lead, y: y + 4, width: cardWidth, height: fit))
                 y += fit + 12
                 cardIndex += 1
             }
         }
         var more: CGFloat = 0
         if !moreButton.isHidden || !moreNote.isHidden {
-            more = 30
+            more = env.isPage ? 44 : 30
             y += more
         }
         y += 4
         return Placement(line: line, rows: rowFrames, cards: cardFrames, more: more, frame: y, total: line + y)
     }
+
+    /// How tall the line is: one row beside the head, and on a page as many as its words take, two
+    /// at the most, with a thumb's room around them.
+    private func lineHeight(width: CGFloat) -> CGFloat {
+        guard env?.isPage == true else { return 36 }
+        let room = max(60, width - wordsLeading - 14 - countWidth - 10)
+        return max(TouchSlop.hit, BrainText.height(words.attributedText, width: room, lines: 2) + 22)
+    }
+
+    private var wordsLeading: CGFloat { 24 + CGFloat(markViews.count) * 20 + 6 }
+    private var countWidth: CGFloat { ceil(count.attributedText?.size().width ?? 0) + 1 }
 
     static func fit(_ view: UIView, width: CGFloat) -> CGFloat {
         view.frame = CGRect(x: 0, y: 0, width: width, height: 10)
@@ -325,7 +435,9 @@ final class BrainWorkView: UIView, BrainAccountContent {
     override func layoutSubviews() {
         super.layoutSubviews()
         let place = placement(width: bounds.width)
-        line.frame = CGRect(x: 0, y: 0, width: bounds.width, height: place.line)
+        if !open { pinned = 0 }
+        pinned = min(pinned, max(0, bounds.height - place.line - 8))
+        line.frame = CGRect(x: 0, y: pinned, width: bounds.width, height: place.line)
         chevron.frame = CGRect(x: 6, y: 0, width: 14, height: place.line)
         var x: CGFloat = 24
         for view in markViews {
@@ -335,7 +447,14 @@ final class BrainWorkView: UIView, BrainAccountContent {
         let chipSize = chip.intrinsicContentSize
         chip.frame = CGRect(x: bounds.width - 10 - chipSize.width, y: (place.line - chipSize.height) / 2, width: chipSize.width, height: chipSize.height)
         let textSize = words.attributedText?.size() ?? .zero
-        words.frame = CGRect(x: x + 6, y: (place.line - ceil(textSize.height)) / 2, width: max(0, chip.frame.minX - x - 14), height: ceil(textSize.height))
+        if env?.isPage == true {
+            let width = countWidth
+            count.frame = CGRect(x: bounds.width - 14 - width, y: 0, width: width, height: place.line)
+            words.frame = CGRect(
+                x: x + 6, y: 0, width: max(60, count.frame.minX - 10 - x - 6), height: place.line)
+        } else {
+            words.frame = CGRect(x: x + 6, y: (place.line - ceil(textSize.height)) / 2, width: max(0, chip.frame.minX - x - 14), height: ceil(textSize.height))
+        }
         guard open else { return }
         frameView.frame = CGRect(x: 0, y: place.line, width: bounds.width, height: place.frame)
         for (view, frame) in zip(rowViews, place.rows) { view.frame = frame }
@@ -344,7 +463,7 @@ final class BrainWorkView: UIView, BrainAccountContent {
             let y = (place.rows.last?.maxY ?? 4) + (place.cards.last.map { $0.maxY + 8 - (place.rows.last?.maxY ?? 0) } ?? 0)
             let base = max(y, (place.cards.last?.maxY ?? 0) + 8)
             let size = moreButton.intrinsicContentSize
-            moreButton.frame = CGRect(x: 14, y: base + 4, width: size.width, height: 22)
+            moreButton.frame = CGRect(x: 14, y: base + 4, width: size.width, height: place.more - 8)
             moreNote.frame = CGRect(x: 14, y: base + 4, width: bounds.width - 28, height: 22)
         }
     }

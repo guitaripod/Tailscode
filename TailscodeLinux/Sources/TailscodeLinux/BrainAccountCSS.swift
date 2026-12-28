@@ -112,7 +112,6 @@ enum BrainAccountCSS {
             padding: 0px 14px 6px 14px;
         }
         .bn-dcard-flat { margin-left: 0px; }
-        .bn-dcard-preview { border-style: dashed; border-left-style: solid; opacity: 0.92; }
         .bn-dcard .bn-ro-head { padding: 0px; }
         .bn-dcard .bn-ro-body { padding: 0px; }
         .bn-dcard .bn-ro-foot { padding: 0px; margin-top: 8px; }

@@ -15,7 +15,7 @@ final class AccountCell {
     var justNowLabel: UnsafeMutablePointer<GtkWidget>?
     var actions: UnsafeMutablePointer<GtkWidget>?
     var copyButton: UnsafeMutablePointer<GtkWidget>?
-    var pages: [(stepID: String, page: BrainReadout.Page)] = []
+    var pages: [(spec: BrainAccount.CardSpec, page: BrainReadout.Page)] = []
     var rows: [WorkRows] = []
     var cursorPage: BrainReadout.Page?
     var unfoldable = false
@@ -76,7 +76,8 @@ extension BrainAccount {
             let stamp = workStamps[entry.id] ?? 0
             let cards = cardSteps(for: entry, work: work)
             let open = isOpen(entry, work: work)
-            return "w|\(entry.id)|\(stamp)|\(open)|\(cards.map { "\($0.id)\($0.live)\($0.preview)" }.joined(separator: ","))|\(rowCap(entry.id))|\(cursor ?? "-")|\(stamp)"
+            let cursorHere = cursor.flatMap { work.stepIDs.contains($0) ? $0 : nil }
+            return "w|\(entry.id)|\(stamp)|\(open)|\(cards.map { "\($0.id)\($0.live)" }.joined(separator: ","))|\(rowCap(entry.id))|\(cursorHere ?? "-")|\(stamp)"
         case .asked(let asked):
             return "q|\(asked.id)|\(asked.text.utf8.count)|\(expandedText.contains(entry.id))|\(stamp)"
         case .plan(let plan):
@@ -87,32 +88,41 @@ extension BrainAccount {
         }
     }
 
-    struct CardSpec {
+    struct CardSpec: Equatable {
         let id: String
-        let preview: Bool
         let live: Bool
+        /// What the step had done when the card was made: a card that would say the same is kept as
+        /// it is, with whatever was unfolded in it.
+        let mark: Int
     }
 
-    /// The steps of a work line whose card is open under them: the cursor's, the hovered one's as
-    /// a preview beside it, and the step a running turn is on while the account follows it.
+    /// Whether a step's card opens under its row: in one column, where no detail stands beside.
+    var opensCardsInPlace: Bool {
+        let metrics = owner.metrics(of: .story)
+        return metrics.accountLayout == .single || metrics.arrangement == .accordion
+    }
+
+    /// The steps of an open work line whose cards the person has open under them. A step that is
+    /// only hovered, or that a running turn has come to, opens nothing.
     func cardSteps(for entry: AccountEntry, work: AccountEntry.Work) -> [CardSpec] {
-        guard owner.metrics(of: .story).accountLayout == .single || owner.metrics(of: .story).arrangement == .accordion
-        else { return [] }
+        guard opensCardsInPlace, folds.isOpen(line: entry.id) else { return [] }
+        return folds.openCards(in: work.stepIDs).map { id in
+            CardSpec(id: id, live: isRunningStep(id), mark: cardMark(id))
+        }
+    }
+
+    private func cardMark(_ id: String) -> Int {
         let model = owner.model
-        var out: [CardSpec] = []
-        let cursor = model.pinnedStep
-        if let cursor, work.stepIDs.contains(cursor) {
-            out.append(CardSpec(id: cursor, preview: false, live: isRunningStep(cursor)))
+        var hasher = Hasher()
+        hasher.combine(model.turn.outcome)
+        hasher.combine(model.steps.count)
+        if let step = model.step(id: id) {
+            hasher.combine(step.status)
+            hasher.combine(step.recovered)
+            hasher.combine(step.outputLines.count)
+            hasher.combine(step.call?.call.output?.utf8.count ?? 0)
         }
-        if let hovered = model.browseState.hovered, hovered != cursor, work.stepIDs.contains(hovered),
-            owner.metrics(of: .story).arrangement != .accordion || true
-        {
-            out.append(CardSpec(id: hovered, preview: true, live: false))
-        }
-        if out.isEmpty, liveTip(work: work), let last = work.stepIDs.last, isRunningStep(last) {
-            out.append(CardSpec(id: last, preview: false, live: true))
-        }
-        return out
+        return hasher.finalize()
     }
 
     private func isRunningStep(_ id: String) -> Bool {
@@ -164,7 +174,9 @@ extension BrainAccount {
 
     /// A small flat button that sets the cursor to a step: the number a reader presses to go
     /// where the item is in the list and the head.
-    func stepChip(_ text: String, stepID: String?) -> UnsafeMutablePointer<GtkWidget> {
+    func stepChip(
+        _ text: String, stepID: String?, opensLine: Bool = false
+    ) -> UnsafeMutablePointer<GtkWidget> {
         let button = gtk_button_new()!
         Gtk.addClass(button, "bn-sn")
         gtk_button_set_child(ptr(button), BrainUI.label(text, "bn-sn-text"))
@@ -173,7 +185,13 @@ extension BrainAccount {
         let ref = self.ref
         if let stepID {
             Gtk.connect(UnsafeMutableRawPointer(button), "clicked") {
-                Gtk.onMain { ref.view?.accountChooseStep(stepID, fromAccount: true) }
+                Gtk.onMain {
+                    if opensLine {
+                        ref.view?.accountOpenLine(at: stepID)
+                    } else {
+                        ref.view?.accountChooseStep(stepID, fromAccount: true)
+                    }
+                }
             }
         } else {
             gtk_widget_set_sensitive(button, 0)

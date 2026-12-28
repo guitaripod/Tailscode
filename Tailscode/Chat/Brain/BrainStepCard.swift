@@ -11,6 +11,8 @@ final class BrainStepCard: UIView {
         var isPreview = false
         var isLive = false
         var bordered = true
+        /// The card stands on a page of its own, where the cursor is not something a person sees.
+        var isPage = false
     }
 
     var onCopy: ((String) -> Void)?
@@ -30,6 +32,8 @@ final class BrainStepCard: UIView {
     private var zone = NeuralZone.shell
     private var style = Style()
     private var outputExpanded = false
+    /// The step the card is of.
+    private(set) var stepID: String?
     private var fullOutput: [NeuralReadout.OutputLine] = []
     private var model: NeuralBrainModel?
     private var showsAllCommand = false
@@ -92,6 +96,7 @@ final class BrainStepCard: UIView {
         model = newModel
         style = newStyle
         outputExpanded = expanded
+        stepID = new.stepID
         zone = new.header.zone
         fullOutput = []
         for view in stack.arrangedSubviews {
@@ -123,7 +128,7 @@ final class BrainStepCard: UIView {
             symbol: BrainCanvas.symbol(for: Self.verdict(of: step.header.chip.kind)))
         let pinned = UILabel()
         pinned.attributedText = NSAttributedString(
-            string: step.header.isPinned ? "\u{2022} " + NeuralReading.pinnedLabel.lowercased() : "",
+            string: step.header.isPinned && !style.bordered ? "\u{2022} " + NeuralReading.pinnedLabel.lowercased() : "",
             attributes: BrainType.attributes(traitCollection, .rowNote, color: Theme.Color.secondaryLabel))
         let counter = UILabel()
         counter.attributedText = NSAttributedString(

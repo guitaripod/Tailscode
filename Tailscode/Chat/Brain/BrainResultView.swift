@@ -125,8 +125,11 @@ final class BrainResultView: UIView, BrainAccountContent {
         BrainUnfixedRow(item: item) { [weak self] in self?.env?.chooseStep(item.stepID, false) }
     }
 
+    /// The air at the block's sides, which a page already has.
+    private var side: CGFloat { env?.isPage == true ? 0 : 16 }
+
     func height(forWidth width: CGFloat) -> CGFloat {
-        let inner = width - 32 - 24
+        let inner = width - side * 2 - 24
         let total = groups.reduce(CGFloat(0)) { sum, view in
             sum + ((view as? BrainResultGroup)?.height(forWidth: inner) ?? 0)
         }
@@ -135,7 +138,7 @@ final class BrainResultView: UIView, BrainAccountContent {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        card.frame = CGRect(x: 16, y: 12, width: bounds.width - 32, height: bounds.height - 12 - 16)
+        card.frame = CGRect(x: side, y: 12, width: bounds.width - side * 2, height: bounds.height - 12 - 16)
         let inner = card.bounds.width - 24
         var y: CGFloat = 12
         for view in groups {

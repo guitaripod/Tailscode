@@ -15,8 +15,8 @@ extension BrainOpenView {
         guard id != followedReplayStep else { return }
         followedReplayStep = id
         Theme.Haptics.step()
-        madeAccount?.suppressRevealOnce(id)
-        browse(.click(id, double: false), followsGist: false)
+        let follow = { self.browse(.click(id, double: false), followsGist: false) }
+        if let madeAccount { madeAccount.pressing(follow) } else { follow() }
     }
 
     func footerRead(model: NeuralBrainModel, time: Double) {
@@ -69,27 +69,83 @@ extension BrainOpenView {
     }
 
     func toggleText(_ id: String) {
-        if env.interaction.expandedText.contains(id) {
-            env.interaction.expandedText.remove(id)
-        } else {
-            env.interaction.expandedText.insert(id)
-        }
-        madeAccount?.restyle()
+        env.interaction.expandedText.formSymmetricDifference([id])
+        pauseFollowing()
+        madeAccount?.restyle(holding: id, moves: true)
     }
 
+    /// A press on a work line opens it or folds it, and changes nothing else.
     func toggleWork(_ id: String) {
-        if env.interaction.unfolded.contains(id) {
-            env.interaction.unfolded.remove(id)
-        } else {
-            env.interaction.unfolded.insert(id)
+        env.interaction.folds.toggle(line: id, steps: madeAccount?.steps(of: id) ?? [])
+        pauseFollowing()
+        madeAccount?.restyle(holding: id, moves: true)
+    }
+
+    /// A press on a step inside the account. Where cards open under their rows it opens or closes
+    /// that one card; the cursor goes to a step that opened, and the page stays where it is.
+    func pressStep(_ id: String, double: Bool) {
+        guard env.inlineCards else {
+            madeAccount?.pressing { browse(.click(id, double: double)) }
+            return
         }
-        madeAccount?.restyle()
+        let opened = env.interaction.folds.press(step: id)
+        let line = madeAccount?.item(holding: id)
+        pauseFollowing()
+        madeAccount?.pressing {
+            madeAccount?.restyle(holding: line, moves: true)
+            if opened { browse(.click(id, double: false)) }
+        }
+    }
+
+    /// Opens every work line, or folds them all and puts their cards away.
+    func setAllLines(open: Bool) {
+        guard let account = madeAccount else { return }
+        if open {
+            env.interaction.folds.open(lines: account.lineIDs)
+        } else {
+            env.interaction.folds.foldAll()
+        }
+        Theme.Haptics.selection()
+        pauseFollowing()
+        account.restyle(holding: nil, moves: false)
+    }
+
+    /// Whether any work line is open: what the button that opens or folds them all offers.
+    var hasOpenLines: Bool {
+        madeAccount?.lineIDs.contains { env.interaction.folds.isOpen(line: $0) } ?? false
+    }
+
+    /// Somebody is reading here, so a running turn stops carrying the page to its end.
+    private func pauseFollowing() {
+        guard browseModel?.scrollStopsFollowing == true else { return }
+        browse(.scrolled(manual: true))
     }
 
     func moreRows(_ id: String) {
         let current = env.interaction.rowCaps[id] ?? 40
         env.interaction.rowCaps[id] = min(current + 40, 400)
-        madeAccount?.restyle()
+        madeAccount?.restyle(holding: id, moves: false)
+    }
+
+    /// The whole of a long output was asked for or put away: on a page for that step alone, and
+    /// beside the head for the step the cursor is on, which is brought to it first.
+    func setWholeOutput(of step: String, _ expanded: Bool) {
+        guard env.isPage else {
+            if browseModel?.pinnedStep != step { madeAccount?.pressing { browse(.click(step, double: false)) } }
+            setOutputExpanded(expanded)
+            return
+        }
+        if expanded { env.interaction.wholeOutputs.insert(step) } else { env.interaction.wholeOutputs.remove(step) }
+        madeAccount?.restyle(holding: madeAccount?.item(holding: step), moves: false)
+    }
+
+    /// Space or `o` on a page: the long output of the card the cursor is on opens whole and the page
+    /// goes to it, or folds and the page goes back.
+    func toggleWholeOutputAtCursor() {
+        guard let step = browseModel?.pinnedStep, env.interaction.folds.showsCard(of: step) else { return }
+        env.outputExpanded = !env.interaction.wholeOutputs.contains(step)
+        setWholeOutput(of: step, env.outputExpanded)
+        madeAccount?.settleReader()
     }
 
     func setOutputExpanded(_ expanded: Bool) {

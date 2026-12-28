@@ -104,12 +104,18 @@ extension BrainOpenView {
             case .focusList:
                 madeList?.endSearch()
                 accordionHeader.endSearch()
+                reader?.bar?.endSearch()
                 _ = becomeFirstResponder()
             case .focusSearch:
-                if metrics.arrangement == .split { list.focusSearch() } else { accordionHeader.focusSearch() }
+                if let bar = reader?.bar { bar.focusSearch() } else if metrics.arrangement == .split { list.focusSearch() } else { accordionHeader.focusSearch() }
             case .expandOutputToggle:
-                env.outputExpanded = model.browseState.outputExpanded
-                madeAccount?.restyle()
+                if env.isPage {
+                    toggleWholeOutputAtCursor()
+                } else {
+                    env.outputExpanded = model.browseState.outputExpanded
+                    madeAccount?.restyle()
+                }
+            case .foldLinesToggle: setAllLines(open: !hasOpenLines)
             case .showLegend: showLegend()
             case .hideLegend: hideLegend()
             case .collapseBrain: actions?.toggle(turnID)
@@ -156,6 +162,7 @@ extension BrainOpenView {
         } else {
             accordionHeader.configure(list: list, searchOpen: model.browseState.searchOpen)
             if metrics.isPhone { refreshCompactList(model: model, list: list) }
+            refreshReader(list: list, searchOpen: model.browseState.searchOpen)
         }
         stage.refresh()
         stage.setRing(currentRing(model))

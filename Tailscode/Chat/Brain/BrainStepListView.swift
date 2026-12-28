@@ -22,6 +22,8 @@ final class BrainListHeader: UIView, UITextFieldDelegate {
     /// A phone's single bar: the zone chips take the room the search and the count leave, and the
     /// count opens the account.
     var onCount: (() -> Void)?
+    /// False on the account's own page, whose count says how many steps are shown and leads nowhere.
+    var opensAccount = true
 
     private let searchButton = UIButton(type: .system)
     private let field = UITextField()
@@ -123,7 +125,7 @@ final class BrainListHeader: UIView, UITextFieldDelegate {
         field.layer.borderColor = BrainCanvas.rule.resolvedColor(with: traitCollection).cgColor
         field.backgroundColor = Theme.Color.background
         let filtered = list.filter.isActive
-        let countWords = leading == nil ? list.countLabel : list.countLabel + " \u{203A}"
+        let countWords = leading == nil || !opensAccount ? list.countLabel : list.countLabel + " \u{203A}"
         count.attributedText = NSAttributedString(
             string: countWords,
             attributes: BrainType.attributes(traitCollection,
@@ -176,7 +178,7 @@ final class BrainListHeader: UIView, UITextFieldDelegate {
         failed.isHidden = true
         let reach = max(TouchSlop.hit, searchButton.sizeThatFits(CGSize(width: 60, height: 30)).width)
         cancel.isHidden = !searchOpen
-        countButton.isHidden = searchOpen
+        countButton.isHidden = searchOpen || !opensAccount
         if searchOpen {
             searchButton.frame = .zero
             leading?.isHidden = true

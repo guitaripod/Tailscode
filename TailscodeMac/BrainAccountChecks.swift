@@ -340,7 +340,7 @@ enum BrainAccountChecks {
 
     private static func firstStep(of entry: AccountEntry?) -> String? { entry?.stepIDs.first }
 
-    private static func workValue(_ entry: AccountEntry) -> AccountEntry.Work {
+    static func workValue(_ entry: AccountEntry) -> AccountEntry.Work {
         if case .work(let value) = entry.kind { return value }
         fatalError("not a work line")
     }
@@ -655,6 +655,7 @@ enum BrainAccountChecks {
         try check(
             account.cells.values.contains { ($0 as? AccountWorkCell)?.drawnWords.isEmpty == false },
             "a work line says what ran")
+        try folds(account, check)
 
         fixture.resize(to: 1420)
         settle(row)
@@ -698,6 +699,9 @@ enum BrainAccountChecks {
     private static func followsInsideRealize(
         _ account: BrainAccountView, _ check: (Bool, String) throws -> Void
     ) throws {
+        account.folds.open(lines: account.entries.filter(\.isWork).map(\.id))
+        account.refresh(immediate: true)
+        account.realize()
         try check(account.maxScroll > 200, "the running story is long enough to follow (\(Int(account.maxScroll)) pt)")
         account.realize()
         let clip = account.scroll.contentView
@@ -855,7 +859,7 @@ enum BrainAccountChecks {
             if case .work(let a) = lhs.kind, case .work(let b) = rhs.kind { return a.stepIDs.count < b.stepIDs.count }
             return false
         }), case .work(let value) = work.kind {
-            account.unfolded.insert(work.id)
+            account.folds.open(lines: [work.id])
             account.rowCaps[work.id] = BrainAccountView.rowMax
             if let at = account.entryIndex[work.id] {
                 account.refresh(immediate: true)

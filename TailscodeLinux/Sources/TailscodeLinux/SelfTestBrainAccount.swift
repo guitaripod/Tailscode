@@ -550,6 +550,54 @@ extension SelfTest {
     }
 
 
+    /// Nothing in the account opens or folds unless it was pressed: a second card leaves the first
+    /// one and everything above it where it was, a hover opens nothing, and one key opens every line.
+    private static func checkAccountFolds(
+        _ view: BrainView, _ account: BrainAccount, _ expect: (Bool, String) throws -> Void
+    ) throws {
+        let long = account.entries.first { entry in
+            if case .work(let work) = entry.kind { return work.stepIDs.count >= 3 }
+            return false
+        }
+        guard let long, case .work(let work) = long.kind else { throw SelfTestFailure("brain: no long work line") }
+        view.accountToggleAllLines()
+        settleAccount(view)
+        try expect(account.folds == NeuralFolds(), "folding every line puts every card away")
+        view.accountToggleWork(long.id)
+        settleAccount(view)
+        let first = work.stepIDs[0], third = work.stepIDs[2]
+        view.accountPressStep(first, double: false)
+        settleAccount(view)
+        let page = account.cells[long.id]?.pages.first?.page
+        let scroll = account.scroll
+        let top = account.entryIndex[long.id].map { account.offsets[$0] }
+        view.accountPressStep(third, double: false)
+        settleAccount(view)
+        let pages = account.cells[long.id]?.pages ?? []
+        try expect(
+            pages.map(\.spec.id) == [first, third] && pages.first?.page === page,
+            "a second step's card opens under it and the first one stays, the same card (\(pages.map(\.spec.id)))")
+        try expect(
+            abs(account.scroll - scroll) < 0.5 && account.entryIndex[long.id].map { account.offsets[$0] } == top,
+            "and the page does not move under the press")
+        view.accountHover(work.stepIDs[1])
+        settleAccount(view)
+        try expect((account.cells[long.id]?.pages.count ?? 0) == 2, "a hover opens nothing")
+        view.accountHover(nil)
+        view.accountPressStep(first, double: false)
+        settleAccount(view)
+        try expect(
+            account.cells[long.id]?.pages.map(\.spec.id) == [third] && account.folds.isOpen(line: long.id),
+            "a second press closes that card alone")
+        view.accountToggleAllLines()
+        view.accountToggleAllLines()
+        settleAccount(view)
+        try expect(
+            account.entries.filter(\.isWork).allSatisfy { account.folds.isOpen(line: $0.id) }, "one key opens every line")
+        view.accountToggleAllLines()
+        settleAccount(view)
+    }
+
     private static func checkAccountMoves(_ expect: (Bool, String) throws -> Void) throws {
         let (row, builder) = try accountRow("account")
         let bed = try BrainBed(row: row, width: 1100, key: "st-account-moves", policy: { builder.brainPolicy })
@@ -575,7 +623,7 @@ extension SelfTest {
         if let other { view.accountToggleWork(other) }
         settleAccount(view)
         try expect(
-            view.model.pinnedStep == cursor && other.map({ account.unfolded.contains($0) }) == true,
+            view.model.pinnedStep == cursor && other.map({ account.folds.isOpen(line: $0) }) == true,
             "unfolding another work line keeps the cursor where it is")
         try expect(
             account.cells.values.contains { $0.cursorPage != nil },
@@ -583,8 +631,11 @@ extension SelfTest {
         if let other { view.accountToggleWork(other) }
         settleAccount(view)
         try expect(
-            view.model.pinnedStep == cursor && !account.unfolded.contains(other ?? ""),
+            view.model.pinnedStep == cursor && !account.folds.isOpen(line: other ?? ""),
             "folding it again keeps it too")
+        try checkAccountFolds(view, account, expect)
+        if let cursor { view.browse(.click(cursor, double: false)) }
+        settleAccount(view)
 
         try expect(account.maxScroll > 1, "the account has room to scroll")
         account.driveScroll(-1_000_000)
@@ -627,7 +678,7 @@ extension SelfTest {
         account.driveScroll(60)
         settleAccount(view)
         let held = account.anchor()
-        let state = (cursor, account.unfolded)
+        let state = (cursor, account.folds)
         for width in [1440, 1100, 760, 1920, 1100] {
             gtk_widget_set_size_request(bed.holder, Int32(width), -1)
             gtk_window_set_default_size(ptr(bed.window), Int32(width + 40), 1000)
@@ -637,7 +688,7 @@ extension SelfTest {
         _ = brainPump(0.6)
         let after = account.anchor()
         try expect(
-            view.model.pinnedStep == state.0 && account.unfolded == state.1 && view.phase == .open,
+            view.model.pinnedStep == state.0 && account.folds == state.1 && view.phase == .open,
             "resizing across the split and the accordion keeps the cursor and what was unfolded")
         try expect(
             held?.index == after?.index || (held != nil && after != nil && abs(held!.index - after!.index) <= 1),
@@ -725,14 +776,22 @@ extension SelfTest {
         settleAccount(live.view)
         guard let account = live.view.account else { throw SelfTestFailure("brain: no account while live") }
         try expect(
-            live.view.model.stepList.isFollowing && account.cells.values.contains { $0.rows.isEmpty == false },
-            "a running turn's newest work line is open and the account follows it")
-        try expect(
-            account.visibleText.contains("ffmpeg") && account.cells.values.contains { !$0.pages.isEmpty },
-            "with the running step's card, output tail and all, under its row")
+            live.view.model.stepList.isFollowing && account.folds == NeuralFolds()
+                && account.cells.values.allSatisfy { $0.rows.isEmpty && $0.pages.isEmpty },
+            "a running turn is followed and opens nothing by itself")
         try expect(
             account.maxScroll <= 0 || account.scroll >= account.maxScroll - 1,
-            "and sits at its end")
+            "and it sits at its end")
+        if let running = live.view.model.steps.last?.id {
+            live.view.browse(.click(running, double: false))
+            settleAccount(live.view)
+            try expect(
+                account.visibleText.contains("ffmpeg") && account.cells.values.contains { !$0.pages.isEmpty },
+                "going to the running step opens its card, output tail and all, under its row")
+            live.view.accountJumpToLatest()
+            settleAccount(live.view)
+            try expect(live.view.model.stepList.isFollowing, "the way back follows it again")
+        }
         account.driveScroll(-40)
         _ = brainPump(0.3)
         try expect(

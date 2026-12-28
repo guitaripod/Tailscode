@@ -61,6 +61,7 @@ final class BrainOpenView: UIView, BrainBrowsing {
 
     var account: BrainAccountView {
         if let madeAccount { return madeAccount }
+        env.isPage = metrics.isPhone
         let made = BrainAccountView(env: env)
         made.onStage = { [weak self] index in self?.openStage(index) }
         made.onShort = { [weak self] short in self?.setGistTold(!short) }
@@ -251,9 +252,13 @@ final class BrainOpenView: UIView, BrainBrowsing {
         }
         env.chooseStep = { [weak self] id, double in
             guard let self else { return }
-            self.madeAccount?.suppressRevealOnce(id)
+            self.env.interaction.followedCursor = nil
             self.browse(.click(id, double: double))
         }
+        env.pressStepNote = { [weak self] id in
+            self?.madeAccount?.pressing { self?.browse(.click(id, double: false)) }
+        }
+        env.pressStep = { [weak self] id, double in self?.pressStep(id, double: double) }
         env.hoverStep = { [weak self] id in self?.hoverFromList(id) }
         env.copyStep = { [weak self] id in self?.copySubject(of: id) }
         env.replyStep = { [weak self] id in self?.browse(.reply(id)) }
@@ -261,7 +266,7 @@ final class BrainOpenView: UIView, BrainBrowsing {
         env.toggleText = { [weak self] id in self?.toggleText(id) }
         env.toggleWork = { [weak self] id in self?.toggleWork(id) }
         env.moreRows = { [weak self] id in self?.moreRows(id) }
-        env.toggleOutput = { [weak self] expanded in self?.setOutputExpanded(expanded) }
+        env.toggleOutput = { [weak self] step, expanded in self?.setWholeOutput(of: step, expanded) }
         env.openAgent = { [weak self] id in
             guard let self else { return }
             self.actions?.revealAgent(self.turnID, id)

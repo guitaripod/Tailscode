@@ -222,7 +222,6 @@ final class AccountReadoutPage: NSView {
     let mode: Mode
     unowned let owner: BrainAccountView
     var paint: AccountPaint
-    var isPreview = false { didSet { needsDisplay = true } }
     var isLive = false
     private(set) var zone: NeuralZone?
     let header: AccountPageHeader
@@ -430,7 +429,7 @@ final class AccountReadoutPage: NSView {
         AccountPageHeader.Content(
             leadWord: lead, leadMotion: warn ? .heartbeat : .breath, leadWarn: warn, zone: header.zone,
             zoneWord: header.label, chipWord: header.chip.word, chipTone: header.chip.tone,
-            chipVerdict: verdictOf(header.chip.kind), pinned: header.isPinned, counter: header.counter)
+            chipVerdict: verdictOf(header.chip.kind), pinned: header.isPinned && mode == .column, counter: header.counter)
     }
 
     private func headerContent(_ value: NeuralReadout) -> AccountPageHeader.Content {
@@ -560,7 +559,6 @@ final class AccountReadoutPage: NSView {
             NSGraphicsContext.restoreGraphicsState()
             paint.rule2.setStroke()
             shape.lineWidth = 1
-            if isPreview { shape.setLineDash([3, 2.4], count: 2, phase: 0) }
             shape.stroke()
         case .column:
             zoneTone.setFill()

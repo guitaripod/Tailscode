@@ -59,7 +59,7 @@ final class BrainAskedView: UIView, BrainAccountContent {
             ) { [weak self] in
                 guard let self, let env = self.env else { return }
                 env.interaction.askedExpanded.toggle()
-                env.heightChanged()
+                env.itemChanged(BrainAccountItems.askedID)
             }
             let size = more.intrinsicContentSize
             more.frame = CGRect(x: 16, y: text.frame.maxY + 2, width: size.width, height: 20)

@@ -92,7 +92,8 @@ final class BrainAccount: @unchecked Sendable {
     var offsets: [Double] = []
     var total = 0.0
 
-    var unfolded = Set<String>()
+    /// The work lines and the step cards the person has open.
+    var folds = NeuralFolds()
     var expandedText = Set<String>()
     var rowCaps: [String: Int] = [:]
 
@@ -113,6 +114,8 @@ final class BrainAccount: @unchecked Sendable {
     var pendingReveal: (id: String, pad: Double)?
     var lastCursor: String?
     var suppressReveal: String?
+    /// The cards of an item being made again, held until the new item has taken them.
+    var handed: [(spec: CardSpec, page: BrainReadout.Page)] = []
     var realizeScheduled = false
     var refreshTicket = 0
     var lastRefresh = 0.0

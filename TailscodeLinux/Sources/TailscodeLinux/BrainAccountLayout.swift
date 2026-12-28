@@ -210,18 +210,7 @@ extension BrainAccount {
     }
 
     func isOpen(_ entry: AccountEntry, work: AccountEntry.Work) -> Bool {
-        if unfolded.contains(entry.id) { return true }
-        if let cursor = owner.model.pinnedStep, work.stepIDs.contains(cursor) { return true }
-        return liveTip(work: work)
-    }
-
-    /// The work line the running turn is writing into stays open while the account follows it.
-    func liveTip(work: AccountEntry.Work) -> Bool {
-        let model = owner.model
-        guard model.turn.outcome == .running, model.stepList.isFollowing, model.pinnedStep == nil,
-            let last = model.steps.last?.id
-        else { return false }
-        return work.stepIDs.last == last
+        folds.isOpen(line: entry.id)
     }
 
     func rowCap(_ id: String) -> Int { rowCaps[id] ?? Self.initialRows }

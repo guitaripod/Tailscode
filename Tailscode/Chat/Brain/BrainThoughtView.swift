@@ -31,7 +31,7 @@ final class BrainThoughtView: UIView, BrainAccountContent {
         env = newEnv
         itemID = item.id
         expanded = newEnv.interaction.expandedText.contains(item.id)
-        isCursor = newEnv.cursor == new.stepID
+        isCursor = newEnv.cursor == new.stepID && !newEnv.isPage
         isHover = newEnv.hovered == new.stepID
         glyph.set(shape: .circle, color: BrainCanvas.zone(.think))
         text.numberOfLines = expanded ? 0 : 1
@@ -44,8 +44,9 @@ final class BrainThoughtView: UIView, BrainAccountContent {
         }
         chip.configure(title: "#\(new.number)", bordered: false) { [weak self] in
             guard let self, let thought = self.thought else { return }
-            self.env?.chooseStep(thought.stepID, false)
+            self.env?.pressStepNote(thought.stepID)
         }
+        chip.isHidden = newEnv.isPage
         backgroundColor = isCursor ? Theme.Color.accent.wash(0.07) : (isHover ? Theme.Color.accent.wash(0.04) : .clear)
         accessibilityLabel = Localized.text("Thought, %@", new.firstLine)
         accessibilityTraits = isCursor ? [.button, .selected] : .button
@@ -54,8 +55,14 @@ final class BrainThoughtView: UIView, BrainAccountContent {
 
     @objc private func tapped() {
         guard let thought, let env else { return }
+        guard env.isPage else {
+            Theme.Haptics.selection()
+            env.pressStepNote(thought.stepID)
+            return
+        }
+        guard canUnfold else { return }
         Theme.Haptics.selection()
-        env.chooseStep(thought.stepID, false)
+        env.toggleText(itemID)
     }
 
     @objc private func hovered(_ gesture: UIHoverGestureRecognizer) {
@@ -65,6 +72,8 @@ final class BrainThoughtView: UIView, BrainAccountContent {
         default: env.hoverStep(nil)
         }
     }
+
+    private var collapsedHeight: CGFloat { env?.isPage == true ? 36 : 28 }
 
     private var canUnfold: Bool {
         guard let thought else { return false }
@@ -76,9 +85,9 @@ final class BrainThoughtView: UIView, BrainAccountContent {
 
     func height(forWidth width: CGFloat) -> CGFloat {
         guard thought != nil else { return 24 }
-        guard expanded else { return 28 }
+        guard expanded else { return collapsedHeight }
         let room = width - 19 - 8 - 18 - 10 - 90
-        return max(28, BrainText.height(text.attributedText, width: room) + 10)
+        return max(collapsedHeight, BrainText.height(text.attributedText, width: room) + 10)
     }
 
     override func layoutSubviews() {
@@ -88,7 +97,7 @@ final class BrainThoughtView: UIView, BrainAccountContent {
         toggle.isHidden = !showsToggle
         glyph.frame = CGRect(x: 19, y: expanded ? 5 : (bounds.height - 18) / 2, width: 18, height: 18)
         chip.frame = CGRect(x: bounds.width - 12 - chipSize.width, y: expanded ? 4 : (bounds.height - chipSize.height) / 2, width: chipSize.width, height: chipSize.height)
-        var right = chip.frame.minX - 8
+        var right = chip.isHidden ? bounds.width - 12 : chip.frame.minX - 8
         if showsToggle {
             toggle.configure(
                 title: expanded ? Localized.text("Hide") : Localized.text("Show"), bordered: false

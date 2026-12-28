@@ -170,7 +170,7 @@ final class WorkRows: @unchecked Sendable {
             view.copyStep(id)
             return
         }
-        view.accountChooseStep(id, fromAccount: true, double: presses >= 2)
+        view.accountPressStep(id, double: presses >= 2)
     }
 
     private func paint(_ cr: OpaquePointer, width: Double, height: Double) {
@@ -213,10 +213,6 @@ extension BrainAccount {
         let cards = cardSteps(for: entry, work: work)
         if open {
             gtk_box_append(ptr(root), workRows(entry, work, cards: cards, cell: cell))
-        } else {
-            for spec in cards {
-                gtk_box_append(ptr(root), cardView(spec, cell: cell, hang: true))
-            }
         }
         return cell
     }
@@ -265,7 +261,7 @@ extension BrainAccount {
         gtk_box_append(ptr(line), chevron)
         let chipText = BrainWords.stepRange(work.numbers)
         let target = work.chipStepID ?? work.firstStepID
-        let chip = stepChip(chipText, stepID: target)
+        let chip = stepChip(chipText, stepID: target, opensLine: true)
         func minimum(_ widget: UnsafeMutablePointer<GtkWidget>) -> Double {
             var least: Int32 = 0
             var natural: Int32 = 0
@@ -377,7 +373,7 @@ extension BrainAccount {
         }
         for (index, spec) in ordered {
             segment(start..<(index + 1))
-            gtk_box_append(ptr(frame), cardView(spec, cell: cell, hang: true))
+            placeCard(spec, in: frame, cell: cell)
             start = index + 1
         }
         segment(start..<shown.count)
@@ -399,6 +395,19 @@ extension BrainAccount {
     }
 
 
+    /// Puts a step's card under its row: the one that already stood there when it would say the same.
+    private func placeCard(_ spec: CardSpec, in frame: UnsafeMutablePointer<GtkWidget>, cell: AccountCell) {
+        if let at = handed.firstIndex(where: { $0.spec == spec }) {
+            let held = handed.remove(at: at)
+            gtk_box_append(ptr(frame), held.page.root)
+            g_object_unref(UnsafeMutableRawPointer(held.page.root))
+            cell.pages.append(held)
+        } else {
+            gtk_box_append(ptr(frame), cardView(spec, cell: cell, hang: true))
+        }
+        if owner.model.pinnedStep == spec.id { cell.cursorPage = cell.pages.last?.page }
+    }
+
     /// The step's card in place: what the readout used to say about it, under its row. A step
     /// that is running gets the compact one, with the output tail and a caret, because the note
     /// above it already says why.
@@ -417,7 +426,6 @@ extension BrainAccount {
                 Unmanaged<BrainReadout.Page>.fromOpaque(raw).release()
             })
         Gtk.addClass(page.root, "bn-dcard")
-        if spec.preview { Gtk.addClass(page.root, "bn-dcard-preview") }
         if spec.live { Gtk.addClass(page.root, "bn-dcard-live") }
         if !hang { Gtk.addClass(page.root, "bn-dcard-flat") }
         gtk_scrolled_window_set_policy(op(page.scroller), GTK_POLICY_NEVER, GTK_POLICY_NEVER)
@@ -434,7 +442,7 @@ extension BrainAccount {
                 model: model, subject: .now, now: Date(), tz: .current, clock: BrainClock.now,
                 answer: nil, outputLines: lines)
             if case .now(let now) = value.body, let running = now.step {
-                readout.header(for: running.header, to: page)
+                readout.header(for: running.header, to: page, saysPinned: false)
                 readout.buildStep(
                     BrainReadout.StepParts(
                         stepID: running.stepID, header: running.header, subject: running.subject,
@@ -447,14 +455,13 @@ extension BrainAccount {
                 model: model, subject: .step(spec.id), now: Date(), tz: .current, clock: BrainClock.now,
                 answer: nil, outputLines: lines)
             if case .step(let parts) = value.body {
-                readout.header(for: parts.header, to: page)
+                readout.header(for: parts.header, to: page, saysPinned: false)
                 readout.buildStep(BrainReadout.StepParts(parts), in: page)
                 readout.footFacts(parts.facts, in: page)
             }
         }
         gtk_widget_set_visible(page.fade, 0)
-        cell.pages.append((spec.id, page))
-        if !spec.preview { cell.cursorPage = page }
+        cell.pages.append((spec, page))
         return page.root
     }
 

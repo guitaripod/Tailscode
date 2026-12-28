@@ -344,8 +344,16 @@ struct NeuralBrowseKeyTests {
     @Test("tab and keys that mean nothing change nothing")
     func idleKeys() {
         var state = B.state()
-        #expect(B.run(&state, .key(.tab), B.char("z"), B.char("7"), B.char("9"), B.char(" ")).isEmpty)
+        #expect(B.run(&state, .key(.tab), B.char("w"), B.char("7"), B.char("9"), B.char(" ")).isEmpty)
         #expect(state.cursor == nil)
+    }
+
+    @Test("z opens or folds every line of the account and moves nothing")
+    func foldLines() {
+        var state = B.state()
+        let before = state
+        #expect(B.run(&state, B.char("z")) == [.foldLinesToggle])
+        #expect(state == before)
     }
 }
 
@@ -588,7 +596,7 @@ struct NeuralBrowseMouseTests {
     func words() {
         for item in NeuralBrowse.MenuItem.allCases { #expect(!NeuralBrowse.title(of: item).isEmpty) }
         for group in NeuralBrowse.MenuGroup.allCases { #expect(!NeuralBrowse.title(of: group).isEmpty) }
-        #expect(NeuralBrowse.legend.count == 16)
+        #expect(NeuralBrowse.legend.count == 17)
         #expect(NeuralBrowse.legend.allSatisfy { !$0.keys.isEmpty && !$0.does.isEmpty })
         #expect(NeuralBrowse.hint == "up down browse \u{00B7} / filter \u{00B7} c copy \u{00B7} ? keys")
     }
