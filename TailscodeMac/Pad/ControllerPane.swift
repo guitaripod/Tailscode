@@ -11,9 +11,9 @@ final class ControllerPane: NSObject {
     private let picture = PadPictureView()
     private let name = NSTextField(labelWithString: "")
     private let state = MacDialogs.detailLabel("", wraps: true)
-    private let uses = NSSwitch()
-    private let swaps = NSSwitch()
-    private let rumbles = NSSwitch()
+    private lazy var uses = SettingsRow.toggle(PadWords.switchTitle, target: self, action: #selector(usesChanged))
+    private lazy var swaps = SettingsRow.toggle(PadWords.swapsTitle, target: self, action: #selector(swapsChanged))
+    private lazy var rumbles = SettingsRow.toggle(PadWords.rumblesTitle, target: self, action: #selector(rumblesChanged))
     private let reach = NSSegmentedControl(labels: PadReach.allCases.map(\.title), trackingMode: .selectOne, target: nil, action: nil)
     private let restore = NSButton(title: PadWords.restoreAll, target: nil, action: nil)
     private var rows: [PadBindingRow] = []
@@ -44,10 +44,13 @@ final class ControllerPane: NSObject {
         wide(name, isPartOfUse: false)
         wide(state, isPartOfUse: false)
         column.setCustomSpacing(18, after: state)
-        wide(row(PadWords.switchTitle, PadWords.switchDetail, uses, #selector(usesChanged)), isPartOfUse: false)
-        wide(row(PadWords.swapsTitle, PadWords.swapsDetail, swaps, #selector(swapsChanged)))
-        wide(row(PadWords.reachTitle, PadWords.reachDetail, reach, #selector(reachChanged)))
-        wide(row(PadWords.rumblesTitle, PadWords.rumblesDetail, rumbles, #selector(rumblesChanged)))
+        reach.target = self
+        reach.action = #selector(reachChanged)
+        reach.setAccessibilityLabel(PadWords.reachTitle)
+        wide(SettingsRow.make(title: PadWords.switchTitle, detail: PadWords.switchDetail, trailing: [uses]), isPartOfUse: false)
+        wide(SettingsRow.make(title: PadWords.swapsTitle, detail: PadWords.swapsDetail, trailing: [swaps]))
+        wide(SettingsRow.make(title: PadWords.reachTitle, detail: PadWords.reachDetail, trailing: [reach]))
+        wide(SettingsRow.make(title: PadWords.rumblesTitle, detail: PadWords.rumblesDetail, trailing: [rumbles]))
         for section in PadMapEditor.sections() {
             let header = MacDialogs.sectionHeader(section.group.title)
             column.setCustomSpacing(18, after: column.arrangedSubviews.last ?? column)
@@ -74,25 +77,6 @@ final class ControllerPane: NSObject {
             }
         }
         render()
-    }
-
-    private func row(_ title: String, _ detail: String, _ control: NSControl, _ action: Selector) -> NSView {
-        let heading = NSTextField(labelWithString: title)
-        heading.font = MacTheme.Ramp.font(.panelLabel)
-        let text = NSStackView(views: [heading, MacDialogs.detailLabel(detail, wraps: true)])
-        text.orientation = .vertical
-        text.alignment = .leading
-        text.spacing = 2
-        text.setContentHuggingPriority(.init(1), for: .horizontal)
-        control.target = self
-        control.action = action
-        control.setAccessibilityLabel(title)
-        control.setContentHuggingPriority(.required, for: .horizontal)
-        let row = NSStackView(views: [text, control])
-        row.orientation = .horizontal
-        row.alignment = .centerY
-        row.distribution = .fill
-        return row
     }
 
     private func render() {

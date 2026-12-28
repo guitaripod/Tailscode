@@ -77,8 +77,10 @@ final class ServersWindow: NSObject {
     private var capabilityViews: [SetupCapabilitiesView] = []
     /// Each machine's fold, by profile id, held while its row is on the page.
     private var folds: [String: MacSettingsFold.Disclosure] = [:]
-    private let listHeader = MacDialogs.sectionHeader(Localized.text("CONFIGURED"))
-    private let tailnetHeader = MacDialogs.sectionHeader(Localized.text("THIS MAC"))
+    /// Every row's symbol stands in the same width, so the names under one another start together.
+    private static let symbolWidth: CGFloat = 20
+    private let listHeader = MacDialogs.sectionHeader(Localized.text("Servers"))
+    private let tailnetHeader = MacDialogs.sectionHeader(Localized.text("This Mac"))
     private let tailnetCaption = NSTextField(labelWithString: Localized.text("Tailscale"))
     private let tailnetPill = MacDialogs.detailLabel("")
     private let tailnetRemedy = TailnetRemedyView()
@@ -87,7 +89,7 @@ final class ServersWindow: NSObject {
     private var watchingTailnet = false
     private var contentColumn: NSStackView?
     private var tailnetRow: NSStackView?
-    private let addHeader = MacDialogs.sectionHeader(Localized.text("ADD A SERVER"))
+    private let addHeader = MacDialogs.sectionHeader(Localized.text("Add a server"))
     private let statusLabel = NSTextField(wrappingLabelWithString: "")
     private let diagnosisSlot = FillingStack(topDown: true)
     private let passwordHint = NSTextField(wrappingLabelWithString: ServerPasswordRule.summary)
@@ -313,7 +315,7 @@ final class ServersWindow: NSObject {
             accessibilityDescription: ServerLabel.server(profile.backend))?
             .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
         icon.contentTintColor = .secondaryLabelColor
-        icon.setContentHuggingPriority(.required, for: .horizontal)
+        icon.widthAnchor.constraint(equalToConstant: Self.symbolWidth).isActive = true
         let title = NSTextField(labelWithString: profile.name)
         title.font = MacTheme.Ramp.font(.cardTitle)
         title.textColor = .secondaryLabelColor
@@ -343,7 +345,7 @@ final class ServersWindow: NSObject {
         let row = NSStackView(views: [icon, lines, remove])
         row.orientation = .horizontal
         row.distribution = .fill
-        row.alignment = .top
+        row.alignment = .firstBaseline
         row.spacing = MacTheme.Spacing.s
         return row
     }
@@ -361,7 +363,7 @@ final class ServersWindow: NSObject {
             .withSymbolConfiguration(
                 NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
         icon.contentTintColor = MacTheme.Color.brand(profile.backend)
-        icon.setContentHuggingPriority(.required, for: .horizontal)
+        icon.widthAnchor.constraint(equalToConstant: Self.symbolWidth).isActive = true
         let title = NSTextField(labelWithString: profile.name)
         title.font = MacTheme.Ramp.font(.cardTitle)
         title.lineBreakMode = .byTruncatingTail
@@ -377,7 +379,7 @@ final class ServersWindow: NSObject {
         let body = FillingStack(views: [])
         body.orientation = .vertical
         body.alignment = .leading
-        body.spacing = 2
+        body.spacing = MacTheme.Spacing.m
 
         let capabilities = SetupCapabilitiesView(profileURL: profile.baseURL, profileID: profile.id)
         capabilities.openChecklist = { [weak self] target in
@@ -416,10 +418,11 @@ final class ServersWindow: NSObject {
             body.addArrangedSubview(card)
             applySoftware(profile, into: card)
 
-            body.addArrangedSubview(
-                makeInlineButton(Localized.text("All software updates")) { [weak self] in
-                    self?.onOpenUpdateCenter?()
-                })
+            let allUpdates = makeInlineButton(Localized.text("All software updates")) { [weak self] in
+                self?.onOpenUpdateCenter?()
+            }
+            allUpdates.setContentHuggingPriority(.required, for: .horizontal)
+            body.addArrangedSubview(NSStackView(views: [allUpdates, Self.spacer()]))
 
             let account = NSStackView()
             account.orientation = .vertical
@@ -443,7 +446,6 @@ final class ServersWindow: NSObject {
             }
         }
 
-        lines.addArrangedSubview(body)
         let disclosure = MacSettingsFold.Disclosure(
             key: "servers.\(profile.id)", body: [body],
             foldedByDefault: ServerDirectory.shared.savedProfiles.count > 1)
@@ -465,11 +467,13 @@ final class ServersWindow: NSObject {
         trailing.append(remove)
         trailing.append(disclosure.button)
 
-        let row = NSStackView(views: trailing)
-        row.orientation = .horizontal
-        row.distribution = .fill
-        row.alignment = .top
-        row.spacing = MacTheme.Spacing.s
+        let head = NSStackView(views: trailing)
+        head.orientation = .horizontal
+        head.distribution = .fill
+        head.alignment = .firstBaseline
+        head.spacing = MacTheme.Spacing.s
+        let row = FillingStack(views: [head, body])
+        row.spacing = MacTheme.Spacing.m
         return row
     }
 
@@ -480,7 +484,7 @@ final class ServersWindow: NSObject {
         icon.image = NSImage(systemSymbolName: "moon.zzz", accessibilityDescription: ProWeek.restingTitle)?
             .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
         icon.contentTintColor = .secondaryLabelColor
-        icon.setContentHuggingPriority(.required, for: .horizontal)
+        icon.widthAnchor.constraint(equalToConstant: Self.symbolWidth).isActive = true
         let title = NSTextField(labelWithString: profile.name)
         title.font = MacTheme.Ramp.font(.cardTitle)
         title.textColor = .secondaryLabelColor
@@ -516,7 +520,7 @@ final class ServersWindow: NSObject {
         let row = NSStackView(views: [icon, lines, remove])
         row.orientation = .horizontal
         row.distribution = .fill
-        row.alignment = .top
+        row.alignment = .firstBaseline
         row.spacing = MacTheme.Spacing.s
         return row
     }

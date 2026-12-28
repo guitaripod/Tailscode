@@ -14,7 +14,7 @@ extension PreferencesWindow {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
-    @objc func presenceOrbChanged(_ sender: NSButton) {
+    @objc func presenceOrbChanged(_ sender: NSSwitch) {
         PresenceOrbSetting.setEnabled(sender.state == .on)
     }
 
@@ -38,11 +38,11 @@ extension PreferencesWindow {
 
     @objc func showCheatsheet() { actions.showCheatsheet() }
 
-    @objc func sidebarShownChanged(_ sender: NSButton) {
+    @objc func sidebarShownChanged(_ sender: NSSwitch) {
         actions.setSidebarShown(sender.state == .on)
     }
 
-    @objc func terminalShownChanged(_ sender: NSButton) {
+    @objc func terminalShownChanged(_ sender: NSSwitch) {
         actions.setTerminalShown(sender.state == .on)
     }
 
@@ -97,11 +97,11 @@ extension PreferencesWindow {
         window?.close()
     }
 
-    @objc func sendOnReturnChanged(_ sender: NSButton) {
+    @objc func sendOnReturnChanged(_ sender: NSSwitch) {
         defaults.set(sender.state == .on, forKey: "tailscode.sendOnReturn")
     }
 
-    @objc func vimChanged(_ sender: NSButton) {
+    @objc func vimChanged(_ sender: NSSwitch) {
         defaults.set(sender.state == .on, forKey: "tailscode.vimComposer")
         onComposerChanged()
     }
@@ -112,7 +112,7 @@ extension PreferencesWindow {
         onComposerChanged()
     }
 
-    @objc func compactChanged(_ sender: NSButton) {
+    @objc func compactChanged(_ sender: NSSwitch) {
         defaults.set(sender.state == .on, forKey: "tailscode.compactTools")
         onTranscriptChanged()
     }
@@ -124,21 +124,21 @@ extension PreferencesWindow {
         onTranscriptChanged()
     }
 
-    @objc func responseStatsChanged(_ sender: NSButton) {
+    @objc func responseStatsChanged(_ sender: NSSwitch) {
         ResponseStatsSetting.setEnabled(sender.state == .on)
         onTranscriptChanged()
     }
 
-    @objc func linkEmbedsChanged(_ sender: NSButton) {
+    @objc func linkEmbedsChanged(_ sender: NSSwitch) {
         LinkEmbedsSetting.setEnabled(sender.state == .on)
         onTranscriptChanged()
     }
 
-    @objc func modelNamingChanged(_ sender: NSButton) {
+    @objc func modelNamingChanged(_ sender: NSSwitch) {
         ModelNaming.setNamesAgent(sender.state == .on)
     }
 
-    @objc func autoResumeChanged(_ sender: NSButton) {
+    @objc func autoResumeChanged(_ sender: NSSwitch) {
         AutoResumeSetting.setEnabled(sender.state == .on)
     }
 
@@ -148,7 +148,7 @@ extension PreferencesWindow {
         onTranscriptChanged()
     }
 
-    @objc func hapticsEnabledChanged(_ sender: NSButton) {
+    @objc func hapticsEnabledChanged(_ sender: NSSwitch) {
         MacHaptics.setEnabled(sender.state == .on)
         if sender.state == .on { MacHaptics.shared.play(.tap, strength: MacHaptics.strength) }
     }
@@ -184,15 +184,15 @@ extension PreferencesWindow {
         MacNotifier.setRules(rules)
     }
 
-    @objc func notifyNeedsChanged(_ sender: NSButton) {
+    @objc func notifyNeedsChanged(_ sender: NSSwitch) {
         MacNotifier.setNotifyNeedsYou(sender.state == .on)
     }
 
-    @objc func notifyRunningLowChanged(_ sender: NSButton) {
+    @objc func notifyRunningLowChanged(_ sender: NSSwitch) {
         MacNotifier.setNotifyRunningLow(sender.state == .on)
     }
 
-    @objc func notifyStudioChanged(_ sender: NSButton) {
+    @objc func notifyStudioChanged(_ sender: NSSwitch) {
         var rules = MacNotifier.rules
         rules.studio = sender.state == .on
         MacNotifier.setRules(rules)

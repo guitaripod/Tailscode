@@ -63,13 +63,16 @@ final class SetupCapabilitiesView: NSStackView {
         addArrangedSubview(header)
         for row in rows {
             guard case .checklist(let target) = row.opens else { continue }
-            addArrangedSubview(rowView(row, target: target))
+            let line = rowView(row, target: target)
+            addArrangedSubview(line)
+            line.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
         }
     }
 
     private func rowView(_ row: SetupCapabilityRow, target: SetupTarget) -> NSView {
         let badge = ActivityBadgeView(pointSize: 14)
         badge.show(row.icon, spoken: row.chip)
+        badge.widthAnchor.constraint(equalToConstant: 20).isActive = true
         let title = NSTextField(labelWithString: row.title)
         title.font = MacTheme.Ramp.font(.panelLabel)
         title.textColor = MacTheme.Color.label
@@ -78,11 +81,16 @@ final class SetupCapabilitiesView: NSStackView {
         words.orientation = .vertical
         words.alignment = .leading
         words.spacing = 1
+        words.setContentHuggingPriority(.init(1), for: .horizontal)
+        detail.widthAnchor.constraint(equalTo: words.widthAnchor).isActive = true
         let chip = NSTextField(labelWithString: row.chip)
         chip.font = MacTheme.Ramp.font(.panelFootnote)
         chip.textColor = row.quiet ? MacTheme.Color.secondaryLabel : row.tone.color
-        let line = NSStackView(views: [badge, words, NSView(), chip])
+        chip.setContentHuggingPriority(.required, for: .horizontal)
+        chip.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let line = NSStackView(views: [badge, words, chip])
         line.orientation = .horizontal
+        line.distribution = .fill
         line.alignment = .centerY
         line.spacing = MacTheme.Spacing.s
         let button = CapabilityRowButton { [weak self] in self?.openChecklist?(target) }

@@ -62,6 +62,13 @@ public struct YourModelServer: Sendable, Equatable, Identifiable {
     public let machine: String
     public let models: [YourModelCandidate]
 
+    public init(address: String, software: String?, machine: String, models: [YourModelCandidate]) {
+        self.address = address
+        self.software = software
+        self.machine = machine
+        self.models = models
+    }
+
     public var id: String { address }
 
     /// The heading a list gives it: the machine, then the software where it is known.

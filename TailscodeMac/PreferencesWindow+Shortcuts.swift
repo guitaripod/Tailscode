@@ -4,18 +4,18 @@ import TailscodeCore
 extension PreferencesWindow {
     /// The switch for keys worn by the controls, which follows the key and the sheet that switch them too.
     func capsRow() -> NSView {
-        let toggle = NSButton(
-            checkboxWithTitle: Localized.text("Show keys on controls"), target: self,
-            action: #selector(capsChanged(_:)))
+        let title = Localized.text("Show keys on controls")
+        let toggle = SettingsRow.toggle(title, target: self, action: #selector(capsChanged(_:)))
         capsSwitch = toggle
         capsMoved()
         NotificationCenter.default.addObserver(
             self, selector: #selector(capsMoved), name: KeyLayer.capsMoved, object: nil)
-        return switchRow(
-            toggle, subtitle: Localized.text("Each button wears the key that works it from where the keyboard is"))
+        return SettingsRow.make(
+            title: title, detail: Localized.text("Each button wears the key that works it from where the keyboard is"),
+            trailing: [toggle])
     }
 
-    @objc private func capsChanged(_ sender: NSButton) { KeyLayer.shared.showCaps(sender.state == .on) }
+    @objc private func capsChanged(_ sender: NSSwitch) { KeyLayer.shared.showCaps(sender.state == .on) }
 
     @objc private func capsMoved() { capsSwitch?.state = KeyLayer.shared.showsCaps ? .on : .off }
 

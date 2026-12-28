@@ -70,7 +70,7 @@ extension PreferencesWindow {
         ActivityStyleSetting.set(ActivityStyle.allCases[sender.indexOfSelectedItem])
     }
 
-    @objc func gistChanged(_ sender: NSButton) { NeuralGistSetting.set(sender.state == .on) }
+    @objc func gistChanged(_ sender: NSSwitch) { NeuralGistSetting.set(sender.state == .on) }
 
     @objc func listStartChanged(_ sender: NSPopUpButton) {
         NeuralListStart.set(NeuralListStart.Choice.allCases[sender.indexOfSelectedItem])
@@ -85,7 +85,7 @@ extension PreferencesWindow {
         QuotaBoardStore.update { $0.meterTheme = picked }
     }
 
-    @objc func usageMeterMutedChanged(_ sender: NSButton) {
+    @objc func usageMeterMutedChanged(_ sender: NSSwitch) {
         let on = sender.state == .on
         guard on != QuotaBoardStore.current.calmColors else { return }
         QuotaBoardStore.update { $0.calmColors = on }
@@ -152,66 +152,39 @@ extension PreferencesWindow {
         }
     }
 
-    @objc func dictationLiveWordsChanged(_ sender: NSButton) {
+    @objc func dictationLiveWordsChanged(_ sender: NSSwitch) {
         DictationPreferences.showsWordsLive = sender.state == .on
     }
 
-    @objc func dictationChatWordsChanged(_ sender: NSButton) {
+    @objc func dictationChatWordsChanged(_ sender: NSSwitch) {
         DictationPreferences.usesChatWords = sender.state == .on
     }
 
     func popUpRow(
         title: String, subtitle: String, options: [String], selected: Int, action: Selector
     ) -> NSView {
-        let label = NSTextField(labelWithString: title)
-        label.font = MacTheme.Ramp.font(.panelLabel)
         let popUp = NSPopUpButton()
         popUp.addItems(withTitles: options)
         popUp.selectItem(at: min(selected, max(0, options.count - 1)))
         popUp.target = self
         popUp.action = action
         popUp.setAccessibilityLabel(title)
-        popUp.setContentHuggingPriority(.required, for: .horizontal)
-        popUp.setContentCompressionResistancePriority(MacTheme.Layout.belowWindowSize, for: .horizontal)
-        let filler = NSView()
-        filler.setContentHuggingPriority(.init(1), for: .horizontal)
-        let row = NSStackView(views: [label, filler, popUp])
-        row.orientation = .horizontal
-        row.spacing = MacTheme.Spacing.s
-        let detail = MacDialogs.detailLabel(subtitle, wraps: true)
-        let column = NSStackView(views: [row, indented(detail, by: 0)])
-        column.orientation = .vertical
-        column.alignment = .leading
-        column.spacing = 2
-        row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
-        return column
+        popUp.widthAnchor.constraint(lessThanOrEqualToConstant: SettingsRow.widestPopUp).isActive = true
+        return SettingsRow.make(title: title, detail: subtitle, trailing: [popUp])
     }
 
     func switchRow(
         title: String, subtitle: String, value: Bool, action: Selector
     ) -> NSView {
-        let toggle = NSButton(checkboxWithTitle: title, target: self, action: action)
-        toggle.state = value ? .on : .off
-        return switchRow(toggle, subtitle: subtitle)
-    }
-
-    /// The row of a switch the window keeps hold of, because something else moves it too.
-    func switchRow(_ toggle: NSButton, subtitle: String) -> NSView {
-        toggle.font = MacTheme.Ramp.font(.panelLabel)
-        let detail = MacDialogs.detailLabel(subtitle, wraps: true)
-        let column = NSStackView(views: [toggle, indented(detail)])
-        column.orientation = .vertical
-        column.alignment = .leading
-        column.spacing = 2
-        return column
+        SettingsRow.make(
+            title: title, detail: subtitle,
+            trailing: [SettingsRow.toggle(title, isOn: value, target: self, action: action)])
     }
 
     func stepperRow(
         title: String, subtitle: String, value: Int, lower: Int, upper: Int, step: Int,
         valueLabel: NSTextField, action: Selector
     ) -> NSView {
-        let label = NSTextField(labelWithString: title)
-        label.font = MacTheme.Ramp.font(.panelLabel)
         valueLabel.stringValue = "\(value)"
         valueLabel.font = MacTheme.Ramp.font(.metricValue)
         valueLabel.alignment = .right
@@ -226,25 +199,12 @@ extension PreferencesWindow {
         stepper.target = self
         stepper.action = action
         stepper.setAccessibilityLabel(title)
-        let filler = NSView()
-        filler.setContentHuggingPriority(.init(1), for: .horizontal)
-        let row = NSStackView(views: [label, filler, valueLabel, stepper])
-        row.orientation = .horizontal
-        row.spacing = MacTheme.Spacing.s
-        let detail = MacDialogs.detailLabel(subtitle, wraps: true)
-        let column = NSStackView(views: [row, indented(detail, by: 0)])
-        column.orientation = .vertical
-        column.alignment = .leading
-        column.spacing = 2
-        row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
-        return column
+        return SettingsRow.make(title: title, detail: subtitle, trailing: [valueLabel, stepper])
     }
 
     func sliderRow(
         title: String, subtitle: String, value: Double, valueLabel: NSTextField, action: Selector
     ) -> NSView {
-        let label = NSTextField(labelWithString: title)
-        label.font = MacTheme.Ramp.font(.panelLabel)
         valueLabel.stringValue = HapticStrength.label(value)
         valueLabel.font = MacTheme.Ramp.font(.metricValue)
         valueLabel.alignment = .right
@@ -254,19 +214,8 @@ extension PreferencesWindow {
             maxValue: HapticStrength.range.upperBound, target: self, action: action)
         slider.isContinuous = true
         slider.setAccessibilityLabel(title)
-        slider.widthAnchor.constraint(greaterThanOrEqualToConstant: 180).isActive = true
-        let filler = NSView()
-        filler.setContentHuggingPriority(.init(1), for: .horizontal)
-        let row = NSStackView(views: [label, filler, valueLabel, slider])
-        row.orientation = .horizontal
-        row.spacing = MacTheme.Spacing.s
-        let detail = MacDialogs.detailLabel(subtitle, wraps: true)
-        let column = NSStackView(views: [row, indented(detail, by: 0)])
-        column.orientation = .vertical
-        column.alignment = .leading
-        column.spacing = 2
-        row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
-        return column
+        slider.widthAnchor.constraint(equalToConstant: SettingsRow.sliderWidth).isActive = true
+        return SettingsRow.make(title: title, detail: subtitle, trailing: [slider, valueLabel])
     }
 
     /// The chord row, whose detail line is the only place this app can say what the machine did
@@ -275,27 +224,12 @@ extension PreferencesWindow {
     func chordRow(
         title: String, button: NSButton, detail: NSTextField, monospaced: Bool = true
     ) -> NSView {
-        let label = NSTextField(labelWithString: title)
-        label.font = MacTheme.Ramp.font(.panelLabel)
         button.bezelStyle = .rounded
-        button.setContentHuggingPriority(.required, for: .horizontal)
-        let filler = NSView()
-        filler.setContentHuggingPriority(.init(1), for: .horizontal)
-        let row = NSStackView(views: [label, filler, button])
-        row.orientation = .horizontal
-        row.spacing = MacTheme.Spacing.s
         detail.font = MacTheme.Ramp.font(monospaced ? .rowDetail : .panelFootnote)
         detail.textColor = MacTheme.Color.secondaryLabel
         detail.lineBreakMode = .byWordWrapping
         detail.maximumNumberOfLines = 0
-        detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let column = NSStackView(views: [row, detail])
-        column.orientation = .vertical
-        column.alignment = .leading
-        column.spacing = 2
-        row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
-        detail.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
-        return column
+        return SettingsRow.make(title: SettingsRow.heading(title), detail: detail, trailing: [button])
     }
 
     func renderSummon() {
@@ -313,7 +247,7 @@ extension PreferencesWindow {
             .compactMap { $0 }.joined(separator: " · ")
     }
 
-    @objc func summonEnabledChanged(_ sender: NSButton) {
+    @objc func summonEnabledChanged(_ sender: NSSwitch) {
         SummonSettings.setEnabled(sender.state == .on)
         MacSummon.shared.refresh()
     }
@@ -340,15 +274,7 @@ extension PreferencesWindow {
         }
     }
 
-    func agentStateLabel() -> NSTextField {
-        agentState.font = MacTheme.Ramp.font(.panelFootnote)
-        agentState.textColor = MacTheme.Color.secondaryLabel
-        agentState.maximumNumberOfLines = 0
-        agentState.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        return agentState
-    }
-
-    @objc func loginItemChanged(_ sender: NSButton) {
+    @objc func loginItemChanged(_ sender: NSSwitch) {
         MacAgent.shared.setEnabled(sender.state == .on)
     }
 
@@ -404,36 +330,11 @@ extension PreferencesWindow {
     }
 
     /// A fact with nothing to press: its name, and what it says beneath.
-    func infoRow(title: String, detail: String) -> NSView {
-        let label = NSTextField(labelWithString: title)
-        label.font = MacTheme.Ramp.font(.panelLabel)
-        let text = MacDialogs.detailLabel(detail, wraps: true)
-        let column = NSStackView(views: [label, text])
-        column.orientation = .vertical
-        column.alignment = .leading
-        column.spacing = 2
-        text.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
-        return column
-    }
+    func infoRow(title: String, detail: String) -> NSView { SettingsRow.make(title: title, detail: detail) }
 
     func buttonRow(title: String, subtitle: String, button: NSButton) -> NSView {
-        let label = NSTextField(labelWithString: title)
-        label.font = MacTheme.Ramp.font(.panelLabel)
         button.bezelStyle = .rounded
-        button.setContentHuggingPriority(.required, for: .horizontal)
-        let filler = NSView()
-        filler.setContentHuggingPriority(.init(1), for: .horizontal)
-        let row = NSStackView(views: [label, filler, button])
-        row.orientation = .horizontal
-        row.spacing = MacTheme.Spacing.s
-        let detail = MacDialogs.detailLabel(subtitle, wraps: true)
-        let column = NSStackView(views: [row, detail])
-        column.orientation = .vertical
-        column.alignment = .leading
-        column.spacing = 2
-        row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
-        detail.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
-        return column
+        return SettingsRow.make(title: title, detail: subtitle, trailing: [button])
     }
 
     /// The gutter that keeps a changing number from shifting the row it sits in. The value labels
@@ -443,12 +344,6 @@ extension PreferencesWindow {
     private func floorWidth(_ label: NSTextField, _ width: CGFloat) {
         NSLayoutConstraint.deactivate(label.constraints.filter { $0.firstAttribute == .width })
         label.widthAnchor.constraint(greaterThanOrEqualToConstant: width).isActive = true
-    }
-
-    func indented(_ view: NSView, by inset: CGFloat = 20) -> NSView {
-        let wrapper = NSStackView(views: [view])
-        wrapper.edgeInsets = NSEdgeInsets(top: 0, left: inset, bottom: 0, right: 0)
-        return wrapper
     }
 
     func spacer(_ height: CGFloat) -> NSView {

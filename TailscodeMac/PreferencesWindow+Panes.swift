@@ -18,13 +18,13 @@ extension PreferencesWindow {
         case conversation
         case ironwit
         case clean
+        case yourModel
         case notifications
         #if !TAILSCODE_MAS
             case accounts
         #endif
         case keyboard
         case controller
-        case yourModel
         case advanced
         case guide
 
@@ -72,6 +72,15 @@ extension PreferencesWindow {
             }
         }
 
+        /// Whether the list leaves a breath above it: the machines, how the app looks, how a chat reads, how
+        /// the Mac is reached and worked, and the rest.
+        var startsGroup: Bool {
+            switch self {
+            case .appearance, .conversation, .notifications, .advanced: return true
+            default: return false
+            }
+        }
+
         /// The part of the guide the page's help button opens.
         var area: FeatureArea? {
             switch self {
@@ -92,31 +101,24 @@ extension PreferencesWindow {
         }
     }
 
-    /// Settings as the Mac does it: a toolbar of pages rather than one long scroll, each page a
-    /// few related sections, so a preference is found by what it is about and the page for it
-    /// is short enough to read through. The panes are made at each presentation, because every
-    /// row reads its value from a store as it is built.
-    func makeTabs(selecting index: Int = 0) -> NSTabViewController {
-        let tabs = NSTabViewController()
-        tabs.tabStyle = .toolbar
-        for pane in Pane.allCases {
-            let controller = LazyPreferencesPane {
-                [weak self] in self?.held(self?.content(of: pane) ?? NSView()) ?? NSView()
-            }
-            controller.title = pane.title
-            let item = NSTabViewItem(viewController: controller)
-            item.label = pane.title
-            item.image = NSImage(systemSymbolName: pane.symbol, accessibilityDescription: pane.title)
-            tabs.addTabViewItem(item)
-        }
-        tabs.selectedTabViewItemIndex = min(max(0, index), Pane.allCases.count - 1)
-        return tabs
+    /// Settings as the Mac does it: the pages in a list beside the open one, each page a few related
+    /// sections, so a preference is found by what it is about and every page's name can be read
+    /// whatever the window's width. The pages are made at each presentation, because every row reads
+    /// its value from a store as it is built.
+    func makeShell(selecting index: Int = 0) -> SettingsShell {
+        SettingsShell(
+            pages: Pane.allCases.map { pane in
+                SettingsShell.Page(
+                    title: pane.title, symbol: pane.symbol, startsGroup: pane.startsGroup,
+                    controller: LazyPreferencesPane { [weak self] in
+                        self?.held(self?.content(of: pane) ?? NSView()) ?? NSView()
+                    })
+            },
+            selecting: index)
     }
 
-    /// A page is a scroll view that lays itself out by constraints, and a tab controller sizes a
-    /// page by its frame — which a view that opts out of autoresizing never gets, so every page
-    /// but the one open at presentation came up with no size and showed nothing. The page stands
-    /// in a plain view the controller can size, pinned to all four edges of it.
+    /// A page lays itself out by constraints and the shell sizes it by its frame, so it stands in a
+    /// plain view the shell can size, pinned to its edges and under the title bar.
     fileprivate func held(_ page: NSView) -> NSView {
         let container = NSView(frame: NSRect(origin: .zero, size: Self.openSize))
         container.autoresizingMask = [.width, .height]
@@ -125,7 +127,7 @@ extension PreferencesWindow {
         NSLayoutConstraint.activate([
             page.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             page.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            page.topAnchor.constraint(equalTo: container.topAnchor),
+            page.topAnchor.constraint(equalTo: container.safeAreaLayoutGuide.topAnchor),
             page.bottomAnchor.constraint(equalTo: container.bottomAnchor),
         ])
         return container
@@ -220,7 +222,7 @@ extension PreferencesWindow {
         let column = NSStackView()
         column.orientation = .vertical
         column.alignment = .leading
-        column.spacing = MacTheme.Spacing.s
+        column.spacing = MacTheme.Spacing.m
         column.edgeInsets = NSEdgeInsets(top: 20, left: 24, bottom: 20, right: 24)
         return column
     }
@@ -553,9 +555,9 @@ extension PreferencesWindow {
                 title: NoticeRulesWords.deskReportsTitle,
                 subtitle: NoticeRulesWords.deskReportsSubtitle,
                 value: MacDeskSense.enabled, action: #selector(deskReportsChanged)))
-        deskState.font = MacTheme.Ramp.font(.panelLabel)
-        deskState.textColor = .secondaryLabelColor
-        column.addArrangedSubview(indented(deskState))
+        deskState.font = MacTheme.Ramp.font(.panelFootnote)
+        deskState.textColor = MacTheme.Color.secondaryLabel
+        column.addArrangedSubview(deskState)
         renderDeskState()
 
         gap(column)
@@ -593,7 +595,7 @@ extension PreferencesWindow {
             gap(column)
             column.addArrangedSubview(MacDialogs.sectionHeader(WatchAccounts.heading))
             column.addArrangedSubview(
-                indented(MacDialogs.detailLabel(WatchAccounts.description, wraps: true), by: 0))
+                MacDialogs.detailLabel(WatchAccounts.description, wraps: true))
             watchAccounts.orientation = .vertical
             watchAccounts.alignment = .leading
             watchAccounts.spacing = MacTheme.Spacing.s
@@ -603,11 +605,10 @@ extension PreferencesWindow {
             gap(column)
             column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Usage")))
             column.addArrangedSubview(
-                indented(
-                    MacDialogs.detailLabel(
-                        Localized.text(
-                            "The full quota picture lives at the foot of the chat list; the Ollama Cloud and DeepSeek keys are the account facts this machine keeps."),
-                        wraps: true), by: 0))
+                MacDialogs.detailLabel(
+                    Localized.text(
+                        "The full quota picture lives at the foot of the chat list; the Ollama Cloud and DeepSeek keys are the account facts this machine keeps."),
+                    wraps: true))
             deepseekRow.orientation = .vertical
             deepseekRow.alignment = .leading
             deepseekRow.spacing = MacTheme.Spacing.s
@@ -664,24 +665,20 @@ extension PreferencesWindow {
         summonButton.action = #selector(recordSummonChord)
         column.addArrangedSubview(
             chordRow(title: Localized.text("Chord"), button: summonButton, detail: summonState))
-        gap(column)
-        let ready = NSButton(
-            checkboxWithTitle: Localized.text("Stay ready in the menu bar"),
-            target: self, action: #selector(loginItemChanged))
-        ready.font = MacTheme.Ramp.font(.panelLabel)
+        let ready = SettingsRow.toggle(
+            Localized.text("Stay ready in the menu bar"), target: self, action: #selector(loginItemChanged))
         loginItemSwitch = ready
-        column.addArrangedSubview(ready)
         let approve = NSButton(
             title: Localized.text("Open Login Items…"), target: self,
             action: #selector(openLoginItems))
         approve.bezelStyle = .rounded
         loginItemButton = approve
-        column.addArrangedSubview(approve)
-        let agentNote = NSStackView(views: [agentStateLabel()])
-        agentNote.orientation = .vertical
-        agentNote.alignment = .leading
-        agentNote.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0)
-        column.addArrangedSubview(agentNote)
+        agentState.font = MacTheme.Ramp.font(.panelFootnote)
+        agentState.textColor = MacTheme.Color.secondaryLabel
+        column.addArrangedSubview(
+            SettingsRow.make(
+                title: SettingsRow.heading(Localized.text("Stay ready in the menu bar")), detail: agentState,
+                trailing: [approve, ready]))
         renderSummon()
         return scrolled(column)
     }

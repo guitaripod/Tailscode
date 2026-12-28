@@ -12,7 +12,7 @@ extension PreferencesWindow {
         let section = NSStackView()
         section.orientation = .vertical
         section.alignment = .leading
-        section.spacing = MacTheme.Spacing.s
+        section.spacing = MacTheme.Spacing.m
         chatListSection = section
         fillChatList(section)
         return section
@@ -68,15 +68,15 @@ extension PreferencesWindow {
         ChatListSettingsStore.update { $0.recentOrder = order }
     }
 
-    @objc func landmarksChanged(_ sender: NSButton) {
+    @objc func landmarksChanged(_ sender: NSSwitch) {
         ChatListSettingsStore.update { $0.landmarks = sender.state == .on }
     }
 
-    @objc func keepFilterChanged(_ sender: NSButton) {
+    @objc func keepFilterChanged(_ sender: NSSwitch) {
         ChatListSettingsStore.update { $0.keepFilterWhileReading = sender.state == .on }
     }
 
-    @objc func hoverActionsChanged(_ sender: NSButton) {
+    @objc func hoverActionsChanged(_ sender: NSSwitch) {
         ChatListSettingsStore.update { $0.hoverActions = sender.state == .on }
     }
 

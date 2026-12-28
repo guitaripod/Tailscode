@@ -21,7 +21,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     let hapticLabel = NSTextField(labelWithString: "")
     let summonButton = NSButton(title: "", target: nil, action: nil)
     let summonState = NSTextField(wrappingLabelWithString: "")
-    weak var loginItemSwitch: NSButton?
+    weak var loginItemSwitch: NSSwitch?
     weak var loginItemButton: NSButton?
     let agentState = NSTextField(wrappingLabelWithString: "")
     var summonRecorder: Any?
@@ -29,7 +29,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     let shortcutResetDetail = NSTextField(wrappingLabelWithString: "")
     let shortcutResetButton = NSButton(title: "", target: nil, action: nil)
     weak var shortcutList: ShortcutListView?
-    weak var capsSwitch: NSButton?
+    weak var capsSwitch: NSSwitch?
     var captureSheet: ShortcutCaptureSheet?
     var hapticStop = -1
     /// What Settings asks the window it belongs to, because the servers, the updates, the pro
@@ -56,7 +56,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     let cacheButton = NSButton(title: "", target: nil, action: nil)
     weak var typeSection: TypeSettingsView?
     weak var chatListSection: NSStackView?
-    private var tabs: NSTabViewController?
+    private var shell: SettingsShell?
     /// The page being drawn, so its sections are remembered folded under its own name.
     var buildingPane: String?
     let watchAccounts = NSStackView()
@@ -83,15 +83,16 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         self.onReloadShortcuts = onReloadShortcuts
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: Self.openSize.width, height: Self.openSize.height),
-            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+            styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = Localized.text("Settings")
         window.isReleasedWhenClosed = false
-        window.toolbarStyle = .preference
-        window.contentMinSize = NSSize(width: 620, height: 440)
+        window.toolbarStyle = .unified
+        window.toolbar = SettingsShell.makeToolbar()
+        window.contentMinSize = NSSize(width: 700, height: 440)
         super.init(window: window)
         window.delegate = self
         window.center()
-        window.setFrameAutosaveName("TailscodeSettingsPanes3")
+        window.setFrameAutosaveName(Self.frameName)
         MacGuide.install(in: window) { [weak self] in
             self.flatMap { Pane.allCases.indices.contains($0.shownPage) ? Pane.allCases[$0.shownPage].area : nil }
         }
@@ -151,9 +152,11 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         MidgarSignals.noteScreen("settings")
     }
 
-    /// The size the window opens at the first time: wide enough for eight toolbar pages and tall
-    /// enough that most pages are read without scrolling.
-    static let openSize = NSSize(width: 740, height: 680)
+    /// The size the window opens at the first time: the list of pages, a page at the width a line reads
+    /// well at, and tall enough that every page is in the list and most are read without scrolling.
+    static let openSize = NSSize(width: 900, height: 680)
+
+    private static let frameName = "TailscodeSettingsList1"
 
     /// Every row reads its value from a store as it is built, and this window is kept for the life
     /// of the app — so the pages are made at each presentation rather than once. A demo world
@@ -172,21 +175,21 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         return Pane.allCases.firstIndex { String(describing: $0) == name }
     }
 
-    /// Switches the open window to a page the way a click on its toolbar does, for a check that
+    /// Switches the open window to a page the way a click in the list does, for a check that
     /// wants to see what a person sees after the first click rather than at presentation.
     func select(pageNamed name: String) {
         guard let index = Self.page(named: name) else { return }
-        tabs?.selectedTabViewItemIndex = index
+        shell?.select(index)
     }
 
     /// Which page is open.
-    var shownPage: Int { tabs?.selectedTabViewItemIndex ?? 0 }
+    var shownPage: Int { shell?.selected ?? 0 }
 
     /// Goes to the page beside the open one. False at either end.
     func step(by step: Int) -> Bool {
         let next = shownPage + step
-        guard let tabs, Pane.allCases.indices.contains(next) else { return false }
-        tabs.selectedTabViewItemIndex = next
+        guard let shell, Pane.allCases.indices.contains(next) else { return false }
+        shell.select(next)
         return true
     }
 
@@ -207,12 +210,13 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         guard let window else { return }
         let frame = window.frame
         let wasShown = window.isVisible
-        let controller = makeTabs(selecting: pane ?? tabs?.selectedTabViewItemIndex ?? 0)
-        tabs = controller
+        let controller = makeShell(selecting: pane ?? shell?.selected ?? 0)
+        shell = controller
         window.contentViewController = controller
+        controller.nameWindow()
         if wasShown {
             window.setFrame(frame, display: true)
-        } else if !window.setFrameUsingName("TailscodeSettingsPanes3") {
+        } else if !window.setFrameUsingName(Self.frameName) {
             window.setContentSize(Self.openSize)
             window.center()
         }

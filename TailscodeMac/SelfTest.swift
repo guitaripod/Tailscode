@@ -91,6 +91,13 @@ enum SelfTest {
         }
 
         do {
+            report("settings: \(try checkSettingsPages()) claims hold — every page reads whole at three widths")
+        } catch {
+            report("\(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkModelDial()
             report("model dial: \(checks) pairs, previews and keys draw as the state says")
         } catch {

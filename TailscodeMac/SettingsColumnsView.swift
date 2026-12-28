@@ -143,10 +143,12 @@ final class SettingsColumnsView: NSView {
 
     /// A sentence that wraps takes the height of the width it was last laid out at, and a section
     /// that has just moved to a column of another width is laid out once at the old one: asking
-    /// each for its size again, and laying out once more, is what gives the line it wraps at now.
+    /// each for its size again, and laying out once more, is what gives the line it wraps at now. No width
+    /// is ever written down: a line that is empty or hidden is a few points wide at that moment, and one
+    /// that kept those points stood a letter to a line once it had something to say.
     private func resettleWords(in view: NSView) {
-        if let label = view as? NSTextField, label.cell?.wraps == true, label.frame.width > 1 {
-            label.preferredMaxLayoutWidth = label.frame.width
+        if let label = view as? NSTextField, label.cell?.wraps == true {
+            label.preferredMaxLayoutWidth = 0
             label.invalidateIntrinsicContentSize()
         }
         if view is NSStackView {

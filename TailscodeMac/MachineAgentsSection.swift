@@ -12,12 +12,12 @@ import TailscodeCore
 final class MachineAgentsSection: NSView {
     let profile: ConnectionProfile
     private let column = FillingStack(views: [])
-    private let agentsHeader = MacDialogs.sectionHeader(MachineAgentReading.section.uppercased())
+    private let agentsHeader = MacDialogs.sectionHeader(MachineAgentReading.section)
     private let rowsColumn = NSStackView()
     private let more = NSButton()
     private let moreRow = NSStackView()
     private let note = MacDialogs.detailLabel(MachineAgentReading.permissionNote, wraps: true)
-    private let scheduledHeader = MacDialogs.sectionHeader(ScheduleWords.title.uppercased())
+    private let scheduledHeader = MacDialogs.sectionHeader(ScheduleWords.title)
     private let scheduledLine = MacDialogs.detailLabel("")
     private let scheduledOpen = NSButton()
     private let scheduledRow = NSStackView()

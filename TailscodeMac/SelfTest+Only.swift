@@ -78,6 +78,7 @@ extension SelfTest {
             case "raidsound": report("raid sound: \(try await checkRaidSound()) claims hold")
             case "transform": report("transformation: \(try await checkTransformation()) claims hold")
             case "journal": report("journal: \(try checkJournal()) claims hold")
+            case "settings": report("settings: \(try checkSettingsPages()) claims hold")
             case "power": report("power page: \(try await checkPowerPage()) claims hold")
             case "pointer": report("pointer and selection: \(try checkPointerFeedback()) claims hold")
             case "terminal":
