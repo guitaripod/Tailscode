@@ -13,9 +13,9 @@ public enum ModelNaming {
     public static let defaultsKey = "tailscode.modelNaming.agent"
     public static let didChange = Notification.Name("tailscode.modelNaming.didChange")
 
-    public static var namesAgent: Bool {
-        UserDefaults.standard.bool(forKey: defaultsKey)
-    }
+    private static let flag = HeldFlag(defaultsKey)
+
+    public static var namesAgent: Bool { flag.isOn }
 
     public static func setNamesAgent(_ value: Bool) {
         if value {
@@ -23,6 +23,7 @@ public enum ModelNaming {
         } else {
             UserDefaults.standard.removeObject(forKey: defaultsKey)
         }
+        flag.turned(to: value)
         StoreNotice.post(didChange)
     }
 

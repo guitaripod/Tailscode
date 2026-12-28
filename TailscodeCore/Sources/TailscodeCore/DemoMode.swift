@@ -8,11 +8,13 @@ public enum DemoMode {
     public static let defaultsKey = "tailscode.demoMode"
 
     nonisolated(unsafe) private static var thisLaunch = false
+    private static let flag = HeldFlag(defaultsKey)
 
     public static var isActive: Bool {
-        get { thisLaunch || UserDefaults.standard.bool(forKey: defaultsKey) }
+        get { thisLaunch || flag.isOn }
         set {
             UserDefaults.standard.set(newValue, forKey: defaultsKey)
+            flag.turned(to: newValue)
             MarkLookStore.demoDidChange()
         }
     }
