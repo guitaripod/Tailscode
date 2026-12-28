@@ -204,7 +204,7 @@ final class SessionListViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         if hasAppeared { Task { await viewModel.load() } }
-        takeDeferredRender()
+        if !showsAsColumn || visibleEntries.isEmpty { takeDeferredRender() }
         hasAppeared = true
         startClockRefresh()
         if footed != wantsFoot { updateComposeButton() }
@@ -230,7 +230,17 @@ final class SessionListViewController: UIViewController {
         fitSearchField()
         fitSearchPlaceholder()
         refreshFootInsets()
+        keepRowsUnderTheirEdge()
         if view.window != nil { takeDeferredRender() }
+    }
+
+    /// A list never scrolls sideways, yet one whose column is moved in from the screen's edge while
+    /// it already holds rows keeps the distance it was moved by as a scroll, and every row stands
+    /// that far off to the left with its start cut away.
+    private func keepRowsUnderTheirEdge() {
+        let edge = -collectionView.adjustedContentInset.left
+        guard abs(collectionView.contentOffset.x - edge) > 0.5 else { return }
+        collectionView.contentOffset.x = edge
     }
 
     /// A list nobody can see is not drawn. On a phone this controller outlives its visit — Home
@@ -252,9 +262,16 @@ final class SessionListViewController: UIViewController {
 
     private var isAppearing = false
 
+    /// Whether what this list missed can be walked away from the main thread: a column in its window
+    /// that comes back with its rows has something to show until then, a list without any has not.
+    private var drawsFromRows: Bool {
+        showsAsColumn && !visibleEntries.isEmpty && viewIfLoaded?.window != nil
+    }
+
     private func takeDeferredRender() {
         guard owesRender else { return }
         owesRender = false
+        guard !drawsFromRows else { return applySnapshotAway() }
         isAppearing = true
         defer { isAppearing = false }
         applySnapshot()

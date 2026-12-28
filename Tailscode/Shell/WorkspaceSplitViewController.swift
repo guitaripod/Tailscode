@@ -110,9 +110,47 @@ final class WorkspaceSplitViewController: UISplitViewController {
     override func viewWillTransition(
         to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator
     ) {
+        isTurning = !coordinator.targetTransform.isIdentity
         super.viewWillTransition(to: size, with: coordinator)
+        isTurning = false
         fitColumns(to: size)
         KeyboardPlace.turn(view, to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { _ in ModelPickerShelf.windowTurned() }
+    }
+
+    /// Whether the glass is being turned right now, which UIKit lays the whole window out for in one
+    /// stretch before a frame of the turn can be drawn.
+    private var isTurning = false
+
+    /// How long after the window has been laid out for a turn its lists follow: two frames at the
+    /// slowest rate, so the turn is handed to the render server before anything else is asked for.
+    private static let columnFollowsTurn = DispatchTimeInterval.milliseconds(34)
+
+    /// The lists a turn left out of the column, on their way into it.
+    private var arrivingLists: [UIViewController]?
+
+    /// Puts lists in the column beside the conversation. In the middle of a turn the column is laid
+    /// out bare, and its lists come into it two frames later: the turn is on its way by then, played
+    /// by the render server, so what a list costs is not waited for before the screen begins to move.
+    private func fillColumn(with lists: [UIViewController]) {
+        guard isTurning else {
+            arrivingLists = nil
+            listNav.setViewControllers(lists, animated: false)
+            return
+        }
+        arrivingLists = lists
+        listNav.setViewControllers([ColumnPlaceholderViewController()], animated: false)
+        DispatchQueue.main.async { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.columnFollowsTurn) { self?.landLists() }
+        }
+    }
+
+    /// Puts the lists a turn left out where they belong, for whoever needs the column whole now.
+    private func landLists() {
+        guard let lists = arrivingLists else { return }
+        arrivingLists = nil
+        listNav.setViewControllers(lists, animated: false)
+        refreshMarks()
     }
 
     private var widthBand: WorkspaceColumns?
@@ -247,6 +285,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
 
     private func arrange(collapsed: Bool) {
         guard arrangedCollapsed != collapsed else { return }
+        landLists()
         let first = arrangedCollapsed == nil
         arrangedCollapsed = collapsed
         if first {
@@ -266,8 +305,8 @@ final class WorkspaceSplitViewController: UISplitViewController {
             phoneSidebar.yieldToColumns()
         }
         MidgarLog.info("workspace arranged \(collapsed ? "one stack" : "columns")", category: .ui)
-        for case let list as SessionListViewController in listNav.viewControllers {
-            list.showsAsColumn = !collapsed
+        for case let list as SessionListViewController in arrivingLists ?? listNav.viewControllers {
+            list.showsAsColumn = true
         }
         for case let list as SessionListViewController in compactNav.viewControllers {
             list.showsAsColumn = false
@@ -316,11 +355,11 @@ final class WorkspaceSplitViewController: UISplitViewController {
         compactNav.setViewControllers([ColumnPlaceholderViewController()], animated: false)
         if let adopted = lists.first as? SessionListViewController, adopted.isUnscopedList, !adopted.showsCalendar {
             if adopted !== chatList { adopt(adopted) }
-            listNav.setViewControllers(lists, animated: false)
+            fillColumn(with: lists)
         } else if lists.first is SavedChatsViewController || lists.first is ArchivedChatsViewController {
-            listNav.setViewControllers(lists, animated: false)
+            fillColumn(with: lists)
         } else {
-            listNav.setViewControllers([chatList] + lists, animated: false)
+            fillColumn(with: [chatList] + lists)
         }
         detailNav.setViewControllers([home] + rest, animated: false)
     }
@@ -417,6 +456,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
     ///
     /// - Parameter words: the words to narrow by too, nil to keep whatever the search field holds.
     func showChats(_ scope: ChatListScope, filter: ChatListFilter = .none, words: String? = nil) {
+        landLists()
         if listNav.topViewController !== chatList || listNav.viewControllers.count > 1 {
             listNav.setViewControllers([chatList], animated: false)
         }
@@ -432,12 +472,14 @@ final class WorkspaceSplitViewController: UISplitViewController {
     }
 
     func showSaved() {
+        landLists()
         guard !(listNav.topViewController is SavedChatsViewController) else { return revealList() }
         listNav.setViewControllers([SavedChatsViewController()], animated: false)
         revealList()
     }
 
     func showArchived() {
+        landLists()
         guard !(listNav.topViewController is ArchivedChatsViewController) else { return revealList() }
         listNav.setViewControllers([ArchivedChatsViewController()], animated: false)
         revealList()
@@ -446,6 +488,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
     /// A list opened from somewhere else — a project's board, a search's results — is pushed in
     /// the list column, so leaving it is a back button to the list it was reached from.
     func push(list controller: UIViewController) {
+        landLists()
         listNav.pushViewController(controller, animated: true)
         revealList()
     }
@@ -458,6 +501,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
     /// Hands the keyboard to the chat list and lets it take the verb that asked for it, so the
     /// cursor keys pressed on Home walk the list beside it instead of pushing another one.
     func focusList(then action: KeyAction) {
+        landLists()
         if listNav.topViewController !== chatList { showChats(chatList.listScope, filter: chatList.listFilter) }
         revealList()
         chatList.becomeFirstResponder()
@@ -529,14 +573,14 @@ final class WorkspaceSplitViewController: UISplitViewController {
     /// What the side of the window says is open, derived from what the columns actually hold
     /// every time either of them moves — never remembered alongside them, so it cannot drift.
     private func refreshMarks() {
-        guard arrangedCollapsed == false else { return }
+        guard arrangedCollapsed == false, arrivingLists == nil else { return }
         let open = detailNav.topViewController as? ChatViewController
         chatList.markOpen(open.map { SessionPinStore.key($0.contextID, $0.sessionID) })
         refreshSidebar()
     }
 
     private func refreshSidebar() {
-        guard arrangedCollapsed == false else { return }
+        guard arrangedCollapsed == false, arrivingLists == nil else { return }
         sidebar.render(
             SidebarReading(
                 digest: chatList.digest(),
@@ -641,6 +685,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
                 DispatchQueue.main.asyncAfter(deadline: .now() + time) { [weak self] in
                     guard let scene = self?.view.window?.windowScene else { return }
                     MidgarLog.info("workspace turn \(parts[1])", category: .ui)
+                    TurnBench.start(parts[1])
                     scene.requestGeometryUpdate(.iOS(interfaceOrientations: orientations)) { error in
                         MidgarLog.info("workspace turn refused: \(error.localizedDescription)", category: .ui)
                     }

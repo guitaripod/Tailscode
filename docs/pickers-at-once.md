@@ -53,6 +53,10 @@ A picker is made ready while nobody waits, and a press only checks it and shows 
 - `PickerWings` is where it waits: a hidden child of the window's root, laid out at the size and
   edge it will have. A sheet laid out outside a window is laid out for nowhere: its type size,
   theme, scale and raised level arrive with the window, and everything is drawn again.
+- It does not follow a turn of the phone. Laid out again for the new size and height class it was a
+  good part of the pass the turn itself waits for, for a list nobody can see. It keeps the size and
+  the height class it was stood at, and once the turn has settled `ModelPickerShelf.windowTurned`
+  makes it ready again; a press before then shows it all the same, laid out for the new size as it opens.
 - It never waits inside the screen it opens over. A stack takes a screen out of the window and puts
   it back with everything in it, so Home's party and the list of every model were handed to the
   window view by view before the first frame of the way back from a chat.

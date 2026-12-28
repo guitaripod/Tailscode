@@ -137,6 +137,13 @@ enum ModelPickerShelf {
         known[window.bounds.size] = size
     }
 
+    /// Told once a turn of the glass has come to rest: the kept sheet is stood again for the window as
+    /// it is now, after the moment every change waits for.
+    static func windowTurned() {
+        guard let foreseen, let foreseer, !wings.stands(for: foreseer) else { return }
+        foresee(after: .milliseconds(1400), over: foreseer, foreseen)
+    }
+
     /// A sheet that has gone away is made ready again for the screen that will open it next.
     static func returned(_ picker: ModelPickerViewController) {
         guard picker === spare, let foreseen, let foreseer else { return }
@@ -170,6 +177,7 @@ enum ModelPickerShelf {
         if spare == nil { spare = ModelPickerViewController(order: order, ask: ask) }
         guard let picker = free,
             picker.stale(for: order, ask: ask) != nil || picker.saysAnotherParty(than: order)
+                || !wings.stands(for: presenter)
         else { return }
         let navigation = ModelPickerViewController.dressed(picker, over: presenter)
         picker.settle(on: order, ask: ask)
