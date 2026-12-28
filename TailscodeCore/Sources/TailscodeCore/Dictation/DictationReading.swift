@@ -325,6 +325,17 @@ public enum DictationEarsWords {
 
     public static func failed(_ reason: String) -> String { reason }
 
+    public static var looking: String { Localized.text("Looking on your machines…") }
+
+    /// A model and the machine it runs on, before it has been asked anything.
+    public static func found(_ find: DictationEarsFind) -> String {
+        Localized.text("Found %@ on %@.", find.name, find.machine)
+    }
+
+    public static var nothingFound: String {
+        Localized.text("None of your machines runs a transcription server. Dictation works without one.")
+    }
+
     /// What the settings row says under "Ears": the chosen server, or the device.
     public static func value(_ server: DictationServer?) -> String {
         server?.label ?? device

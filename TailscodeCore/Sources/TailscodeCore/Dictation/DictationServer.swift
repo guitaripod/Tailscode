@@ -120,7 +120,32 @@ public enum DictationServerError: Error, Sendable, Equatable, LocalizedError {
 /// as a hint, and the text the server heard. Implemented by the network client and, in tests, by a
 /// script.
 public protocol DictationRemoteSettling: Sendable {
-    func settle(wav: Data, vocabulary: [String]) async throws -> String
+    func settle(wav: Data, vocabulary: [String], language: String) async throws -> String
+    /// Asked as a take begins, so a server that puts its model away when idle has it back in
+    /// memory by the time the person stops.
+    func wake() async
+}
+
+public extension DictationRemoteSettling {
+    func wake() async {}
+}
+
+/// When each server last answered, so only one that has been quiet for a while is woken.
+final class DictationServerAwake: @unchecked Sendable {
+    static let shared = DictationServerAwake()
+    static let quiet: TimeInterval = 120
+
+    private let lock = NSLock()
+    private var answered: [String: Date] = [:]
+
+    func note(_ server: DictationServer, at now: Date = Date()) {
+        lock.withLock { answered[server.address + "|" + server.model] = now }
+    }
+
+    func isAwake(_ server: DictationServer, at now: Date = Date()) -> Bool {
+        guard let last = lock.withLock({ answered[server.address + "|" + server.model] }) else { return false }
+        return now.timeIntervalSince(last) < Self.quiet
+    }
 }
 
 /// An OpenAI-shaped `/v1/audio/transcriptions` client. The endpoint is the one every local server
@@ -135,25 +160,44 @@ public struct DictationServerClient: DictationRemoteSettling {
         self.session = session
     }
 
-    public func settle(wav: Data, vocabulary: [String]) async throws -> String {
+    public func settle(wav: Data, vocabulary: [String], language: String) async throws -> String {
         let answer = try await send(
-            wav: wav, vocabulary: vocabulary, timeout: DictationEarsRecognizer.remoteBudget)
+            wav: wav, vocabulary: vocabulary, language: language,
+            timeout: DictationEarsRecognizer.remoteBudget)
         return answer.text
     }
 
-    /// One request. `timeout` is the whole answer's budget: a take never waits on a server longer
-    /// than it would have waited for its own engine.
-    func send(wav: Data, vocabulary: [String], timeout: TimeInterval) async throws -> DictationServerAnswer {
+    /// The clip Settings proves a server with: a second of a synthetic voice, never the person's.
+    public func wake() async {
+        guard !DictationServerAwake.shared.isAwake(server) else { return }
+        _ = try? await send(
+            wav: DictationProbeClip.wav, vocabulary: [], language: "en", timeout: Self.loadBudget)
+    }
+
+    /// How long a server may take to load its model before it counts as not answering.
+    static let loadBudget: TimeInterval = 30
+
+    /// The two or three letters every transcription server takes, from a tag such as `fi-FI`.
+    static func languageCode(_ tag: String) -> String {
+        String(tag.prefix { $0 != "-" && $0 != "_" }).lowercased()
+    }
+
+    /// One request. `timeout` is rounded up to whole seconds, because Foundation on Linux drops the
+    /// fraction and a budget under a second would be none at all; what holds a take to its budget
+    /// is `DictationEarsRecognizer`, which stops waiting by its own clock.
+    func send(
+        wav: Data, vocabulary: [String], language: String, timeout: TimeInterval
+    ) async throws -> DictationServerAnswer {
         guard let url = server.transcriptionsURL else { throw DictationServerError.badAddress }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = timeout
+        request.timeoutInterval = timeout.rounded(.up)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let boundary = "tailscode-\(UUID().uuidString)"
         request.setValue(
             "multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         request.httpBody = Self.body(
-            boundary: boundary, wav: wav, model: server.model, vocabulary: vocabulary)
+            boundary: boundary, wav: wav, model: server.model, vocabulary: vocabulary, language: language)
         let started = Date()
         let (data, response) = try await session.data(for: request)
         let milliseconds = Int(Date().timeIntervalSince(started) * 1000)
@@ -162,10 +206,15 @@ public struct DictationServerClient: DictationRemoteSettling {
             throw DictationServerError.rejected(http.statusCode)
         }
         guard let text = Self.text(in: data) else { throw DictationServerError.unreadable }
+        DictationServerAwake.shared.note(server)
         return DictationServerAnswer(text: text, model: server.model, milliseconds: milliseconds)
     }
 
-    static func body(boundary: String, wav: Data, model: String, vocabulary: [String]) -> Data {
+    /// The language is always said: whisper.cpp takes a take without one for English, and Finnish
+    /// comes back as English nonsense.
+    static func body(
+        boundary: String, wav: Data, model: String, vocabulary: [String], language: String
+    ) -> Data {
         var body = Data()
         func field(_ name: String, _ value: String) {
             body.append("--\(boundary)\r\n".data(using: .utf8)!)
@@ -174,6 +223,8 @@ public struct DictationServerClient: DictationRemoteSettling {
             body.append("\r\n".data(using: .utf8)!)
         }
         if !model.isEmpty { field("model", model) }
+        let code = languageCode(language)
+        if !code.isEmpty { field("language", code) }
         field("response_format", "json")
         let hint = vocabulary.joined(separator: ", ")
         if !hint.isEmpty { field("prompt", String(hint.prefix(600))) }
@@ -199,6 +250,17 @@ public struct DictationServerClient: DictationRemoteSettling {
         return nil
     }
 
+    /// The model a take is sent to: the first whose id or name says it transcribes, else the first
+    /// listed. A server of many models lists its language models too, and those cannot hear.
+    static func hearingModel(in data: Data) -> String? {
+        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let rows = object?["data"] as? [[String: Any]] ?? []
+        let named = rows.first { row in
+            DictationEarsFinder.transcribes([row["id"], row["name"]].compactMap { $0 as? String })
+        }
+        return named?["id"] as? String ?? models(in: data).first
+    }
+
     /// The model names a server lists, in the order it lists them.
     static func models(in data: Data) -> [String] {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
@@ -215,7 +277,9 @@ public struct DictationServerClient: DictationRemoteSettling {
 }
 
 /// Asks a typed address whether it transcribes, before the person commits a take to it: it reads
-/// the models the server lists and sends one short spoken clip through the same route a take uses.
+/// the models the server lists, takes the one that transcribes, and sends one short spoken clip
+/// through the same route a take uses. A first answer that had to load the model is asked for again,
+/// so the time reported is the one a take will see.
 public enum DictationServerProbe {
     public static func run(
         _ raw: String, session: URLSession = .shared
@@ -226,17 +290,23 @@ public enum DictationServerProbe {
         var server = DictationServer(address: address)
         if let url = server.modelsURL {
             var request = URLRequest(url: url)
-            request.timeoutInterval = 1.5
+            request.timeoutInterval = 4
             if let (data, response) = try? await session.data(for: request),
                 let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-                let model = DictationServerClient.models(in: data).first
+                let model = DictationServerClient.hearingModel(in: data)
             {
                 server.model = model
             }
         }
         let client = DictationServerClient(server: server, session: session)
-        let answer = try await client.send(
-            wav: DictationProbeClip.wav, vocabulary: [], timeout: 2.5)
+        var answer = try await client.send(
+            wav: DictationProbeClip.wav, vocabulary: [], language: "en",
+            timeout: DictationServerClient.loadBudget)
+        if TimeInterval(answer.milliseconds) / 1000 > DictationEarsRecognizer.remoteBudget {
+            answer = try await client.send(
+                wav: DictationProbeClip.wav, vocabulary: [], language: "en",
+                timeout: DictationServerClient.loadBudget)
+        }
         if server.model.isEmpty, !answer.model.isEmpty { server.model = answer.model }
         server.name = server.model.isEmpty ? (server.baseURL?.host ?? address) : server.model
         return (server, answer)

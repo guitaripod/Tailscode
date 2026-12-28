@@ -35,6 +35,7 @@ public actor DictationEarsRecognizer: DictationRecognizer {
     private var revised = false
     private var take = 0
     private var vocabulary: [String] = []
+    private var language = ""
 
     public init(
         live: any DictationRecognizer, remote: (any DictationRemoteSettling)?,
@@ -78,10 +79,12 @@ public actor DictationEarsRecognizer: DictationRecognizer {
         aborted = false
         revised = false
         self.vocabulary = vocabulary
+        self.language = language
         let heard = try await live.begin(language: language, vocabulary: vocabulary)
         let (stream, continuation) = AsyncThrowingStream<DictationHeard, Error>.makeStream(
             bufferingPolicy: .unbounded)
         output = continuation
+        if let remote { Task { await remote.wake() } }
         liveTask = Task { [weak self] in
             do {
                 for try await one in heard { await self?.forward(one, token: token) }
@@ -114,10 +117,11 @@ public actor DictationEarsRecognizer: DictationRecognizer {
         guard let remote, !overflowed, pcm.count >= 8_000 else { return finish() }
         let wav = DictationWAV.pcm16(pcm)
         let words = vocabulary
+        let spoken = language
         let race = Task<String?, Never> { [budget] in
             await withTaskGroup(of: String?.self) { group in
                 group.addTask {
-                    try? await remote.settle(wav: wav, vocabulary: words)
+                    try? await remote.settle(wav: wav, vocabulary: words, language: spoken)
                 }
                 group.addTask {
                     try? await Task.sleep(for: .seconds(budget))

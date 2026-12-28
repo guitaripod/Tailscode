@@ -549,7 +549,7 @@ struct DictationServerTests {
     func body() {
         let wav = Data("RIFF".utf8)
         let body = DictationServerClient.body(
-            boundary: "edge", wav: wav, model: "nemotron", vocabulary: ["ComposerView.swift"])
+            boundary: "edge", wav: wav, model: "nemotron", vocabulary: ["ComposerView.swift"], language: "en-US")
         let text = String(decoding: body, as: UTF8.self)
         #expect(text.contains("name=\"model\"\r\n\r\nnemotron"))
         #expect(text.contains("name=\"prompt\"\r\n\r\nComposerView.swift"))
@@ -711,7 +711,7 @@ private final class ScriptedRemote: DictationRemoteSettling, @unchecked Sendable
 
     var started: Bool { lock.withLock { didStart } }
 
-    func settle(wav: Data, vocabulary: [String]) async throws -> String {
+    func settle(wav: Data, vocabulary: [String], language: String) async throws -> String {
         lock.withLock { didStart = true }
         try await Task.sleep(for: .seconds(delay))
         guard let text else { throw DictationServerError.noAnswer("no") }
@@ -771,6 +771,46 @@ struct DictationServerWireTests {
         #expect(server.name == "nemotron")
         #expect(answer.text == "dictation test")
         #expect(answer.milliseconds >= 0)
+    }
+
+    @Test("A server of many models is asked for the one that transcribes, in the take's language")
+    func picksTheEars() async throws {
+        let list = Data(
+            #"{"data":[{"id":"flint"},{"id":"kokoro-tts"},{"id":"large-v3","name":"Whisper Large v3"}]}"#.utf8)
+        #expect(DictationServerClient.hearingModel(in: list) == "large-v3")
+        #expect(DictationServerClient.hearingModel(in: Data(#"{"data":[{"id":"nemotron"}]}"#.utf8)) == "nemotron")
+        let body = DictationServerClient.body(
+            boundary: "b", wav: Data(), model: "large-v3", vocabulary: [], language: "fi-FI")
+        let text = String(decoding: body, as: UTF8.self)
+        #expect(text.contains("name=\"language\"\r\n\r\nfi\r\n"))
+    }
+
+    @Test("Looking finds the model that hears, one in memory first, and never a voice or a chat model")
+    func finds() {
+        func candidate(_ model: String, _ running: Bool?, _ port: Int) -> YourModelCandidate {
+            YourModelCandidate(address: "http://arch:\(port)", model: model, running: running, machine: "arch")
+        }
+        func server(_ port: Int, _ models: [YourModelCandidate]) -> YourModelServer {
+            YourModelServer(address: "http://arch:\(port)", software: nil, machine: "arch", models: models)
+        }
+        let chat = server(1, [candidate("qwen3-4b", true, 1), candidate("whisper-large-v3", false, 1)])
+        let warm = server(2, [candidate("parakeet-tdt", true, 2)])
+        #expect(DictationEarsFinder.best([chat])?.model == "whisper-large-v3")
+        #expect(DictationEarsFinder.best([chat, warm])?.model == "parakeet-tdt")
+        #expect(DictationEarsFinder.best([server(3, [candidate("qwen-tts", true, 3)])]) == nil)
+        #expect(!DictationEarsFinder.transcribes(["disaster-7b"]))
+        #expect(DictationEarsFinder.transcribes(["nemo-asr"]))
+    }
+
+    @Test("A server is woken after a quiet while, not at every take")
+    func wakes() {
+        let awake = DictationServerAwake()
+        let server = DictationServer(address: "arch:1", model: "w")
+        let now = Date()
+        #expect(!awake.isAwake(server, at: now))
+        awake.note(server, at: now)
+        #expect(awake.isAwake(server, at: now.addingTimeInterval(60)))
+        #expect(!awake.isAwake(server, at: now.addingTimeInterval(300)))
     }
 
     @Test("A refusal is a refusal, not an empty transcript")

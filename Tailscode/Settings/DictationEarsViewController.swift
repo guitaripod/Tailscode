@@ -25,11 +25,12 @@ final class DictationEarsViewController: UIViewController {
         contentType: .URL,
         returnKey: .go)
     private let statusLabel = UILabel()
-    private let testButton = PrimaryButton(title: DictationEarsWords.test)
-    private let useButton = SecondaryButton(title: DictationEarsWords.use)
+    private let testButton = SecondaryButton(title: DictationEarsWords.test)
+    private let useButton = PrimaryButton(title: DictationEarsWords.use)
     private let deviceButton = UIButton(type: .system)
     private var probeTask: Task<Void, Never>?
     private var testing = false
+    private var lookTask: Task<Void, Never>?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -37,12 +38,40 @@ final class DictationEarsViewController: UIViewController {
         view.backgroundColor = Theme.Color.groupedBackground
         build()
         syncControls()
+        look()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         guard isMovingFromParent || isBeingDismissed else { return }
         probeTask?.cancel()
+        lookTask?.cancel()
+    }
+
+    /// Fills the address in from the person's own machines, so that the one press left is Use.
+    /// Whatever they type or press first wins over what the look comes back with.
+    private func look() {
+        guard DictationPreferences.server == nil else { return }
+        let places = YourModelSurvey.places(
+            profiles: ConnectionController.shared.profiles, painting: ImageGenDoor.current().endpoint,
+            thisDevice: false)
+        guard !places.isEmpty else { return }
+        show(DictationEarsWords.looking, color: Theme.Color.secondaryLabel)
+        lookTask = Task { [weak self] in
+            let find = await DictationEarsFinder.find(places)
+            guard !Task.isCancelled, let self else { return }
+            self.lookTask = nil
+            guard let find else {
+                return self.show(DictationEarsWords.nothingFound, color: Theme.Color.secondaryLabel)
+            }
+            self.addressField.setText(find.address)
+            self.show(DictationEarsWords.found(find), color: Theme.Color.success)
+        }
+    }
+
+    private func stopLooking() {
+        lookTask?.cancel()
+        lookTask = nil
     }
 
     private func build() {
@@ -124,10 +153,10 @@ final class DictationEarsViewController: UIViewController {
         style(deviceButton, DictationEarsWords.useDevice) { [weak self] in self?.useDevice() }
         deviceButton.isHidden = DictationPreferences.server == nil
 
-        let column = UIStackView(arrangedSubviews: [testButton, useButton, deviceButton])
+        let column = UIStackView(arrangedSubviews: [useButton, testButton, deviceButton])
         column.axis = .vertical
         column.spacing = Theme.Spacing.s
-        column.setCustomSpacing(Theme.Spacing.m, after: useButton)
+        column.setCustomSpacing(Theme.Spacing.m, after: testButton)
         return card(column)
     }
 
@@ -142,6 +171,7 @@ final class DictationEarsViewController: UIViewController {
 
     private func runProbe(_ intent: ProbeIntent) {
         guard !testing else { return }
+        stopLooking()
         Theme.Haptics.tap()
         view.endEditing(true)
         testing = true
@@ -208,6 +238,7 @@ final class DictationEarsViewController: UIViewController {
     /// away rather than leaving it beside a server it never proved.
     private func clearStatus() {
         guard !testing else { return }
+        stopLooking()
         statusLabel.text = nil
         statusLabel.isHidden = true
     }

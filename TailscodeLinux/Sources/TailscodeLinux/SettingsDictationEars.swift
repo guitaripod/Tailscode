@@ -43,6 +43,7 @@ final class DictationEarsPopover: @unchecked Sendable {
     private let useButton: UnsafeMutablePointer<GtkWidget>
     private let deviceButton: UnsafeMutablePointer<GtkWidget>
     private var testing = false
+    private var lookNumber = 0
 
     init(
         button: UnsafeMutablePointer<GtkWidget>,
@@ -78,7 +79,10 @@ final class DictationEarsPopover: @unchecked Sendable {
             }
         }
         Gtk.connect(UnsafeMutableRawPointer(popover), "closed") { [weak self] in
-            Gtk.onMain { [weak self] in self?.testing = false }
+            Gtk.onMain { [weak self] in
+                self?.testing = false
+                self?.lookNumber += 1
+            }
         }
         setDeviceShown(DictationPreferences.server != nil)
     }
@@ -88,6 +92,30 @@ final class DictationEarsPopover: @unchecked Sendable {
         setStatus("")
         setDeviceShown(DictationPreferences.server != nil)
         gtk_popover_popup(ptr(popover))
+        look()
+    }
+
+    /// Fills the address in from the person's own machines, so that the one press left is Use. An
+    /// address they began typing, or a press, wins over what the look comes back with.
+    private func look() {
+        lookNumber += 1
+        guard DictationPreferences.server == nil else { return }
+        let mine = lookNumber
+        setStatus(DictationEarsWords.looking)
+        Task {
+            let places = YourModelSurvey.places(
+                profiles: await ServerDirectory.shared.servers(),
+                painting: ImageGenDoor.current().endpoint, thisDevice: true)
+            let find = await DictationEarsFinder.find(places)
+            Gtk.onMain { [weak self] in
+                guard let self, self.lookNumber == mine, !self.testing else { return }
+                let typed = gtk_editable_get_text(op(self.entry)).map { String(cString: $0) } ?? ""
+                guard typed.isEmpty else { return self.setStatus("") }
+                guard let find else { return self.setStatus(DictationEarsWords.nothingFound) }
+                gtk_editable_set_text(op(self.entry), find.address)
+                self.setStatus(DictationEarsWords.found(find))
+            }
+        }
     }
 
     private func setDeviceShown(_ shown: Bool) {
@@ -110,6 +138,7 @@ final class DictationEarsPopover: @unchecked Sendable {
         guard let typed = gtk_editable_get_text(op(entry)) else { return }
         let raw = String(cString: typed)
         testing = true
+        lookNumber += 1
         setStatus(DictationEarsWords.testing)
         Task {
             do {

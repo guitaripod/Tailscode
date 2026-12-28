@@ -17,6 +17,7 @@ final class DictationEarsSheet: NSWindowController {
     private let savedServer: DictationServer?
     private let onSaved: @MainActor (DictationServer?) -> Void
     private var probe: Task<Void, Never>?
+    private var lookTask: Task<Void, Never>?
 
     /// The sheet is held while it is up, because the window it presents is otherwise released
     /// with the call that made it; the completion hands back what was chosen so the row can say it.
@@ -32,7 +33,31 @@ final class DictationEarsSheet: NSWindowController {
             sheet.cancelProbe()
         }
         window.makeFirstResponder(sheet.addressField)
+        sheet.look()
         return sheet
+    }
+
+    /// Fills the address in from the person's own machines, so that the one press left is Use. An
+    /// address they began typing, or a press, wins over what the look comes back with.
+    private func look() {
+        guard savedServer == nil else { return }
+        let places = YourModelSurvey.places(
+            profiles: ServerDirectory.shared.servers, painting: ImageGenDoor.current().endpoint,
+            thisDevice: true)
+        show(DictationEarsWords.looking, color: MacTheme.Color.secondaryLabel)
+        lookTask = Task { [weak self] in
+            let find = await DictationEarsFinder.find(places)
+            guard !Task.isCancelled, let self, self.probe == nil else { return }
+            guard self.addressField.stringValue.isEmpty else {
+                self.status.stringValue = ""
+                return
+            }
+            guard let find else {
+                return self.show(DictationEarsWords.nothingFound, color: MacTheme.Color.secondaryLabel)
+            }
+            self.addressField.stringValue = find.address
+            self.show(DictationEarsWords.found(find), color: MacTheme.Color.success)
+        }
     }
 
     private init(
@@ -168,6 +193,7 @@ final class DictationEarsSheet: NSWindowController {
     /// thread: Test reports what came back and Use keeps the server only when something did.
     private func ask(commit: Bool) {
         guard probe == nil else { return }
+        lookTask?.cancel()
         let raw = addressField.stringValue
         showTesting()
         probe = Task { [weak self] in
@@ -238,6 +264,7 @@ final class DictationEarsSheet: NSWindowController {
     }
 
     private func cancelProbe() {
+        lookTask?.cancel()
         probe?.cancel()
         probe = nil
     }
