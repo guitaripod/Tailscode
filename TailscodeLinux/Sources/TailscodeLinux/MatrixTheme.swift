@@ -176,6 +176,7 @@ enum MatrixTheme {
         }
         PowerStylesheet.install()
         AgentsCanvas.repaintAll()
+        PaneGround.lay()
     }
 
 }

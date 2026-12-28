@@ -1669,12 +1669,18 @@ static void tailscode_css_note(
 /// background a theme paints procedurally is part of the sheet itself rather than a file beside
 /// it that can go stale or missing. Encoded by GDK's own PNG writer and decoded by its own
 /// reader; the caller frees the text.
-char *tailscode_rgba_data_url(const unsigned char *rgba, int width, int height) {
+GdkTexture *tailscode_rgba_texture(const unsigned char *rgba, int width, int height) {
     if (!rgba || width <= 0 || height <= 0) return NULL;
     GBytes *pixels = g_bytes_new(rgba, (gsize)width * (gsize)height * 4);
     GdkTexture *texture = gdk_memory_texture_new(
         width, height, GDK_MEMORY_R8G8B8A8, pixels, (gsize)width * 4);
     g_bytes_unref(pixels);
+    return texture;
+}
+
+char *tailscode_rgba_data_url(const unsigned char *rgba, int width, int height) {
+    GdkTexture *texture = tailscode_rgba_texture(rgba, width, height);
+    if (!texture) return NULL;
     GBytes *png = gdk_texture_save_to_png_bytes(texture);
     g_object_unref(texture);
     if (!png) return NULL;

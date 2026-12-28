@@ -94,6 +94,7 @@ final class TileHost: PaneTiling, @unchecked Sendable {
         }
         gtk_overlay_set_child(op(container), canvas.widget)
         Gtk.addClass(canvas.widget, "pane-canvas")
+        PaneGround.stand(on: canvas.widget)
         tailscode_set_accessible_label(canvas.widget, Localized.text("Panes"))
         buildOverlays()
         let pane = makePane(layout.focusedPane)

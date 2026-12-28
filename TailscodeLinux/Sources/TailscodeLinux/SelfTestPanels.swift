@@ -103,24 +103,25 @@ extension SelfTest {
             throw SelfTestFailure(
                 "\(palette.name): its sky is not the pane canvas's and Settings' own, or the panes do not clear")
         }
-        let banks = scenery.ground.filter { if case .clouds = $0 { true } else { false } }.count
+        let banks = PaneGround.banks(of: scenery).count
         let layers = scenery.field?.layers.count ?? 0
-        let canvasRule = css.range(of: "tile-canvas.pane-canvas, .settings-content {")
-            .flatMap { start in css[start.upperBound...].range(of: "}").map { css[start.upperBound..<$0.lowerBound] } }
-        let pictures = canvasRule.map { $0.components(separatedBy: "url(\"data:image/png;base64,").count - 1 } ?? 0
-        guard pictures == layers + banks else {
-            throw SelfTestFailure(
-                "\(palette.name): \(pictures) pictures for \(layers) star layers and \(banks) banks of cloud")
+        let address = "url(\"data:image/png;base64,"
+        func count(_ words: String, under selector: String) -> Int {
+            css.range(of: selector)
+                .flatMap { start in css[start.upperBound...].range(of: "}").map { css[start.upperBound..<$0.lowerBound] } }
+                .map { $0.components(separatedBy: words).count - 1 } ?? 0
         }
-        let horizon = css.range(of: "headerbar.content-header, headerbar.settings-content-header {")
-            .flatMap { start in css[start.upperBound...].range(of: "}").map { css[start.upperBound..<$0.lowerBound] } }
-        let bodies = horizon.map {
-            $0.components(separatedBy: "radial-gradient(circle ").count - 1
-                + $0.components(separatedBy: "url(\"data:image/png;base64,").count - 1
-        } ?? 0
-        guard bodies == scenery.horizon.count else {
+        let pictures = count(address, under: "tile-canvas.pane-canvas, .settings-content {")
+        let behind = count(address, under: "\n.settings-content {")
+        guard pictures == layers, behind == (banks > 0 ? layers + banks : 0) else {
             throw SelfTestFailure(
-                "\(palette.name): \(bodies) bodies on the horizon for \(scenery.horizon.count)")
+                "\(palette.name): \(pictures) and \(behind) pictures for \(layers) star layers and \(banks) banks of cloud")
+        }
+        let horizon = "headerbar.content-header, headerbar.settings-content-header {"
+        let bodies = count("radial-gradient(circle ", under: horizon) + count(address, under: horizon)
+        guard bodies == scenery.horizon.flatMap(SceneryCSS.body).count else {
+            throw SelfTestFailure(
+                "\(palette.name): \(bodies) lights on the horizon for \(scenery.horizon.count) bodies")
         }
         if let projection = scenery.projection {
             let marker = projection.pattern == .polkaDots ? "radial-gradient(circle " : "repeating-linear-gradient("

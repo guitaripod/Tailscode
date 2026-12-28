@@ -58,8 +58,18 @@ struct _TailscodeTileLayout {
 #define TAILSCODE_TYPE_TILE_CANVAS (tailscode_tile_canvas_get_type())
 G_DECLARE_FINAL_TYPE(TailscodeTileCanvas, tailscode_tile_canvas, TAILSCODE, TILE_CANVAS, GtkWidget)
 
+#define TILE_GROUND_MAX 4
+
+typedef struct {
+    GdkTexture *picture;
+    float width;
+    float height;
+} TileGround;
+
 struct _TailscodeTileCanvas {
     GtkWidget parent_instance;
+    TileGround ground[TILE_GROUND_MAX];
+    int ground_count;
     TailscodeTileSolve solve;
     void *box;
     int minimum_width;
@@ -124,8 +134,46 @@ static void tailscode_tile_layout_class_init(TailscodeTileLayoutClass *class) {
 
 static void tailscode_tile_layout_init(TailscodeTileLayout *self) { (void)self; }
 
+static void tile_drop_ground(TailscodeTileCanvas *self) {
+    for (int index = 0; index < self->ground_count; index++) g_clear_object(&self->ground[index].picture);
+    self->ground_count = 0;
+}
+
+void tailscode_tile_canvas_set_ground(
+    GtkWidget *canvas, GdkTexture *const *pictures, const double *sizes, int count) {
+    TailscodeTileCanvas *self = TAILSCODE_TILE_CANVAS(canvas);
+    tile_drop_ground(self);
+    for (int index = 0; index < count && self->ground_count < TILE_GROUND_MAX; index++) {
+        if (!pictures[index] || sizes[index * 2] < 1 || sizes[index * 2 + 1] < 1) continue;
+        self->ground[self->ground_count++] = (TileGround) {
+            g_object_ref(pictures[index]), (float) sizes[index * 2], (float) sizes[index * 2 + 1]};
+    }
+    gtk_widget_queue_draw(canvas);
+}
+
+int tailscode_tile_canvas_ground(GtkWidget *canvas) { return TAILSCODE_TILE_CANVAS(canvas)->ground_count; }
+
+static void tailscode_tile_canvas_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
+    TailscodeTileCanvas *self = TAILSCODE_TILE_CANVAS(widget);
+    float width = (float) gtk_widget_get_width(widget), height = (float) gtk_widget_get_height(widget);
+    if (self->ground_count > 0) {
+        gtk_snapshot_push_clip(snapshot, &GRAPHENE_RECT_INIT(0, 0, width, height));
+        for (int index = 0; index < self->ground_count; index++) {
+            const TileGround *strip = &self->ground[index];
+            for (float x = 0; x < width; x += strip->width) {
+                gtk_snapshot_append_texture(
+                    snapshot, strip->picture,
+                    &GRAPHENE_RECT_INIT(x, height - strip->height, strip->width, strip->height));
+            }
+        }
+        gtk_snapshot_pop(snapshot);
+    }
+    GTK_WIDGET_CLASS(tailscode_tile_canvas_parent_class)->snapshot(widget, snapshot);
+}
+
 static void tailscode_tile_canvas_dispose(GObject *object) {
     TailscodeTileCanvas *self = TAILSCODE_TILE_CANVAS(object);
+    tile_drop_ground(self);
     if (!self->disposed) {
         self->disposed = TRUE;
         tile_unparent_all(GTK_WIDGET(self));
@@ -140,6 +188,7 @@ static void tailscode_tile_canvas_dispose(GObject *object) {
 
 static void tailscode_tile_canvas_class_init(TailscodeTileCanvasClass *class) {
     G_OBJECT_CLASS(class)->dispose = tailscode_tile_canvas_dispose;
+    GTK_WIDGET_CLASS(class)->snapshot = tailscode_tile_canvas_snapshot;
     gtk_widget_class_set_layout_manager_type(GTK_WIDGET_CLASS(class), TAILSCODE_TYPE_TILE_LAYOUT);
     gtk_widget_class_set_css_name(GTK_WIDGET_CLASS(class), "tile-canvas");
 }

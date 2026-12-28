@@ -31,6 +31,16 @@ void tailscode_tile_canvas_add(GtkWidget *canvas, GtkWidget *child, int layer);
 /// Takes a child out of the canvas through its own container API.
 void tailscode_tile_canvas_remove(GtkWidget *canvas, GtkWidget *child);
 
+/// Strips of picture stood along the canvas's lower edge behind every child, each repeated across it
+/// at the size in `sizes` (width and height, in points), the last given the nearest. A stylesheet can
+/// say the same with `repeat-x`, and GTK then draws a picture of the strip again in every frame that
+/// touches it; laid here, each repeat is the one picture the GPU already has.
+void tailscode_tile_canvas_set_ground(
+    GtkWidget *canvas, GdkTexture *const *pictures, const double *sizes, int count);
+
+/// How many strips stand along it.
+int tailscode_tile_canvas_ground(GtkWidget *canvas);
+
 /// Asks for one allocation pass: the solver runs again at the next layout.
 void tailscode_tile_canvas_invalidate(GtkWidget *canvas);
 

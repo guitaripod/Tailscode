@@ -26,13 +26,21 @@ extension MatrixStylesheet {
     }
 
     /// The canvas's layers top first, which is the reverse of the order the Apple painter lays
-    /// them down: the nearest ridge, the farther ones, the stars, the washes. What stands on the
-    /// horizon is the background of the bar over the conversation and of Settings' page header.
+    /// them down: the nearest ridge, the farther ones, the stars, the washes. Banks of cloud are laid
+    /// over it by the pane canvas itself (`PaneGround`), and written here for Settings alone. What
+    /// stands on the horizon is the background of the bar over the conversation and of Settings' page header.
     private func skyRules(_ scenery: Scenery) -> String {
-        let layers =
-            scenery.ground.reversed().compactMap(SceneryCSS.ridge)
-            + (scenery.field.map(SceneryCSS.stars) ?? []) + scenery.washes.map(SceneryCSS.wash)
-        let bodies = scenery.horizon.compactMap(SceneryCSS.body)
+        let sky = (scenery.field.map(SceneryCSS.stars) ?? []) + scenery.washes.map(SceneryCSS.wash)
+        let dunes = scenery.ground.reversed().filter { if case .dune = $0 { true } else { false } }
+        let clouds =
+            PaneGround.banks(of: scenery).isEmpty
+            ? ""
+            : """
+            .settings-content {
+                \(SceneryCSS.declarations(scenery.ground.reversed().compactMap(SceneryCSS.ridge) + sky))
+            }
+            """
+        let bodies = scenery.horizon.flatMap(SceneryCSS.body)
         let horizon =
             bodies.isEmpty
             ? ""
@@ -44,8 +52,9 @@ extension MatrixStylesheet {
         return """
         tile-canvas.pane-canvas, .settings-content {
             background-color: \(canvas);
-            \(SceneryCSS.declarations(layers))
+            \(SceneryCSS.declarations(dunes.compactMap(SceneryCSS.ridge) + sky))
         }
+        \(clouds)
         .tile-shell, .chat-pane.canvas, .chat-pane .transcript { background-color: transparent; }
         \(horizon)
         """
@@ -200,16 +209,18 @@ enum SceneryCSS {
     }
 
     /// What stands on the horizon, placed from the bar's lower edge.
-    static func body(_ body: HorizonBody) -> Layer? {
+    static func body(_ body: HorizonBody) -> [Layer] {
         switch body.form {
-        case .sun(let core, let corona): return sun(body, core: core, corona: corona)
+        case .sun(let core, let corona): return [sun(body, core: core, corona: corona)]
         case .bow(let bands, let band): return bow(body, bands: bands, band: band)
         case .crescent, .glint:
-            guard let picture = SceneryPictures.picture(of: body) else { return nil }
-            return Layer(
-                image: "url(\"\(picture.address)\")", repeats: "no-repeat",
-                position: "\(points(body.x - body.reach)) 100%",
-                size: "\(points(picture.width)) \(points(picture.height))")
+            guard let picture = SceneryPictures.picture(of: body) else { return [] }
+            return [
+                Layer(
+                    image: "url(\"\(picture.address)\")", repeats: "no-repeat",
+                    position: "\(points(body.x - body.reach)) 100%",
+                    size: "\(points(picture.width)) \(points(picture.height))")
+            ]
         }
     }
 
@@ -226,29 +237,34 @@ enum SceneryCSS {
             repeats: "no-repeat")
     }
 
-    /// A bow is its bands as hard stops of one gradient round its centre, innermost first, with
-    /// nothing inside the innermost and nothing past the outermost.
-    static func bow(_ bow: HorizonBody, bands: [String], band: Double) -> Layer? {
-        guard bow.radius > 0, let outermost = bands.first, let innermost = bands.last else {
-            return nil
-        }
+    /// A bow is its bands as hard stops of gradients round its centre, innermost first, with nothing
+    /// inside the innermost and nothing past the outermost. Two bands to a gradient, because past
+    /// seven stops GTK has no shader for one and draws it as a picture of its own in every frame the
+    /// bar is drawn in; each pair starts a little under the one inside it, so no line shows between.
+    static func bow(_ bow: HorizonBody, bands: [String], band: Double) -> [Layer] {
+        guard bow.radius > 0 else { return [] }
         let alpha = share(bow.alpha)
-        var stops = [
-            "alpha(\(innermost), 0) \(percent(1 - Double(bands.count) * band / bow.radius))"
-        ]
-        for (index, hex) in bands.enumerated().reversed() {
-            let inner = 1 - Double(index + 1) * band / bow.radius
-            let outer = 1 - Double(index) * band / bow.radius
-            stops.append("alpha(\(hex), \(alpha)) \(percent(inner))")
-            stops.append("alpha(\(hex), \(alpha)) \(percent(index == 0 ? outer - 0.012 : outer))")
+        let rings = bands.reversed().enumerated().map { place, hex in
+            (hex: hex, outer: 1 - Double(bands.count - 1 - place) * band / bow.radius)
         }
-        stops.append("alpha(\(outermost), 0) 100%")
-        return Layer(
-            image: """
-                radial-gradient(circle \(points(bow.radius)) at \(points(bow.x)) \
-                \(fromBottom(bow.rise)), \(stops.joined(separator: ", ")))
-                """,
-            repeats: "no-repeat")
+        return stride(from: 0, to: rings.count, by: 2).map { first in
+            let pair = rings[first..<min(first + 2, rings.count)]
+            var inner = rings[first].outer - (band + (first == 0 ? 0 : 0.6)) / bow.radius
+            var stops = ["alpha(\(rings[first].hex), 0) \(percent(inner))"]
+            for ring in pair {
+                let outer = ring.outer == 1 ? 1 - 0.012 : ring.outer
+                stops.append("alpha(\(ring.hex), \(alpha)) \(percent(inner))")
+                stops.append("alpha(\(ring.hex), \(alpha)) \(percent(outer))")
+                inner = ring.outer
+            }
+            stops.append("alpha(\(pair.last?.hex ?? rings[first].hex), 0) \(percent(inner))")
+            return Layer(
+                image: """
+                    radial-gradient(circle \(points(bow.radius)) at \(points(bow.x)) \
+                    \(fromBottom(bow.rise)), \(stops.joined(separator: ", ")))
+                    """,
+                repeats: "no-repeat")
+        }
     }
 
     /// A delegated card's pattern and its corner's light, as one background.
@@ -332,6 +348,14 @@ enum SceneryPictures {
 
     static func picture(of bank: CloudBank) -> Picture? {
         picture("clouds/\(bank)", scale: scale) { bank.picture(scale: scale) }
+    }
+
+    /// A bank's strip as a picture GTK holds, the caller's to let go of, and its size in points.
+    static func texture(of bank: CloudBank) -> (texture: OpaquePointer, width: Double, height: Double)? {
+        guard let bitmap = bank.picture(scale: scale),
+            let texture = tailscode_rgba_texture(bitmap.rgba, Int32(bitmap.width), Int32(bitmap.height))
+        else { return nil }
+        return (texture, Double(bitmap.width) / Double(scale), Double(bitmap.height) / Double(scale))
     }
 
     static func picture(of body: HorizonBody) -> Picture? {
