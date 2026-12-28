@@ -287,6 +287,14 @@ extension SelfTest {
         try expect(
             MessageHoverBar.words(of: answer) == "First **paragraph**.\n\nSecond.",
             "a message's Copy is its words as written, thoughts left out")
+        let bar = MessageHoverBar()
+        bar.message = { $0 == answer.id ? answer : nil }
+        let offered = bar.menu(for: .init(messageID: answer.id, isPrompt: false, block: .zero))?.items.map(\.title) ?? []
+        try expect(
+            offered == [Localized.text("Copy"), PlainReading.title], "an answer offers its words without markdown: \(offered)")
+        try expect(
+            bar.menu(for: .init(messageID: answer.id, isPrompt: true, block: .zero))?.items.count == 1,
+            "and a prompt is copied as it was typed")
         checks += try checkSelectedWords()
         try expect(
             MessageHoverBar.stamp(now, now: now) == now.formatted(date: .omitted, time: .shortened),

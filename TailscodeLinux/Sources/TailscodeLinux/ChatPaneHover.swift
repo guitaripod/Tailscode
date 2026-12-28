@@ -12,6 +12,7 @@ extension ChatPane {
         gtk_overlay_add_overlay(op(overlay), messageBar.widget)
         rails.install(on: overlay)
         messageBar.copy = { [weak self] id in self?.copyMessage(id) }
+        messageBar.copyPlain = { [weak self] id in self?.copyPlainMessage(id) }
         messageBar.undo = { [weak self] id in self?.confirmUndo(messageID: id) }
         messageBar.branch = { [weak self] id in self?.tryWithAnotherModel(answerID: id) }
         Gtk.onPointer(
@@ -194,12 +195,21 @@ extension ChatPane {
         if verbs.copy {
             rows.append((Localized.text("Copy"), nil, { [weak self] in Gtk.onMain { [weak self] in self?.copyMessage(id) } }))
         }
+        if verbs.plain {
+            rows.append((PlainReading.title, nil, { [weak self] in Gtk.onMain { [weak self] in self?.copyPlainMessage(id) } }))
+        }
         if offersBranch(message, in: lastState?.messages ?? []) {
             rows.append(
                 (Localized.text("Try with another model…"), nil,
                  { [weak self] in Gtk.onMain { [weak self] in self?.tryWithAnotherModel(answerID: id) } }))
         }
         Gtk.contextMenu(on: row, x: 12, y: 12, rows: rows)
+    }
+
+    private func copyPlainMessage(_ id: String) {
+        guard let message = lastState?.messages.first(where: { $0.id == id }) else { return }
+        Gtk.copyToClipboard(PlainReading.words(of: message))
+        host?.toast(Localized.text("Copied"))
     }
 
     private func copyMessage(_ id: String) {

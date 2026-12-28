@@ -90,6 +90,7 @@ extension ChatViewController: UICollectionViewDelegate {
         let branchedAnswerID = answerOfferingBranch(rowID: id)
         let asksAgain = rowsByID[id]?.role == .user
         let asked = sentWords(for: id) ?? text
+        let plain = plainWords(for: id)
         let sessionID = viewModel.session.id
 
         return UIContextMenuConfiguration.offering(identifier: id as NSString, previewProvider: nil) {
@@ -102,6 +103,13 @@ extension ChatViewController: UICollectionViewDelegate {
                     Theme.Haptics.success()
                 }
             ]
+            if let plain {
+                actions.append(
+                    UIAction(title: PlainReading.title, image: UIImage(systemName: "text.alignleft")) { _ in
+                        UIPasteboard.general.string = plain()
+                        Theme.Haptics.success()
+                    })
+            }
             if let code = Self.firstCodeBlock(in: text) {
                 actions.append(
                     UIAction(
@@ -269,6 +277,18 @@ extension ChatViewController: UICollectionViewDelegate {
         if !decelerate { readingSettled() }
         if !decelerate && isAtBottom() { userScrolledUp = false }
         if !decelerate { releaseScrollHold() }
+    }
+
+    /// The whole answer a row belongs to without its markdown, for every row that draws its words:
+    /// code and tables stand in rows of their own, and an answer pasted elsewhere is wanted in one piece.
+    private func plainWords(for id: String) -> (() -> String)? {
+        guard let row = rowsByID[id], row.role == .assistant else { return nil }
+        switch row.content {
+        case .text, .table, .code:
+            guard let message = chatMessage(for: id), MessageHover.offersCopy(message) else { return nil }
+            return { PlainReading.words(of: message) }
+        default: return nil
+        }
     }
 
     private func messageText(for id: String) -> String? {

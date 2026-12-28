@@ -86,7 +86,7 @@ import Testing
             MessageHover.verbs(for: prompt, isPrompt: true, canRevert: true, now: now)
                 == MessageHover.Verbs(
                     stamp: MessageHover.stamp(now, now: now),
-                    fullDate: now.formatted(date: .complete, time: .standard), copy: true,
+                    fullDate: now.formatted(date: .complete, time: .standard), copy: true, plain: false,
                     undo: true))
         #expect(
             !MessageHover.verbs(for: prompt, isPrompt: true, canRevert: false, now: now).undo)

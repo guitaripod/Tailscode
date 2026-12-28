@@ -59,6 +59,7 @@ final class MessageHoverBar: NSResponder {
 
     private struct VerbSet: Equatable {
         var copy: Bool
+        var plain: Bool
         var undo: Bool
         var branch: Bool
         var again: Bool
@@ -228,6 +229,9 @@ final class MessageHoverBar: NSResponder {
         if offer.copy {
             verbs.append(Verb(symbol: "doc.on.doc", title: Localized.text("Copy")) { [weak self] in self?.copy(id) })
         }
+        if offer.plain {
+            verbs.append(Verb(symbol: "text.alignleft", title: PlainReading.title) { [weak self] in self?.copyPlain(id) })
+        }
         if offer.undo {
             verbs.append(
                 Verb(symbol: RevertReading.actionSymbol, title: RevertReading.actionTitle) { [weak self] in
@@ -255,9 +259,17 @@ final class MessageHoverBar: NSResponder {
         toast?(Localized.text("Copied"))
     }
 
+    private func copyPlain(_ id: String) {
+        guard let message = message?(id) else { return }
+        RowKit.copyToClipboard(PlainReading.words(of: message))
+        toast?(Localized.text("Copied"))
+    }
+
     private func offer(for target: Target, _ message: ChatMessage) -> VerbSet {
-        VerbSet(
-            copy: !Self.words(of: message).isEmpty,
+        let copy = !Self.words(of: message).isEmpty
+        return VerbSet(
+            copy: copy,
+            plain: copy && !target.isPrompt,
             undo: target.isPrompt && offersUndo?(target.messageID) == true,
             branch: !target.isPrompt && !message.isStreaming && offersBranch?(target.messageID) == true,
             again: target.isPrompt && offersAskAgain?(target.messageID) == true)

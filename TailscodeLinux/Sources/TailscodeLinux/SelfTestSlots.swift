@@ -345,6 +345,9 @@ extension SelfTest {
             MessageHover.words(of: answer) == "First **part**.\n\nSecond.",
             "Copy is the words as written, thoughts left out")
         try expect(
+            PlainReading.words(of: answer) == "First part.\n\nSecond.",
+            "Copy as Plain Text is the same words without their markdown")
+        try expect(
             MessageHover.verbs(for: prompt, isPrompt: true, canRevert: true, now: now).undo,
             "a prompt in a conversation that can be wound back offers Undo")
         try expect(

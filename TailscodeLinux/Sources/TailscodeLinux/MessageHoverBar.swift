@@ -18,6 +18,7 @@ import TailscodeCore
 final class MessageHoverBar: @unchecked Sendable {
     let widget = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 2)
     var copy: ((String) -> Void)?
+    var copyPlain: ((String) -> Void)?
     var undo: ((String) -> Void)?
     var branch: ((String) -> Void)?
 
@@ -25,6 +26,10 @@ final class MessageHoverBar: @unchecked Sendable {
     private lazy var copyButton = Self.verbButton(Localized.text("Copy")) { [weak self] in
         guard let self, let id = self.shownID else { return }
         self.copy?(id)
+    }
+    private lazy var plainButton = Self.verbButton(PlainReading.title) { [weak self] in
+        guard let self, let id = self.shownID else { return }
+        self.copyPlain?(id)
     }
     private lazy var undoButton = Self.verbButton(Localized.text("Undo")) { [weak self] in
         guard let self, let id = self.shownID else { return }
@@ -59,6 +64,7 @@ final class MessageHoverBar: @unchecked Sendable {
         gtk_widget_set_valign(stamp, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(widget), stamp)
         gtk_box_append(ptr(widget), copyButton)
+        gtk_box_append(ptr(widget), plainButton)
         gtk_box_append(ptr(widget), undoButton)
         gtk_box_append(ptr(widget), branchButton)
     }
@@ -84,6 +90,7 @@ final class MessageHoverBar: @unchecked Sendable {
             gtk_label_set_text(op(stamp), verbs.stamp)
             Tip.set(stamp, verbs.fullDate)
             gtk_widget_set_visible(copyButton, verbs.copy ? 1 : 0)
+            gtk_widget_set_visible(plainButton, verbs.plain ? 1 : 0)
             gtk_widget_set_visible(undoButton, verbs.undo ? 1 : 0)
             gtk_widget_set_visible(branchButton, branch ? 1 : 0)
             Tip.set(undoButton, RevertReading.actionTitle)

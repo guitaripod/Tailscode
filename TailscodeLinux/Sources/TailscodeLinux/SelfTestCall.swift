@@ -181,6 +181,7 @@ extension SelfTest {
             case "quickaskterminal":
                 report("quick ask terminal: \(try checkQuickAskTerminal()) claims hold")
             case "quickaskactions": report("quick ask actions: \(try checkQuickAskActions()) claims hold")
+            case "pointer": report("pointer: \(try checkPointerFeedback()) claims hold")
             case "keyboard": report("keyboard: \(try checkKeyboardRebind()) claims hold")
             case "vim": report("vim: \(try checkVim()) claims hold")
             case "keys": report("keys: \(try checkKeys()) claims hold")

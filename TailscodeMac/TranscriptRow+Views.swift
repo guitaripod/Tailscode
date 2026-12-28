@@ -22,7 +22,10 @@ extension TranscriptRow {
                 [
                     RowKit.verb(Localized.text("Copy")) {
                         context?.copyAnswer?(rowKey)
-                    }
+                    },
+                    RowKit.verb(PlainReading.title) {
+                        context?.copyPlainAnswer?(rowKey)
+                    },
                 ] + (mark.map { mark in [RowKit.verb(mark.spoken) { CleanMark.press(mark.address) }] } ?? [])
             }
             return label

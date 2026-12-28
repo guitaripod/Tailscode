@@ -432,6 +432,7 @@ final class TranscriptViewController: NSViewController {
         }
         hoverBar.toast = { [weak self] text in self?.onToast?(text) }
         context.copyAnswer = { [weak self] rowKey in self?.copyAnswer(ofRowKey: rowKey) }
+        context.copyPlainAnswer = { [weak self] rowKey in self?.copyAnswer(ofRowKey: rowKey, plain: true) }
         context.promptWords = { [weak self] messageID in
             self?.lastState?.messages.first { $0.id == messageID }.map(MessageHoverBar.words(of:))
         }

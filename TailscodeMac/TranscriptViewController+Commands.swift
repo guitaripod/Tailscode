@@ -35,7 +35,7 @@ extension TranscriptViewController {
 
     /// The words of the answer a row of prose belongs to, found the way the hover capsule finds
     /// it: the message whose id leads the row's key.
-    func copyAnswer(ofRowKey key: String) {
+    func copyAnswer(ofRowKey key: String, plain: Bool = false) {
         guard
             let message = lastState?.messages.last(where: {
                 $0.role == .assistant && key.hasPrefix($0.id + ":")
@@ -43,7 +43,7 @@ extension TranscriptViewController {
         else { return }
         let words = MessageHover.words(of: message)
         guard !words.isEmpty else { return }
-        RowKit.copyToClipboard(words)
+        RowKit.copyToClipboard(plain ? PlainReading.words(words) : words)
         onToast?(Localized.text("Copied"))
     }
 

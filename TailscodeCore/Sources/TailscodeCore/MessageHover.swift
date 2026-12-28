@@ -45,16 +45,20 @@ public enum MessageHover {
         public let stamp: String
         public let fullDate: String
         public let copy: Bool
+        /// Copy without the markdown (`PlainReading`), on an answer: a prompt is copied as typed.
+        public let plain: Bool
         public let undo: Bool
     }
 
     public static func verbs(
         for message: ChatMessage, isPrompt: Bool, canRevert: Bool, now: Date = Date()
     ) -> Verbs {
-        Verbs(
+        let copy = offersCopy(message)
+        return Verbs(
             stamp: stamp(message.createdAt, now: now),
             fullDate: message.createdAt.formatted(date: .complete, time: .standard),
-            copy: offersCopy(message),
+            copy: copy,
+            plain: copy && !isPrompt,
             undo: isPrompt && RevertReading.offersUndo(on: message, canRevert: canRevert))
     }
 }
