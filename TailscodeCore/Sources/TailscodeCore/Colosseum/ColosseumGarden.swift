@@ -133,10 +133,13 @@ struct ColosseumGrower {
         }
     }
 
+    /// The plants of a garden, back to front. An island too small for a bed, in a window squeezed on
+    /// its way to another size, has no spots, and nothing grows on it until there is room again.
     mutating func quads(_ garden: ColosseumGarden) -> (stems: [ColosseumQuad], leaves: [ColosseumQuad]) {
         let spots = Self.spots(isle, room: garden.room)
         let tall = min(isle.stage.height * 0.40, 96 * isle.unit)
-        for plant in garden.plants.sorted(by: { spots[$0.place].y < spots[$1.place].y }) {
+        let standing = garden.plants.filter { spots.indices.contains($0.place) }
+        for plant in standing.sorted(by: { spots[$0.place].y < spots[$1.place].y }) {
             let spot = spots[plant.place]
             seed = ColosseumMath.seed(plant.name)
             draw = 0

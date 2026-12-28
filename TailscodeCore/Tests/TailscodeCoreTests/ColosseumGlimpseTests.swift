@@ -37,6 +37,30 @@ struct ColosseumGlimpseTests {
         }
     }
 
+    @Test("a window squeezed to nothing on its way to another size grows no plant, and never asks where one stands")
+    func aSqueezedWindow() {
+        let files = (0..<20).map { WallFile(name: "file\($0).swift", added: 40 * $0, removed: $0) }
+        let wide = ColosseumLayout.make(screen: Self.screen("bar"), slots: [0]).isles[0]
+        var isBare = false
+        for width in stride(from: 1.0, through: 420, by: 1) {
+            for height in [1.0, 12, 30, 44, 154] {
+                let screen = ColosseumScreen(width: width, height: height, scale: 3, insets: .init(left: 10, right: 10), isGlimpse: true)
+                for count in 1...6 {
+                    for isle in ColosseumLayout.make(screen: screen, slots: Array(0..<count)).isles {
+                        for room in [ColosseumGarden.room(on: isle), ColosseumGarden.room(on: wide)] {
+                            var garden = ColosseumGarden(), grower = ColosseumGrower(isle: isle, scale: 3, epoch: 0, now: 9)
+                            _ = garden.read(files, room: room, at: 0, grown: true)
+                            let stems = grower.quads(garden).stems
+                            if isle.beds.isEmpty { isBare = true }
+                            #expect(stems.isEmpty == isle.beds.isEmpty, "\(width)x\(height), \(count)")
+                        }
+                    }
+                }
+            }
+        }
+        #expect(isBare, "no window here was too small for a garden")
+    }
+
     @Test("there is nothing to press and hardly a word, whatever goes on", arguments: windows.map(\.name))
     func nothingIsReadOrPressed(name: String) {
         let screen = Self.screen(name)
