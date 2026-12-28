@@ -401,8 +401,9 @@ enum ParityManifest {
         case .quickAskScreen:
             return .varies(
                 direct: .implemented("MacScreenGrab"),
-                appStore: .gap("the sandboxed store build may not run the system's interactive capture, so it is not offered there"),
-                because: "the drag is the system's screencapture tool, which a sandboxed app cannot launch")
+                appStore: .implemented("dragOurselves"),
+                because:
+                    "The direct build runs the system's screencapture tool. Its interactive drag registers a service the sandbox refuses, so the store copy photographs the displays with ScreenCaptureKit and draws the drag over the picture itself.")
         case .summonAnywhere: return .implemented("MacSummon")
         case .spokenAsk: return .gap("macOS has App Intents, Siri, Shortcuts and Vocal Shortcuts too, but TailscodeMac declares no App Shortcuts yet; QuickAskPanel would take a question the way the phone's Home box does")
         case .carMode: return .notApplicable("a Mac is not carried in a car or propped on a dashboard; the phone is the device on the road, and a CarPlay scene would come from the phone")

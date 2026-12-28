@@ -4,11 +4,11 @@ import CodingAgentKitApple
 import TailscodeCore
 
 extension QuickAskPanel {
-    /// What this panel can fetch for a template: the screen where the system's capture can be
-    /// run, the chat list it was handed, and paths on this disk when the aimed machine is this
+    /// What this panel can fetch for a template: a part of the screen, the chat list it was
+    /// handed, and paths on this disk when the aimed machine is this
     /// Mac and the build can look inside a folder.
     var surface: QuickAskSurfaceAbilities {
-        .desktop(screen: MacScreenGrab.isAvailable, localFiles: isLocalAim)
+        .desktop(screen: true, localFiles: isLocalAim)
     }
 
     var isLocalAim: Bool {
@@ -211,13 +211,8 @@ extension QuickAskPanel {
     }
 
     private func grab(then done: @escaping @MainActor (PendingAttachment?) -> Void) {
-        guard MacScreenGrab.isAvailable else {
-            setStatus(Localized.text("This build can't capture the screen."), tone: .failure)
-            done(nil)
-            return
-        }
         orderOut(nil)
-        MacScreenGrab.grab { [weak self] outcome in
+        MacScreenGrab.grab(hiding: self) { [weak self] outcome in
             guard let self else { return }
             NSApp.activate()
             self.makeKeyAndOrderFront(nil)

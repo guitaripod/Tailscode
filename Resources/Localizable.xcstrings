@@ -868967,6 +868967,107 @@
           }
         }
       }
+    },
+    "Allow Tailscode under Screen Recording in System Settings, then open Tailscode again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Tailscode under Screen Recording in System Settings, then open Tailscode again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube Tailscode in den Systemeinstellungen unter Bildschirmaufnahme und öffne Tailscode dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite Tailscode en Grabación de pantalla, en Ajustes del Sistema, y vuelve a abrir Tailscode."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez Tailscode sous Enregistrement de l'écran dans Réglages Système, puis rouvrez Tailscode."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consenti Tailscode in Registrazione schermo, in Impostazioni di Sistema, poi riapri Tailscode."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定の「画面収録」で Tailscode を許可してから、Tailscode を開き直してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정의 화면 기록에서 Tailscode를 허용한 다음 Tailscode를 다시 여세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zezwól Tailscode na nagrywanie ekranu w Ustawieniach systemowych, a potem otwórz Tailscode ponownie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permita o Tailscode em Gravação de Tela, nos Ajustes do Sistema, e abra o Tailscode de novo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“系统设置”的“录屏”中允许 Tailscode，然后重新打开 Tailscode。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「系統設定」的「螢幕錄製」中允許 Tailscode，然後重新打開 Tailscode。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillåt Tailscode under Skärminspelning i Systeminställningar och öppna sedan Tailscode igen."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillad Tailscode under Skærmoptagelse i Systemindstillinger, og åbn derefter Tailscode igen."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillat Tailscode under Skjermopptak i Systeminnstillinger, og åpne deretter Tailscode på nytt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salli Tailscode Järjestelmäasetusten kohdassa Näytön tallennus ja avaa Tailscode sitten uudelleen."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyfðu Tailscode undir Skjáupptaka í Kerfisstillingum og opnaðu svo Tailscode aftur."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

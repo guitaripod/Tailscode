@@ -337,7 +337,7 @@ extension QuickAskPanel {
         Task { await UploadLauncher.ask(backend) }
         let able = abilities
         attachButton.isHidden = !(able.attachments || isLocalAim)
-        screenButton.isHidden = !(MacScreenGrab.isAvailable && able.vision)
+        screenButton.isHidden = !able.vision
         refreshTerminalAim()
         refreshAura()
         let kept = attachments.filter { able.accepts(mime: $0.mime) }
