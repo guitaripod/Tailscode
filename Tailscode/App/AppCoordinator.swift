@@ -10,7 +10,7 @@ import UIKit
 
 @MainActor
 final class AppCoordinator: NSObject {
-    private let window: UIWindow
+    let window: UIWindow
 
     init(window: UIWindow) {
         self.window = window
@@ -459,7 +459,7 @@ final class AppCoordinator: NSObject {
 
     private var pendingSessionLink: (url: URL, parkedAt: Date)?
     private var pendingConnectLink: (url: URL, parkedAt: Date)?
-    private var pendingHandoff: (handoff: Handoff, parkedAt: Date)?
+    var pendingHandoff: (handoff: Handoff, parkedAt: Date)?
     private var isStanding = false
     private var pendingShortcut: ShortcutTarget?
     private var pendingDemoLanding = false
@@ -827,42 +827,6 @@ final class AppCoordinator: NSObject {
         case .partySlot(let number): perform(.partySlot(number))
         case .handoff(let handoff): deliver(handoff)
         }
-    }
-
-    /// Files opened with Tailscode from another app (Files' Share, Open In, a Mail attachment).
-    func receive(opened urls: [URL]) {
-        guard let handoff = HandoffIntake.take(opened: urls) else { return }
-        deliver(handoff)
-    }
-
-    /// A share the extension could not open the app for waits in the app group; the newest one
-    /// is asked about when the app next comes forward, and older ones are let go.
-    func collectWaitingHandoff() {
-        let waiting = HandoffDrop.waiting()
-        guard let newest = waiting.first else { return }
-        waiting.dropFirst().forEach { try? FileManager.default.removeItem(at: $0) }
-        guard let handoff = HandoffIntake.take(drop: newest) else { return }
-        deliver(handoff)
-    }
-
-    private func deliver(_ handoff: Handoff) {
-        guard let home else {
-            MidgarLog.info("handoff kept until a server is connected", category: .lifecycle)
-            pendingHandoff?.handoff.release()
-            pendingHandoff = (handoff, Date())
-            return
-        }
-        home.receive(handoff, in: window)
-    }
-
-    /// What was shared before there was a server to send it to, asked about once there is one.
-    private func deliverParkedHandoff() {
-        guard showingMain, let parked = pendingHandoff else { return }
-        pendingHandoff = nil
-        guard Date().timeIntervalSince(parked.parkedAt) < HandoffDrop.freshness else {
-            return parked.handoff.release()
-        }
-        DispatchQueue.main.async { [weak self] in self?.deliver(parked.handoff) }
     }
 
     /// The one Home this window has, held rather than found: on an iPad it moves between the
