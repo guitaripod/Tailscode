@@ -25,6 +25,7 @@ extension MainWindow {
         MatrixTheme.install()
         terminal.applyPalette(MatrixTheme.palette)
         UIScale.apply()
+        tailscode_keep_label_selections()
         if let manager = adw_style_manager_get_default() {
             Gtk.onNotify(UnsafeMutableRawPointer(manager), property: "dark") { [weak self] in
                 Gtk.onMain { [weak self] in self?.retheme() }

@@ -13,6 +13,31 @@ class PlainCopyTextView: NSTextView {
         let words = selectedRanges.map { text.substring(with: $0.rangeValue) }.joined(separator: "\n")
         return pboard.setString(CopiedWords.plain(words), forType: .string)
     }
+
+    /// Words selected in an answer keep the system's own menu, with Look Up, Translate and Services
+    /// in it, under what the answer offers.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let chosen = (string as NSString).substring(with: selectedRange())
+        let own = super.menu(for: event)
+        guard let answer = label?.answerMenu(for: event, selection: chosen) else { return own }
+        guard let own else { return answer }
+        answer.addItem(.separator())
+        for item in own.items {
+            own.removeItem(item)
+            answer.addItem(item)
+        }
+        return answer
+    }
+
+    /// The label whose words this edits, when it is a label's editor and not a page of its own.
+    private var label: RowKit.PaintedLabel? {
+        var up = superview
+        while let view = up {
+            if let label = view as? RowKit.PaintedLabel { return label }
+            up = view.superview
+        }
+        return nil
+    }
 }
 
 /// The cell of a label whose words are selected in a `PlainCopyTextView` instead of the window's

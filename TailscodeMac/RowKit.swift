@@ -90,9 +90,41 @@ enum RowKit {
         /// Set while a repaint changes colours and nothing else.
         var holdsMeasure = false
 
+        override class var cellClass: AnyClass? {
+            get { PlainCopyCell.self }
+            set {}
+        }
+
         override func invalidateIntrinsicContentSize() {
             guard !holdsMeasure else { return }
             super.invalidateIntrinsicContentSize()
+        }
+
+        /// The link drawn under a point in this label's own coordinates, if there is one.
+        func link(at point: NSPoint) -> URL? { nil }
+
+        /// The menu of the answer these words belong to, or nil where they are not an answer's. An
+        /// editor, which passes a selection even when it is empty, has the link in its own menu.
+        func answerMenu(for event: NSEvent, selection: String? = nil) -> NSMenu? {
+            let target = selection != nil ? nil : link(at: convert(event.locationInWindow, from: nil)).flatMap { CleanMark.owns($0) ? nil : $0 }
+            return AnswerMenuDoor.menu(over: self, event: event, link: target, selection: selection)
+        }
+
+        override func menu(for event: NSEvent) -> NSMenu? { answerMenu(for: event) ?? super.menu(for: event) }
+
+        /// AppKit answers a secondary click on a label by selecting in it first and asking the
+        /// editor for the menu, which would then speak of words nobody chose.
+        override func rightMouseDown(with event: NSEvent) {
+            guard currentEditor() == nil, let menu = answerMenu(for: event) else {
+                return super.rightMouseDown(with: event)
+            }
+            NSMenu.popUpContextMenu(menu, with: event, for: self)
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            guard event.modifierFlags.contains(.control), currentEditor() == nil, let menu = answerMenu(for: event)
+            else { return super.mouseDown(with: event) }
+            NSMenu.popUpContextMenu(menu, with: event, for: self)
         }
     }
 
@@ -111,11 +143,6 @@ enum RowKit {
         /// The link a press landed on, opened only if the release lands on it too, so a press
         /// dragged away is taken back.
         private var pressedLink: URL?
-
-        override class var cellClass: AnyClass? {
-            get { PlainCopyCell.self }
-            set {}
-        }
 
         override init(frame frameRect: NSRect) {
             super.init(frame: frameRect)
@@ -137,8 +164,7 @@ enum RowKit {
             verbs?() ?? super.accessibilityCustomActions()
         }
 
-        /// The link drawn under a point in this label's own coordinates, if there is one.
-        func link(at point: NSPoint) -> URL? {
+        override func link(at point: NSPoint) -> URL? {
             links().first { $0.rect.contains(point) }?.target
         }
 
@@ -163,6 +189,7 @@ enum RowKit {
         }
 
         override func menu(for event: NSEvent) -> NSMenu? {
+            if let menu = answerMenu(for: event) { return menu }
             guard let target = link(at: convert(event.locationInWindow, from: nil)), !CleanMark.owns(target) else {
                 return super.menu(for: event)
             }

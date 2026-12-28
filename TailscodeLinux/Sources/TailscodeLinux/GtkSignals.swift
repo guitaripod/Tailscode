@@ -328,6 +328,22 @@ extension Gtk {
         tailscode_on_right_click_capture(widget, callback, box)
     }
 
+    /// A right click on words the agent wrote, for a row that is one of many in one message
+    /// (`tailscode_on_words_menu`): claimed as `onRightClickCapture` claims it, and offered to the
+    /// key layer by the message rather than by every row.
+    static func onWordsMenu(
+        _ widget: UnsafeMutablePointer<GtkWidget>,
+        _ handler: @escaping @Sendable (Double, Double) -> Void
+    ) {
+        let box = Unmanaged.passRetained(PointBox(handler)).toOpaque()
+        let callback: @convention(c) (Double, Double, UnsafeMutableRawPointer?) -> Void = {
+            x, y, raw in
+            guard let raw else { return }
+            Unmanaged<PointBox>.fromOpaque(raw).takeUnretainedValue().handler(x, y)
+        }
+        tailscode_on_words_menu(widget, callback, box)
+    }
+
     final class PointBox: @unchecked Sendable {
         let handler: @Sendable (Double, Double) -> Void
         init(_ handler: @escaping @Sendable (Double, Double) -> Void) { self.handler = handler }

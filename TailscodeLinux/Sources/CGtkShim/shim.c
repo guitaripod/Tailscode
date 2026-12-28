@@ -1934,6 +1934,11 @@ void tailscode_set_text_scale(double scale) {
     g_object_set(settings, "gtk-xft-dpi", (gint)(96.0 * 1024.0 * scale), NULL);
 }
 
+void tailscode_keep_label_selections(void) {
+    GtkSettings *settings = gtk_settings_get_default();
+    if (settings) g_object_set(settings, "gtk-label-select-on-focus", FALSE, NULL);
+}
+
 typedef struct {
     void (*handler)(void *);
     void *data;
@@ -2274,9 +2279,8 @@ void tailscode_on_right_click(
     tailscode_key_mark(widget, TRUE);
 }
 
-void tailscode_on_right_click_capture(
+void tailscode_on_words_menu(
     GtkWidget *widget, void (*handler)(double x, double y, void *), void *data) {
-    tailscode_pad_mark(widget, TRUE);
     TailscodePress *box = g_new0(TailscodePress, 1);
     box->handler = handler;
     box->data = data;
@@ -2289,7 +2293,38 @@ void tailscode_on_right_click_capture(
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_right_click_released), box,
                           tailscode_press_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
+}
+
+void tailscode_on_right_click_capture(
+    GtkWidget *widget, void (*handler)(double x, double y, void *), void *data) {
+    tailscode_pad_mark(widget, TRUE);
+    tailscode_on_words_menu(widget, handler, data);
     tailscode_key_mark(widget, TRUE);
+}
+
+GtkWidget *tailscode_label_under(GtkWidget *root, double x, double y, int *character) {
+    *character = -1;
+    GtkWidget *found = gtk_widget_pick(root, x, y, GTK_PICK_DEFAULT);
+    while (found && found != root && !GTK_IS_LABEL(found)) found = gtk_widget_get_parent(found);
+    if (!found || !GTK_IS_LABEL(found)) return NULL;
+    graphene_point_t point;
+    if (!gtk_widget_compute_point(root, found, &GRAPHENE_POINT_INIT((float)x, (float)y), &point))
+        return found;
+    int left = 0, top = 0, index = 0, trailing = 0;
+    PangoLayout *layout = gtk_label_get_layout(GTK_LABEL(found));
+    gtk_label_get_layout_offsets(GTK_LABEL(found), &left, &top);
+    if (pango_layout_xy_to_index(
+            layout, (int)((point.x - left) * PANGO_SCALE), (int)((point.y - top) * PANGO_SCALE),
+            &index, &trailing)) {
+        const char *text = pango_layout_get_text(layout);
+        *character = (int)g_utf8_pointer_to_offset(text, text + index);
+    }
+    return found;
+}
+
+const char *tailscode_label_markup(GtkWidget *label) {
+    return GTK_IS_LABEL(label) && gtk_label_get_use_markup(GTK_LABEL(label))
+        ? gtk_label_get_label(GTK_LABEL(label)) : NULL;
 }
 
 char *tailscode_label_selection(GtkWidget *widget) {

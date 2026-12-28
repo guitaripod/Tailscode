@@ -192,6 +192,8 @@ final class ChatPane: @unchecked Sendable {
     var hoverOverlay: UnsafeMutablePointer<GtkWidget>?
     var hoverPointer: (x: Double, y: Double)?
     var hoverHeldOff = false
+    /// A message's own menu is open, and the plate would only repeat it from behind.
+    var messageMenuOpen = false
     var hoverDirty = true
     var hoverRefreshQueued = false
     var hoverQuietToken: UInt = 0

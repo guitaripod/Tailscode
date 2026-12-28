@@ -296,6 +296,7 @@ extension SelfTest {
             bar.menu(for: .init(messageID: answer.id, isPrompt: true, block: .zero))?.items.count == 1,
             "and a prompt is copied as it was typed")
         checks += try checkSelectedWords()
+        checks += try checkAnswerMenu()
         try expect(
             MessageHoverBar.stamp(now, now: now) == now.formatted(date: .omitted, time: .shortened),
             "a message written today is stamped with its time alone")
@@ -303,6 +304,67 @@ extension SelfTest {
             MessageHoverBar.stamp(now.addingTimeInterval(-3 * 86_400), now: now).count
                 > MessageHoverBar.stamp(now, now: now).count,
             "and an older one says which day")
+        return checks
+    }
+
+    /// A secondary click on an answer reaches the page from its words, from words selected in it
+    /// and from beside them, and a selection keeps the system's own menu under the answer's.
+    private static func checkAnswerMenu() throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("answer menu: \(label)") }
+            checks += 1
+        }
+        let page = TranscriptViewController.page()
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 320, height: 120), styleMask: [.titled], backing: .buffered,
+            defer: true)
+        window.isReleasedWhenClosed = false
+        page.translatesAutoresizingMaskIntoConstraints = true
+        page.frame = NSRect(x: 0, y: 0, width: 320, height: 120)
+        window.contentView?.addSubview(page)
+        let label = RowKit.attributedLabel(MacMarkdown.render("[a link](https://example.com) and words"))
+        page.addArrangedSubview(label)
+        window.contentView?.layoutSubtreeIfNeeded()
+        var asked: [(link: URL?, selection: String?)] = []
+        page.answerMenu = { _, link, selection in
+            asked.append((link, selection))
+            let menu = NSMenu()
+            menu.addItem(ClosureMenuItem(title: "Copy Answer") {})
+            return menu
+        }
+        func click(_ point: NSPoint, in view: NSView) -> NSEvent? {
+            NSEvent.mouseEvent(
+                with: .rightMouseDown, location: view.convert(point, to: nil), modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+        }
+        guard let onLink = click(NSPoint(x: 8, y: label.bounds.midY), in: label),
+            let onWords = click(NSPoint(x: label.bounds.maxX - 2, y: label.bounds.midY), in: label)
+        else { throw SelfTestFailure("answer menu: no event") }
+        try expect(label.menu(for: onLink)?.items.first?.title == "Copy Answer", "words open the answer's menu")
+        try expect(asked.last?.link?.host() == "example.com", "and say the link that was clicked")
+        _ = label.menu(for: onWords)
+        try expect(asked.count == 2 && asked.last?.link == nil, "words beside the link have none")
+        try expect(page.menu(for: onWords)?.items.count == 1, "so does the page beside the words")
+        label.selectText(nil)
+        guard let editor = label.currentEditor() as? NSTextView else {
+            throw SelfTestFailure("answer menu: the words can be selected")
+        }
+        editor.setSelectedRange(NSRange(location: 2, length: 4))
+        let selected = editor.menu(for: onWords)
+        try expect(asked.last?.selection == "link", "a selection says its words: \(asked.last?.selection ?? "nothing")")
+        try expect(
+            selected?.items.first?.title == "Copy Answer" && (selected?.items.count ?? 0) > 2,
+            "and keeps the system's menu under the answer's")
+        let code = RowKit.code("let a = 1", language: "swift")
+        let diff = RowKit.code("--- a\n+++ b\n@@ -1 +1 @@\n-a\n+b", language: "diff")
+        for block in [code, diff] {
+            page.addArrangedSubview(block)
+            let before = asked.count
+            try expect(
+                block.menu(for: onWords)?.items.first?.title == "Copy Answer" && asked.count == before + 1,
+                "code opens the answer's menu too")
+        }
         return checks
     }
 

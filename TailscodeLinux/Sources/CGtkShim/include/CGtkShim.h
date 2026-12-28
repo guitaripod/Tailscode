@@ -488,6 +488,22 @@ void tailscode_on_right_click(
 void tailscode_on_right_click_capture(
     GtkWidget *widget, void (*handler)(double x, double y, void *), void *data);
 char *tailscode_label_selection(GtkWidget *widget);
+
+/// A secondary click on words the agent wrote, claimed on the way down before a selectable label's
+/// own menu can open. Unlike `tailscode_on_right_click_capture` it marks nothing for the key layer
+/// or a controller: an answer is many rows and they offer it once, as one message.
+void tailscode_on_words_menu(
+    GtkWidget *widget, void (*handler)(double x, double y, void *), void *data);
+
+/// The label under a point in `root`, and which of its characters the point is on, -1 for none.
+GtkWidget *tailscode_label_under(GtkWidget *root, double x, double y, int *character);
+
+/// Leaves a label's selection as the person made it. GTK selects all of a label's words whenever
+/// focus comes back to it, so closing a menu opened on three words left the paragraph selected.
+void tailscode_keep_label_selections(void);
+
+/// The markup a label was given, or NULL when it holds plain text.
+const char *tailscode_label_markup(GtkWidget *label);
 gboolean tailscode_label_has_selection(GtkWidget *widget);
 /// Whether a widget is a label — the band tints the label inside a segment, whatever wrapped it.
 gboolean tailscode_is_label(GtkWidget *widget);

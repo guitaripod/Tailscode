@@ -83,7 +83,7 @@ extension ChatPane {
 
     private func evaluateHover() {
         guard let point = hoverPointer, let overlay = hoverOverlay, !hoverHeldOff else { return }
-        guard !pointerHeld else { return }
+        guard !pointerHeld, !messageMenuOpen else { return }
         if rails.pointerMoved(x: point.x, y: point.y) {
             messageBar.scheduleHide()
             return
@@ -146,7 +146,7 @@ extension ChatPane {
     /// Which message a row draws the words of. An answer's rows are keyed by the message and the
     /// part they came from, so the message is the one whose id leads the key; the lookup is
     /// remembered by key because the same few rows are asked about on every move.
-    private func hoverOwner(of row: TranscriptRow) -> String? {
+    func hoverOwner(of row: TranscriptRow) -> String? {
         switch row.kind {
         case .userText(_, let messageID), .pastedText(_, let messageID): return messageID
         case .file(_, let mine): return mine ? messageID(leading: row.key) : nil
@@ -190,36 +190,17 @@ extension ChatPane {
             else { return nil }
             return KeyTarget(
                 widget: Gtk.WeakWidget(ptr(raw)), deed: TAILSCODE_KEY_MENU, frame: frame,
-                run: { [weak self] in self?.presentAnswerMenu(owner, over: ptr(raw)) })
+                run: { [weak self] in self?.presentAnswerMenu(rowKey: row.key, over: ptr(raw), x: 12, y: 12) })
         }
     }
 
-    private func presentAnswerMenu(_ id: String, over row: UnsafeMutablePointer<GtkWidget>) {
-        guard let message = lastState?.messages.last(where: { $0.id == id }) else { return }
-        let verbs = MessageHover.verbs(
-            for: message, isPrompt: message.role == .user, canRevert: lastState?.canRevert == true)
-        var rows: [(title: String, detail: String?, action: @Sendable () -> Void)] = []
-        if verbs.copy {
-            rows.append((Localized.text("Copy"), nil, { [weak self] in Gtk.onMain { [weak self] in self?.copyMessage(id) } }))
-        }
-        if verbs.plain {
-            rows.append((PlainReading.title, nil, { [weak self] in Gtk.onMain { [weak self] in self?.copyPlainMessage(id) } }))
-        }
-        if offersBranch(message, in: lastState?.messages ?? []) {
-            rows.append(
-                (Localized.text("Try with another model…"), nil,
-                 { [weak self] in Gtk.onMain { [weak self] in self?.tryWithAnotherModel(answerID: id) } }))
-        }
-        Gtk.contextMenu(on: row, x: 12, y: 12, rows: rows)
-    }
-
-    private func copyPlainMessage(_ id: String) {
+    func copyPlainMessage(_ id: String) {
         guard let message = lastState?.messages.first(where: { $0.id == id }) else { return }
         Gtk.copyToClipboard(PlainReading.words(of: message))
         host?.toast(Localized.text("Copied"))
     }
 
-    private func copyMessage(_ id: String) {
+    func copyMessage(_ id: String) {
         guard let message = lastState?.messages.first(where: { $0.id == id }) else { return }
         let words = MessageHover.words(of: message)
         Gtk.copyToClipboard(

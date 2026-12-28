@@ -379,6 +379,14 @@ extension SelfTest {
             ChatRowVerbStrip.icon(.save, on: true) != ChatRowVerbStrip.icon(.save, on: false),
             "a saved chat's star is filled")
 
+        let linked = "A &amp; <b>é</b> <a href=\"https://x.dev/?a=1&amp;b=2\"><span foreground=\"#fff\">do<b>cs</b></span></a>."
+        try expect(
+            (0...11).map { PangoLinks.address(at: $0, in: linked) != nil }
+                == [false, false, false, false, false, false, true, true, true, true, false, false],
+            "a link is found under its own characters and no others")
+        try expect(
+            PangoLinks.address(at: 7, in: linked) == "https://x.dev/?a=1&b=2", "and says its address unescaped")
+
         guard Gtk.hasDisplay else { return checks }
         let overlay = gtk_overlay_new()!
         g_object_ref_sink(UnsafeMutableRawPointer(overlay))

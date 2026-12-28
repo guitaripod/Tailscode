@@ -212,7 +212,7 @@ extension ChatPane {
                      }
                  }))
         }
-        Gtk.contextMenu(on: ptr(raw), x: x, y: y, rows: rows)
+        openMessageMenu(on: ptr(raw), x: x, y: y, sections: [rows])
     }
 
     /// The confirmation states what the press does before anything happens, because winding a

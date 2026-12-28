@@ -92,7 +92,7 @@ extension ChatPane {
                 var previous: UnsafeMutablePointer<GtkWidget>?
                 var bits: [UInt] = []
                 for row in rows[from..<start] {
-                    let widget = row.makeWidget(context: context)
+                    let widget = makeRow(row)
                     gtk_box_insert_child_after(ptr(transcriptBox), widget, previous)
                     previous = widget
                     bits.append(UInt(bitPattern: widget))
@@ -202,7 +202,7 @@ extension ChatPane {
     func appendRowWidgets(_ rows: ArraySlice<TranscriptRow>) {
         markGaps(from: renderedRows.count)
         for row in rows {
-            let widget = row.makeWidget(context: context)
+            let widget = makeRow(row)
             gtk_box_append(ptr(transcriptBox), widget)
             rowWidgets.append(UInt(bitPattern: widget))
             renderedRows.append(row)
@@ -215,7 +215,7 @@ extension ChatPane {
     /// already the row it should be and the widget before it is the one to insert after.
     func insertRowWidget(_ row: TranscriptRow, at index: Int) {
         guard index <= rowWidgets.count else { return }
-        let widget = row.makeWidget(context: context)
+        let widget = makeRow(row)
         let previous: UnsafeMutablePointer<GtkWidget>? =
             index > 0
             ? UnsafeMutableRawPointer(bitPattern: rowWidgets[index - 1]).map { ptr($0) } : nil
@@ -263,7 +263,7 @@ extension ChatPane {
             index > 0
             ? UnsafeMutableRawPointer(bitPattern: rowWidgets[index - 1]).map { ptr($0) } : nil
         gtk_box_remove(ptr(transcriptBox), old)
-        let widget = renderedRows[index].makeWidget(context: context)
+        let widget = makeRow(renderedRows[index])
         gtk_box_insert_child_after(ptr(transcriptBox), widget, previous)
         rowWidgets[index] = UInt(bitPattern: widget)
         markGaps(from: index)

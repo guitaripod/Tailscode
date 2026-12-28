@@ -10,8 +10,8 @@ extension TranscriptViewController {
     /// clip whose origin is the top. Measured up from the bottom instead, as a stack view
     /// measures, a prompt sent at the foot of a long conversation read as standing near its head,
     /// and the rise scrolled the whole transcript to the top.
-    static func page() -> FillingStack {
-        FillingStack(topDown: true)
+    static func page() -> TranscriptPage {
+        TranscriptPage(topDown: true)
     }
 
     func configureCanvas() {

@@ -576,8 +576,11 @@ public enum NeuralBrowse {
 
     /// What Reply puts in the composer: every line of the words behind a "> ", then a blank line
     /// to write under.
-    public static func replyQuote(of step: NeuralStep) -> String {
-        let lines = step.text.split(separator: "\n", omittingEmptySubsequences: false)
+    public static func replyQuote(of step: NeuralStep) -> String { replyQuote(step.text) }
+
+    /// The same quote of any words.
+    public static func replyQuote(_ words: String) -> String {
+        let lines = words.split(separator: "\n", omittingEmptySubsequences: false)
             .map { $0.trimmingCharacters(in: .whitespaces) }
         let quoted = lines.map { $0.isEmpty ? ">" : "> " + $0 }
         var out = quoted.joined(separator: "\n")

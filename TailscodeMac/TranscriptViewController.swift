@@ -431,6 +431,9 @@ final class TranscriptViewController: NSViewController {
             host.askAgain(CarryMark.split(words)?.rest ?? words, in: self)
         }
         hoverBar.toast = { [weak self] text in self?.onToast?(text) }
+        canvas.answerMenu = { [weak self] event, link, selection in
+            self?.answerMenu(for: event, link: link, selection: selection)
+        }
         context.copyAnswer = { [weak self] rowKey in self?.copyAnswer(ofRowKey: rowKey) }
         context.copyPlainAnswer = { [weak self] rowKey in self?.copyAnswer(ofRowKey: rowKey, plain: true) }
         context.promptWords = { [weak self] messageID in
