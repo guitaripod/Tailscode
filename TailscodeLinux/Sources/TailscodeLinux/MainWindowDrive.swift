@@ -450,19 +450,7 @@ extension MainWindow {
         case "sendfault":
             self.activePane.armSendFault(argument)
             FileHandle.standardOutput.write(Data("SENDFAULT \(argument)\n".utf8))
-        case "queue":
-            let pane = self.activePane
-            let fields = argument.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-            let files = (fields.dropFirst().first ?? "").split(separator: ",").map {
-                PromptAttachment(mime: String($0), data: Data())
-            }
-            let words = argument.isEmpty ? "queued behind the held send" : fields[0]
-            pane.hold(QueuedSend(text: words, attachments: files))
-            if let state = pane.lastState {
-                pane.apply(state: state, rows: pane.lastFullRows)
-                pane.drainHeldQueue(state)
-            }
-            FileHandle.standardOutput.write(Data("QUEUE \(pane.sendReading)\n".utf8))
+        case "queue": self.activePane.driveQueue(argument)
         case "sendpicture":
             let pane = self.activePane
             if let conversation = pane.conversation,
