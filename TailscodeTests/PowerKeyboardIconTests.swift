@@ -9,7 +9,7 @@ import UIKit
 /// The agent on the keyboard's levels and on the Power page's stage wears the icon the person chose, at every
 /// level, and a choice made while either is up is worn there without another key being pressed.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .powerAsShipped)
 struct PowerKeyboardIconTests {
     private static let claude = ["low", "medium", "high", "xhigh", "max", Ultracode.effortLevel]
 

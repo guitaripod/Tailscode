@@ -7,7 +7,7 @@ import UIKit
 /// A message sent at a higher level lifts the agent out of its header, over the window in a chat and
 /// over the stage's own card in Settings, and a face that is not on that screen is left alone.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .powerAsShipped)
 struct TransformationLiftTests {
     private static func crest(_ tier: PowerTier) -> AgentCrest {
         AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, tier: tier)

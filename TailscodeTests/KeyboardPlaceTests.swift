@@ -7,7 +7,7 @@ import UIKit
 /// A row of levels has a place only under a window as wide as its keyboard, whatever width the keyboard
 /// announces once a row is on it.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .powerAsShipped)
 struct KeyboardPlaceTests {
     @MainActor private struct Stage {
         let window: UIWindow
