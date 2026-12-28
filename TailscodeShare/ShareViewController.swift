@@ -7,10 +7,10 @@ import UniformTypeIdentifiers
 /// machine it goes to; nothing is sent from here. A share the system does not let this open the
 /// app for is kept, and the app asks about it the next time it comes forward.
 final class ShareViewController: UIViewController {
-    private let card = UIView()
-    private let spinner = UIActivityIndicatorView(style: .medium)
+    private let card = UIVisualEffectView(effect: ShareViewController.cardEffect)
+    private let mark = UIImageView()
     private let message = UILabel()
-    private let done = UIButton(configuration: .filled())
+    private let done = UIButton(configuration: .borderedProminent())
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -19,38 +19,52 @@ final class ShareViewController: UIViewController {
         Task { @MainActor [weak self] in await self?.collect() }
     }
 
+    private static var cardEffect: UIVisualEffect {
+        if #available(iOS 26.0, *) { return UIGlassEffect(style: .regular) }
+        return UIBlurEffect(style: .systemThickMaterial)
+    }
+
     private func build() {
         view.backgroundColor = UIColor.black.withAlphaComponent(0.25)
-        card.backgroundColor = .secondarySystemBackground
-        card.layer.cornerRadius = 20
+        card.layer.cornerRadius = 28
         card.layer.cornerCurve = .continuous
+        card.clipsToBounds = true
         card.translatesAutoresizingMaskIntoConstraints = false
-        message.text = String(localized: "Sending to Tailscode…")
+        mark.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 34, weight: .semibold)
+        show(symbol: "paperplane.fill", tint: .systemBlue)
+        if !UIAccessibility.isReduceMotionEnabled { mark.addSymbolEffect(.pulse, options: .repeating) }
+        message.text = String(localized: "Opening Tailscode…")
         message.font = .preferredFont(forTextStyle: .headline)
         message.adjustsFontForContentSizeCategory = true
         message.textAlignment = .center
         message.numberOfLines = 0
-        spinner.startAnimating()
         done.configuration?.title = String(localized: "Done")
+        done.configuration?.cornerStyle = .capsule
         done.isHidden = true
         done.addAction(UIAction { [weak self] _ in self?.finish() }, for: .touchUpInside)
-        let column = UIStackView(arrangedSubviews: [spinner, message, done])
+        let column = UIStackView(arrangedSubviews: [mark, message, done])
         column.axis = .vertical
         column.spacing = 16
         column.alignment = .center
         column.translatesAutoresizingMaskIntoConstraints = false
-        card.addSubview(column)
+        card.contentView.addSubview(column)
         view.addSubview(card)
         NSLayoutConstraint.activate([
             card.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             card.centerYAnchor.constraint(equalTo: view.centerYAnchor),
             card.widthAnchor.constraint(lessThanOrEqualToConstant: 340),
+            card.widthAnchor.constraint(greaterThanOrEqualToConstant: 220),
             card.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 24),
-            column.topAnchor.constraint(equalTo: card.topAnchor, constant: 24),
+            column.topAnchor.constraint(equalTo: card.topAnchor, constant: 28),
             column.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -24),
             column.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 24),
             column.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -24),
         ])
+    }
+
+    private func show(symbol: String, tint: UIColor) {
+        mark.image = UIImage(systemName: symbol)
+        mark.tintColor = tint
     }
 
     private var providers: [NSItemProvider] {
@@ -90,14 +104,18 @@ final class ShareViewController: UIViewController {
             return say(String(localized: "There was nothing here Tailscode can take."))
         }
         guard let link = HandoffDrop.link(for: drop.id), openApp(link) else {
-            return say(String(localized: "Saved. Open Tailscode to choose where it goes."))
+            return say(
+                String(localized: "Saved. Open Tailscode to choose where it goes."), symbol: "checkmark.circle.fill",
+                tint: .systemGreen)
         }
         finish()
     }
 
-    private func say(_ text: String) {
-        spinner.stopAnimating()
-        spinner.isHidden = true
+    private func say(
+        _ text: String, symbol: String = "exclamationmark.triangle.fill", tint: UIColor = .systemOrange
+    ) {
+        mark.removeAllSymbolEffects()
+        show(symbol: symbol, tint: tint)
         message.text = text
         done.isHidden = false
     }

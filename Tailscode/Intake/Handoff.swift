@@ -22,6 +22,9 @@ struct Handoff: Sendable {
     /// how many other files.
     var headline: String {
         if files.count == 1, let only = files.first { return only.lastPathComponent }
+        if files.isEmpty, let host = link?.host() {
+            return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        }
         let kinds = files.map { UTType(filenameExtension: $0.pathExtension) }
         if kinds.allSatisfy({ $0?.conforms(to: .movie) == true }), !files.isEmpty {
             return Localized.text("%@ videos", "\(files.count)")
@@ -36,6 +39,36 @@ struct Handoff: Sendable {
         case (0, _): return fileWords
         default: return String(localized: "\(pictureWords) and \(fileWords)")
         }
+    }
+
+    /// The address, when a web page is all that was shared.
+    var link: URL? {
+        guard files.isEmpty, let words, !words.contains(where: \.isWhitespace), let url = URL(string: words),
+            url.scheme == "https" || url.scheme == "http", url.host() != nil
+        else { return nil }
+        return url
+    }
+
+    /// The kind of a file that came alone, in the system's own words, and what the files weigh.
+    var detail: String? {
+        guard !files.isEmpty else { return nil }
+        let bytes = files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+        let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+        let kind = files.count == 1 ? UTType(filenameExtension: files[0].pathExtension)?.localizedDescription : nil
+        return [kind, size].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// The colour of what arrived: its kind's when it is all of one, else the accent.
+    var tint: UIColor {
+        guard !files.isEmpty else { return left.isEmpty ? (link == nil ? .systemMint : .systemCyan) : Theme.Color.warning }
+        let tints = Set(files.map { Self.tint(for: UTType(filenameExtension: $0.pathExtension)) })
+        return tints.count == 1 ? tints.first ?? Theme.Color.accent : Theme.Color.accent
+    }
+
+    /// The mark for something that is not a file.
+    var symbol: String {
+        guard words != nil else { return "exclamationmark.triangle" }
+        return link == nil ? "text.quote" : "safari"
     }
 
     /// What the one picture or clip that arrived can be taken to the Studio for, and nothing for several
@@ -57,8 +90,21 @@ struct Handoff: Sendable {
             .joined(separator: "\n")
     }
 
+    static func tint(for type: UTType?) -> UIColor {
+        guard let type else { return .systemGray }
+        if type.conforms(to: .image) { return .systemBlue }
+        if type.conforms(to: .movie) { return .systemPurple }
+        if type.conforms(to: .audio) { return .systemPink }
+        if type.conforms(to: .pdf) { return .systemRed }
+        if type.conforms(to: .archive) { return .systemBrown }
+        if type.conforms(to: .sourceCode) { return .systemIndigo }
+        if type.conforms(to: .text) { return .systemTeal }
+        return .systemGray
+    }
+
     static func symbol(for type: UTType?) -> String {
         guard let type else { return "doc" }
+        if type.conforms(to: .image) { return "photo" }
         if type.conforms(to: .movie) { return "film" }
         if type.conforms(to: .audio) { return "waveform" }
         if type.conforms(to: .pdf) { return "doc.richtext" }

@@ -459,6 +459,7 @@ final class AppCoordinator: NSObject {
 
     private var pendingSessionLink: (url: URL, parkedAt: Date)?
     private var pendingConnectLink: (url: URL, parkedAt: Date)?
+    private var pendingHandoff: (handoff: Handoff, parkedAt: Date)?
     private var isStanding = false
     private var pendingShortcut: ShortcutTarget?
     private var pendingDemoLanding = false
@@ -846,11 +847,22 @@ final class AppCoordinator: NSObject {
 
     private func deliver(_ handoff: Handoff) {
         guard let home else {
-            MidgarLog.info("handoff set aside: no Home to ask from", category: .lifecycle)
-            handoff.release()
+            MidgarLog.info("handoff kept until a server is connected", category: .lifecycle)
+            pendingHandoff?.handoff.release()
+            pendingHandoff = (handoff, Date())
             return
         }
-        home.receive(handoff)
+        home.receive(handoff, in: window)
+    }
+
+    /// What was shared before there was a server to send it to, asked about once there is one.
+    private func deliverParkedHandoff() {
+        guard showingMain, let parked = pendingHandoff else { return }
+        pendingHandoff = nil
+        guard Date().timeIntervalSince(parked.parkedAt) < HandoffDrop.freshness else {
+            return parked.handoff.release()
+        }
+        DispatchQueue.main.async { [weak self] in self?.deliver(parked.handoff) }
     }
 
     /// The one Home this window has, held rather than found: on an iPad it moves between the
@@ -917,6 +929,7 @@ final class AppCoordinator: NSObject {
             perform(pendingShortcut)
         }
         if pendingConnectLink != nil, isStanding { deliverParkedConnectLink() }
+        deliverParkedHandoff()
     }
 
     /// A link released by a root swap waits for the swap to finish. `route` is the one moment the

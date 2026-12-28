@@ -1,12 +1,11 @@
-import ImageIO
 import TailscodeCore
 import UIKit
-import UniformTypeIdentifiers
 
-/// Where something another app handed over goes: a new chat in one of the folders the person
-/// works in, a question to a machine, or a chat already under way. What arrived stands at the top
-/// so the choice is made looking at it, the likeliest places come first, and one press puts the
-/// files in that composer with the words beside them, unsent.
+/// Where something another app handed over goes: the chat that was open when it arrived, a new chat
+/// in one of the folders the person works in, a chat already under way, or a question to a machine.
+/// What arrived stands at the top so the choice is made looking at it, the likeliest places come
+/// first, each in its own colour, and one press puts the files in that composer with the words
+/// beside them, unsent.
 @MainActor
 final class HandoffSheetViewController: UIViewController {
     enum Destination: Hashable {
@@ -17,54 +16,73 @@ final class HandoffSheetViewController: UIViewController {
         case studio(StudioErrand)
     }
 
-    struct Place: Hashable {
+    /// A folder or a machine, drawn as a tile in its own colour.
+    struct Place: Equatable {
         let destination: Destination
         let title: String
         let subtitle: String?
         let symbol: String
-        /// A subtitle that is a path keeps its head and its end; any other wraps.
-        var subtitleIsPath = false
+        let tint: UIColor
+        /// What a screen reader is told where the tile's own words lean on the heading over it.
+        var spoken: String?
     }
 
-    struct Choices {
+    /// A chat, drawn as the row it is everywhere else.
+    struct Chat: Equatable {
+        let sessionID: String
+        let facts: ChatRowFacts
+    }
+
+    struct Choices: Equatable {
+        var open: Chat?
         var folders: [Place] = []
+        var chats: [Chat] = []
         var machines: [Place] = []
-        var chats: [Place] = []
     }
 
-    private enum Section: Int, CaseIterable {
+    private enum Section: Hashable {
         case preview
+        case open
         case folders
-        case machines
         case chats
+        case machines
+
+        var isTiled: Bool { self == .folders || self == .machines }
     }
 
     private enum Item: Hashable {
         case preview
-        case place(Place)
+        case place(Destination)
     }
 
     private let handoff: Handoff
-    private let choices: Choices
+    private var choices: Choices
     private let onChoose: (Destination) -> Void
     private let onCancel: () -> Void
     private var chosen = false
+    /// Once a finger has been on the list nothing in it moves: the row aimed at is the row pressed.
+    private var isSettled = false
+    private var places: [Destination: Place] = [:]
+    private var chats: [Destination: Chat] = [:]
     private var collection: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
 
+    @discardableResult
     static func present(
         from presenter: UIViewController, handoff: Handoff, choices: Choices,
         onChoose: @escaping (Destination) -> Void, onCancel: @escaping () -> Void
-    ) {
+    ) -> HandoffSheetViewController {
         let sheet = HandoffSheetViewController(
             handoff: handoff, choices: choices, onChoose: onChoose, onCancel: onCancel)
         let nav = UINavigationController(rootViewController: sheet)
+        nav.modalPresentationStyle = .pageSheet
         if let presentation = nav.sheetPresentationController {
             presentation.detents = [.medium(), .large()]
             presentation.prefersGrabberVisible = true
-            presentation.prefersScrollingExpandsWhenScrolledToEdge = false
+            presentation.prefersScrollingExpandsWhenScrolledToEdge = true
         }
         presenter.present(nav, animated: true)
+        return sheet
     }
 
     init(
@@ -88,23 +106,37 @@ final class HandoffSheetViewController: UIViewController {
             systemItem: .cancel,
             primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
         configureCollection()
-        apply()
+        apply(animated: false)
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        guard !chosen else { return }
+        guard !chosen, navigationController?.isBeingDismissed != false else { return }
         chosen = true
         onCancel()
     }
 
+    /// The places as the servers have now told them. A share often starts the app, so the sheet
+    /// opens on the listing this device kept and the chats of today land a moment later.
+    func update(_ next: Choices) {
+        guard !isSettled, !chosen, next != choices else { return }
+        choices = next
+        guard isViewLoaded else { return }
+        apply(animated: view.window != nil)
+    }
+
     private func configureCollection() {
-        let layout = UICollectionViewCompositionalLayout.readableList { index in
-            var config = UICollectionLayoutListConfiguration.themed(.insetGrouped)
-            let section = Section(rawValue: index)
-            config.headerMode = section == .preview ? .none : .supplementary
-            config.showsSeparators = section != .preview
-            return config
+        let layout = UICollectionViewCompositionalLayout { [weak self] index, environment in
+            guard let section = self?.section(at: index) else { return nil }
+            guard section.isTiled else {
+                var config = UICollectionLayoutListConfiguration.themed(.insetGrouped)
+                config.headerMode = section == .preview ? .none : .supplementary
+                config.showsSeparators = section == .chats
+                let list = UICollectionViewCompositionalLayout.readableSection(using: config, environment: environment)
+                if section == .preview { list.contentInsets.top = Theme.Spacing.xs }
+                return list
+            }
+            return HandoffTileCell.section(in: environment)
         }
         collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
         collection.backgroundColor = .clear
@@ -117,94 +149,122 @@ final class HandoffSheetViewController: UIViewController {
             collection.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collection.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
+        configureDataSource()
+    }
 
+    private func configureDataSource() {
         let preview = UICollectionView.CellRegistration<HandoffPreviewCell, Item> {
             [weak self, handoff] cell, _, _ in
             cell.show(handoff) { self?.choose(.studio($0)) }
         }
-        let row = UICollectionView.CellRegistration<UICollectionViewListCell, Place> {
-            cell, _, place in
-            var content = UIListContentConfiguration.subtitleCell()
-            content.text = place.title
-            content.secondaryText = place.subtitle
-            content.image = UIImage(systemName: place.symbol)
-            content.imageProperties.tintColor = Theme.Color.accent
-            content.textProperties.font = Theme.Ramp.font(.rowTitle)
-            content.textProperties.color = Theme.Color.label
-            content.secondaryTextProperties.font = Theme.Ramp.font(.rowDetail)
-            content.secondaryTextProperties.color = Theme.Color.secondaryLabel
-            content.secondaryTextProperties.numberOfLines = place.subtitleIsPath ? 1 : 0
-            content.secondaryTextProperties.lineBreakMode =
-                place.subtitleIsPath ? .byTruncatingMiddle : .byWordWrapping
-            cell.contentConfiguration = content
-            var background = UIBackgroundConfiguration.listCell()
-            background.backgroundColor = Theme.Color.groupedSurface
-            cell.backgroundConfiguration = background
-            cell.accessories = Self.leadsOn(place.destination) ? [.disclosureIndicator()] : []
-            cell.accessibilityTraits.insert(.button)
+        let tile = UICollectionView.CellRegistration<HandoffTileCell, Place> { cell, _, place in
+            cell.show(place)
+        }
+        let row = UICollectionView.CellRegistration<ChatRowCell, Chat> { [weak self] cell, path, chat in
+            let isOpen = self?.section(at: path.section) == .open
+            cell.surfaceTint = isOpen ? { Self.openSurface($0) } : nil
+            cell.contentConfiguration = ChatRowConfiguration(facts: chat.facts)
+            cell.accessories = isOpen ? [Self.addMark] : []
         }
         let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(
             elementKind: UICollectionView.elementKindSectionHeader
         ) { [weak self] header, _, path in
             var content = UIListContentConfiguration.groupedHeader()
-            content.text = self?.heading(for: Section(rawValue: path.section))
+            let section = self?.section(at: path.section)
+            content.text = section.flatMap { Self.heading(for: $0) }
+            if section?.isTiled == true { content.directionalLayoutMargins.leading += Theme.Spacing.m }
             header.contentConfiguration = content
         }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collection) {
-            collection, path, item in
-            switch item {
-            case .preview:
-                return collection.dequeueConfiguredReusableCell(using: preview, for: path, item: item)
-            case .place(let place):
-                return collection.dequeueConfiguredReusableCell(using: row, for: path, item: place)
+            [weak self] collection, path, item in
+            if case .place(let destination) = item {
+                if let chat = self?.chats[destination] {
+                    return collection.dequeueConfiguredReusableCell(using: row, for: path, item: chat)
+                }
+                if let place = self?.places[destination] {
+                    return collection.dequeueConfiguredReusableCell(using: tile, for: path, item: place)
+                }
             }
+            return collection.dequeueConfiguredReusableCell(using: preview, for: path, item: item)
         }
         dataSource.supplementaryViewProvider = { collection, _, path in
             collection.dequeueConfiguredReusableSupplementary(using: header, for: path)
         }
     }
 
-    /// A row that opens something more before the files land: the folder chooser.
-    private static func leadsOn(_ destination: Destination) -> Bool {
-        if case .chooseFolder = destination { return true }
-        return false
-    }
+    private func section(at index: Int) -> Section? { dataSource?.sectionIdentifier(for: index) }
 
-    private func heading(for section: Section?) -> String? {
-        switch section {
-        case .folders: String(localized: "Start a chat in")
-        case .machines: String(localized: "Ask a question")
-        case .chats: String(localized: "Add to a recent chat")
-        case .preview, nil: nil
+    /// The chat that was on screen wears the accent, so the likeliest answer is the first one seen.
+    private static func openSurface(_ state: UICellConfigurationState) -> UIColor? {
+        let strength: CGFloat = state.isHighlighted || state.isSelected ? 0.3 : 0.16
+        return UIColor { traits in
+            Theme.Color.groupedSurface.resolvedColor(with: traits)
+                .mixed(with: Theme.Color.accent.resolvedColor(with: traits), fraction: strength)
         }
     }
 
-    private func apply() {
+    private static var addMark: UICellAccessory {
+        let mark = UIImageView(
+            image: UIImage(
+                systemName: "plus.circle.fill",
+                withConfiguration: UIImage.SymbolConfiguration(textStyle: .title2)))
+        mark.tintColor = Theme.Color.accent
+        return .customView(configuration: .init(customView: mark, placement: .trailing()))
+    }
+
+    private static func heading(for section: Section) -> String? {
+        switch section {
+        case .open: String(localized: "This chat")
+        case .folders: String(localized: "Start a chat in")
+        case .chats: String(localized: "Add to a recent chat")
+        case .machines: String(localized: "Ask a question")
+        case .preview: nil
+        }
+    }
+
+    private func apply(animated: Bool) {
+        places = Dictionary(
+            (choices.folders + choices.machines).map { ($0.destination, $0) }, uniquingKeysWith: { first, _ in first })
+        let listed = [choices.open].compactMap { $0 } + choices.chats
+        chats = Dictionary(
+            listed.map { (.chat(sessionID: $0.sessionID), $0) }, uniquingKeysWith: { first, _ in first })
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.preview])
         snapshot.appendItems([.preview], toSection: .preview)
-        for (section, places) in [
-            (Section.folders, choices.folders), (.machines, choices.machines), (.chats, choices.chats),
-        ] where !places.isEmpty {
+        let sections: [(Section, [Destination])] = [
+            (.open, choices.open.map { [.chat(sessionID: $0.sessionID)] } ?? []),
+            (.folders, choices.folders.map(\.destination)),
+            (.chats, choices.chats.map { .chat(sessionID: $0.sessionID) }),
+            (.machines, choices.machines.map(\.destination)),
+        ]
+        for (section, destinations) in sections where !destinations.isEmpty {
             snapshot.appendSections([section])
-            snapshot.appendItems(places.map(Item.place), toSection: section)
+            snapshot.appendItems(destinations.map(Item.place), toSection: section)
         }
-        dataSource.apply(snapshot, animatingDifferences: false)
+        let shown = Set(dataSource.snapshot().itemIdentifiers)
+        snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { $0 != .preview && shown.contains($0) })
+        dataSource.apply(snapshot, animatingDifferences: animated && !UIAccessibility.isReduceMotionEnabled)
     }
 }
 
 extension HandoffSheetViewController: UICollectionViewDelegate {
+    func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
+        isSettled = true
+        return dataSource.itemIdentifier(for: indexPath) != .preview
+    }
+
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath)
         -> Bool
     {
-        if case .place = dataSource.itemIdentifier(for: indexPath) { return true }
-        return false
+        dataSource.itemIdentifier(for: indexPath) != .preview
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        guard case .place(let place) = dataSource.itemIdentifier(for: indexPath) else { return }
-        choose(place.destination)
+        guard case .place(let destination) = dataSource.itemIdentifier(for: indexPath) else { return }
+        choose(destination)
     }
+
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { isSettled = true }
 
     private func choose(_ destination: Destination) {
         guard !chosen else { return }
@@ -212,196 +272,5 @@ extension HandoffSheetViewController: UICollectionViewDelegate {
         chosen = true
         let choose = onChoose
         dismiss(animated: true) { choose(destination) }
-    }
-}
-
-/// The top of the sheet: what arrived, drawn as itself — pictures as pictures, files by their kind
-/// and name — with one line that counts it and the first words when words came too. One picture or clip by
-/// itself has the way to the Studio under it.
-@MainActor
-final class HandoffPreviewCell: UICollectionViewCell {
-    private let strip = UIStackView()
-    private let headline = UILabel()
-    private let glimpse = UILabel()
-    private let leftBehind = UILabel()
-    private let studio = UIStackView()
-    private var loads: [Task<Void, Never>] = []
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        strip.axis = .horizontal
-        strip.spacing = Theme.Spacing.s
-        strip.alignment = .center
-        headline.font = Theme.Ramp.font(.cardTitle)
-        headline.textColor = Theme.Color.label
-        headline.numberOfLines = 2
-        headline.adjustsFontForContentSizeCategory = true
-        glimpse.font = Theme.Ramp.font(.rowDetail)
-        glimpse.textColor = Theme.Color.secondaryLabel
-        glimpse.numberOfLines = 3
-        glimpse.adjustsFontForContentSizeCategory = true
-        let scroller = UIScrollView()
-        scroller.showsHorizontalScrollIndicator = false
-        scroller.translatesAutoresizingMaskIntoConstraints = false
-        strip.translatesAutoresizingMaskIntoConstraints = false
-        scroller.addSubview(strip)
-        leftBehind.font = Theme.Ramp.font(.rowDetail)
-        leftBehind.textColor = Theme.Color.warning
-        leftBehind.numberOfLines = 0
-        leftBehind.adjustsFontForContentSizeCategory = true
-        studio.spacing = Theme.Spacing.s
-        studio.distribution = .fillEqually
-        let column = UIStackView(arrangedSubviews: [scroller, headline, glimpse, leftBehind, studio])
-        column.axis = .vertical
-        column.spacing = Theme.Spacing.s
-        column.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(column)
-        NSLayoutConstraint.activate([
-            column.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Theme.Spacing.m),
-            column.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l),
-            column.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Theme.Spacing.l),
-            column.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Theme.Spacing.m),
-            strip.topAnchor.constraint(equalTo: scroller.contentLayoutGuide.topAnchor),
-            strip.bottomAnchor.constraint(equalTo: scroller.contentLayoutGuide.bottomAnchor),
-            strip.leadingAnchor.constraint(equalTo: scroller.contentLayoutGuide.leadingAnchor),
-            strip.trailingAnchor.constraint(equalTo: scroller.contentLayoutGuide.trailingAnchor),
-            strip.heightAnchor.constraint(equalTo: scroller.frameLayoutGuide.heightAnchor),
-            scroller.heightAnchor.constraint(equalToConstant: Self.tile),
-        ])
-        backgroundConfiguration = {
-            var background = UIBackgroundConfiguration.listCell()
-            background.backgroundColor = Theme.Color.groupedSurface
-            return background
-        }()
-        isAccessibilityElement = true
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    private static let tile: CGFloat = 76
-
-    override func prepareForReuse() {
-        super.prepareForReuse()
-        loads.forEach { $0.cancel() }
-        loads = []
-    }
-
-    func show(_ handoff: Handoff, onStudio: @escaping @MainActor (StudioErrand) -> Void) {
-        strip.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        strip.superview?.isHidden = handoff.files.isEmpty
-        for file in handoff.files.prefix(12) {
-            strip.addArrangedSubview(tile(for: file))
-        }
-        headline.text = handoff.headline
-        glimpse.text = handoff.words.map { HandoffPreviewCell.glimpse($0) }
-        glimpse.isHidden = handoff.words == nil
-        leftBehind.text = handoff.leftLine
-        leftBehind.isHidden = handoff.leftLine == nil
-        accessibilityLabel = [handoff.headline, glimpse.text, handoff.leftLine].compactMap { $0 }
-            .joined(separator: ", ")
-        offer(handoff.studioErrands, act: onStudio)
-    }
-
-    /// Side by side while both titles fit, and one under the other at the largest type.
-    private func offer(_ errands: [StudioErrand], act: @escaping @MainActor (StudioErrand) -> Void) {
-        studio.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        studio.isHidden = errands.isEmpty
-        studio.axis = traitCollection.preferredContentSizeCategory >= .extraExtraLarge ? .vertical : .horizontal
-        for errand in errands {
-            var look = UIButton.Configuration.tinted()
-            look.title = errand.title
-            look.image = UIImage(systemName: errand.symbol)
-            look.imagePadding = 6
-            look.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .footnote)
-            look.baseForegroundColor = Theme.Color.accent
-            look.baseBackgroundColor = Theme.Color.accent
-            look.cornerStyle = .capsule
-            look.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10)
-            look.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { words in
-                var words = words
-                words.font = Theme.Ramp.font(.panelFootnote)
-                return words
-            }
-            studio.addArrangedSubview(
-                UIButton(configuration: look, primaryAction: UIAction { _ in act(errand) }))
-        }
-        accessibilityCustomActions = errands.map { errand in
-            UIAccessibilityCustomAction(name: errand.title) { _ in
-                act(errand)
-                return true
-            }
-        }
-    }
-
-    private static func glimpse(_ words: String) -> String {
-        words.split(whereSeparator: \.isNewline).joined(separator: " ")
-    }
-
-    private func tile(for file: URL) -> UIView {
-        let frame = UIView()
-        frame.backgroundColor = Theme.Color.secondaryBackground
-        frame.layer.cornerRadius = Theme.Radius.control
-        frame.layer.cornerCurve = .continuous
-        frame.clipsToBounds = true
-        frame.translatesAutoresizingMaskIntoConstraints = false
-        let type = UTType(filenameExtension: file.pathExtension)
-        let picture = type?.conforms(to: .image) == true
-        NSLayoutConstraint.activate([
-            frame.heightAnchor.constraint(equalToConstant: Self.tile),
-            frame.widthAnchor.constraint(equalToConstant: picture ? Self.tile : Self.tile * 1.6),
-        ])
-        if picture {
-            let image = UIImageView()
-            image.contentMode = .scaleAspectFill
-            image.translatesAutoresizingMaskIntoConstraints = false
-            frame.addSubview(image)
-            NSLayoutConstraint.activate([
-                image.topAnchor.constraint(equalTo: frame.topAnchor),
-                image.bottomAnchor.constraint(equalTo: frame.bottomAnchor),
-                image.leadingAnchor.constraint(equalTo: frame.leadingAnchor),
-                image.trailingAnchor.constraint(equalTo: frame.trailingAnchor),
-            ])
-            let side = Self.tile * (window?.screen.scale ?? 3)
-            loads.append(Task { [weak image] in
-                let thumbnail = await Task.detached(priority: .userInitiated) {
-                    Self.thumbnail(of: file, side: side)
-                }.value
-                image?.image = thumbnail
-            })
-            return frame
-        }
-        let symbol = UIImageView(image: UIImage(systemName: Handoff.symbol(for: type)))
-        symbol.tintColor = Theme.Color.secondaryLabel
-        symbol.contentMode = .scaleAspectFit
-        symbol.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 22)
-        let name = UILabel()
-        name.text = file.lastPathComponent
-        name.font = Theme.Ramp.font(.rowMeta)
-        name.textColor = Theme.Color.secondaryLabel
-        name.numberOfLines = 2
-        name.textAlignment = .center
-        name.lineBreakMode = .byTruncatingMiddle
-        let stack = UIStackView(arrangedSubviews: [symbol, name])
-        stack.axis = .vertical
-        stack.spacing = Theme.Spacing.xs
-        stack.alignment = .center
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        frame.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.centerYAnchor.constraint(equalTo: frame.centerYAnchor),
-            stack.leadingAnchor.constraint(equalTo: frame.leadingAnchor, constant: Theme.Spacing.xs),
-            stack.trailingAnchor.constraint(equalTo: frame.trailingAnchor, constant: -Theme.Spacing.xs),
-        ])
-        return frame
-    }
-
-    nonisolated private static func thumbnail(of file: URL, side: CGFloat) -> UIImage? {
-        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: side,
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map(UIImage.init)
     }
 }

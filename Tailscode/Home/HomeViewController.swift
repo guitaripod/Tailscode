@@ -98,6 +98,7 @@ final class HomeViewController: UIViewController {
     private var wantsComposerFocus = false
     private var pendingComposerDraft: String?
     var pendingHandoffs: [Handoff] = []
+    weak var handoffSheet: HandoffSheetViewController?
     var pendingDeepLink: (sessionID: String, parkedAt: Date)?
     var modelChoices: [String: ModelChoice] = [:]
     var resolvingModels: Set<String> = []

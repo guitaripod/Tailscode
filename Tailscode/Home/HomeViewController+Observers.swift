@@ -11,6 +11,7 @@ extension HomeViewController {
             self.updateComposeButton()
             self.updateComposer()
             self.applySnapshot(budgeted: true)
+            self.refreshHandoffChoices()
             SessionActivity.shared.wakeHeldQueues(entries: self.viewModel.entries) {
                 self.viewModel.backend(forProfileID: $0)
             }
