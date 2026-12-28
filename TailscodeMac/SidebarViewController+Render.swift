@@ -97,7 +97,7 @@ extension SidebarViewController {
     /// Whether anybody can see the list. A window that is hidden, minimised or covered keeps its
     /// streams, which cost nothing while nothing changes, and skips the poll, which asks every
     /// server every ten seconds whether it is still there.
-    private var isOnScreen: Bool {
+    var isOnScreen: Bool {
         guard let window = view.window else { return false }
         return window.isVisible && window.occlusionState.contains(.visible)
     }
@@ -154,7 +154,7 @@ extension SidebarViewController {
             let at =
                 entries.firstIndex { $0.session.updatedAt < session.updatedAt } ?? entries.endIndex
             entries.insert(entry, at: at)
-            if !entries.isEmpty { SessionListCache.scheduleSave(entries) }
+            if !entries.isEmpty { SessionListCache.scheduleSave(witnessedEntries) }
             SessionMarks.reconcile(with: [entry])
             noteListingMoved()
             if retitled { onTitleChanged?() }
@@ -166,30 +166,102 @@ extension SidebarViewController {
         }
     }
 
-    /// Opens the conversation that was open last, not merely the newest one: reopening where you
-    /// were is the difference between a window that restores and a window that resets. The first
-    /// listing draws in the same turn, because that open reads it; every one after walks away.
+    /// One machine's answer goes on screen as it lands. A machine that says what the list already
+    /// shows moves nothing; one that is silent keeps the chats it last listed, as offline, and one
+    /// that is only busy keeps them as they are.
+    func take(_ heard: ServerDirectory.Heard) {
+        let id = heard.profile.id
+        let wasSilent = silentMachines[id] != nil
+        var next = entries
+        switch heard.answer {
+        case .chats:
+            heardMachines.insert(id)
+            silentMachines[id] = nil
+            next = FleetListing.folding(heard.entries, from: id, into: entries, keeping: freshlyCreated)
+            if let fresh = freshlyCreated, FleetListing.carries(heard.entries, fresh) { freshlyCreated = nil }
+        case .busy:
+            silentMachines[id] = nil
+        case .silent where heard.profile.isLocalChats:
+            next.removeAll { $0.profileID == id }
+        case .silent:
+            silentMachines[id] = ServerLabel.display(heard.profile)
+        }
+        guard next != entries || wasSilent != (silentMachines[id] != nil) || !listedFromNetwork else { return }
+        applyEntries(next, unreachable: silentLabels, settled: false)
+    }
+
+    private var silentLabels: [String] { silentMachines.values.sorted() }
+
+    /// The list for whoever asks who is at work, on this device or at the next launch: a machine
+    /// that stopped answering vouches for nobody.
+    var witnessedEntries: [SessionEntry] {
+        guard !silentMachines.isEmpty else { return entries }
+        return entries.map { entry in
+            guard silentMachines[entry.profileID] != nil else { return entry }
+            return SessionEntry(
+                profileID: entry.profileID, profileName: entry.profileName, host: entry.host,
+                backendType: entry.backendType, session: entry.session.remembered)
+        }
+    }
+
+    /// The chats of a machine that is no longer among the servers go before the others are asked, so
+    /// that the first answer cannot open one of them again, and once more when the pass is over.
+    func forgetMachinesThatLeft() {
+        let machines = Set(ServerDirectory.shared.profiles.map(\.id))
+        heardMachines.formIntersection(machines)
+        silentMachines = silentMachines.filter { machines.contains($0.key) }
+        unreachable = silentLabels
+        guard entries.contains(where: { !machines.contains($0.profileID) }) else { return }
+        entries.removeAll { !machines.contains($0.profileID) }
+    }
+
+    /// A machine that has said nothing a moment after the list opened is named over it, because the
+    /// chats under its name are still the last launch's.
+    func armAwaitedLine() {
+        guard awaitedTask == nil, !saysWhoIsAwaited else { return }
+        awaitedTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard let self, !Task.isCancelled else { return }
+            self.saysWhoIsAwaited = true
+            if !self.awaitedMachines.isEmpty { self.noteListingMoved() }
+        }
+    }
+
+    /// The servers the list is still waiting to hear from for the first time.
+    var awaitedMachines: [String] {
+        saysWhoIsAwaited ? unheardMachines.map { ServerLabel.display($0) } : []
+    }
+
+    private var unheardMachines: [ConnectionProfile] {
+        ServerDirectory.shared.servers.filter { !heardMachines.contains($0.id) && silentMachines[$0.id] == nil }
+    }
+
+    /// The first listing draws in the same turn, because the chat it opens reads it; every one after
+    /// walks away.
     func applyEntries(
-        _ entries: [SessionEntry], unreachable: [String], fromNetwork: Bool = true
+        _ entries: [SessionEntry], unreachable: [String], fromNetwork: Bool = true, settled: Bool = true
     ) {
         self.entries = SidebarBench.padded(entries)
         self.unreachable = unreachable
         listedFromNetwork = listedFromNetwork || fromNetwork
-        if let fresh = freshlyCreated {
-            if entries.contains(where: { $0.session.id == fresh.session.id }) {
-                freshlyCreated = nil
-            } else {
-                self.entries.insert(fresh, at: 0)
-            }
-        }
         listingVersion += 1
         observationDirty = true
         if selectedID == nil { render() } else { renderAway() }
         onEntriesChanged?()
+        openWhatWasOpen(settled: settled)
+    }
+
+    /// Opens the conversation that was open last, not merely the newest one: reopening where you
+    /// were is the difference between a window that restores and a window that resets.
+    ///
+    /// - Parameter settled: every machine has had its say. Until then a chat that is not listed may
+    ///   be on one still to answer, so only the remembered one is opened and never a stand-in.
+    func openWhatWasOpen(settled: Bool) {
         guard selectedID == nil, !entries.isEmpty else { return }
         let remembered = UserDefaults.standard.string(forKey: "tailscode.lastSession")
             .flatMap { id in entries.first { $0.session.id == id } }
-        open(remembered ?? entries[0], reveal: false)
+        guard let opening = remembered ?? (settled ? entries.first : nil) else { return }
+        open(opening, reveal: false)
     }
 
     /// Rebuilding the whole table is what the 10-second refresh would do whether or not anything
@@ -309,8 +381,7 @@ extension SidebarViewController {
             MacNotifier.shared.observeListing(observations)
             ActivityInbox.reconcile(
                 observations,
-                authoritativeProfileIDs: listedFromNetwork
-                    ? Set(observations.map(\.profileID)) : [])
+                authoritativeProfileIDs: heardMachines.subtracting(silentMachines.keys))
         }
         if readMarksMoved {
             readMarksMoved = false
@@ -357,6 +428,10 @@ extension SidebarViewController {
             let line = Localized.text(
                 "%@ unreachable — showing what was last seen", unreachable.joined(separator: ", "))
             next.append(.banner(reachHint.map { "\(line)\n\($0)" } ?? line))
+        }
+        let awaited = awaitedMachines
+        if !awaited.isEmpty {
+            next.append(.awaited(Localized.text("Checking %@…", awaited.joined(separator: ", "))))
         }
         if ServerDirectory.shared.hasLostLocalChats {
             next.append(.banner(MacLocalChats.reading.goneDetail))
@@ -659,7 +734,7 @@ extension SidebarViewController {
         if let scope = projectScope { return Localized.text("Nothing in %@ yet", scope.name) }
         if ServerDirectory.shared.hasLostLocalChats { return "" }
         if ServerDirectory.shared.servers.isEmpty { return MacLocalChats.reading.emptyDetail }
-        return Localized.text("No conversations yet")
+        return unheardMachines.isEmpty ? Localized.text("No conversations yet") : ""
     }
 
     /// The highlight follows the conversation that is open, never a position: the list re-sorts

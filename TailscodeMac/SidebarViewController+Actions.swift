@@ -44,7 +44,7 @@ extension SidebarViewController {
     /// The chats of a machine this Mac no longer shows leave the list, and what the next launch opens on.
     func forgetMachine(_ profileID: String) {
         entries.removeAll { $0.profileID == profileID }
-        SessionListCache.scheduleSave(entries)
+        SessionListCache.scheduleSave(witnessedEntries)
         listNeedsRebuild = true
         noteListingMoved(renderNow: true)
     }

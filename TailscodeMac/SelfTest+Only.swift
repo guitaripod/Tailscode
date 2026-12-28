@@ -48,6 +48,7 @@ extension SelfTest {
                 report("model intel: \(try await checkModelIntel()) claims hold")
             case "sidebar":
                 report("chat list: \(try checkSidebarRows()) claims hold")
+                report("chat list answers: \(try await checkSidebarAnswers()) claims hold")
                 report("chat list heights: \(try await checkSidebarHeights()) claims hold")
             case "phonecard":
                 report("phone card: \(try checkPhoneCard()) claims hold")

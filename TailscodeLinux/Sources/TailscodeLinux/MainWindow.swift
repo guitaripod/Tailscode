@@ -344,6 +344,10 @@ final class MainWindow: @unchecked Sendable {
     /// can open it for real.
     var pendingBindings: [PaneID: SplitPaneSession] = [:]
     var listedFromNetwork = false
+    /// The servers the list still waits to hear from for the first time, nil until it is asked.
+    var awaited: [String]?
+    /// The servers that have answered, or failed to, since the window opened.
+    var machinesHeard: Set<String> = []
     /// Chats a safe restore left paused after an unclean exit: shown, named, and not streaming
     /// until the person resumes them from the banner or by pressing into the pane.
     var parkedBindings: [PaneID: SplitPaneSession] = [:]

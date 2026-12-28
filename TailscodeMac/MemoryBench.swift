@@ -74,7 +74,7 @@ enum MemoryBench {
             print("memory: set TAILSCODE_HOST (and TAILSCODE_PASSWORD) and name the chats to open")
             return
         }
-        let listed = await ServerDirectory.shared.entries().entries
+        let listed = await ServerDirectory.shared.entries()
         guard let profile = ServerDirectory.shared.profiles.first,
             let backend = ServerDirectory.shared.backend(for: profile)
         else {

@@ -41,9 +41,10 @@ enum SidebarRow {
         gtk_widget_set_opacity(label, words == nil ? 0 : 1)
     }
 
-    static func banner(_ text: String) -> UnsafeMutablePointer<GtkWidget> {
+    /// - Parameter isAlarm: something is wrong, which a wait is not.
+    static func banner(_ text: String, isAlarm: Bool = true) -> UnsafeMutablePointer<GtkWidget> {
         let label = Gtk.label(text, css: "row-detail", wrap: true, selectable: false)
-        Gtk.addClass(label, "glyph-error")
+        if isAlarm { Gtk.addClass(label, "glyph-error") }
         Gtk.margins(label, top: 8, bottom: 8, leading: 12, trailing: 12)
         return label
     }

@@ -276,6 +276,14 @@ enum SelfTest {
         }
 
         do {
+            let checks = try await checkSidebarAnswers()
+            report("chat list answers: \(checks) claims hold — nothing saved is called working, and each machine is right as it answers")
+        } catch {
+            report("chat list answers: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try await checkSidebarHeights()
             report("chat list heights: \(checks) claims hold — every chat row is as tall as what it says, however the list got there")
         } catch {

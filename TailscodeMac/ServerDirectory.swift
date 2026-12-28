@@ -330,56 +330,60 @@ final class ServerDirectory {
         ProAccess.shared.forgetServer(id)
     }
 
-    /// Every session on every configured server, as one list — the same merge the Linux desktop
-    /// and the phone speak, so all three clients agree on what a row is. A server that does not
-    /// answer is named in `unreachable` rather than silently shortening the list — and every machine
-    /// is asked at once, because asked in turn a sleeping one holds the whole list hostage for its
-    /// own timeout while the machine beside it already had the answer. `knownDirectories`
-    /// seed the per-project walk: a chat the list already knows lives in a place worth asking
-    /// about even when the server does not report a project for it.
     /// When each server was last heard from, keyed the way a row names it. A row whose server has
     /// stopped answering measures its age against this rather than against now, so the column
     /// freezes at the last reading instead of ageing a turn nobody can see any more.
     private(set) var lastHeard: [String: Date] = [:]
 
-    func entries(knownDirectories: [String] = []) async -> (entries: [SessionEntry], unreachable: [String]) {
-        var asked: [(profile: ConnectionProfile, backend: any CodingAgentBackend)] = []
-        var silent: Set<String> = []
-        for profile in profiles {
-            guard let backend = backend(for: profile) else {
-                silent.insert(profile.id)
-                continue
-            }
-            asked.append((profile, backend))
-        }
-        var collected: [SessionEntry] = []
-        await withTaskGroup(of: (ConnectionProfile, [AgentSession]?).self) { group in
-            for (profile, backend) in asked {
+    private var passes = FleetPasses()
+
+    /// What one machine said to one pass over the fleet, its chats already made rows.
+    struct Heard {
+        let profile: ConnectionProfile
+        let answer: FleetListing.Answer
+        let entries: [SessionEntry]
+    }
+
+    /// Asks every configured server for its sessions at once and hands each answer over as it
+    /// comes, because a list that waits for a sleeping machine shows yesterday's news of the one
+    /// beside it, which had already answered. An answer that is no longer news is dropped
+    /// (`FleetPasses`). `knownDirectories` seed the per-project walk: a chat
+    /// the list already knows lives in a place worth asking about even when the server does not
+    /// report a project for it.
+    func ask(knownDirectories: [String] = [], each: (Heard) -> Void) async {
+        let pass = passes.begin()
+        await withTaskGroup(of: (ConnectionProfile, FleetListing.Answer).self) { group in
+            for profile in profiles {
+                let backend = backend(for: profile)
                 group.addTask {
-                    (
-                        profile,
-                        try? await backend.listAllSessions(knownDirectories: knownDirectories)
-                    )
+                    guard let backend else { return (profile, .silent) }
+                    return (profile, await FleetListing.ask(backend, knownDirectories: knownDirectories))
                 }
             }
-            for await (profile, sessions) in group {
-                guard let sessions else {
-                    silent.insert(profile.id)
-                    continue
-                }
-                lastHeard[ServerLabel.display(profile)] = Date()
-                collected += sessions.map {
-                    SessionEntry(
-                        profileID: profile.id, profileName: profile.name,
-                        host: profile.baseURL.host ?? profile.name,
-                        backendType: profile.backend, session: $0)
-                }
+            for await (profile, answer) in group {
+                guard passes.takes(profile.id, from: pass, listed: profiles.lazy.map(\.id)) else { continue }
+                if case .silent = answer {} else { lastHeard[ServerLabel.display(profile)] = Date() }
+                if profile.isLocalChats { hasLostLocalChats = answer == .silent }
+                each(Heard(profile: profile, answer: answer, entries: Self.rows(answer, of: profile)))
             }
         }
-        collected.sort { $0.session.updatedAt > $1.session.updatedAt }
-        hasLostLocalChats = profiles.contains { $0.isLocalChats && silent.contains($0.id) }
-        let down = servers.filter { silent.contains($0.id) }.map { ServerLabel.display($0) }
-        return (collected, down)
+        if !profiles.contains(where: \.isLocalChats) { hasLostLocalChats = false }
+    }
+
+    private static func rows(_ answer: FleetListing.Answer, of profile: ConnectionProfile) -> [SessionEntry] {
+        guard case .chats(let sessions) = answer else { return [] }
+        return sessions.map {
+            SessionEntry(
+                profileID: profile.id, profileName: profile.name,
+                host: profile.baseURL.host ?? profile.name, backendType: profile.backend, session: $0)
+        }
+    }
+
+    /// Every session on every server that answered, newest first, for a bench that reads the fleet once.
+    func entries() async -> [SessionEntry] {
+        var collected: [SessionEntry] = []
+        await ask { collected += $0.entries }
+        return collected.sorted { $0.session.updatedAt > $1.session.updatedAt }
     }
 
     private static func environmentProfile() -> (ConnectionProfile, String?)? {

@@ -241,48 +241,74 @@ public actor ServerDirectory {
     /// merge over `previous`, not a wholesale replacement, so one missed fetch (or a project
     /// dropped from the server's own list between refreshes) cannot erase the sidebar's memory
     /// of chats it has shown before.
+    ///
+    /// This computer's folder of chats is no server: one that cannot be read is said for what it is
+    /// (``hasLostLocalChats``), never as a machine that does not answer.
+    ///
+    /// Every machine is asked at once and `each` hears its answer as it lands: asked in turn, one
+    /// that is asleep kept the list on the last launch's news of every machine after it.
+    func entries(
+        knownDirectories: [String] = [], previous: [SessionEntry] = [],
+        each: @Sendable (Heard) -> Void = { _ in }
+    ) async -> (entries: [SessionEntry], unreachable: [String]) {
+        var collected: [SessionEntry] = []
+        var silent: Set<String> = []
+        let pass = passes.begin()
+        let asked = cached.map { (profile: $0, backend: backend(for: $0)) }
+        await withTaskGroup(of: (ConnectionProfile, FleetListing.Answer).self) { group in
+            for (profile, backend) in asked {
+                group.addTask {
+                    guard let backend else { return (profile, .silent) }
+                    return (profile, await FleetListing.ask(backend, knownDirectories: knownDirectories))
+                }
+            }
+            for await (profile, answer) in group {
+                let isNews = passes.takes(profile.id, from: pass, listed: cached.lazy.map(\.id))
+                guard isNews || cached.contains(where: { $0.id == profile.id }) else { continue }
+                let label = ServerLabel.display(profile)
+                var rows: [SessionEntry]?
+                switch answer {
+                case .chats(let sessions):
+                    lastHeard[label] = Date()
+                    rows = sessions.map {
+                        SessionEntry(
+                            profileID: profile.id, profileName: profile.name,
+                            host: profile.baseURL.host ?? profile.name,
+                            backendType: profile.backend, session: $0)
+                    }
+                case .busy:
+                    lastHeard[label] = Date()
+                case .silent:
+                    silent.insert(profile.id)
+                }
+                if isNews, !profile.isLocalChats {
+                    each(Heard(profileID: profile.id, label: label, rows: rows, isSilent: answer == .silent))
+                }
+                if rows == nil, profile.isLocalChats { continue }
+                collected += rows ?? previous.filter { $0.profileID == profile.id }
+            }
+        }
+        hasLostLocalChats = asked.contains { $0.profile.isLocalChats && silent.contains($0.profile.id) }
+        collected.sort { $0.session.updatedAt > $1.session.updatedAt }
+        let down = asked.map(\.profile).filter { silent.contains($0.id) && !$0.isLocalChats }
+        return (collected, down.map { ServerLabel.display($0) })
+    }
+
+    private var passes = FleetPasses()
+
+    /// What one machine said to a pass over the fleet: its chats, nil when it listed none in time,
+    /// and whether it said nothing at all.
+    struct Heard: Sendable {
+        let profileID: String
+        let label: String
+        let rows: [SessionEntry]?
+        let isSilent: Bool
+    }
+
     /// When each server was last heard from, keyed the way a row names it. A row whose server has
     /// stopped answering measures its age against this rather than against now, so the column
     /// freezes at the last reading instead of ageing a turn nobody can see any more.
     public private(set) var lastHeard: [String: Date] = [:]
-
-    ///
-    /// This computer's folder of chats is no server: one that cannot be read is said for what it is
-    /// (``hasLostLocalChats``), never as a machine that does not answer.
-    public func entries(
-        knownDirectories: [String] = [], previous: [SessionEntry] = []
-    ) async -> (entries: [SessionEntry], unreachable: [String]) {
-        var collected: [SessionEntry] = []
-        var down: [String] = []
-        var hasLostFolder = false
-        for profile in cached {
-            guard let backend = backend(for: profile) else {
-                down.append(ServerLabel.display(profile))
-                collected += previous.filter { $0.profileID == profile.id }
-                continue
-            }
-            do {
-                let sessions = try await backend.listAllSessions(knownDirectories: knownDirectories)
-                lastHeard[ServerLabel.display(profile)] = Date()
-                collected += sessions.map {
-                    SessionEntry(
-                        profileID: profile.id, profileName: profile.name,
-                        host: profile.baseURL.host ?? profile.name,
-                        backendType: profile.backend, session: $0)
-                }
-            } catch {
-                guard !profile.isLocalChats else {
-                    hasLostFolder = true
-                    continue
-                }
-                down.append(ServerLabel.display(profile))
-                collected += previous.filter { $0.profileID == profile.id }
-            }
-        }
-        hasLostLocalChats = hasLostFolder
-        collected.sort { $0.session.updatedAt > $1.session.updatedAt }
-        return (collected, down)
-    }
 
     private static func environmentProfile() -> (ConnectionProfile, String?)? {
         let environment = ProcessInfo.processInfo.environment

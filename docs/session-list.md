@@ -85,6 +85,17 @@ Every length of time in the app is written by `Elapsed` (Core), and which of its
 - **Linux says pinned in a word.** A text client has no symbol set, and `⌃` after a title was a mark somebody had to learn; the clock glyph the list already used stays.
 - **A heading never gives up its own letters.** The first GTK build let the count beside it take the width and drew "NEEDS Y…".
 
+## Before the machines answer
+
+The list opens on what the last launch saved, so what it may say until a machine has spoken is a rule of its own (2026-12-28, after a Mac opened with seven chats WORKING "for 15h" that had finished the day before, while the other machine was still starting up).
+
+- **Nothing saved is at work.** `AgentSession.remembered` takes off every field that was true only while the server was saying it: the open turn and its clock, the agents out, the background work and the question. `SessionListCache` reads every chat back through it, on every client. A new field that can make a row live, waiting or ticking is added there, and `FleetListingTests` holds each sign to it.
+- **Each machine is right as it answers.** The desktops ask all of them at once (`FleetListing.ask`) and fold each answer in as it lands (`FleetListing.folding`), so a sleeping machine holds back only its own chats. The phone does the same through each server's own stream.
+- **Silence is bounded and is not slowness.** A machine has eight seconds to list and four more to say that it is there: one that is there is busy and keeps its rows as they are, one that is not is offline and keeps its rows as last seen. It vouches for nobody after that (`witnessedEntries` on the Mac), and a chat missing from the list is evidence that it is gone only for a machine that listed.
+- **The wait is said.** A machine not heard a second and a half after the list opened is named over it, "Checking arch…", until it answers or is called unreachable.
+- **A machine that left is gone first.** Its rows go before the others are asked, and an answer from it, or one older than what its machine has said since, is dropped (`FleetPasses`): the first answer to land would otherwise reopen a chat of the demo or the server that was just put away.
+- A Mac window that comes back after longer than a poll asks at once instead of waiting for the next one.
+
 ## The list above the chats
 
 MISSED on the desktops listed every notice `ActivityInbox` holds, and with rows saying their own news most of it was said twice, one line above the other. It is not removed, because it carries two things a row cannot: a question in a chat this device is not streaming, which a listing shows as merely working, and anything in a chat the list is not drawing (below its limit, filtered out, archived). So it holds only what the rows under it do not already say (`MissedActivity.unsaid`): a notice for a row that is drawn and unread, or drawn under NEEDS YOU, is left out, and the heading counts what is left. The phone never had the block.

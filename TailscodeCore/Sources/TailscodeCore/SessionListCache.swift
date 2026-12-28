@@ -5,8 +5,8 @@ import Synchronization
 /// Persists the merged cross-server session list so a cold launch renders the
 /// last-known chats instantly instead of empty sections while every server is
 /// fetched over Tailscale. Liveness is only trustworthy fresh from the
-/// network, so `isActive` is stripped on load — a cached list can never show
-/// phantom live sessions.
+/// network, so every sign of it is stripped on load (`AgentSession.remembered`) — a
+/// cached list can never show phantom live sessions, whatever kept them alive.
 public enum SessionListCache {
     private struct Entry: Codable, Equatable {
         let profileID: String
@@ -24,15 +24,16 @@ public enum SessionListCache {
     }
 
     public static func load() -> [SessionEntry] {
-        guard let data = try? Data(contentsOf: fileURL),
-            let cached = try? JSONDecoder().decode([Entry].self, from: data)
-        else { return [] }
+        (try? Data(contentsOf: fileURL)).map(read) ?? []
+    }
+
+    /// The chats a saved listing holds, none of them at work: that was true when it was written.
+    static func read(_ data: Data) -> [SessionEntry] {
+        guard let cached = try? JSONDecoder().decode([Entry].self, from: data) else { return [] }
         return cached.filter { !$0.session.isSubagent && !DemoMode.isOver(for: $0.profileID) }.map { entry in
-            var session = entry.session
-            session.isActive = nil
-            return SessionEntry(
+            SessionEntry(
                 profileID: entry.profileID, profileName: entry.profileName,
-                host: entry.host, backendType: entry.backendType, session: session)
+                host: entry.host, backendType: entry.backendType, session: entry.session.remembered)
         }
     }
 
@@ -48,12 +49,19 @@ public enum SessionListCache {
 
     private static let decoded = Mutex<(written: Date?, sessions: [AgentSession])?>(nil)
 
-    public static func save(_ entries: [SessionEntry]) {
-        let cached = entries.prefix(maxEntries).map {
+    /// What a listing is saved as.
+    static func written(_ entries: [SessionEntry]) -> Data? { try? JSONEncoder().encode(kept(entries)) }
+
+    private static func kept(_ entries: [SessionEntry]) -> [Entry] {
+        entries.prefix(maxEntries).map {
             Entry(
                 profileID: $0.profileID, profileName: $0.profileName, host: $0.host,
                 backendType: $0.backendType, session: $0.session)
         }
+    }
+
+    public static func save(_ entries: [SessionEntry]) {
+        let cached = kept(entries)
         guard lastSaved.withLock({ $0 != cached }) else { return }
         guard let data = try? JSONEncoder().encode(cached) else { return }
         guard lastWritten.withLock({ $0 != data }) else {

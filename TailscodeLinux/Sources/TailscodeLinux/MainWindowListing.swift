@@ -149,8 +149,16 @@ extension MainWindow {
         let servers = profiles.filter { !$0.isLocalChats }
         var known = Set(self.entries.compactMap(\.session.directory))
         known.formUnion(SessionListCache.load().compactMap(\.session.directory))
+        Gtk.onMain { [weak self] in
+            self?.takeProfiles(profiles)
+            self?.forgetMachines(besides: Set(profiles.map(\.id)))
+            self?.nameTheAwaited(among: servers.map { ServerLabel.display($0) })
+        }
         let (entries, unreachable) = await ServerDirectory.shared.entries(
-            knownDirectories: Array(known), previous: self.entries)
+            knownDirectories: Array(known), previous: self.entries
+        ) { [weak self] heard in
+            Gtk.onMain { [weak self] in self?.take(heard) }
+        }
         let heard = await ServerDirectory.shared.lastHeard
         let hasLostFolder = await ServerDirectory.shared.hasLostLocalChats
         let reachHint = await Self.reachHint(silent: unreachable, of: servers)
@@ -175,6 +183,48 @@ extension MainWindow {
         }
     }
 
+    /// One machine's answer goes on screen as it lands, whatever another one is doing. A machine that
+    /// says what the list already shows moves nothing, and a silent one is offline from here on.
+    func take(_ heard: ServerDirectory.Heard) {
+        guard !sidebarTornDown else { return }
+        let wasAwaited = awaited?.contains(heard.label) == true
+        awaited?.removeAll { $0 == heard.label }
+        machinesHeard.insert(heard.label)
+        let wasSilent = unreachable.contains(heard.label)
+        if wasSilent != heard.isSilent {
+            if heard.isSilent { unreachable.append(heard.label) } else { unreachable.removeAll { $0 == heard.label } }
+        }
+        let next = heard.rows.map {
+            FleetListing.folding($0, from: heard.profileID, into: entries, keeping: freshlyCreated)
+        }
+        guard wasAwaited || wasSilent != heard.isSilent || next.map({ $0 != entries }) == true else { return }
+        if let next { entries = next }
+        feedAgents()
+        resolvePendingBindings()
+        refreshTitleFromListing(entries)
+        noteListingMoved()
+        restateChoosers()
+    }
+
+    /// The chats of a machine that is no longer listed go before the others are asked, so that the
+    /// first answer cannot bring one of them back into a pane.
+    private func forgetMachines(besides listed: Set<String>) {
+        guard entries.contains(where: { !listed.contains($0.profileID) }) else { return }
+        entries.removeAll { !listed.contains($0.profileID) }
+    }
+
+    /// A machine that has said nothing a moment after the list opened is named over it, because the
+    /// chats under its name are still the last launch's. Asked once, by the first pass.
+    func nameTheAwaited(among servers: [String]) {
+        guard awaited == nil, !servers.isEmpty else { return }
+        awaited = []
+        Gtk.after(1500) { [weak self] in
+            guard let self, !self.sidebarTornDown, !self.listedFromNetwork else { return }
+            self.awaited = servers.filter { !self.machinesHeard.contains($0) }
+            if self.awaited?.isEmpty == false { self.noteListingMoved() }
+        }
+    }
+
     /// Asks Tailscale only when a machine elsewhere is silent: the CLI is a process launch, and a
     /// listing where everything answered has nothing for it to explain.
     static func reachHint(silent: [String], of servers: [ConnectionProfile]) async -> String? {
@@ -192,7 +242,10 @@ extension MainWindow {
         self.entries = entries
         self.unreachable = unreachable
         if !lastHeard.isEmpty { self.lastHeard = lastHeard }
-        if fromNetwork { listedFromNetwork = true }
+        if fromNetwork {
+            listedFromNetwork = true
+            awaited?.removeAll()
+        }
         feedAgents()
         wakeHeldQueues()
         if let fresh = freshlyCreated {

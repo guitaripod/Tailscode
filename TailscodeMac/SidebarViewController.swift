@@ -109,6 +109,16 @@ final class SidebarViewController: NSViewController {
 
     var entries: [SessionEntry] = []
     var unreachable: [String] = []
+    /// The machines that have listed their chats since the app opened. A chat missing from the list
+    /// is evidence that it is gone only for these.
+    var heardMachines: Set<String> = []
+    /// The machines that did not answer when they were last asked, with the name the list gives each.
+    var silentMachines: [String: String] = [:]
+    /// Whether the machines not heard yet have had long enough that the list says it waits for them.
+    var saysWhoIsAwaited = false
+    var awaitedTask: Task<Void, Never>?
+    /// When every machine was last asked, for a window that comes back after a while.
+    var lastAsked: CFTimeInterval = 0
     /// Which side the silent machines point at, read once per listing that finds any.
     var reachHint: String?
     /// Whether any listing on screen has come from a server rather than from the disk cache. The
@@ -460,7 +470,8 @@ final class SidebarViewController: NSViewController {
 
     /// The chats you had are on screen before the first byte crosses the tailnet — a server that
     /// takes fifteen seconds to list its sessions must not mean fifteen seconds of empty window.
-    /// Liveness is stripped from the cache, so nothing here can claim to be running.
+    /// Everything that says a chat is at work is stripped from the cache, so nothing here can claim
+    /// to be running until its own machine has said so.
     override func viewDidLoad() {
         super.viewDidLoad()
         let cached = SessionListCache.load()
@@ -471,6 +482,7 @@ final class SidebarViewController: NSViewController {
         super.viewDidAppear()
         startRefreshing()
         syncListStreams()
+        armAwaitedLine()
         watchOcclusion()
         flushPendingRender()
         #if DEBUG
@@ -485,7 +497,10 @@ final class SidebarViewController: NSViewController {
         occlusionWatch = NotificationCenter.default.addObserver(
             forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main
         ) { [weak self] _ in
-            MainThread.call { self?.flushPendingRender() }
+            MainThread.call {
+                self?.flushPendingRender()
+                self?.refreshIfStale()
+            }
         }
     }
 
@@ -521,15 +536,32 @@ final class SidebarViewController: NSViewController {
         phoneCard.refresh()
     }
 
+    /// Asks every machine at once and takes each answer as it comes, so what is on screen of a
+    /// machine that answers is never older than its answer, whatever another one is doing.
     func refresh() async {
+        lastAsked = CACurrentMediaTime()
         ServerDirectory.shared.reload()
+        forgetMachinesThatLeft()
         syncListStreams()
-        let (fresh, down) = await ServerDirectory.shared.entries(knownDirectories: recentDirectories)
-        if !fresh.isEmpty { SessionListCache.scheduleSave(fresh, listed: true) }
+        var answered: [SessionEntry] = []
+        await ServerDirectory.shared.ask(knownDirectories: recentDirectories) { heard in
+            answered += heard.entries
+            take(heard)
+        }
+        forgetMachinesThatLeft()
+        openWhatWasOpen(settled: true)
+        if !entries.isEmpty { SessionListCache.scheduleSave(witnessedEntries, listed: !heardMachines.isEmpty) }
         await SessionMarkSync.drain { await ServerDirectory.shared.backend(forProfileID: $0) }
-        SessionMarks.reconcile(with: fresh)
-        reachHint = await Self.reachHint(silent: down)
-        applyEntries(fresh, unreachable: down)
+        SessionMarks.reconcile(with: answered)
+        reachHint = await Self.reachHint(silent: unreachable)
+        applyEntries(entries, unreachable: unreachable)
+    }
+
+    /// Asks again at once when the window comes back after longer than a poll, rather than showing
+    /// for up to ten seconds what was true when it was covered.
+    private func refreshIfStale() {
+        guard refreshTask != nil, isOnScreen, CACurrentMediaTime() - lastAsked > 10 else { return }
+        Task { [weak self] in await self?.refresh() }
     }
 
     /// Asks Tailscale only when a machine elsewhere is silent: the CLI is a process launch, and a

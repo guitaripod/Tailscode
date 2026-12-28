@@ -20,6 +20,8 @@ enum SidebarRow: Equatable {
     /// The chats Claude Code already keeps on this Mac: showing them, or choosing their folder again
     /// once it cannot be read.
     case localChats(String)
+    /// The machines the list still waits to hear from, which is news of nothing wrong.
+    case awaited(String)
     case header(SectionHeading)
     /// - Parameter marked: whether the row is held by the bulk selection. It travels in the row
     ///   value rather than being read from the store at configure time, so the table's diff sees a
@@ -65,7 +67,7 @@ enum SidebarRow: Equatable {
     /// pointer. A heading, a banner and an empty list's sentence are read, not pressed.
     var isPressable: Bool {
         switch self {
-        case .banner, .header, .empty, .missedHeader, .shippedHeader, .shippedOffer, .shippedInvite, .shippedNote:
+        case .banner, .awaited, .header, .empty, .missedHeader, .shippedHeader, .shippedOffer, .shippedInvite, .shippedNote:
             return false
         default: return true
         }
@@ -201,6 +203,10 @@ enum SidebarCellFactory {
         case .banner(let text):
             let cell = reuse("banner", in: tableView) { SidebarMessageCell() }
             cell.configure(text: text, style: .banner)
+            return cell
+        case .awaited(let text):
+            let cell = reuse("banner", in: tableView) { SidebarMessageCell() }
+            cell.configure(text: text, style: .note)
             return cell
         case .empty(let text):
             let cell = reuse("empty", in: tableView) { SidebarMessageCell() }

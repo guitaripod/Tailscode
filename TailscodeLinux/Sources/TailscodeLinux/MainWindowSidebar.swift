@@ -327,7 +327,7 @@ extension MainWindow {
         let vocabulary = walk.vocabulary
         let snapshot = (
             walk.order, unreachable, filter,
-            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(reachHint ?? "")|\(knownProfiles.isEmpty)|\(offersLocalChats)|\(hasLostLocalChats)|\(listsOnlyLocalChats)|\(visible.isEmpty && shippedPeek.isShown)|\(calendarFocus.map { "\($0.mode.rawValue)\($0.month.key)\($0.day?.key ?? "")" } ?? "")|\(peerDigest())"
+            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(reachHint ?? "")|\(awaited?.joined(separator: ",") ?? "")|\(listedFromNetwork)|\(knownProfiles.isEmpty)|\(offersLocalChats)|\(hasLostLocalChats)|\(listsOnlyLocalChats)|\(visible.isEmpty && shippedPeek.isShown)|\(calendarFocus.map { "\($0.mode.rawValue)\($0.month.key)\($0.day?.key ?? "")" } ?? "")|\(peerDigest())"
         )
         let previous = lastVisible
         lastVisible = visible
@@ -400,6 +400,11 @@ extension MainWindow {
             gtk_box_append(
                 ptr(sidebarBanner),
                 SidebarRow.banner(reachHint.map { "\(line)\n\($0)" } ?? line))
+        }
+        if let awaited, !awaited.isEmpty {
+            gtk_box_append(
+                ptr(sidebarBanner),
+                SidebarRow.banner(Localized.text("Checking %@…", awaited.joined(separator: ", ")), isAlarm: false))
         }
         if hasLostLocalChats {
             gtk_box_append(ptr(sidebarBanner), SidebarRow.banner(LinuxLocalChats.reading.goneDetail))
@@ -536,6 +541,7 @@ extension MainWindow {
     /// The list with no chat in it. A computer that shows only its own chats says where they come from,
     /// and nothing while their folder cannot be read, which the banner says.
     private var noChatsLine: String {
+        if awaited != nil, !listedFromNetwork { return "" }
         guard listsOnlyLocalChats else { return Localized.text("No conversations yet") }
         return hasLostLocalChats ? "" : LinuxLocalChats.reading.emptyDetail
     }

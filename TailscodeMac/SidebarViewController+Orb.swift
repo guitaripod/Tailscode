@@ -112,7 +112,7 @@ extension SidebarViewController {
             openSearchResult(profileID: result.profileID, sessionID: result.sessionID)
         case .searchHeader:
             leaveTranscriptSearch()
-        case .banner, .header, .empty, .missedHeader, .shippedHeader, .shippedOffer, .shippedInvite, .shippedNote:
+        case .banner, .awaited, .header, .empty, .missedHeader, .shippedHeader, .shippedOffer, .shippedInvite, .shippedNote:
             break
         }
     }

@@ -41,7 +41,7 @@
             switch verb {
             case "chat":
                 Task { @MainActor in
-                    let listed = await ServerDirectory.shared.entries().entries
+                    let listed = await ServerDirectory.shared.entries()
                     if let first = listed.first { main.open(first) }
                 }
             case "demo":
