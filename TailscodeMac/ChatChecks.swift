@@ -131,6 +131,7 @@ enum ChatChecks {
         try promptFocus(expect)
         try replacedRows(expect)
         try chrome(expect)
+        try queuedMedia(expect)
         try railViews(expect)
         try carrying(expect)
         try pasting(expect)

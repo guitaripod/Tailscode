@@ -452,7 +452,12 @@ extension MainWindow {
             FileHandle.standardOutput.write(Data("SENDFAULT \(argument)\n".utf8))
         case "queue":
             let pane = self.activePane
-            pane.hold(QueuedSend(text: argument.isEmpty ? "queued behind the held send" : argument))
+            let fields = argument.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+            let files = (fields.dropFirst().first ?? "").split(separator: ",").map {
+                PromptAttachment(mime: String($0), data: Data())
+            }
+            let words = argument.isEmpty ? "queued behind the held send" : fields[0]
+            pane.hold(QueuedSend(text: words, attachments: files))
             if let state = pane.lastState {
                 pane.apply(state: state, rows: pane.lastFullRows)
                 pane.drainHeldQueue(state)

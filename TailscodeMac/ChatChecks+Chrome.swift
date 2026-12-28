@@ -3,6 +3,32 @@ import CodingAgentKit
 import TailscodeCore
 
 extension ChatChecks {
+    /// A waiting message wears the kind of files it carries beside the mark of its wait, and one
+    /// that is words alone wears only that mark.
+    static func queuedMedia(_ expect: (Bool, String) throws -> Void) throws {
+        func marks(_ media: QueueMedia?, count: Int) -> Int {
+            let queued = QueueRow(
+                id: "q", text: "Match this", isCommand: false, attachmentCount: count,
+                holder: .server, canEdit: false, media: media)
+            let view = TranscriptRow(key: queued.key, kind: .queuedSend(queued, position: 1, of: 1))
+                .makeView(context: TranscriptContext())
+            stage(view)
+            return allViews(in: view).compactMap { $0 as? NSTextField }.reduce(0) { total, label in
+                var found = 0
+                let line = label.attributedStringValue
+                line.enumerateAttribute(.attachment, in: NSRange(location: 0, length: line.length)) {
+                    value, _, _ in
+                    if (value as? NSTextAttachment)?.image != nil { found += 1 }
+                }
+                return total + found
+            }
+        }
+        try expect(marks(nil, count: 0) == 1, "a waiting message of words wears one mark")
+        for media in QueueMedia.allCases {
+            try expect(marks(media, count: 2) == 2, "a waiting message wears its \(media) mark")
+        }
+    }
+
     /// The claims of the chat-screen redesign that a screenshot cannot make: the failed turn has a
     /// card and a way to send it again, the idle band says nothing, Stop is in one place, every chip
     /// is one height, the jump control reads Core, a fan-out collapses, an answer chip wraps rather

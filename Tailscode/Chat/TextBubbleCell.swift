@@ -369,24 +369,47 @@ final class TextBubbleCell: UICollectionViewCell {
     /// so it reads as not sent without being dimmed below legibility. The row is one element that
     /// says where it stands in the queue and offers the two things that can be done to it.
     func configureQueued(
-        text: String, editing: Bool, spoken: String, hint: String,
-        actions: [UIAccessibilityCustomAction]
+        lead: String, media: QueueMedia?, count: String?, words: String, editing: Bool,
+        spoken: String, hint: String, actions: [UIAccessibilityCustomAction]
     ) {
-        configure(text: text, role: .user, reasoning: false)
+        configure(text: "\(lead) \(words)", role: .user, reasoning: false)
+        if media != nil { promptFitKey = nil }
         textView.inks(false)
         let ink = editing ? Theme.Color.tertiaryLabel : Theme.Color.secondaryLabel
         bubble.backgroundColor = Theme.Color.secondaryBackground
         bubble.layer.borderWidth = 1
         bubble.layer.borderColor = Theme.Color.separator.resolvedColor(with: traitCollection).cgColor
         textView.textColor = ink
-        textView.attributedText = NSAttributedString(
-            string: text, attributes: Theme.Ramp.attributes(.prompt, color: ink))
+        textView.attributedText = Self.queuedLine(
+            lead: lead, media: media, count: count, words: words, ink: ink)
         textView.linkTextAttributes = [.foregroundColor: ink]
         isAccessibilityElement = true
         accessibilityLabel = spoken
         accessibilityHint = hint
         accessibilityTraits = .button
         accessibilityCustomActions = actions
+    }
+
+    /// The line of a waiting message: the mark of its wait, the mark of the files it carries with
+    /// their number, then its words, all in one ink and at the size the words are set in.
+    private static func queuedLine(
+        lead: String, media: QueueMedia?, count: String?, words: String, ink: UIColor
+    ) -> NSAttributedString {
+        let attributes = Theme.Ramp.attributes(.prompt, color: ink)
+        let line = NSMutableAttributedString(string: "\(lead) ", attributes: attributes)
+        if let media, let font = attributes[.font] as? UIFont,
+            let image = UIImage(
+                systemName: media.symbol, withConfiguration: UIImage.SymbolConfiguration(font: font))
+        {
+            let mark = NSMutableAttributedString(
+                attachment: NSTextAttachment(
+                    image: image.withTintColor(ink, renderingMode: .alwaysOriginal)))
+            mark.addAttributes(attributes, range: NSRange(location: 0, length: mark.length))
+            line.append(mark)
+            line.append(NSAttributedString(string: count.map { "\u{2009}\($0) " } ?? " ", attributes: attributes))
+        }
+        line.append(NSAttributedString(string: words, attributes: attributes))
+        return line
     }
 }
 

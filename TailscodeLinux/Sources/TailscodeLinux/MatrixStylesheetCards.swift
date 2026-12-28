@@ -86,6 +86,7 @@ extension MatrixStylesheet {
         .feed-line-count { color: \(dimInk); \(t(.note)) font-variant-numeric: tabular-nums; }
         .queued-row { padding: 2px 0; border-radius: 4px; }
         .queued-row .prompt-text { color: \(dimInk); }
+        .queued-media { color: \(dimInk); -gtk-icon-size: 1.1em; min-height: 1.5em; \(t(.prompt)) }
         .queued-row:hover { background-color: alpha(\(accent), 0.07); }
         .prompt-rule.queued-rule {
             background-color: transparent;

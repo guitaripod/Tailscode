@@ -47,6 +47,34 @@ extension TranscriptRow {
         return chip
     }
 
+    /// The line of a waiting message: the mark of its wait, the mark of the files it carries with
+    /// their number, then its words.
+    private static func queuedLine(_ queued: QueueRow) -> UnsafeMutablePointer<GtkWidget> {
+        let lead = QueueReading.rowLead(queued)
+        let label = Gtk.label(
+            queued.media == nil ? "\(lead) \(queued.title)" : queued.title, css: "prompt-text",
+            wrap: true)
+        gtk_label_set_xalign(op(label), 0)
+        gtk_widget_set_hexpand(label, 1)
+        guard let media = queued.media else { return label }
+
+        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        let mark = Gtk.label(lead, css: "prompt-text", selectable: false)
+        gtk_widget_set_valign(mark, GTK_ALIGN_START)
+        gtk_box_append(ptr(line), mark)
+        let icon = gtk_image_new_from_icon_name(AppIcon.queued(media).name)!
+        Gtk.addClass(icon, "queued-media")
+        gtk_widget_set_valign(icon, GTK_ALIGN_START)
+        gtk_box_append(ptr(line), icon)
+        if let count = QueueReading.mediaCount(queued) {
+            let number = Gtk.label(count, css: "prompt-text", selectable: false)
+            gtk_widget_set_valign(number, GTK_ALIGN_START)
+            gtk_box_append(ptr(line), number)
+        }
+        gtk_box_append(ptr(line), label)
+        return line
+    }
+
     private static func queuedWords(
         _ queued: QueueRow, position: Int, of total: Int, context: TranscriptContext
     ) -> UnsafeMutablePointer<GtkWidget> {
@@ -57,12 +85,7 @@ extension TranscriptRow {
         gtk_widget_set_size_request(rule, 2, -1)
 
         let lines = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
-        let label = Gtk.label(
-            "\(QueueReading.glyph(queued)) \(queued.title)", css: "prompt-text",
-            wrap: true)
-        gtk_label_set_xalign(op(label), 0)
-        gtk_widget_set_hexpand(label, 1)
-        gtk_box_append(ptr(lines), label)
+        gtk_box_append(ptr(lines), queuedLine(queued))
         gtk_box_append(
             ptr(lines), Gtk.label(QueueReading.hint(queued), css: "queued-hint", selectable: false))
         gtk_widget_set_hexpand(lines, 1)

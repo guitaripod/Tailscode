@@ -1,5 +1,6 @@
 import CGtkShim
 import Foundation
+import TailscodeCore
 
 /// The symbolic glyphs Settings and Software Updates wear, drawn here so they look the same under every icon theme.
 /// A theme is the person's choice and no two agree on which names they carry — Adwaita has
@@ -40,12 +41,26 @@ enum AppIcon: String, CaseIterable {
     case phone = "tailscode-phone-symbolic"
     case rename = "tailscode-rename-symbolic"
     case guide = "tailscode-guide-symbolic"
+    case picture = "tailscode-picture-symbolic"
+    case video = "tailscode-video-symbolic"
+    case sound = "tailscode-sound-symbolic"
+    case attachment = "tailscode-attachment-symbolic"
 
     /// The name to hand GTK. Reading it is what puts the glyphs on disk and on the search path, so a
     /// name is never offered before its file exists.
     var name: String {
         Self.installed
         return rawValue
+    }
+
+    /// The mark a waiting message wears for the files it carries.
+    static func queued(_ media: QueueMedia) -> AppIcon {
+        switch media {
+        case .picture: return .picture
+        case .video: return .video
+        case .sound: return .sound
+        case .file: return .attachment
+        }
     }
 
     private static let installed: Void = {
@@ -144,6 +159,26 @@ enum AppIcon: String, CaseIterable {
                 <path fill-rule="evenodd" d="M8 1.2A6.8 6.8 0 1 1 8 14.8A6.8 6.8 0 1 1 8 1.2ZM8 2.7A5.3 5.3 0 1 0 8 13.3A5.3 5.3 0 1 0 8 2.7Z"/>\
                 <path d="M5.6 6.5A2.4 2.4 0 1 1 9.3 8.5C8.8 8.8 8.7 9 8.7 9.6H7.3C7.3 8.4 7.7 7.9 8.5 7.4A1 1 0 1 0 7 6.5Z"/>\
                 <circle cx="8" cy="11.2" r=".95"/>
+                """
+        case .picture:
+            return """
+                <path fill-rule="evenodd" d="M2.8 2.4h10.4A1.6 1.6 0 0 1 14.8 4v8a1.6 1.6 0 0 1-1.6 1.6H2.8A1.6 1.6 0 0 1 1.2 12V4A1.6 1.6 0 0 1 2.8 2.4ZM2.7 3.9v7.3L6 7.6L8.6 10.4L10.6 8.5L13.3 11.1V3.9ZM10.7 4.9A1.2 1.2 0 1 1 10.7 7.3A1.2 1.2 0 1 1 10.7 4.9Z"/>
+                """
+        case .video:
+            return """
+                <path d="M2.4 3.6h6.8a1.4 1.4 0 0 1 1.4 1.4v6a1.4 1.4 0 0 1-1.4 1.4H2.4A1.4 1.4 0 0 1 1 11V5a1.4 1.4 0 0 1 1.4-1.4ZM11.6 7.1L15 4.6v6.8L11.6 8.9Z"/>
+                """
+        case .sound:
+            return """
+                <rect x="1.2" y="6.4" width="1.6" height="3.2" rx=".8"/>\
+                <rect x="4.2" y="4" width="1.6" height="8" rx=".8"/>\
+                <rect x="7.2" y="1.8" width="1.6" height="12.4" rx=".8"/>\
+                <rect x="10.2" y="4.6" width="1.6" height="6.8" rx=".8"/>\
+                <rect x="13.2" y="6.4" width="1.6" height="3.2" rx=".8"/>
+                """
+        case .attachment:
+            return """
+                <g transform="rotate(40 8 8)"><path fill-rule="evenodd" d="M4.4 4.6A3.6 3.6 0 0 1 11.6 4.6V11.4H10.2V4.6A2.2 2.2 0 0 0 5.8 4.6V12A1.2 1.2 0 0 0 8.2 12V5.4H9.6V12A2.6 2.6 0 0 1 4.4 12Z"/></g>
                 """
         case .advanced:
             return """

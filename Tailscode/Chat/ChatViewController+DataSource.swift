@@ -92,7 +92,8 @@ extension ChatViewController {
                     return true
                 })
             cell.configureQueued(
-                text: QueueReading.rowLine(message, held: held),
+                lead: QueueReading.rowLead(message, held: held), media: message.media,
+                count: QueueReading.mediaCount(message), words: message.title,
                 editing: self.editingQueued == message.id,
                 spoken: QueueReading.spoken(message, position: position, of: display.count),
                 hint: held

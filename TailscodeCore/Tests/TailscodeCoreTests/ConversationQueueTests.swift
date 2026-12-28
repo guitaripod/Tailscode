@@ -515,6 +515,35 @@ extension DeviceStores.SendQueueStoreTests {
         #expect(!SendQueueDrain.mayDrain(state))
     }
 
+    @Test("A row wears the kind of files it carries, whoever holds it")
+    func mediaMark() {
+        #expect(QueueMedia(mimes: []) == nil)
+        #expect(QueueMedia(mimes: ["image/png", "IMAGE/JPEG"]) == .picture)
+        #expect(QueueMedia(mimes: ["video/mp4"]) == .video)
+        #expect(QueueMedia(mimes: ["audio/mpeg"]) == .sound)
+        #expect(QueueMedia(mimes: ["application/pdf"]) == .file)
+        #expect(QueueMedia(mimes: ["image/png", "video/mp4"]) == .file)
+
+        var state = ConversationState(status: .running)
+        state.queue = [
+            QueuedPrompt(
+                id: "a", text: "look",
+                attachments: [QueuedAttachment(mime: "image/png"), QueuedAttachment(mime: "image/png")]),
+            QueuedPrompt(id: "b", text: "plain"),
+        ]
+        var local = SendQueue()
+        local.append(
+            QueuedSend(text: "", attachments: [PromptAttachment(mime: "video/mp4", data: Data())]))
+        let rows = QueueDisplay.make(
+            state: state, local: local, routing: QueueRouting(serverQueue: true, canEdit: true)
+        ).rows
+        #expect(rows.map(\.media) == [.picture, nil, .video])
+        #expect(rows.map(QueueReading.mediaCount) == ["×2", nil, nil])
+        #expect(
+            QueueReading.spoken(rows[0], position: 1, of: 3)
+                .contains(QueueReading.attachmentsOnly(2)))
+    }
+
     @Test("A row speaks where it is held when that is not the server")
     func spokenRows() {
         let device = QueueRow(

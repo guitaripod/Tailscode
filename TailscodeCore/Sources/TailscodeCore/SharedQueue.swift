@@ -79,6 +79,8 @@ public struct QueueRow: Sendable, Hashable, Identifiable {
     public var text: String
     public var isCommand: Bool
     public var attachmentCount: Int
+    /// The kind of files it carries, or nil where it is words alone.
+    public var media: QueueMedia?
     public var holder: Holder
     public var canEdit: Bool
     /// The level this message goes with; nil is the chat's own when it goes.
@@ -93,12 +95,13 @@ public struct QueueRow: Sendable, Hashable, Identifiable {
     public init(
         id: String, text: String, isCommand: Bool, attachmentCount: Int, holder: Holder,
         canEdit: Bool, effort: String? = nil, modelID: String? = nil,
-        canChangeEffort: Bool = false, local: QueuedSend? = nil
+        canChangeEffort: Bool = false, media: QueueMedia? = nil, local: QueuedSend? = nil
     ) {
         self.id = id
         self.text = text
         self.isCommand = isCommand
         self.attachmentCount = attachmentCount
+        self.media = media ?? (attachmentCount > 0 ? .file : nil)
         self.holder = holder
         self.canEdit = canEdit
         self.effort = effort
@@ -169,7 +172,8 @@ public struct QueueDisplay: Sendable, Hashable {
                     attachmentCount: item.attachments.count, holder: .server,
                     canEdit: routing.canEdit && item.kind == .prompt && !PeerMark.isAsk(item.text),
                     effort: picked ?? item.effort, modelID: item.model,
-                    canChangeEffort: routing.canChangeEffort && item.kind == .prompt))
+                    canChangeEffort: routing.canChangeEffort && item.kind == .prompt,
+                    media: QueueMedia(mimes: item.attachments.map(\.mime))))
         }
         let known = Set(items.map { $0.id.lowercased() })
         for send in local.items where !known.contains(send.id.uuidString.lowercased()) {
@@ -186,7 +190,8 @@ public struct QueueDisplay: Sendable, Hashable {
                     attachmentCount: send.attachments.count, holder: holder,
                     canEdit: !send.isCommand && !carried, effort: send.effort,
                     modelID: send.model?.modelID,
-                    canChangeEffort: !send.isCommand && !carried, local: send))
+                    canChangeEffort: !send.isCommand && !carried,
+                    media: QueueMedia(mimes: send.attachments.map(\.mime)), local: send))
         }
         let paused = routing.serverQueue && state?.queuePaused == true && !items.isEmpty
         return QueueDisplay(rows: rows, paused: paused)
@@ -730,12 +735,22 @@ public enum QueueReading {
         row.holder == .unsent ? "arrow.up.circle.dotted" : SendQueueReading.symbol
     }
 
-    /// The whole visible line of a waiting row, so three clients cannot drift on what it says. A
-    /// message the device holds behind a send that failed wears the held mark instead.
-    public static func rowLine(_ row: QueueRow, held: Bool = false) -> String {
-        held
-            ? "\(SendQueueReading.heldGlyph) \(SendQueueReading.heldBadge) · \(row.title)"
-            : "\(glyph(row)) \(row.title)"
+    /// What stands before the words of a waiting row on a text client: the mark of its wait, or
+    /// the held mark for a message the device holds behind a send that failed.
+    public static func rowLead(_ row: QueueRow, held: Bool = false) -> String {
+        held ? "\(SendQueueReading.heldGlyph) \(SendQueueReading.heldBadge) ·" : glyph(row)
+    }
+
+    /// The number beside a row's media mark: how many files ride along, where there are several
+    /// and the words do not already say so.
+    public static func mediaCount(_ row: QueueRow) -> String? {
+        row.attachmentCount > 1 && !row.text.isEmpty ? "×\(row.attachmentCount)" : nil
+    }
+
+    /// The row's words as a screen reader hears them, with the files the media mark shows.
+    private static func spokenTitle(_ row: QueueRow) -> String {
+        guard row.attachmentCount > 0, !row.text.isEmpty else { return row.title }
+        return "\(row.title). \(attachmentsOnly(row.attachmentCount))"
     }
 
     /// What the row says under the words: where the message is held, and what to do about it.
@@ -819,8 +834,8 @@ public enum QueueReading {
             total > 1
             ? Localized.text("%d of %d waiting", position, total)
             : Localized.text("waiting to send")
-        guard row.holder != .server else { return "\(place). \(row.title)" }
-        return "\(place). \(row.title). \(badge(row))"
+        guard row.holder != .server else { return "\(place). \(spokenTitle(row))" }
+        return "\(place). \(spokenTitle(row)). \(badge(row))"
     }
 
     public static func pausedLine(count: Int) -> String {

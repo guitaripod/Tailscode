@@ -364,9 +364,7 @@ extension TranscriptRow {
         column.translatesAutoresizingMaskIntoConstraints = false
         let title = RowKit.wrapping(
             "", font: MacTheme.Ramp.font(.prompt), color: MacTheme.Color.secondaryLabel)
-        title.attributedStringValue = RowKit.symbolText(
-            QueueReading.symbol(row), row.title,
-            font: MacTheme.Ramp.font(.prompt), color: MacTheme.Color.secondaryLabel)
+        title.attributedStringValue = queuedLine(row)
         column.addArrangedSubview(title)
         let hint = RowKit.label(
             QueueReading.hint(row), font: MacTheme.Ramp.font(.hint),
@@ -390,6 +388,23 @@ extension TranscriptRow {
         column.addGestureRecognizer(RowKit.PressGesture(sparingControls: true) { edit(id) })
         HoverPlate.attach(to: column)
         return column
+    }
+
+    /// The line of a waiting message: the mark of its wait, the mark of the files it carries with
+    /// their number, then its words.
+    @MainActor
+    private static func queuedLine(_ row: QueueRow) -> NSAttributedString {
+        let font = MacTheme.Ramp.font(.prompt)
+        let color = MacTheme.Color.secondaryLabel
+        guard let media = row.media else {
+            return RowKit.symbolText(QueueReading.symbol(row), row.title, font: font, color: color)
+        }
+        let line = NSMutableAttributedString(
+            attributedString: RowKit.symbolText(
+                QueueReading.symbol(row), "", font: font, color: color))
+        let words = [QueueReading.mediaCount(row), row.title].compactMap { $0 }.joined(separator: " ")
+        line.append(RowKit.symbolText(media.symbol, words, font: font, color: color))
+        return line
     }
 
     /// The note under a queue a Stop paused, with the one press that lets it go on: the pause is
