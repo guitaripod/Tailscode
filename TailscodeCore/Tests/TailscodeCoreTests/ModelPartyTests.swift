@@ -335,6 +335,45 @@ extension DeviceStores {
             #expect(!open[0].isSpent)
         }
 
+        @Test func aFreeDoorNeverWearsTheSpentPlanItsModelIsAlsoOn() {
+            let free = ModelSelection(providerID: "opencode", modelID: "opencode/muse-ember-1.1-free")
+            let plan = ModelSelection(providerID: "opencode", modelID: "opencode-go/muse-ember-1.1")
+            let here = source("arch", current: true, models: [
+                ModelInfo(
+                    id: free.modelID, name: "opencode/Muse Ember 1.1 Free", providerID: "opencode",
+                    agentName: "opencode"),
+                ModelInfo(
+                    id: plan.modelID, name: "opencode-go/Muse Ember 1.1", providerID: "opencode",
+                    agentName: "opencode"),
+            ])
+            let wall = UsageQuota(
+                providerName: "opencode go", subtitle: "", source: "test", live: true,
+                gauges: [
+                    UsageQuota.Gauge(
+                        key: "monthly", label: "Monthly", fraction: 1, resetsAt: nil, trustedReset: false)
+                ], details: [])
+            #expect(ModelChooser.fold(here.models).count == 1, "both doors fold into one model")
+            let pairs = [free, plan].map { ModelPreset(selection: $0, effort: .keep) }
+            let cards = PartyReading.cards(
+                slots: pairs.map { PartySlot(preset: $0) } + [nil, nil, nil, nil], sources: [here],
+                model: plan, effort: nil, agentOptions: [], quotas: [wall])
+            #expect(!cards[0].isSpent && cards[0].note == nil)
+            #expect(cards[1].isSpent)
+            let walls = cards.prefix(2).map {
+                PartyReading.peek(
+                    $0, sources: [here], selected: plan, effort: nil, agentOptions: [],
+                    contextTokens: nil, quotas: [wall])?.wall
+            }
+            #expect(walls[0] == nil && walls[1] != nil, "holding a card says what the card says")
+            let folded = ModelChooser.fold(here.models)[0]
+            #expect(folded.selection == plan, "the plan leads the fold, which is what the card used to read")
+            for pair in [free, plan] {
+                let entered = folded.entered(by: pair)
+                #expect(entered.selection == pair && entered.offers.count == 2)
+                #expect((ModelChooser.wall(for: entered, quotas: [wall]) != nil) == (pair == plan))
+            }
+        }
+
         @Test func holdingACardReadsTheModelFromTheServerThatRunsIt() {
             let there = source("macbook", current: false, models: [
                 ModelInfo(id: "gpt-5.6", name: "GPT-5.6", providerID: "openai", variants: ["low", "high"], contextWindow: 400_000),

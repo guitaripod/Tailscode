@@ -309,11 +309,14 @@ public enum PartyReading {
         words.replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 
+    /// Whether the account behind the slot's own door is used up. A plan and a free tier fold into
+    /// one model and the plan leads, so the slot's door is put first before its wall is read.
     private static func isSpent(
         _ selection: ModelSelection, on source: ModelSource, quotas: [UsageQuota]
     ) -> Bool {
         guard !quotas.isEmpty,
-            let candidate = ModelChooser.candidate(carrying: selection, on: source)
+            let candidate = ModelChooser.candidate(
+                carrying: selection, on: source, preferred: selection)
         else { return false }
         return ModelChooser.wall(for: candidate, quotas: quotas) != nil
     }
@@ -345,7 +348,7 @@ public enum PartyReading {
         guard let resolved = card.resolved,
             let source = sources.first(where: { $0.profileID == (named?.profileID ?? card.profileID) }),
             let candidate = ModelChooser.candidate(
-                carrying: resolved.selection, on: source, preferred: selected)
+                carrying: resolved.selection, on: source, preferred: resolved.selection)
         else { return nil }
         return ModelPeekReading.of(
             candidate, selected: selected, effort: effort, agentOptions: agentOptions,

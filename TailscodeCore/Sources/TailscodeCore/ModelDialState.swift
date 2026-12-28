@@ -435,6 +435,7 @@ public struct ModelDialState: Sendable {
         _ candidate: ModelCandidate, preset: ModelPreset?, section: String?,
         namesMachine: Bool = false, policy: ModelFactPolicy
     ) -> ModelDialRow {
+        let candidate = preset.map { candidate.entered(by: $0.selection) } ?? candidate
         let providers = candidate.providerNames.joined(separator: " · ")
         let machine = sources.first { $0.profileID == candidate.profileID }?.title
             ?? candidate.serverName

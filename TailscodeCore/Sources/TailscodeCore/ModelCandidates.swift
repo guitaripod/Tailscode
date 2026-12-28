@@ -361,6 +361,13 @@ public struct ModelCandidate: Sendable, Hashable, Identifiable {
             serverName: serverName, isElsewhere: isElsewhere)
     }
 
+    /// The same model entered by the door a saved pair names, for a row that stands for that pair:
+    /// its wall and its levels are that door's, not those of the door the fold would pick.
+    func entered(by selection: ModelSelection) -> ModelCandidate {
+        guard let door = offer(for: selection), door != primary else { return self }
+        return offering([door] + offers.filter { $0 != door })
+    }
+
     public var primary: ModelOffer { offers[0] }
     public var selection: ModelSelection { primary.selection }
     public var isLocal: Bool { primary.isLocal }
