@@ -1,0 +1,32 @@
+WHAT CHANGED SINCE THE BUILD SENT ON 26 DECEMBER
+3.1.1: the app no longer takes any AI provider's API key; the fields, the page and keys saved before are gone. I replaced the waiting build because App Review refused the iPhone app for this. It also carries the work listed in What's New.
+
+ANSWERS TO THE REVIEW OF 26 DECEMBER
+1. Entitlements (2.4.5(i)). Downloads read/write: Save to Downloads, in the viewer of a picture or video in a chat and in a picture's right-click menu. Pictures read/write: the Studio (menu bar, Studio > Studio) saves each finished picture in Pictures/Tailscode.
+2. Third-party AI (5.1.1(i), 5.1.2(i)). The app sends no chats, prompts, code or files to a third-party AI service. They go only to the person's own computers. An agent there may contact its own provider, under the person's own account. The one exception is a bug report, read by Anthropic's Claude only after the person agrees on that page.
+3. In-app purchases (2.1(b)). Menu bar, Tailscode > Tailscode Pro... shows them; no server needed. The three tips are off sale since November and appear nowhere.
+
+Tailscode is a native macOS client for the coding agents a developer runs on their OWN machines (through the open-source tailscode-server) and reaches over their OWN private Tailscale tailnet (WireGuard). No account, no sign-in, no server of mine.
+
+HOW TO REVIEW
+1. Launch Tailscode. With no server configured it opens on its welcome.
+2. Click "Try the demo".
+
+That loads an offline demo with two sample servers. Open "Fix the flaky WebSocket reconnect test" for a live turn, "Dark mode for the settings screen" for approvals, and "Ship the pricing page A/B test" for a question. Typing in any demo chat streams a scripted reply.
+To leave it: Settings > Demo > Leave.
+
+PURCHASES (one purchase covers iOS and Mac): menu bar, Tailscode > Tailscode Pro...
+1. Tailscode Pro Yearly (com.guitaripod.tailscode.pro.yearly), an auto-renewing yearly subscription. The window states price, period and renewal, with Terms of Use, Privacy Policy, Restore and Manage Subscription. After the third yearly payment Pro stays unlocked for good.
+2. Tailscode Pro Monthly (com.guitaripod.tailscode.pro.monthly), new, the same by the month. Its payments do not count toward those three, and the window says so.
+3. Tailscode Pro (com.guitaripod.tailscode.pro.once), a non-consumable bought once.
+The earlier non-consumable (com.guitaripod.tailscode.pro) stays honoured, and is offered for 30 days only to copies installed before 2.0.
+
+FREE AND PRO: watching every session is free, on one server. Sending, approving and answering, more servers and Delegate are Pro. The first time a copy sends, approves or answers it starts a "Pro week": seven days with everything unlocked. It is not a store trial: no purchase is involved. The demo is never gated.
+
+ATS / NSAllowsArbitraryLoads
+The app speaks HTTP to hosts on the user's own WireGuard-encrypted Tailscale tailnet: CGNAT addresses in 100.64.0.0/10 and MagicDNS names under *.ts.net. Tailscale already encrypts the traffic.
+
+ABOUT THIS macOS BUILD
+It runs in the App Sandbox with these entitlements: app-sandbox, network client, user-selected file read/write, downloads read/write, pictures read/write and audio input. The microphone is used only for dictation and voice calls the person starts. The build never runs a local command-line tool (including the Tailscale CLI) and never updates or rebuilds itself; updates come from the Mac App Store. The terminal pane shows a shell that runs on the person's own remote machine through tailscode-server, not a process on this Mac. The browser pane is WKWebView.
+
+REPORT A BUG (Settings) replaces the support email. Nothing is sent until the person presses send, and See What Goes Along lists every fact included.
