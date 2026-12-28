@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 #include "include/CGtkShim.h"
 #include <gdk/gdkcairo.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
@@ -4574,6 +4575,7 @@ void tailscode_mpv_free(TailscodeMpv *player) { (void)player; }
 #endif
 
 #ifdef TAILSCODE_HAS_WEBKIT
+#include <dlfcn.h>
 #include <webkit/webkit.h>
 
 struct TailscodeWeb {
@@ -4583,7 +4585,44 @@ struct TailscodeWeb {
     gboolean disposed;
 };
 
-gboolean tailscode_web_available(void) { return TRUE; }
+static gboolean tailscode_web_is_engine_folder(const char *folder) {
+    char *process = g_build_filename(folder, "WebKitNetworkProcess", NULL);
+    gboolean found = g_file_test(process, G_FILE_TEST_IS_EXECUTABLE);
+    g_free(process);
+    return found;
+}
+
+/// The library alone draws nothing: a page runs in WebKit's own programs, which a distribution keeps
+/// beside the library or in libexec, and WebKit ends the whole app when it cannot start one. A copy
+/// that carries the library without them, as the Steam Deck's does, has no browser.
+static gboolean tailscode_web_finds_its_processes(void) {
+    static const char *const known[] = {
+        "/usr/lib/webkitgtk-6.0", "/usr/lib64/webkitgtk-6.0", "/usr/libexec/webkitgtk-6.0",
+        "/usr/lib/x86_64-linux-gnu/webkitgtk-6.0", "/usr/lib/aarch64-linux-gnu/webkitgtk-6.0",
+        "/app/libexec/webkitgtk-6.0", "/app/lib/webkitgtk-6.0",
+    };
+    for (gsize i = 0; i < G_N_ELEMENTS(known); i++) {
+        if (tailscode_web_is_engine_folder(known[i])) return TRUE;
+    }
+    Dl_info library;
+    if (dladdr((void *)webkit_web_view_new, &library) == 0 || library.dli_fname == NULL) return FALSE;
+    char *beside = g_path_get_dirname(library.dli_fname);
+    char *inside = g_build_filename(beside, "webkitgtk-6.0", NULL);
+    char *libexec = g_build_filename(beside, "..", "libexec", "webkitgtk-6.0", NULL);
+    gboolean found = tailscode_web_is_engine_folder(inside) || tailscode_web_is_engine_folder(libexec);
+    g_free(libexec);
+    g_free(inside);
+    g_free(beside);
+    return found;
+}
+
+gboolean tailscode_web_available(void) {
+    static gsize answer = 0;
+    if (g_once_init_enter(&answer)) {
+        g_once_init_leave(&answer, tailscode_web_finds_its_processes() ? 1 : 2);
+    }
+    return answer == 1;
+}
 
 static void tailscode_web_report(TailscodeWeb *web, const char *kind, const char *text) {
     if (web->event && !web->disposed) web->event(web->user, kind, text ? text : "");

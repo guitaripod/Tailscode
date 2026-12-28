@@ -834,8 +834,9 @@ int tailscode_mpv_frame(const char *url, double at, const char *out_path, double
 
 /// The browser slot's engine. WebKitGTK is a GtkWidget, so a page is a widget the tiling owns
 /// exactly like the transcript beside it — no window to place, no process to reparent, and the
-/// same compositor path the rest of the app draws through. Compiled out where it is absent, which
-/// is what `tailscode_web_available` reports.
+/// same compositor path the rest of the app draws through. Compiled out where it is absent, and
+/// unavailable where the library came without WebKit's own programs, which is what
+/// `tailscode_web_available` reports.
 typedef struct TailscodeWeb TailscodeWeb;
 
 gboolean tailscode_web_available(void);
