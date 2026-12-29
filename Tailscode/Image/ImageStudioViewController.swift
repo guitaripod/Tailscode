@@ -40,6 +40,8 @@ final class ImageStudioViewController: StudioScreen {
     /// What stands over the Studio until there is a machine to paint with.
     var firstPicture: FirstPictureView?
     let firstPictureLife = PaneLifetime()
+    /// Whether a notification of this app's may be shown, which is what lets somebody walk away from a setup.
+    var isToldOfReady = false
     private var progressQueued = false
 
     override var awaitsArrival: Bool { studio.arriving != nil }

@@ -149,6 +149,9 @@ extension ImageLane {
         case StudioStageVerb.stopAll(0).id: studio.stopAll()
         case StudioStageVerb.more.id: presentMore()
         case StudioStageVerb.animate.id: stood.map(animate)
+        case StudioStageVerb.changeID:
+            guard let exhibit = stood, let change = studio.firstChange(of: exhibit) else { return }
+            studio.make(change, of: exhibit)
         default:
             guard let action = verb.imageAction, let exhibit = stood else { return }
             perform(action, on: exhibit)

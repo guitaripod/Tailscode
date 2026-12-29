@@ -88,6 +88,7 @@ final class DrawPane: @unchecked Sendable {
     var selectedTile: String?
     var emptyColumn: UnsafeMutablePointer<GtkWidget>!
     var starters: UnsafeMutablePointer<GtkWidget>!
+    var starterIDs: [String] = []
 
     /// Where the renders actually run. A slot is pointed at one machine; the address survives a
     /// restart and the pane re-checks the server when it wakes.

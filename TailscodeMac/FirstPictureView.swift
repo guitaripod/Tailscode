@@ -137,10 +137,10 @@ final class FirstPictureView: NSView {
 
     var onOwn: ((NSView) -> Void)?
     var onReady: ((ForgeEndpoint) -> Void)?
-    var onIdea: ((FirstPictureIdea?) -> Void)?
-    /// Whether the idea chosen is painted with no further press.
-    var asksByItself: (() -> Bool)?
-    var onOpenServer: ((String) -> Void)?
+    var onAsk: ((FirstPictureAsk?) -> Void)?
+    /// Words still being written as the machine answered, which ask for nothing yet.
+    var onUnfinished: ((String) -> Void)?
+    var onServers: (() -> Void)?
 
     private let art = PictureBirthView()
     private let title = StudioTheme.label(.panelTitle, lines: 0)
@@ -151,19 +151,21 @@ final class FirstPictureView: NSView {
     private let measure = StudioTheme.label(.panelDetail, lines: 0)
     private let startersTitle = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel, lines: 0)
     private var starters: [FirstPictureButton] = []
+    private let ownLine = NSTextField()
     private let button = FirstPictureButton(bezel: .rounded, size: .extraLarge)
     private let note = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel, lines: 0)
     private let quiet = FirstPictureButton(bezel: .inline, size: .regular)
+    private let explain = FirstPictureButton(bezel: .inline, size: .regular)
     private let life = PaneLifetime()
     private var face: FirstPicture?
-    private var picked: String?
+    private var asked: FirstPictureAsk?
 
-    init(staged: FirstPicture? = nil, picked: String? = nil) {
-        self.picked = picked
+    init(staged: FirstPicture? = nil, asked: FirstPictureAsk? = nil) {
+        self.asked = asked
         super.init(frame: .zero)
         wantsLayer = true
         build()
-        show(staged ?? .looking)
+        show((staged ?? .looking).read(by: .here(asks: asked)))
         guard staged == nil else { return }
         FirstPictureGate.desk.follow(lifetime: life) { [weak self] face in
             DispatchQueue.main.async { [weak self] in
@@ -194,19 +196,36 @@ final class FirstPictureView: NSView {
         quiet.isBordered = false
         quiet.onPress = { [weak self] in
             guard let self else { return }
-            if self.face?.canStop == true { self.confirmStop() } else { self.onOwn?(self.quiet) }
+            if self.face?.phase == .working { self.confirmStop() } else { self.onOwn?(self.quiet) }
         }
+        explain.isBordered = false
+        explain.onPress = { [weak self] in
+            guard let self else { return }
+            MacGuide.show(.studio, answers: FirstPictureAnswer.all(for: .here()), beside: self.explain)
+        }
+        ownLine.placeholderString = FirstPictureWords.ownWords
+        ownLine.setAccessibilityLabel(FirstPictureWords.ownWords)
+        ownLine.bezelStyle = .roundedBezel
+        ownLine.controlSize = .large
+        ownLine.font = MacTheme.Ramp.font(.panelDetail)
+        ownLine.lineBreakMode = .byTruncatingTail
+        ownLine.cell?.sendsActionOnEndEditing = true
+        ownLine.stringValue = asked?.own ?? ""
+        ownLine.target = self
+        ownLine.action = #selector(ownLineEnded)
         machines.target = self
         machines.action = #selector(machineChosen)
         machines.setAccessibilityLabel(Localized.text("Computer"))
-        let views: [NSView] = [art, title, body, machines, bar, measure, startersTitle] + starters + [button, note, quiet]
+        let views: [NSView] = [art, title, body, machines, bar, measure, startersTitle] + starters + [ownLine, button, note, explain, quiet]
         views.forEach(addSubview)
     }
 
     private func heard(_ next: FirstPicture) {
-        show(asksByItself?() == true ? next.asked : next)
-        guard next.phase == .ready, let endpoint = next.endpoint else { return }
+        guard next.phase == .ready, let endpoint = next.endpoint else { return show(next.read(by: .here(asks: asked))) }
         life.cancelAll()
+        takeUnfinished()
+        FirstPictureSteps.begin()
+        show(next.read(by: .here(asks: asked)))
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.6))
             self?.onReady?(endpoint)
@@ -235,20 +254,27 @@ final class FirstPictureView: NSView {
         set(measure, face.measure)
         startersTitle.isHidden = face.phase != .working
         startersTitle.stringValue =
-            picked == nil ? FirstPictureWords.chooseFirst : FirstPictureWords.chosenFirst(paints: !SteerGate.showsLock)
+            asked == nil ? FirstPictureWords.chooseFirst : FirstPictureWords.chosenFirst(paints: !SteerGate.showsLock)
         for (index, starter) in starters.enumerated() {
             starter.isHidden = face.phase != .working
             let idea = FirstPictureIdea.all[index]
-            let symbol = idea.id == picked ? "checkmark.circle.fill" : idea.symbol
+            let symbol = idea == asked?.idea ? "checkmark.circle.fill" : idea.symbol
             starter.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         }
+        ownLine.isHidden = face.phase != .working
         button.isHidden = face.button == nil
         button.title = face.button?.title ?? ""
         set(note, face.note)
-        quiet.isHidden = face.phase == .ready || face.phase == .looking
-        quiet.attributedTitle = NSAttributedString(
-            string: face.canStop ? FirstPictureWords.stop : FirstPictureWords.ownRenderer,
-            attributes: [.font: MacTheme.Ramp.font(.panelDetail), .foregroundColor: MacTheme.Color.secondaryLabel])
+        let isWorking = face.phase == .working
+        explain.isHidden = face.phase == .ready || face.phase == .looking
+        quiet.isHidden = explain.isHidden || (isWorking && !face.canStop)
+        for (button, words) in [
+            (explain, FirstPictureWords.howItWorks), (quiet, isWorking ? FirstPictureWords.stop : FirstPictureWords.ownRenderer)
+        ] {
+            button.attributedTitle = NSAttributedString(
+                string: words,
+                attributes: [.font: MacTheme.Ramp.font(.panelDetail), .foregroundColor: MacTheme.Color.secondaryLabel])
+        }
     }
 
     private func set(_ field: NSTextField, _ words: String?) {
@@ -285,10 +311,34 @@ final class FirstPictureView: NSView {
     /// Asks for an idea, or takes it back when it is the one already asked for.
     private func pick(_ index: Int) {
         let idea = FirstPictureIdea.all[index]
-        picked = picked == idea.id ? nil : idea.id
+        ownLine.abortEditing()
+        ownLine.stringValue = ""
+        ask(for: asked?.idea == idea ? nil : .idea(idea))
+    }
+
+    private func ask(for next: FirstPictureAsk?) {
+        asked = next
         face.map(write)
         needsLayout = true
-        onIdea?(picked == nil ? nil : idea)
+        onAsk?(next)
+    }
+
+    /// An empty line takes back only what was written in it, never an idea.
+    @objc private func ownLineEnded() {
+        let next = FirstPictureAsk.reading(ownLine.stringValue)
+        guard next != asked, next != nil || asked?.own != nil else { return }
+        ask(for: next)
+    }
+
+    /// A line half written when the machine answers waits in the box for its own press.
+    private func takeUnfinished() {
+        guard ownLine.currentEditor() != nil else { return }
+        let words = ownLine.stringValue
+        ownLine.abortEditing()
+        guard FirstPictureAsk.reading(words) != asked, FirstPictureAsk.reading(words) != nil else { return }
+        asked = nil
+        onAsk?(nil)
+        onUnfinished?(words)
     }
 
     @objc private func machineChosen() {
@@ -299,7 +349,10 @@ final class FirstPictureView: NSView {
 
     private func pressed() {
         guard let act = face?.button?.act else { return }
-        if case .openServer(let id) = act { onOpenServer?(id) } else { Task { await FirstPictureGate.desk.act(act) } }
+        switch act {
+        case .setUp, .lookAgain: Task { await FirstPictureGate.desk.act(act) }
+        case .addServer, .openServer: onServers?()
+        }
     }
 
     private func confirmStop() {
@@ -375,10 +428,17 @@ final class FirstPictureView: NSView {
             let height = ceil(starter.fittingSize.height)
             put(starter, x: isLeft ? 0 : half + 8, width: half, height: height, after: isLeft ? -height : 8)
         }
+        if !ownLine.isHidden { y += 4 }
+        put(ownLine, width: width, height: ceil(ownLine.fittingSize.height), after: 12)
         if button.isHidden == false { y += 12 }
         put(button, width: width, height: max(36, ceil(button.fittingSize.height)), after: 10)
         text(note, after: 10)
-        put(quiet, width: ceil(quiet.fittingSize.width), height: ceil(quiet.fittingSize.height), after: 0)
+        let lead = ceil(explain.fittingSize.width)
+        let trail = ceil(quiet.fittingSize.width)
+        let isOneLine = quiet.isHidden || lead + 16 + trail <= width
+        let line = ceil(explain.fittingSize.height)
+        put(explain, width: lead, height: line, after: isOneLine && !quiet.isHidden ? -line : 6)
+        put(quiet, x: isOneLine ? lead + 16 : 0, width: min(trail, width), height: ceil(quiet.fittingSize.height), after: 0)
         return y - origin.y
     }
 

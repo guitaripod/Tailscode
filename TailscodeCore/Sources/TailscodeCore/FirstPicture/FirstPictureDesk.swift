@@ -23,6 +23,8 @@ public actor FirstPictureDesk {
     private var surveyor: Task<Void, Never>?
     private var watchers = 0
     private var last: FirstPicture?
+    /// A press is on its way to the machine, and nothing heard until it answers takes its face back.
+    private var isBeginning = false
 
     public init(
         setups: SetupDesk, homes: PictureServers = .shared, http: any SetupHTTPFetching = URLSessionSetupHTTP(),
@@ -49,13 +51,18 @@ public actor FirstPictureDesk {
     public func act(_ act: FirstPicture.Act) async {
         switch act {
         case .setUp:
-            guard let target = target(of: chosen) else { return }
+            guard !isBeginning, let home = chosen?.home, let target = target(of: chosen) else { return }
+            isBeginning = true
+            say(.begun(on: home.name, home: home.id))
             follow(target)
             snapshot?.failed = nil
             let begun = await setups.start(fix: PictureOffer.checkID, for: target)
-            if begun.job == nil, begun.failed == nil, let name = chosen?.home.name { say(.unbegun(on: name)) }
+            isBeginning = false
+            if begun.job == nil, begun.failed == nil { return say(.unbegun(on: home.name)) }
+            snapshot = begun
+            publish()
         case .lookAgain: await survey(afresh: true)
-        case .openServer: break
+        case .addServer, .openServer: break
         }
     }
 
@@ -147,6 +154,7 @@ public actor FirstPictureDesk {
     }
 
     private func publish() {
+        guard !isBeginning else { return }
         let best = chosen
         let own = target(of: best) == followed ? snapshot : nil
         say(FirstPicture.reading(best, among: candidates, snapshot: own))

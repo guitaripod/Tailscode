@@ -107,6 +107,17 @@ extension ImageStudio {
         if let line = outcome.notice { say(line) }
     }
 
+    /// The one thing to try on a first picture, or nil on every other.
+    func firstChange(of exhibit: ImageGenExhibit) -> FirstPictureChange? {
+        FirstPictureSteps.change(for: exhibit.id, words: caption(of: exhibit).words)
+    }
+
+    /// Asks for it in one press. The picture stays what the next words are about, so they can go on from there.
+    func make(_ change: FirstPictureChange, of exhibit: ImageGenExhibit) {
+        if !desk.isHeld(exhibit) { start(from: exhibit) }
+        submit(prompt: change.prompt)
+    }
+
     /// Clears the stage and the brief. The pictures stay on the shelf and the renders go on.
     func startOver() { revise(brief: true) { $0.startOver() } }
 }
@@ -188,6 +199,7 @@ extension ImageStudio {
             return
         }
         refused = nil
+        FirstPictureSteps.asked()
         let ahead = desk.out.count
         let jobs = ImageGenQueue.shared.ask(ask, seeds: seeds, on: endpoint, owner: owner)
         MidgarLog.info(

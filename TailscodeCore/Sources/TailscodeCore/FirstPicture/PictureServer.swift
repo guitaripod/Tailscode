@@ -145,6 +145,8 @@ public struct PictureOffer: Sendable, Equatable {
     public let memoryMB: Int64?
     public let port: Int
     public let lastFailure: String?
+    /// The Linux it runs, by the name in its `os-release`, from servers that say.
+    public let system: String?
 
     init?(_ report: SetupReport) {
         guard let check = report.checks.first(where: { $0.id == Self.checkID }) else { return nil }
@@ -164,6 +166,7 @@ public struct PictureOffer: Sendable, Equatable {
         memoryMB = facts.integer("memoryMB")
         port = facts.integer("port").map(Int.init) ?? ForgeEndpoint.defaultPort
         lastFailure = facts.text("lastFailure")
+        system = facts.text("system")
     }
 
     /// The card without the words every one of them starts with.
@@ -181,6 +184,8 @@ public struct PictureOffer: Sendable, Equatable {
         case .ready: return 1
         case .open: return 2
         case .blocked: return 3
+        case .impossible("driver"), .impossible("tailnet"), .impossible("taken"), .impossible("services"): return 4
+        case .impossible("system"): return 7
         case .impossible: return 5
         }
     }

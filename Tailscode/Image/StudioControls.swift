@@ -576,6 +576,8 @@ struct StudioVerb {
     let symbol: String
     var value: String?
     var enabled = true
+    /// The one to press first, in the app's own colour.
+    var leads = false
     let run: @MainActor () -> Void
 }
 
@@ -653,7 +655,7 @@ final class StudioVerbsBar: UIView {
     /// their place.
     func apply(verbs: [StudioVerb], more elements: [UIMenuElement], waiting: String? = nil) {
         told = (verbs, elements, waiting)
-        let next = verbs.map { "\($0.title)|\($0.symbol)|\($0.enabled)" } + (elements.isEmpty ? [] : ["…"])
+        let next = verbs.map { "\($0.title)|\($0.symbol)|\($0.enabled)|\($0.leads)" } + (elements.isEmpty ? [] : ["…"])
         if next != worn { build(wearing: next) }
         for (button, verb) in zip(row.arrangedSubviews, verbs) {
             button.accessibilityHint = verb.hint
@@ -718,6 +720,7 @@ final class StudioVerbsBar: UIView {
         let button = UIButton(
             configuration: configuration(
                 symbol: verb.symbol, title: verb.title, isInline: isInline, iconOnly: iconOnly))
+        if verb.leads { button.configuration?.baseForegroundColor = Theme.Color.accent }
         fitTitle(of: button)
         button.addAction(
             UIAction { [weak self] _ in

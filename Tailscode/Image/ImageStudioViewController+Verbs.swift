@@ -33,7 +33,9 @@ extension ImageStudioViewController {
 
     private func pictureVerbs(_ exhibit: ImageGenExhibit) -> [StudioVerb] {
         let held = desk.isHeld(exhibit)
-        return ImageGenAction.buttons(hasWords: studio.hasWords(exhibit), sharing: true, tapOpens: true)
+        let change = studio.firstChange(of: exhibit)
+        let offered = ImageGenAction.buttons(hasWords: studio.hasWords(exhibit), sharing: true, tapOpens: true)
+            .filter { change == nil || Self.besideFirstChange.contains($0) }
             .map { action in
                 let isHeld = action == .reference && held
                 return StudioVerb(
@@ -42,6 +44,18 @@ extension ImageStudioViewController {
                     value: isHeld ? String(localized: "Already the reference") : nil
                 ) { [weak self] in self?.perform(action, on: exhibit) }
             }
+        return (change.map { [verb(for: $0, on: exhibit)] } ?? []) + offered
+    }
+
+    /// The verbs a first picture keeps beside the change it is offered; the others wait in the menu, so that
+    /// every name in the bar has room to be read.
+    private static let besideFirstChange: [ImageGenAction] = [.reference, .save]
+
+    private func verb(for change: FirstPictureChange, on exhibit: ImageGenExhibit) -> StudioVerb {
+        StudioVerb(title: change.title, hint: change.prompt, symbol: change.symbol, leads: true) { [weak self] in
+            Theme.Haptics.tap()
+            self?.studio.make(change, of: exhibit)
+        }
     }
 
     /// What a render can be asked while it is out.
@@ -74,7 +88,9 @@ extension ImageStudioViewController {
     /// Everything the bar has no button for, in runs a hand can tell apart.
     private func moreRows(for exhibit: ImageGenExhibit) -> [UIMenuElement] {
         let words = studio.hasWords(exhibit)
+        let isFirst = studio.firstChange(of: exhibit) != nil
         return [
+            UIMenu(options: .displayInline, children: isFirst ? rows([.share, .again], on: exhibit) : []),
             UIMenu(options: .displayInline, children: words ? rows([.several, .recall], on: exhibit) : []),
             UIMenu(options: .displayInline, children: goingOn(from: exhibit)),
             UIMenu(options: .displayInline, children: rows([.open], on: exhibit) + copyRows(exhibit)),

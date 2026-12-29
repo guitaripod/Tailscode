@@ -101,6 +101,8 @@ extension DrawPane {
     /// Four briefs that are known to come back right. They fill the words rather than sending
     /// anything: an empty stage argues for itself and then hands over something to press.
     private func buildStarters() -> UnsafeMutablePointer<GtkWidget> {
+        let examples = ImageGenBrief.starters
+        starterIDs = examples.map(\.id)
         let grid = gtk_flow_box_new()!
         gtk_flow_box_set_selection_mode(op(grid), GTK_SELECTION_NONE)
         gtk_flow_box_set_max_children_per_line(op(grid), 2)
@@ -110,7 +112,7 @@ extension DrawPane {
         gtk_flow_box_set_homogeneous(op(grid), 1)
         gtk_widget_set_halign(grid, GTK_ALIGN_CENTER)
         gtk_widget_set_margin_top(grid, 14)
-        for example in ImageGenBrief.examples {
+        for example in examples {
             let prompt = example.prompt
             let aspect = example.aspect
             let card = gtk_button_new()!
@@ -121,6 +123,7 @@ extension DrawPane {
             gtk_label_set_max_width_chars(op(detail), 30)
             gtk_box_append(ptr(lines), name)
             gtk_box_append(ptr(lines), detail)
+            if example.detail.isEmpty { Gtk.setHidden(detail, true) }
             gtk_button_set_child(ptr(card), lines)
             Tip.set(card, ImageGenWords.scaffoldHint)
             Gtk.connect(UnsafeMutableRawPointer(card), "clicked") { [weak self] in
@@ -132,6 +135,16 @@ extension DrawPane {
             gtk_flow_box_insert(op(grid), card, -1)
         }
         return grid
+    }
+
+    /// Puts up the ones there are now: somebody's first picture is offered other words than the ones after it.
+    private func renewStarters() {
+        guard starterIDs != ImageGenBrief.starters.map(\.id) else { return }
+        let isShown = gtk_widget_get_visible(starters)
+        gtk_box_remove(ptr(emptyColumn), starters)
+        starters = buildStarters()
+        gtk_widget_set_visible(starters, isShown)
+        gtk_box_append(ptr(emptyColumn), starters)
     }
 
     /// What the stage says around the picture it is showing. Every state fills the same one, so
@@ -308,6 +321,7 @@ extension DrawPane {
     }
 
     private func showStarters() {
+        renewStarters()
         gtk_stack_set_visible_child_name(op(faces), "empty")
         gtk_widget_set_visible(emptyColumn, 1)
         refreshBackdrop(dim: 0.16)

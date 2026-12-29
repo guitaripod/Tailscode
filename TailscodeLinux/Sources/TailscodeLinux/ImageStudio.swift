@@ -168,6 +168,7 @@ final class ImageStudio: @unchecked Sendable, HelperHost {
             if left == 0 { library.refresh() }
             lookAgainIfUnseen()
             announce()
+            if isShared, FirstPictureSteps.landed(id) { say(FirstPictureWords.firstLanded) }
         case .failed(let job, _):
             dropSketch(job.id)
             lookAgainIfUnseen()

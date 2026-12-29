@@ -155,7 +155,7 @@ extension ImageStudioViewController {
         } else {
             state.emptyTitle = library.isEmpty ? ImageGenWords.emptyTitle : ImageGenWords.stageEmptyKept
             state.emptyBody = library.isEmpty ? ImageGenWords.emptyBody : nil
-            column.starters = ImageGenBrief.examples.prefix(4).map {
+            column.starters = ImageGenBrief.starters.map {
                 StudioStarter(title: $0.title, detail: $0.detail, symbol: $0.symbol)
             }
         }

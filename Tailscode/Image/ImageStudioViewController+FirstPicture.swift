@@ -42,15 +42,16 @@ extension ImageStudioViewController {
         page.onOwn = { [weak self] in self?.presentSetup() }
         page.onStop = { [weak self] source in self?.confirmStop(from: source) }
         page.onChoose = { id in Task { await FirstPictureGate.desk.choose(id) } }
-        page.onIdea = { [weak self] idea in self?.keep(idea) }
-        page.picked = FirstPictureIdea.asked(in: slot.promptDraft)?.id
+        page.onExplain = { [weak self] in self?.explainFirstPicture() }
+        page.onAsk = { [weak self] ask in self?.keep(ask) }
+        page.asked = FirstPictureAsk.standing(in: slot.promptDraft)
         page.show(.looking)
         page.pin(to: view)
         firstPicture = page
         view.endEditing(true)
         coverStudio(true)
         #if DEBUG
-            if let staged = FirstPictureStage.named { return page.show(staged) }
+            if let staged = FirstPictureStage.named { return page.show(staged.read(by: reader(of: staged))) }
         #endif
         FirstPictureGate.desk.follow(lifetime: firstPictureLife) { [weak self] face in
             DispatchQueue.main.async { [weak self] in
@@ -63,6 +64,7 @@ extension ImageStudioViewController {
         guard let page = firstPicture else { return }
         firstPictureLife.cancelAll()
         firstPicture = nil
+        page.onAsk = nil
         coverStudio(false)
         UIView.animate(withDuration: 0.4, delay: 0, options: .curveEaseInOut) {
             page.alpha = 0
@@ -82,9 +84,16 @@ extension ImageStudioViewController {
 
     private func heard(_ face: FirstPicture) {
         guard let page = firstPicture else { return }
-        page.show(asksByItself ? face.asked : face)
-        guard face.phase == .ready, let endpoint = face.endpoint else { return }
+        guard face.phase == .ready, let endpoint = face.endpoint else { return page.show(face.read(by: reader(of: face))) }
         firstPictureLife.cancelAll()
+        if let half = page.takeUnfinished() {
+            keep(nil)
+            studio.rememberDraft(half)
+            takeWords()
+        }
+        FirstPictureSteps.begin()
+        let ask = FirstPictureAsk.standing(in: slot.promptDraft)
+        page.show(face.read(by: .here(asks: ask)))
         Theme.Haptics.success()
         MidgarLog.info("first picture: the machine is ready", category: .ui)
         Task {
@@ -92,18 +101,57 @@ extension ImageStudioViewController {
             ForgeRunner.shared.use(ForgeRenderer(endpoint: endpoint))
             studio.adoptDoor()
             studio.recheckMachine()
-            if asksByItself { render(1) }
+            if ask != nil, !SteerGate.showsLock { render(1) }
         }
     }
 
-    /// Whether the picture chosen during the wait is asked for with no further press.
-    private var asksByItself: Bool {
-        FirstPictureIdea.asked(in: slot.promptDraft) != nil && !SteerGate.showsLock
+    private func reader(of face: FirstPicture) -> FirstPicture.Reader {
+        .here(
+            isTold: isToldOfReady && face.home.map(PushRegistrar.covers(profileID:)) == true,
+            asks: FirstPictureAsk.standing(in: slot.promptDraft))
+    }
+
+    /// Asks to send notifications as a wait begins that somebody will walk away from, if they never were asked.
+    private func offerToTell() {
+        guard !ConnectionController.shared.isDemoMode else { return }
+        Task { [weak self] in
+            var status = await NotificationManager.authorizationStatus()
+            if status == .notDetermined {
+                await NotificationManager.requestAuthorization(source: "first picture")
+                status = await NotificationManager.authorizationStatus()
+            }
+            self?.isToldOfReady = status == .authorized
+        }
+    }
+
+    private func explainFirstPicture() {
+        FeatureGuideViewController.present(.studio, answers: FirstPictureAnswer.all(for: .here()), from: self)
+    }
+
+    private func addServer() {
+        Theme.Haptics.tap()
+        ServerAddition.request(from: self) { [weak self] in
+            let mode: ServerSetupViewController.Mode = ConnectionController.shared.countedProfiles.isEmpty ? .firstRun : .addServer
+            let setup = ServerSetupViewController(mode: mode)
+            let nav = UINavigationController(rootViewController: setup)
+            nav.navigationBar.prefersLargeTitles = true
+            setup.navigationItem.leftBarButtonItem = UIBarButtonItem(
+                systemItem: .close, primaryAction: UIAction { [weak nav] _ in nav?.dismiss(animated: true) })
+            setup.onConnected = { [weak nav] in
+                nav?.dismiss(animated: true)
+                Task { await FirstPictureGate.desk.act(.lookAgain) }
+            }
+            self?.present(nav, animated: true)
+        }
     }
 
     private func take(_ act: FirstPicture.Act) {
         switch act {
-        case .setUp, .lookAgain: Task { await FirstPictureGate.desk.act(act) }
+        case .setUp:
+            Task { await FirstPictureGate.desk.act(act) }
+            offerToTell()
+        case .lookAgain: Task { await FirstPictureGate.desk.act(act) }
+        case .addServer: addServer()
         case .openServer(let id):
             guard let profile = ConnectionController.shared.profiles.first(where: { $0.id == id }) else { return }
             let detail = ServerDetailViewController(profile: profile)
@@ -128,9 +176,10 @@ extension ImageStudioViewController {
     }
 
     /// The words of the first picture, waiting in the box for the machine that will paint it.
-    private func keep(_ idea: FirstPictureIdea?) {
-        if let idea { studio.follow(aspect: idea.aspect) }
-        studio.rememberDraft(idea?.prompt ?? "")
+    private func keep(_ ask: FirstPictureAsk?) {
+        if let ask { studio.follow(aspect: ask.idea?.aspect ?? .square) }
+        FirstPictureSteps.ask(ask)
+        studio.rememberDraft(ask?.words ?? "")
         takeWords()
     }
 }

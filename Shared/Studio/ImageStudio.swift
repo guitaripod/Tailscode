@@ -187,6 +187,7 @@ final class ImageStudio {
             if let image { keep(image, as: id) }
             sketches[event.job.id] = nil
             if onStage { arriving = id }
+            if isShared, FirstPictureSteps.landed(id) { say(FirstPictureWords.firstLanded) }
             MidgarLog.info(
                 "studio: a picture landed after \(Int(picture.seconds)) s, \(left) to come",
                 category: .ui)

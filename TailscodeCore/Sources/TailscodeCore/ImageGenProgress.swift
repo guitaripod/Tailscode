@@ -53,6 +53,12 @@ public struct ImageGenProgress: Sendable, Equatable {
         }
     }
 
+    /// The one wait that looks like nothing is happening, which the first picture is mostly made of.
+    static var loadingLine: String {
+        FirstPictureSteps.awaitsFirst
+            ? Localized.text("Loading the model. The first picture takes the longest") : Localized.text("Loading the model")
+    }
+
     public var line: String {
         switch stage {
         case .queued(let ahead):
@@ -61,7 +67,7 @@ public struct ImageGenProgress: Sendable, Equatable {
                 ? Localized.text("Behind 1 other render")
                 : Localized.text("Behind %@ other renders", "\(ahead)")
         case .sendingReference: return Localized.text("Sending the reference")
-        case .loading: return Localized.text("Loading the model")
+        case .loading: return Self.loadingLine
         case .reading: return Localized.text("Reading the reference")
         case .encoding: return Localized.text("Reading the words")
         case .painting:

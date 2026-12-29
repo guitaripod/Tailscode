@@ -34,6 +34,11 @@ It then writes and starts a user service, `tailscode-pictures`, that listens on 
 computer's tailnet address on port 8188, and gives the card's memory back after ten idle minutes. The
 job is a unit of its own, so neither closing the app nor updating the server stops it.
 
+An NVIDIA card with no driver running is told apart from no card (`driver` in the report, server
+1.99.0): the server looks for the card on the PCI bus when `nvidia-smi` does not answer, and names the
+Linux it runs, so the page can say where the driver is put on. The driver itself needs the computer's
+password and a restart, so the page never installs it.
+
 Run for real on 2026-12-26 on Arch Linux with a wired connection: 3 min 48 s from nothing to a ComfyUI
 that answers. Smaller cards than the author's were not measured.
 

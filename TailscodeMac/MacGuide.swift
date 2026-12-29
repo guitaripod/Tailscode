@@ -52,12 +52,13 @@ enum MacGuide {
     }
 
     static func show(
-        _ area: FeatureArea, standing: String? = nil, offer: Offer? = nil, beside anchor: NSView
+        _ area: FeatureArea, standing: String? = nil, offer: Offer? = nil, answers: [FirstPictureAnswer] = [],
+        beside anchor: NSView
     ) {
         MidgarLog.info("guide: opened \(area.rawValue)", category: .ui)
         let popover = NSPopover()
         popover.behavior = .transient
-        let page = GuidePageView(area: area, standing: standing, offer: offer) { [weak popover] in popover?.close() }
+        let page = GuidePageView(area: area, standing: standing, offer: offer, answers: answers) { [weak popover] in popover?.close() }
         let controller = NSViewController()
         controller.view = page
         popover.contentViewController = controller
@@ -168,7 +169,12 @@ final class GuideWordsView: NSStackView {
 final class GuidePageView: NSStackView {
     private static let width: CGFloat = 340
 
-    init(area: FeatureArea, standing: String?, offer: MacGuide.Offer?, close: @escaping @MainActor () -> Void) {
+    /// - Parameter answers: what somebody new to the part would ask before they begin. A page that has them is about
+    ///   them, and the limits stay on the part's own page.
+    init(
+        area: FeatureArea, standing: String?, offer: MacGuide.Offer?, answers: [FirstPictureAnswer] = [],
+        close: @escaping @MainActor () -> Void
+    ) {
         super.init(frame: .zero)
         orientation = .vertical
         alignment = .leading
@@ -188,7 +194,8 @@ final class GuidePageView: NSStackView {
                     width: Self.width))
         }
         addArrangedSubview(head)
-        addArrangedSubview(GuideWordsView(area: area, showsTitle: false, wrapsAt: Self.width))
+        for answer in answers { addArrangedSubview(Self.block(answer)) }
+        if answers.isEmpty { addArrangedSubview(GuideWordsView(area: area, showsTitle: false, wrapsAt: Self.width)) }
         let all = RowKit.ActionButton(title: Localized.text("Every part of Tailscode")) {
             close()
             MacGuide.open()
@@ -206,6 +213,18 @@ final class GuidePageView: NSStackView {
         row.orientation = .horizontal
         addArrangedSubview(row)
         row.widthAnchor.constraint(equalToConstant: Self.width).isActive = true
+    }
+
+    private static func block(_ answer: FirstPictureAnswer) -> NSView {
+        let question = GuideWordsView.label(
+            answer.question, font: MacTheme.Font.emphasis(), color: MacTheme.Color.label, width: width)
+        let words = GuideWordsView.label(
+            answer.answer, font: MacTheme.Font.body(), color: MacTheme.Color.secondaryLabel, width: width)
+        let stack = NSStackView(views: [question, words])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 3
+        return stack
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

@@ -139,6 +139,12 @@ struct StudioStageVerb: Equatable, Sendable {
             id: "animate", title: ForgeWords.animateTitle, hint: ForgeWords.animateHint, symbol: "film")
     }
 
+    static let changeID = "firstchange"
+
+    static func change(_ change: FirstPictureChange) -> StudioStageVerb {
+        StudioStageVerb(id: changeID, title: change.title, hint: change.prompt, symbol: change.symbol)
+    }
+
     /// Everything else, a press away: the same menu a right click on the stage opens.
     static var more: StudioStageVerb {
         StudioStageVerb(id: "more", title: "", hint: ImageGenWords.moreTitle, symbol: "ellipsis")
@@ -341,7 +347,9 @@ enum StudioChips {
 /// render from the picture, because both begin something from what is on the stage, and the rest a
 /// press away at the end.
 enum StudioVerbs {
-    static func faces(hasWords: Bool) -> [StudioStageVerb] {
+    /// - Parameter change: the one thing to try on a first picture, which then keeps only what goes with it.
+    static func faces(hasWords: Bool, change: FirstPictureChange? = nil) -> [StudioStageVerb] {
+        if let change { return [.change(change), StudioStageVerb(.reference), StudioStageVerb(.save), .more] }
         var faces = ImageGenAction.buttons(hasWords: hasWords, sharing: true, tapOpens: false)
             .map { StudioStageVerb($0) }
         let after = faces.firstIndex { $0.id == ImageGenAction.reference.rawValue }

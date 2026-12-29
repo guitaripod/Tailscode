@@ -57,6 +57,19 @@ enum FeatureGuideView {
         return column
     }
 
+    /// What somebody new to a part would ask before they begin, each question over its answer.
+    static func page(_ answers: [FirstPictureAnswer]) -> UnsafeMutablePointer<GtkWidget> {
+        let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
+        Gtk.margins(column, top: 12, bottom: 12, leading: 14, trailing: 14)
+        for (index, answer) in answers.enumerated() {
+            let question = line(answer.question, css: "heading")
+            if index > 0 { gtk_widget_set_margin_top(question, 10) }
+            gtk_box_append(ptr(column), question)
+            gtk_box_append(ptr(column), line(answer.answer, css: "dim-label"))
+        }
+        return column
+    }
+
     private static func line(_ words: String, css: String?) -> UnsafeMutablePointer<GtkWidget> {
         let label = Gtk.label(words, css: css, wrap: true, selectable: false)
         gtk_label_set_max_width_chars(op(label), 48)

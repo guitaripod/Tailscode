@@ -391,12 +391,13 @@ final class StudioNotice: NSView {
 /// sentence — it lands in the words box and the person finishes it; nothing is sent by touching one.
 @MainActor
 final class StudioInvitationView: NSView {
-    static var examples: [ImageGenBrief.Example] { ImageGenBrief.examples }
+    static var examples: [ImageGenBrief.Example] { ImageGenBrief.starters }
 
     var onPick: ((ImageGenBrief.Example) -> Void)?
     private let title = StudioTheme.label(.headline, color: MacTheme.Color.label, lines: 2, alignment: .center)
     private let subtitle = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel, alignment: .center)
     private var cards: [StudioStarterCard] = []
+    private var offered: [String] = []
     /// How many of them the room it was last given can hold.
     private var shown = 0
 
@@ -416,7 +417,8 @@ final class StudioInvitationView: NSView {
     override var isFlipped: Bool { true }
 
     func show(_ examples: [ImageGenBrief.Example]) {
-        guard cards.count != examples.count else { return }
+        guard offered != examples.map(\.id) else { return }
+        offered = examples.map(\.id)
         for card in cards { card.removeFromSuperview() }
         cards = examples.map { example in
             let card = StudioStarterCard(example: example)
@@ -500,7 +502,7 @@ final class StudioStarterCard: NSView {
         addSubview(title)
         addSubview(detail)
         setAccessibilityRole(.button)
-        setAccessibilityLabel("\(example.title). \(example.detail)")
+        setAccessibilityLabel([example.title, example.detail].filter { !$0.isEmpty }.joined(separator: ". "))
         toolTip = example.detail
         restyle()
         NotificationCenter.default.addObserver(
@@ -540,7 +542,8 @@ final class StudioStarterCard: NSView {
         let width = bounds.width - x - 12
         let titleHeight = StudioTheme.height(of: .rowTitleStrong)
         let detailHeight = StudioTheme.height(of: .panelFootnote)
-        let top = (bounds.height - titleHeight - detailHeight - 2) / 2
+        detail.isHidden = detail.stringValue.isEmpty
+        let top = (bounds.height - titleHeight - (detail.isHidden ? 0 : detailHeight + 2)) / 2
         title.frame = NSRect(x: x, y: top, width: width, height: titleHeight)
         detail.frame = NSRect(x: x, y: top + titleHeight + 2, width: width, height: detailHeight)
     }

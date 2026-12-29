@@ -147,7 +147,9 @@ struct FirstPictureTests {
         let face = await face(.init())
         #expect(face.phase == .offer)
         #expect(face.button == FirstPicture.Button(title: "Set Up", act: .setUp))
-        #expect(face.facts.map(\.words) == ["arch · RTX 4090", "23 GB to download, once", "Free, and nothing leaves your network"])
+        #expect(face.facts.map(\.words) == [
+            "arch · RTX 4090", "23 GB download, about 33 minutes at 100 Mbit/s", "What you make stays on your network",
+        ])
         #expect(face.note?.contains("personal and research use only") == true)
         #expect(face.develops == 1 && !face.stirs)
         #expect(face.choices.isEmpty)
@@ -155,7 +157,7 @@ struct FirstPictureTests {
 
     @Test("Every obstacle is said in words, and none offers a button that cannot work")
     func obstacles() async {
-        for reason in ["system", "card", "smallCard", "services", "tailnet", "taken", "something new"] {
+        for reason in ["system", "card", "driver", "smallCard", "services", "tailnet", "taken", "something new"] {
             var machine = FakeServer.Machine()
             machine.reason = reason
             let face = await face(machine)
@@ -171,7 +173,7 @@ struct FirstPictureTests {
         #expect(await face(old).button == FirstPicture.Button(title: "Update arch", act: .openServer("arch")))
         old.status = 401
         #expect(await face(old).phase == .trouble)
-        #expect(FirstPicture.reading(nil, among: [], snapshot: nil).phase == .impossible)
+        #expect(FirstPicture.reading(nil, among: [], snapshot: nil).button?.act == .addServer)
     }
 
     @Test("The computer already at it is the one, then the one with the biggest card")
@@ -286,13 +288,107 @@ struct FirstPictureTests {
         #expect(birth.frame(progress: .nan, seed: 1).bytes.count == 48 * 56 * 4)
     }
 
-    @Test func anIdeaIsAskedForOnlyAsItWasPicked() {
-        for idea in FirstPictureIdea.all {
-            #expect(FirstPictureIdea.asked(in: idea.prompt) == idea)
-            #expect(FirstPictureIdea.asked(in: idea.prompt + " At night.") == nil)
+    @Test("A computer something can be done about comes before one that never will")
+    func hopeful() async {
+        func candidate(_ name: String, _ reason: String?, status: Int = 200) async -> PictureCandidate {
+            var machine = FakeServer.Machine()
+            (machine.reason, machine.status) = (reason, status)
+            return PictureCandidate(home: home(name), answer: await PictureServerWire(http: FakeServer([name: machine])).report(of: home(name)))
         }
-        #expect(FirstPictureIdea.asked(in: "") == nil)
-        #expect(FirstPicture.staged("ready")?.asked.body != FirstPicture.staged("ready")?.body)
-        #expect(FirstPicture.staged("working")?.asked == FirstPicture.staged("working"))
+        let mac = await candidate("mac", "system"), off = await candidate("off", nil, status: 500)
+        let bare = await candidate("bare", "driver"), able = await candidate("able", nil)
+        #expect(PictureCandidate.best(of: [mac, off])?.home.id == "off")
+        #expect(PictureCandidate.best(of: [mac, off, bare])?.home.id == "bare")
+        #expect(PictureCandidate.best(of: [mac, off, bare, able])?.home.id == "able")
+    }
+
+    @Test("The press is answered at once, and a second one starts nothing")
+    func answeredAtOnce() async throws {
+        let server = FakeServer(["arch": .init(perLook: 0.05)])
+        let desk = desk(server, ["arch"])
+        let faces = Faces()
+        let lifetime = PaneLifetime()
+        desk.follow(lifetime: lifetime) { faces.add($0) }
+        _ = await faces.first { $0.phase == .offer }
+        async let one: Void = desk.act(.setUp)
+        async let two: Void = desk.act(.setUp)
+        _ = await (one, two)
+        _ = try #require(await faces.first { $0.phase == .working && $0.canStop })
+        let after = faces.all.drop { $0.phase != .working }
+        #expect(after.first?.canStop == false && after.first?.measure == "Starting")
+        #expect(after.allSatisfy { $0.phase == .working })
+        #expect(server.requests.filter { $0.method == .post }.count == 1)
+        lifetime.cancelAll()
+    }
+
+    @Test("What a picture costs is on the page before anything is downloaded")
+    func price() throws {
+        let offer = try #require(FirstPicture.staged("offer"))
+        for price in [FirstPicture.Reader.Price.week, .pro] {
+            let read = offer.read(by: .init(price: price))
+            #expect(read.facts.count == offer.facts.count + 1)
+            #expect(read.facts.last?.words.contains("Pro") == true)
+            #expect(FirstPictureAnswer.all(for: .init(price: price)).contains { $0.answer.contains("Tailscode Pro") })
+        }
+        #expect(offer.read(by: .init()).facts.last?.words == "Free, however many you make")
+        #expect(FirstPictureAnswer.all(for: .init()).allSatisfy { !$0.answer.contains("Pro") })
+    }
+
+    @Test("The wait teaches one thing at a time, and says it tells only a device that can be told")
+    func lessons() throws {
+        let said = [0, 0.3, 0.5, 0.8, 1].map(FirstPictureWords.lesson(at:))
+        #expect(Set(said).count == said.count)
+        let working = try #require(FirstPicture.staged("working"))
+        #expect(working.note == FirstPictureWords.lesson(at: 0.46))
+        #expect(working.read(by: .init(isTold: true)).body == FirstPictureWords.told)
+        #expect(working.read(by: .init(paintsFirst: true)) == working)
+        #expect(FirstPicture.staged("ready")?.read(by: .init(paintsFirst: true)).body == FirstPictureWords.readyAsked)
+    }
+
+    /// Runs `body` with a place of its own to write steps down in.
+    private func onOwnShelf(_ body: () throws -> Void) rethrows {
+        let name = "first-picture-\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: name) }
+        try FirstPictureSteps.$shelf.withValue(.init(defaults: UserDefaults(suiteName: name)!), operation: body)
+    }
+
+    @Test("What is asked for is an idea as it was picked or the person's own line, and never a draft that is only there")
+    func asks() {
+        onOwnShelf {
+            for idea in FirstPictureIdea.all {
+                #expect(FirstPictureAsk.standing(in: idea.prompt) == .idea(idea))
+                #expect(FirstPictureAsk.standing(in: idea.prompt + " At night.") == nil)
+            }
+            #expect(FirstPictureAsk.standing(in: "") == nil)
+            #expect(FirstPictureAsk.standing(in: "a red kite") == nil)
+            let own = FirstPictureAsk.reading("  a red kite\n")
+            #expect(own == .own("a red kite") && FirstPictureAsk.reading("  ") == nil)
+            FirstPictureSteps.ask(own)
+            #expect(FirstPictureAsk.standing(in: "a red kite") == own)
+            #expect(FirstPictureAsk.standing(in: "a red kite over a beach") == nil)
+            FirstPictureSteps.ask(.idea(FirstPictureIdea.all[0]))
+            #expect(FirstPictureAsk.standing(in: "a red kite") == nil)
+        }
+    }
+
+    @Test("The first picture is offered one change, once, and a Studio already in use is offered nothing")
+    func steps() {
+        onOwnShelf {
+            let fox = FirstPictureIdea.all[0]
+            #expect(!FirstPictureSteps.landed("old") && FirstPictureSteps.change(for: "old", words: fox.prompt) == nil)
+            #expect(ImageGenBrief.starters.map(\.id) == ImageGenBrief.examples.prefix(4).map(\.id))
+            FirstPictureSteps.begin()
+            #expect(ImageGenBrief.starters.map(\.id) == FirstPictureIdea.all.map(\.id))
+            #expect(ImageGenProgress(stage: .loading).line.contains("first picture"))
+            FirstPictureSteps.asked()
+            #expect(FirstPictureSteps.landed("one"))
+            #expect(!ImageGenProgress(stage: .loading).line.contains("first picture"))
+            #expect(FirstPictureSteps.change(for: "one", words: fox.prompt) == fox.change)
+            #expect(FirstPictureSteps.change(for: "one", words: "a red kite") == .general)
+            #expect(FirstPictureSteps.change(for: "two", words: fox.prompt) == nil)
+            #expect(!FirstPictureSteps.landed("two"))
+            FirstPictureSteps.asked()
+            #expect(FirstPictureSteps.change(for: "one", words: fox.prompt) == nil)
+        }
     }
 }

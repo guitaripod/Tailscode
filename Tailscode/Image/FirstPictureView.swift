@@ -81,6 +81,95 @@ private final class FirstPictureBar: UIView {
     }
 }
 
+/// One line for a picture of somebody's own, under the ideas and as wide as two of them. It asks once it is done
+/// with, and wears the same mark as an idea that was picked.
+private final class FirstPictureLine: UIView, UITextFieldDelegate {
+    var onEnd: ((String) -> Void)?
+
+    private let glass = Theme.Glass.view(interactive: false)
+    private let mark = UIImageView()
+    private let field = UITextField()
+
+    private static let least: CGFloat = 46
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        glass.isUserInteractionEnabled = false
+        if #available(iOS 26.0, *) {
+            glass.cornerConfiguration = .uniformCorners(radius: .fixed(Self.least / 2))
+        } else {
+            glass.layer.cornerRadius = Self.least / 2
+            glass.layer.cornerCurve = .continuous
+            glass.clipsToBounds = true
+        }
+        mark.tintColor = Theme.Color.accent
+        mark.contentMode = .center
+        field.delegate = self
+        field.returnKeyType = .done
+        field.clearButtonMode = .whileEditing
+        field.accessibilityLabel = FirstPictureWords.ownWords
+        for view in [glass, mark, field] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(greaterThanOrEqualToConstant: Self.least),
+            glass.leadingAnchor.constraint(equalTo: leadingAnchor),
+            glass.trailingAnchor.constraint(equalTo: trailingAnchor),
+            glass.topAnchor.constraint(equalTo: topAnchor),
+            glass.bottomAnchor.constraint(equalTo: bottomAnchor),
+            mark.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 13),
+            mark.widthAnchor.constraint(greaterThanOrEqualToConstant: 22),
+            mark.centerYAnchor.constraint(equalTo: centerYAnchor),
+            field.leadingAnchor.constraint(equalTo: mark.trailingAnchor, constant: 8),
+            field.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            field.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            field.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8)
+        ])
+        mark.setContentHuggingPriority(.required, for: .horizontal)
+        addGestureRecognizer(UITapGestureRecognizer(target: field, action: #selector(becomeFirstResponder)))
+        restyle()
+        show(nil)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    var words: String { field.text ?? "" }
+    var isBeingWritten: Bool { field.isEditing }
+
+    /// Shows what is asked for, and leaves a line that is being written alone.
+    func show(_ asked: String?) {
+        mark.image = UIImage(
+            systemName: asked == nil ? "pencil" : "checkmark.circle.fill",
+            withConfiguration: UIImage.SymbolConfiguration(font: Theme.Ramp.font(.rowTitle), scale: .medium))
+        if !field.isEditing { field.text = asked }
+    }
+
+    /// Empties it without a word, for an idea picked in its place.
+    func putAway() {
+        let end = onEnd
+        onEnd = nil
+        field.text = nil
+        field.resignFirstResponder()
+        onEnd = end
+    }
+
+    func restyle() {
+        let font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 14, weight: .medium))
+        field.font = font
+        field.textColor = Theme.Color.label
+        field.attributedPlaceholder = NSAttributedString(
+            string: FirstPictureWords.ownWords, attributes: [.font: font, .foregroundColor: Theme.Color.secondaryLabel])
+    }
+
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        textField.resignFirstResponder()
+        return true
+    }
+
+    func textFieldDidEndEditing(_ textField: UITextField) { onEnd?(words) }
+}
+
 /// The Studio for somebody whose computer cannot make a picture yet: what it is, what it takes and one
 /// button, with a picture coming out of its noise over it as the computer is set up.
 ///
@@ -90,10 +179,11 @@ final class FirstPictureView: UIView {
     var onAct: ((FirstPicture.Act) -> Void)?
     var onStop: ((UIView) -> Void)?
     var onOwn: (() -> Void)?
+    var onExplain: (() -> Void)?
     var onChoose: ((String) -> Void)?
-    var onIdea: ((FirstPictureIdea?) -> Void)?
-    /// The idea that is asked for, by its name in `FirstPictureIdea`.
-    var picked: String?
+    var onAsk: ((FirstPictureAsk?) -> Void)?
+    /// What the machine is asked for first.
+    var asked: FirstPictureAsk?
 
     private let art = PictureBirthView()
     private let scroll = UIScrollView()
@@ -106,11 +196,16 @@ final class FirstPictureView: UIView {
     private let starters = UIStackView()
     private let startersTitle = UILabel()
     private let startersGrid = StudioStarterGrid()
+    private let ownLine = FirstPictureLine()
     private var startersHeight: NSLayoutConstraint!
     private let button = PrimaryButton(title: "")
     private let machines = UIButton(type: .system)
     private let note = UILabel()
     private let quiet = UIButton(type: .system)
+    private let explain = UIButton(type: .system)
+    private let quietRow = UIStackView()
+    /// How much of the page the keyboard covers.
+    private var covered: CGFloat = 0
     private var face: FirstPicture?
 
     private static let margin = Theme.Spacing.l
@@ -138,17 +233,29 @@ final class FirstPictureView: UIView {
         facts.spacing = 6
         starters.axis = .vertical
         starters.spacing = Theme.Spacing.s
-        [startersTitle, startersGrid].forEach(starters.addArrangedSubview)
+        [startersTitle, startersGrid, ownLine].forEach(starters.addArrangedSubview)
+        ownLine.onEnd = { [weak self] words in self?.wrote(words) }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(keyboardMoved), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
         startersHeight = startersGrid.heightAnchor.constraint(equalToConstant: 0)
         startersHeight.isActive = true
         startersGrid.onPick = { [weak self] index in self?.pick(index) }
         [title, body, measure, startersTitle, note].forEach { $0.numberOfLines = 0 }
         title.accessibilityTraits = .header
-        quiet.titleLabel?.numberOfLines = 0
-        quiet.titleLabel?.textAlignment = .center
+        for button in [explain, quiet] {
+            button.titleLabel?.numberOfLines = 0
+            button.titleLabel?.textAlignment = .center
+            quietRow.addArrangedSubview(button)
+        }
+        quietRow.distribution = .fillProportionally
+        explain.addAction(
+            UIAction { [weak self] _ in
+                Theme.Haptics.tap()
+                self?.onExplain?()
+            }, for: .touchUpInside)
         machines.showsMenuAsPrimaryAction = true
         machines.contentHorizontalAlignment = .leading
-        [title, body, machines, facts, bar, measure, starters, button, note, quiet].forEach(words.addArrangedSubview)
+        [title, body, machines, facts, bar, measure, starters, button, note, quietRow].forEach(words.addArrangedSubview)
         words.setCustomSpacing(Theme.Spacing.m, after: body)
         words.setCustomSpacing(Theme.Spacing.m, after: machines)
         words.setCustomSpacing(Theme.Spacing.l, after: facts)
@@ -180,8 +287,17 @@ final class FirstPictureView: UIView {
         UIAccessibility.post(notification: .screenChanged, argument: title)
     }
 
+    /// Takes over what stands in the line half written, which asks for nothing yet.
+    func takeUnfinished() -> String? {
+        guard ownLine.isBeingWritten else { return nil }
+        let words = ownLine.words
+        ownLine.putAway()
+        return words.isEmpty ? nil : words
+    }
+
     func restyle() {
         startersGrid.restyle()
+        ownLine.restyle()
         write()
     }
 
@@ -265,35 +381,70 @@ final class FirstPictureView: UIView {
         set(startersTitle, startersLine, .panelFootnote, Theme.Color.secondaryLabel)
         startersGrid.show(
             FirstPictureIdea.all.map { idea in
-                StudioStarter(title: idea.title, detail: "", symbol: idea.id == picked ? "checkmark.circle.fill" : idea.symbol)
+                StudioStarter(
+                    title: idea.title, detail: "", symbol: idea == asked?.idea ? "checkmark.circle.fill" : idea.symbol)
             })
+        ownLine.show(asked?.own)
     }
 
     private var startersLine: String {
-        picked == nil ? FirstPictureWords.chooseFirst : FirstPictureWords.chosenFirst(paints: !SteerGate.showsLock)
+        asked == nil ? FirstPictureWords.chooseFirst : FirstPictureWords.chosenFirst(paints: !SteerGate.showsLock)
     }
 
     /// Asks for an idea, or takes it back when it is the one already asked for.
     private func pick(_ index: Int) {
         let idea = FirstPictureIdea.all[index]
         Theme.Haptics.selection()
-        picked = picked == idea.id ? nil : idea.id
+        ownLine.putAway()
+        ask(for: asked?.idea == idea ? nil : .idea(idea))
+    }
+
+    /// An empty line takes back only what was written in it, never an idea.
+    private func wrote(_ words: String) {
+        let next = FirstPictureAsk.reading(words)
+        guard next != asked, next != nil || asked?.own != nil else { return }
+        ask(for: next)
+    }
+
+    private func ask(for next: FirstPictureAsk?) {
+        asked = next
         write()
-        onIdea?(picked == nil ? nil : idea)
+        onAsk?(next)
         UIAccessibility.post(notification: .announcement, argument: startersLine)
     }
 
     private func writeQuiet(_ face: FirstPicture) {
-        quiet.isHidden = face.phase == .ready || face.phase == .looking
+        let isWorking = face.phase == .working
+        quietRow.isHidden = face.phase == .ready || face.phase == .looking
+        quiet.isHidden = isWorking && !face.canStop
+        quiet.configuration = Self.quietLook(isWorking ? FirstPictureWords.stop : FirstPictureWords.ownRenderer)
+        explain.configuration = Self.quietLook(FirstPictureWords.howItWorks)
+    }
+
+    private static func quietLook(_ title: String) -> UIButton.Configuration {
         var config = UIButton.Configuration.plain()
-        config.title = face.canStop ? FirstPictureWords.stop : FirstPictureWords.ownRenderer
+        config.title = title
         config.baseForegroundColor = Theme.Color.secondaryLabel
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var next = attributes
             next.font = Theme.Ramp.font(.panelDetail)
             return next
         }
-        quiet.configuration = config
+        return config
+    }
+
+    /// Keeps the line that is being written over the keyboard.
+    @objc private func keyboardMoved(_ notice: Notification) {
+        guard let end = notice.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, let window else { return }
+        let over = convert(window.convert(end, from: window.screen.coordinateSpace), from: window)
+        covered = ownLine.isBeingWritten ? max(0, scroll.frame.maxY - over.minY) : 0
+        setNeedsLayout()
+        UIView.animate(withDuration: 0.3) {
+            self.layoutIfNeeded()
+            guard self.covered > 0 else { return }
+            let line = self.ownLine.convert(self.ownLine.bounds, to: self.scroll)
+            self.scroll.scrollRectToVisible(line.insetBy(dx: 0, dy: -Theme.Spacing.m), animated: false)
+        }
     }
 
     override func layoutSubviews() {
@@ -303,6 +454,8 @@ final class FirstPictureView: UIView {
         scroll.frame = room
         let isBeside = room.width > room.height * 1.05 || room.width > 820
         isBeside ? layBeside(room.size) : layUnder(room.size)
+        scroll.contentInset.bottom = covered
+        if covered > 0 { scroll.isScrollEnabled = true }
     }
 
     private func wordsHeight(within width: CGFloat) -> CGFloat {

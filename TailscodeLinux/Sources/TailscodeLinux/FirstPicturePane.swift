@@ -204,7 +204,7 @@ final class FirstPicturePane: @unchecked Sendable {
     let root = gtk_overlay_new()!
     var onReady: (@Sendable (ForgeEndpoint) -> Void)?
     var onOwn: (@Sendable () -> Void)?
-    var onOpenServer: (@Sendable (String) -> Void)?
+    var onServers: (@Sendable () -> Void)?
 
     private let parent: UnsafeMutablePointer<GtkWidget>
     private let page = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 36)
@@ -220,6 +220,8 @@ final class FirstPicturePane: @unchecked Sendable {
     private let note = Gtk.label("", css: "first-note", wrap: true, selectable: false)
     private var button: UnsafeMutablePointer<GtkWidget>!
     private var quiet: UnsafeMutablePointer<GtkWidget>!
+    private let explain = gtk_menu_button_new()!
+    private let ownLine = gtk_entry_new()!
     private let ideas = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
     private let ideasTitle = Gtk.label("", css: "first-note", wrap: true, selectable: false)
     private let life = PaneLifetime()
@@ -228,11 +230,13 @@ final class FirstPicturePane: @unchecked Sendable {
 
     private static let wordsWidth: Int32 = 420
     private static let sideBySide: Int32 = 860
+    /// A popover taller than the room beside its button is not shown at all.
+    private static let answersHeight: Int32 = 400
 
     init(parent: UnsafeMutablePointer<GtkWidget>, staged: FirstPicture? = nil) {
         self.parent = parent
         build()
-        show(staged ?? .looking)
+        show((staged ?? .looking).read(by: Self.reader))
         guard staged == nil else { return }
         Self.desk.follow(lifetime: life) { [weak self] face in
             Gtk.onMain { [weak self] in self?.heard(face) }
@@ -260,10 +264,13 @@ final class FirstPicturePane: @unchecked Sendable {
         quiet = Gtk.button("", css: ["flat", "first-quiet"]) { [weak self] in
             Gtk.onMain { [weak self] in self?.quietPressed() }
         }
-        gtk_widget_set_halign(quiet, GTK_ALIGN_START)
+        buildExplain()
+        let quietRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
+        gtk_box_append(ptr(quietRow), explain)
+        gtk_box_append(ptr(quietRow), quiet)
         Gtk.addClass(bar, "first-bar")
         for label in [title, body, measure, note, ideasTitle] { gtk_label_set_max_width_chars(op(label), label == title ? 22 : 42) }
-        for part in [title, body, machines, facts, bar, measure, ideas, button!, note, quiet!] { gtk_box_append(ptr(words), part) }
+        for part in [title, body, machines, facts, bar, measure, ideas, button!, note, quietRow] { gtk_box_append(ptr(words), part) }
         gtk_box_append(ptr(page), art.widget)
         gtk_box_append(ptr(page), words)
         buildIdeas()
@@ -314,33 +321,95 @@ final class FirstPicturePane: @unchecked Sendable {
             gtk_grid_attach(ptr(grid), button, Int32(index % 2), Int32(index / 2), 1, 1)
         }
         gtk_box_append(ptr(ideas), grid)
+        buildOwnLine()
         markIdeas()
+    }
+
+    /// One line for a picture of somebody's own, which asks once it is done with.
+    private func buildOwnLine() {
+        gtk_entry_set_placeholder_text(ptr(ownLine), FirstPictureWords.ownWords)
+        tailscode_set_accessible_label(ownLine, FirstPictureWords.ownWords)
+        Gtk.addClass(ownLine, "first-own")
+        gtk_editable_set_text(op(ownLine), Self.asked?.own ?? "")
+        Gtk.connect(UnsafeMutableRawPointer(ownLine), "activate") { [weak self] in
+            Gtk.onMain { [weak self] in self?.wrote() }
+        }
+        let focus = gtk_event_controller_focus_new()!
+        Gtk.connect(UnsafeMutableRawPointer(focus), "leave") { [weak self] in
+            Gtk.onMain { [weak self] in self?.wrote() }
+        }
+        gtk_widget_add_controller(ownLine, focus)
+        gtk_box_append(ptr(ideas), ownLine)
+    }
+
+    /// The questions somebody has before a download this long, answered beside the button that opens them.
+    private func buildExplain() {
+        gtk_menu_button_set_child(op(explain), Gtk.label(FirstPictureWords.howItWorks, css: "first-explain", selectable: false))
+        tailscode_set_accessible_label(explain, FirstPictureWords.howItWorks)
+        Gtk.addClass(explain, "flat")
+        Gtk.addClass(explain, "first-quiet-menu")
+        let popover = gtk_popover_new()!
+        let scroller = gtk_scrolled_window_new()!
+        gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
+        gtk_scrolled_window_set_propagate_natural_width(op(scroller), 1)
+        gtk_scrolled_window_set_propagate_natural_height(op(scroller), 1)
+        gtk_scrolled_window_set_max_content_height(op(scroller), Self.answersHeight)
+        gtk_scrolled_window_set_child(op(scroller), FeatureGuideView.page(FirstPictureAnswer.all(for: Self.reader)))
+        gtk_popover_set_position(ptr(popover), GTK_POS_TOP)
+        gtk_popover_set_child(ptr(popover), scroller)
+        gtk_menu_button_set_popover(op(explain), popover)
     }
 
     /// Asks for an idea, or takes it back when it is the one already asked for.
     private func pick(_ idea: FirstPictureIdea) {
-        let picked = Self.asked?.id == idea.id ? nil : idea
-        if let picked { ImageStudio.shared.follow(aspect: picked.aspect) }
-        ImageStudio.shared.setWords(picked?.prompt ?? "")
+        gtk_editable_set_text(op(ownLine), "")
+        ask(for: Self.asked?.idea == idea ? nil : .idea(idea))
+    }
+
+    /// Reads the line once it is left. An empty one takes back only what was written in it, never an idea.
+    private func wrote() {
+        guard face?.phase == .working else { return }
+        let next = FirstPictureAsk.reading(Dialogs.entryText(ownLine))
+        let asked = Self.asked
+        guard next != asked, next != nil || asked?.own != nil else { return }
+        ask(for: next)
+    }
+
+    private func ask(for next: FirstPictureAsk?) {
+        if let next { ImageStudio.shared.follow(aspect: next.idea?.aspect ?? .square) }
+        FirstPictureSteps.ask(next)
+        ImageStudio.shared.setWords(next?.words ?? "")
         markIdeas()
     }
 
-    /// The idea in the prompt box, which is painted as soon as there is something to paint it with.
-    static var asked: FirstPictureIdea? { FirstPictureIdea.asked(in: ImageStudio.shared.slot.promptDraft) }
+    /// Words still in the line when the machine answers wait in the box for their own press.
+    private func takeUnfinished() {
+        let words = Dialogs.entryText(ownLine)
+        guard let half = FirstPictureAsk.reading(words), half != Self.asked else { return }
+        FirstPictureSteps.ask(nil)
+        ImageStudio.shared.setWords(words)
+    }
+
+    /// What is in the prompt box to be painted as soon as there is something to paint it with.
+    static var asked: FirstPictureAsk? { FirstPictureAsk.standing(in: ImageStudio.shared.slot.promptDraft) }
+
+    private static var reader: FirstPicture.Reader { FirstPicture.Reader(paintsFirst: asked != nil) }
 
     private func markIdeas() {
         let picked = Self.asked
         for (id, button) in ideaButtons {
-            if id == picked?.id { Gtk.addClass(button, "first-choice-on") } else { gtk_widget_remove_css_class(button, "first-choice-on") }
+            if id == picked?.idea?.id { Gtk.addClass(button, "first-choice-on") } else { gtk_widget_remove_css_class(button, "first-choice-on") }
         }
         gtk_label_set_text(
             op(ideasTitle), picked == nil ? FirstPictureWords.chooseFirst : FirstPictureWords.chosenFirst(paints: true))
     }
 
     private func heard(_ next: FirstPicture) {
-        show(Self.asked == nil ? next : next.asked)
-        guard next.phase == .ready, let endpoint = next.endpoint else { return }
+        guard next.phase == .ready, let endpoint = next.endpoint else { return show(next.read(by: Self.reader)) }
         life.cancelAll()
+        takeUnfinished()
+        FirstPictureSteps.begin()
+        show(next.read(by: Self.reader))
         Gtk.after(1_600) { [weak self] in
             Gtk.onMain { [weak self] in self?.onReady?(endpoint) }
         }
@@ -361,8 +430,11 @@ final class FirstPicturePane: @unchecked Sendable {
         set(note, next.note)
         gtk_button_set_label(ptr(button), next.button?.title ?? "")
         gtk_widget_set_visible(button, next.button == nil ? 0 : 1)
-        gtk_button_set_label(ptr(quiet), next.canStop ? FirstPictureWords.stop : FirstPictureWords.ownRenderer)
-        gtk_widget_set_visible(quiet, next.phase == .ready || next.phase == .looking ? 0 : 1)
+        let isWorking = next.phase == .working
+        let isQuiet = next.phase == .ready || next.phase == .looking
+        gtk_button_set_label(ptr(quiet), isWorking ? FirstPictureWords.stop : FirstPictureWords.ownRenderer)
+        gtk_widget_set_visible(quiet, isQuiet || (isWorking && !next.canStop) ? 0 : 1)
+        gtk_widget_set_visible(explain, isQuiet ? 0 : 1)
         tailscode_set_accessible_label(root, next.spoken)
     }
 
@@ -401,17 +473,20 @@ final class FirstPicturePane: @unchecked Sendable {
         case "desktopcomputer": return "computer-symbolic"
         case "arrow.down.circle": return "folder-download-symbolic"
         case "lock": return "system-lock-screen-symbolic"
-        default: return "emblem-ok-symbolic"
+        default: return "object-select-symbolic"
         }
     }
 
     private func pressed() {
         guard let act = face?.button?.act else { return }
-        if case .openServer(let id) = act { onOpenServer?(id) } else { Task { await Self.desk.act(act) } }
+        switch act {
+        case .setUp, .lookAgain: Task { await Self.desk.act(act) }
+        case .addServer, .openServer: onServers?()
+        }
     }
 
     private func quietPressed() {
-        guard face?.canStop == true else { return onOwn?() ?? () }
+        guard face?.phase == .working else { return onOwn?() ?? () }
         Dialogs.confirm(
             title: FirstPictureWords.stopTitle, body: FirstPictureWords.stopBody, confirmLabel: FirstPictureWords.stop,
             parent: parent

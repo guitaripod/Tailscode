@@ -517,13 +517,14 @@ extension StudioStageView {
 
     private func updateCapsule() {
         let verbs: [StudioStageVerb]
+        let change = state.isWorking ? nil : studio.desk.exhibit.flatMap(studio.firstChange(of:))
         switch state {
         case .empty, .drafting: verbs = []
         case .waiting, .painting, .finishing: verbs = StudioVerbs.working(out: studio.desk.out.count)
         case .done, .failed, .refused:
-            verbs = studio.desk.exhibit.map { StudioVerbs.faces(hasWords: studio.hasWords($0)) } ?? []
+            verbs = studio.desk.exhibit.map { StudioVerbs.faces(hasWords: studio.hasWords($0), change: change) } ?? []
         }
-        capsule.primaryID = state.isWorking ? "" : ImageGenAction.reference.rawValue
+        capsule.primaryID = state.isWorking ? "" : change == nil ? ImageGenAction.reference.rawValue : StudioStageVerb.changeID
         capsule.show(verbs)
         capsule.isHidden = verbs.isEmpty
         capsule.setAccessibilityElement(!verbs.isEmpty)

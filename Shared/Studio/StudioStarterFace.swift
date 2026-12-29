@@ -8,7 +8,7 @@ extension ImageGenBrief.Example {
         case "portrait": return "scope"
         case "diagram": return "square.grid.3x3"
         case "cutout": return "scissors"
-        default: return "photo"
+        default: return FirstPictureIdea.all.first { $0.id == id }?.symbol ?? "photo"
         }
     }
 }

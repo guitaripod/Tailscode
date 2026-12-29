@@ -17,10 +17,16 @@ final class FeatureGuideViewController: UIViewController {
     /// How the part stands now, over the words, such as how much of its memory a chat has used.
     private let standing: String?
     private let offer: Offer?
+    /// What somebody new to the part would ask before they begin, over the words that are always there.
+    private let answers: [FirstPictureAnswer]
     private let isSheet: Bool
 
-    init(area: FeatureArea, standing: String? = nil, offer: Offer? = nil, isSheet: Bool = false) {
+    init(
+        area: FeatureArea, standing: String? = nil, offer: Offer? = nil, answers: [FirstPictureAnswer] = [],
+        isSheet: Bool = false
+    ) {
         guide = area.guide
+        self.answers = answers
         self.standing = standing ?? area.standing
         self.offer = offer
         self.isSheet = isSheet
@@ -30,11 +36,12 @@ final class FeatureGuideViewController: UIViewController {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     static func present(
-        _ area: FeatureArea, standing: String? = nil, offer: Offer? = nil, from presenter: UIViewController
+        _ area: FeatureArea, standing: String? = nil, offer: Offer? = nil, answers: [FirstPictureAnswer] = [],
+        from presenter: UIViewController
     ) {
         Theme.Haptics.tap()
         MidgarLog.info("guide: opened \(area.rawValue)", category: .ui)
-        let page = FeatureGuideViewController(area: area, standing: standing, offer: offer, isSheet: true)
+        let page = FeatureGuideViewController(area: area, standing: standing, offer: offer, answers: answers, isSheet: true)
         let nav = UINavigationController(rootViewController: page)
         if let sheet = nav.sheetPresentationController {
             sheet.detents = [.medium(), .large()]
@@ -73,6 +80,7 @@ final class FeatureGuideViewController: UIViewController {
         stack.spacing = Theme.Spacing.l
         stack.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(stack)
+        for answer in answers { stack.addArrangedSubview(block(answer)) }
         stack.addArrangedSubview(block(FeatureGuide.purposeHeading, rows: [text(guide.purpose)]))
         stack.addArrangedSubview(block(FeatureGuide.limitsHeading, rows: guide.limits.map(limit)))
         if let offer { stack.addArrangedSubview(button(offer)) }
@@ -108,6 +116,15 @@ final class FeatureGuideViewController: UIViewController {
         row.spacing = Theme.Spacing.m
         row.alignment = .center
         return row
+    }
+
+    private func block(_ answer: FirstPictureAnswer) -> UIView {
+        let question = label(answer.question, font: Theme.Font.headline())
+        question.accessibilityTraits = .header
+        let words = UIStackView(arrangedSubviews: [question, text(answer.answer)])
+        words.axis = .vertical
+        words.spacing = Theme.Spacing.xs
+        return words
     }
 
     private func block(_ heading: String, rows: [UIView]) -> UIView {

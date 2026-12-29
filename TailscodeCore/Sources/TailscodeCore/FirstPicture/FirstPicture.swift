@@ -25,6 +25,8 @@ public struct FirstPicture: Sendable, Equatable {
     public enum Act: Sendable, Equatable {
         case setUp
         case lookAgain
+        /// Connects a first computer, for somebody who has none.
+        case addServer
         /// Opens the server's own screen, where it is updated.
         case openServer(String)
     }
@@ -47,7 +49,7 @@ public struct FirstPicture: Sendable, Equatable {
     public var body: String
     public var facts: [Fact] = []
     public var button: Button?
-    /// The small print under the button.
+    /// The small print under the button, and while the computer works one thing worth knowing by the time it is done.
     public var note: String?
     /// How far the install has come, 0 to 1, while one runs or after one stopped.
     public var fraction: Double?
@@ -55,6 +57,8 @@ public struct FirstPicture: Sendable, Equatable {
     public var measure: String?
     public var choices: [Choice] = []
     public var canStop = false
+    /// The server the page is about, by its name in the saved ones.
+    public var home: String?
     /// The renderer to open the Studio on, once there is one.
     public var endpoint: ForgeEndpoint?
 
@@ -70,15 +74,6 @@ public struct FirstPicture: Sendable, Equatable {
 
     /// Whether the noise in it moves: only while somebody's machine is at work.
     public var stirs: Bool { phase == .looking || phase == .working }
-
-    /// The same face where an idea was picked during the wait: ready, it says that one is next rather than
-    /// asking for words.
-    public var asked: FirstPicture {
-        guard phase == .ready else { return self }
-        var next = self
-        next.body = FirstPictureWords.readyAsked
-        return next
-    }
 
     public var spoken: String { ([title, measure, body] + facts.map(\.words)).compactMap { $0 }.joined(separator: ". ") }
 }
@@ -102,7 +97,8 @@ struct PictureCandidate: Sendable, Equatable {
     }
 
     /// The best place to make pictures of those there are: one already at it, then the one with the
-    /// most memory on its card. The order they are saved in decides between equals.
+    /// most memory on its card, then one something can be done about: a card with no driver, a computer that is
+    /// off. One that never will comes last. The order they are saved in decides between equals.
     static func best(of candidates: [PictureCandidate]) -> PictureCandidate? {
         candidates.enumerated().min { a, b in
             let left = (a.element.rank, -(a.element.offer?.memoryMB ?? 0), a.offset)
@@ -124,9 +120,10 @@ extension FirstPicture {
         guard let chosen else {
             return FirstPicture(
                 phase: .impossible, title: FirstPictureWords.title, body: FirstPictureWords.noServer,
-                button: Button(title: FirstPictureWords.lookAgain, act: .lookAgain))
+                button: Button(title: FirstPictureWords.addServer, act: .addServer))
         }
         var face = reading(chosen, snapshot: snapshot, locale: locale)
+        face.home = chosen.home.id
         let able = all.filter { $0.offer?.state == .open }
         if face.phase == .offer, able.count > 1 {
             face.choices = able.map {
@@ -172,9 +169,9 @@ extension FirstPicture {
     private static func offer(_ offer: PictureOffer, on name: String, locale: Locale) -> FirstPicture {
         var facts = [Fact(symbol: "desktopcomputer", words: [name, offer.card].compactMap { $0 }.joined(separator: " · "))]
         if let bytes = offer.bytes, bytes > 0 {
-            facts.append(Fact(symbol: "arrow.down.circle", words: Localized.text("%@ to download, once", SetupFormat.bytes(bytes, locale: locale))))
+            facts.append(Fact(symbol: "arrow.down.circle", words: FirstPictureWords.download(bytes, locale: locale)))
         }
-        facts.append(Fact(symbol: "lock", words: Localized.text("Free, and nothing leaves your network")))
+        facts.append(Fact(symbol: "lock", words: FirstPictureWords.network))
         return FirstPicture(
             phase: .offer, title: FirstPictureWords.title, body: Localized.text("Describe a picture and %@ paints it.", name), facts: facts,
             button: Button(title: Localized.text("Set Up"), act: .setUp), note: FirstPictureWords.contents)
@@ -188,6 +185,7 @@ extension FirstPicture {
         face.fraction = job?.fraction
         face.measure = starting
             ? Localized.text("Starting it for the first time") : job.flatMap { SetupReading.jobLine($0, eta: eta, locale: locale) }
+        face.note = FirstPictureWords.lesson(at: starting ? 1 : job?.fraction ?? 0)
         face.canStop = true
         return face
     }
@@ -209,10 +207,21 @@ extension FirstPicture {
             phase: .trouble, title: title, body: body, button: Button(title: FirstPictureWords.lookAgain, act: .lookAgain))
     }
 
-    private static func impossible(_ reason: String, offer: PictureOffer, on name: String, locale: Locale) -> FirstPicture {
+    /// The press is on its way to the machine, which has not said anything yet.
+    static func begun(on name: String, home: String? = nil) -> FirstPicture {
+        var face = working(nil, on: name, eta: nil, locale: .current)
+        face.home = home
+        face.canStop = false
+        face.fraction = 0
+        face.measure = Localized.text("Starting")
+        return face
+    }
+
+    static func impossible(_ reason: String, offer: PictureOffer, on name: String, locale: Locale) -> FirstPicture {
         FirstPicture(
             phase: .impossible, title: FirstPictureWords.impossibleTitle(reason, name),
-            body: FirstPictureWords.impossible(reason, name: name, memoryMB: offer.memoryMB, locale: locale),
+            body: FirstPictureWords.impossible(
+                reason, name: name, memoryMB: offer.memoryMB, system: offer.system, locale: locale),
             button: Button(title: FirstPictureWords.lookAgain, act: .lookAgain))
     }
 }
@@ -222,9 +231,13 @@ public enum FirstPictureWords {
     public static var title: String { Localized.text("Make pictures on your own computer") }
     static var ready: String { Localized.text("Ready to paint") }
     static var readyBody: String { Localized.text("Describe the first one.") }
+    static var told: String { Localized.text("You can leave the app. You hear from it when this is done.") }
     static var readyAsked: String { Localized.text("Your first picture is next.") }
     public static var lookAgain: String { Localized.text("Look Again") }
+    static var addServer: String { Localized.text("Add a Computer") }
     public static var ownRenderer: String { Localized.text("I already have ComfyUI") }
+    /// The way to the questions somebody new to this has (`FirstPictureAnswer`).
+    public static var howItWorks: String { Localized.text("How It Works") }
     public static var stop: String { Localized.text("Stop") }
     public static var stopTitle: String { Localized.text("Stop setting it up?") }
     public static var stopBody: String { Localized.text("What was downloaded so far is deleted.") }
@@ -236,6 +249,45 @@ public enum FirstPictureWords {
         paints
             ? Localized.text("It is painted as soon as this is done.")
             : Localized.text("It will be in the box when this is done.")
+    }
+
+    /// In the empty line under the ideas.
+    public static var ownWords: String { Localized.text("Or a picture of your own") }
+    /// Said once, as the first picture lands.
+    public static var firstLanded: String { Localized.text("Your first picture. Now change it with a few words.") }
+    static var network: String { Localized.text("What you make stays on your network") }
+
+    /// What the download is and what it takes on a line people know the speed of: `23 GB download,
+    /// about 33 minutes at 100 Mbit/s`.
+    static func download(_ bytes: Int64, locale: Locale = .current) -> String {
+        Localized.text(
+            "%1$@ download, %2$@ at 100 Mbit/s", SetupFormat.bytes(bytes, locale: locale),
+            SetupFormat.duration(seconds: Double(bytes) * 8 / 100_000_000, locale: locale))
+    }
+
+    static func price(_ price: FirstPicture.Reader.Price) -> String {
+        switch price {
+        case .free: return Localized.text("Free, however many you make")
+        case .week: return Localized.text("Free during your Pro week, then part of Pro")
+        case .pro: return Localized.text("Setting up is free. Making pictures is part of Pro")
+        }
+    }
+
+    /// One thing worth knowing for each stretch of the wait, so that by the time the machine is ready its owner
+    /// knows what the picture over the words was doing and how to ask for one.
+    static func lesson(at fraction: Double) -> String {
+        switch fraction {
+        case ..<0.2:
+            return Localized.text("Most of the download is the model, which has learnt from pictures and the words that go with them.")
+        case ..<0.45:
+            return Localized.text("A model paints by clearing noise a little at a time, the way the picture here is doing.")
+        case ..<0.7:
+            return Localized.text("Say what is in the picture, where it stands and what the light is like. Two sentences are plenty.")
+        case ..<0.95:
+            return Localized.text("Name how it is made too: a photograph, a watercolour, a still from a film.")
+        default:
+            return Localized.text("The first picture takes the longest, because the model has to be loaded first.")
+        }
     }
 
     static var contents: String {
@@ -276,15 +328,21 @@ public enum FirstPictureWords {
         switch reason {
         case "taken": return Localized.text("%@ has something there already", name)
         case "tailnet": return Localized.text("%@ is not on Tailscale", name)
+        case "driver": return Localized.text("%@ needs its graphics driver", name)
         default: return Localized.text("%@ can't make pictures", name)
         }
     }
 
-    static func impossible(_ reason: String, name: String, memoryMB: Int64?, locale: Locale) -> String {
+    /// `system` is the Linux it runs, by the name in its `os-release`.
+    static func impossible(_ reason: String, name: String, memoryMB: Int64?, system: String? = nil, locale: Locale) -> String {
         switch reason {
         case "system":
             return Localized.text("Setting this up takes a Linux PC with an NVIDIA graphics card. ComfyUI you installed yourself works on any computer.")
         case "card": return Localized.text("It has no NVIDIA graphics card that answers. One with 8 GB of memory or more will do.")
+        case "driver":
+            return ["ubuntu", "pop", "linuxmint", "zorin", "elementary"].contains(system ?? "")
+                ? Localized.text("It has an NVIDIA card with no driver running. Open Additional Drivers on it, pick the recommended one and restart it. This page goes on by itself.")
+                : Localized.text("It has an NVIDIA card with no driver running. An agent there can help install it, and then the computer needs a restart. This page goes on by itself.")
         case "smallCard":
             return Localized.text(
                 "Its graphics card has %@ of memory, and the model needs 8 GB.", SetupFormat.megabytes(memoryMB ?? 0, locale: locale))

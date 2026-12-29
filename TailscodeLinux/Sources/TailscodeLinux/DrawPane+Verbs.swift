@@ -14,8 +14,13 @@ extension DrawPane {
         var verbs = ImageGenAction.buttons(
             hasWords: studio.hasWords(exhibit), sharing: false, tapOpens: false
         ).map { verb($0, on: exhibit, isOnStage: true) }
-        let after = verbs.firstIndex { $0.id == ImageGenAction.reference.rawValue }
-        verbs.insert(animating(exhibit), at: after.map { $0 + 1 } ?? verbs.count)
+        if let change = studio.firstChange(of: exhibit) {
+            let beside = [ImageGenAction.reference, .save].map(\.rawValue)
+            verbs = [changing(exhibit, to: change)] + verbs.filter { beside.contains($0.id) }
+        } else {
+            let after = verbs.firstIndex { $0.id == ImageGenAction.reference.rawValue }
+            verbs.insert(animating(exhibit), at: after.map { $0 + 1 } ?? verbs.count)
+        }
         verbs.append(
             StudioVerb(
                 id: Self.moreID, glyph: "⋯", title: "", hint: ImageGenWords.moreTitle,
@@ -156,6 +161,14 @@ extension DrawPane {
             id: action.rawValue, glyph: action.glyph, title: action.title, hint: action.hint,
             isPrimary: action == .again, key: isOnStage ? action.command?.key : nil,
             perform: { pane.value?.perform(action, on: exhibit) })
+    }
+
+    /// The one thing to try on a first picture, whole and ready to send.
+    private func changing(_ exhibit: ImageGenExhibit, to change: FirstPictureChange) -> StudioVerb {
+        let held = studio
+        return StudioVerb(
+            id: "firstchange", glyph: "✦", title: change.title, hint: change.prompt, isPrimary: true,
+            perform: { held.make(change, of: exhibit) })
     }
 
     private func animating(_ exhibit: ImageGenExhibit) -> StudioVerb {

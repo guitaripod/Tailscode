@@ -331,7 +331,7 @@ final class StudioSheet: @unchecked Sendable {
                 ForgeStore.remember(ForgeRenderer(endpoint: endpoint))
                 ForgeRunner.shared.pointAtStoredRenderer()
                 self?.adoptPainter()
-                if let idea = FirstPicturePane.asked { ImageStudio.shared.submit(idea.prompt, count: 1) }
+                if let asked = FirstPicturePane.asked { ImageStudio.shared.submit(asked.words, count: 1) }
             }
         }
         pane.onOwn = { [weak self] in
@@ -342,7 +342,7 @@ final class StudioSheet: @unchecked Sendable {
                 }
             }
         }
-        pane.onOpenServer = { [weak self] _ in
+        pane.onServers = { [weak self] in
             Gtk.onMain { [weak self] in self?.onServers?() }
         }
         gtk_stack_add_named(op(lanes), pane.root, Self.firstPicturePage)

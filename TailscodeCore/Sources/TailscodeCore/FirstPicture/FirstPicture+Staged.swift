@@ -3,8 +3,8 @@ import SetupKit
 
 extension FirstPicture {
     /// A face by its name, made by the same readings a real machine goes through, for a screen that is
-    /// photographed or checked with no machine to ask: `looking`, `offer`, `choices`, `working`,
-    /// `starting`, `trouble`, `update`, `room`, `impossible`, `nobody` or `ready`.
+    /// photographed or checked with no machine to ask: `looking`, `offer`, `choices`, `begun`, `working`,
+    /// `starting`, `trouble`, `update`, `room`, `driver`, `impossible`, `nobody` or `ready`.
     public static func staged(_ name: String) -> FirstPicture? {
         switch name {
         case "looking": return .looking
@@ -16,6 +16,12 @@ extension FirstPicture {
                 Choice(id: "b", name: "attic", card: "RTX 4070", chosen: false)
             ]
             return face
+        case "begun": return begun(on: "studio-pc")
+        case "driver":
+            return FirstPicture(
+                phase: .impossible, title: FirstPictureWords.impossibleTitle("driver", "studio-pc"),
+                body: FirstPictureWords.impossible("driver", name: "studio-pc", memoryMB: nil, system: "ubuntu", locale: .current),
+                button: Button(title: FirstPictureWords.lookAgain, act: .lookAgain))
         case "working": return working(share: 0.46, step: "download", eta: 252)
         case "starting": return working(share: 0.98, step: "start", eta: nil)
         case "trouble":
@@ -46,8 +52,8 @@ extension FirstPicture {
             phase: .offer, title: FirstPictureWords.title, body: Localized.text("Describe a picture and %@ paints it.", name),
             facts: [
                 Fact(symbol: "desktopcomputer", words: "\(name) · RTX 5090"),
-                Fact(symbol: "arrow.down.circle", words: Localized.text("%@ to download, once", SetupFormat.bytes(24_843_091_112))),
-                Fact(symbol: "lock", words: Localized.text("Free, and nothing leaves your network"))
+                Fact(symbol: "arrow.down.circle", words: FirstPictureWords.download(24_843_091_112)),
+                Fact(symbol: "lock", words: FirstPictureWords.network)
             ],
             button: Button(title: Localized.text("Set Up"), act: .setUp), note: FirstPictureWords.contents)
     }

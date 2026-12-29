@@ -207,6 +207,11 @@ extension MatrixStylesheet {
         .first-note { color: \(textDim); \(t(.answer)) font-size: 85%; margin-top: 12px; }
         .first-go { \(t(.answer)) font-weight: 700; margin-top: 22px; padding: 10px 18px; border-radius: 12px; }
         .first-quiet { color: \(textDim); \(t(.answer)) margin-top: 10px; padding: 4px 10px; margin-left: -10px; }
+        .first-quiet-menu { margin-top: 10px; margin-left: -10px; }
+        .first-quiet-menu > button { padding: 4px 10px; }
+        .first-explain { color: \(textDim); \(t(.answer)) }
+        .first-quiet-menu + .first-quiet { margin-left: 0; }
+        .first-own { \(t(.answer)) border-radius: 10px; padding: 4px 12px; }
         .first-choice {
             color: \(text);
             background: alpha(\(text), 0.05);

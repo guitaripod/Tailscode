@@ -50,19 +50,17 @@ final class ImageLane: StudioLane {
         }
         if let firstPicture { return firstPicture }
         let page = FirstPictureView(
-            staged: FirstPictureView.staged, picked: FirstPictureIdea.asked(in: imageDock.text)?.id)
+            staged: FirstPictureView.staged, asked: FirstPictureAsk.standing(in: imageDock.text))
         page.onOwn = { [weak self] anchor in
             MediaSetupGate.present(endpoint: nil, focus: .pictures, on: anchor.window) {
                 self?.studio.adoptDoor()
                 self?.studio.recheckMachine()
             }
         }
-        page.onIdea = { [weak self] idea in
-            if let idea { self?.take(idea.example) } else { self?.imageDock.take(brief: "") }
-        }
-        page.asksByItself = { [weak self] in self?.asksByItself == true }
+        page.onAsk = { [weak self] ask in self?.keep(ask) }
+        page.onUnfinished = { [weak self] words in self?.imageDock.take(brief: words) }
         page.onReady = { [weak self] endpoint in self?.adopt(endpoint) }
-        page.onOpenServer = { [weak page] _ in
+        page.onServers = { [weak page] in
             (page?.window?.windowController as? MainWindowController)?.presentServers()
         }
         firstPicture = page
@@ -74,12 +72,14 @@ final class ImageLane: StudioLane {
         ForgeRunner.shared.pointAtStoredRenderer()
         studio.adoptDoor()
         studio.recheckMachine()
-        if asksByItself { imageDock.submit() }
+        if FirstPictureAsk.standing(in: imageDock.text) != nil, !SteerGate.showsLock { imageDock.submit() }
     }
 
-    /// Whether the picture chosen during the first setup is asked for with no further press.
-    private var asksByItself: Bool {
-        FirstPictureIdea.asked(in: imageDock.text) != nil && !SteerGate.showsLock
+    /// The words of the first picture, waiting in the box for the machine that will paint it.
+    private func keep(_ ask: FirstPictureAsk?) {
+        if let ask { studio.follow(aspect: ask.idea?.aspect ?? .square) }
+        FirstPictureSteps.ask(ask)
+        imageDock.take(brief: ask?.words ?? "")
     }
 
     var stage: NSView & StudioStaging { imageStage }
