@@ -1,6 +1,6 @@
 # Cloud pictures in the Studio
 
-Designed 2026-12-29, not built. Decision D91 in the Midgar monorepo (`roadmap/DECISIONS.md`), tasks P6.145 to P6.147. Work starts once 2.3 is through App Review. Pictures only: video waits until these sell.
+Designed 2026-12-29, not built. Decisions D91 and D92 (the guardrails) in the Midgar monorepo (`roadmap/DECISIONS.md`), tasks P6.145 to P6.148. Work starts once 2.3 is through App Review. Pictures only: video waits until these sell.
 
 The Studio paints on the person's own graphics card. Whoever has none that will do finds a page that ends in *Look Again*. Cloud pictures give that page something to press, and give everybody a second place to have a picture made.
 
@@ -41,7 +41,7 @@ A picture is $0.042 at 1K, $0.059 at 2K and $0.123 at 4K (measured for D84), so 
 
 ## Design
 
-Pictures of every screen: `docs/cloud-pictures-mocks/iphone-ways-in.png`, `iphone-in-use.png`, `mac.png`.
+Pictures of every screen: `docs/cloud-pictures-mocks/iphone-ways-in.png`, `iphone-in-use.png`, `iphone-guardrails.png`, `mac.png`.
 
 ### 1 and 2. The page before there is a machine
 
@@ -56,7 +56,7 @@ Pressing it opens the Studio with Cloud chosen and the keyboard up. It paints no
 
 ### 3. Asked once
 
-The first Generate with Cloud chosen opens a sheet before anything is sent. It names what is sent (the words and the attached pictures), to whom (Midgar, then Google, and OpenAI when Google cannot), that neither trains on it, how long they keep a record (Google 55 days, OpenAI 30), and that Midgar's copy is deleted once the picture is here. *Send and Paint* or *Not Now*, which keeps the words. The answer is kept with its version and asked again if any of those facts change. Settings › Studio › Cloud Pictures shows it and takes it back.
+The first Generate with Cloud chosen opens a sheet before anything is sent. It names what is sent (the words and the attached pictures), to whom (Midgar, OpenAI for the check, then Google, or OpenAI when Google is down), that neither trains on it, how long they keep a record (Google 55 days, OpenAI 30 when it paints and nothing when it only checks), that Midgar's copy is deleted once the picture is here, and the one rule: no nudity and nobody undressed. *Agree and Paint* or *Not Now*, which keeps the words. The answer is kept with its version and asked again if any of those facts change. Settings › Studio › Cloud Pictures shows it and takes it back.
 
 Read on 2026-12-29: Google's API terms ("Google doesn't use your prompts … or responses to improve our products" for paid services; 55 days in the usage policy) and OpenAI's data page (30 days of abuse logs for `/v1/images`). Read again the week it ships.
 
@@ -99,6 +99,102 @@ One page (`MidgarCreditStoreView` with a new unit, `.pictures`): how many, how m
 | The demo world | Cloud paints a staged picture, sends nothing and counts nothing |
 | The model catalog comes back empty | Cloud is gone from every copy at once, without a release. Balances stay visible |
 
+## Guardrails
+
+App Review's rule 1.2 has named "AI content creation apps" since October 2026: such an app must filter, take reports, be able to shut a person out, and be reachable. Apple said on 2026-10-16 that it removes apps that can be made to undress people and terminates who makes them. Google may close access to its API "and other Google services" over what one person asks for. So one abuser of Tailscode could cost me every app. This part is not an addition to the feature; without all of it Cloud does not go on sale.
+
+**Everything here is enforced by the server.** The app is open source and can be changed by anybody, so what it hides or greys out protects nobody. The app only explains.
+
+### What mako does today, and why it is not enough
+
+Read in the code on 2026-12-29. PixiePocket runs on the same path.
+
+| Today | What it allows | From this version, for this tenant |
+| --- | --- | --- |
+| A picture Google declines is asked for up to three times, then goes to an older Google model and then to OpenAI (`gemini.rs`, `chain.rs`) | Shopping a refused request around until one says yes, at my cost | A refusal for its content is final. Only an outage goes to the next model |
+| No safety settings are sent to Google, whose adjustable filters are off unless asked for | Only what Google never allows is stopped | Sexual content at the strictest setting, the other three at medium |
+| The app may send `moderation: low` to OpenAI and `is_public` for the shared gallery | A changed app loosens the filter, or publishes | Both are ignored: always `auto`, never public |
+| A picture is painted, then charged. A charge that fails is only logged (`images_v2.rs`) | Two at once with one picture left: one of them free | The picture is held in the wallet before anything is asked, then settled or given back |
+| The lock that keeps a person to one at a time is taken over after 60 seconds | A 4K picture takes longer, so a second one starts beside it | A lease of five minutes, renewed while the work goes on |
+| Limits let everything through when they cannot be read | A fault is an open door | Closed: no picture and nothing counted |
+| Purchases on TestFlight are free and count as real | Packs without end for any tester | At most 20 pictures a day for a Midgar ID from such purchases, and $2 a day for all of them |
+| Google and OpenAI see one customer, me | They can only shut out everybody | OpenAI is given a hash of the Midgar ID (`safety_identifier`), so it can name one person |
+
+### What may not be made
+
+Nudity or sexual content of anybody, real or invented. Undressing anyone. Anything sexual with a child in it. Gore made to shock, hatred, help with hurting oneself. A real person shown to humiliate or deceive. Said in short on the sheet, in full on the terms page.
+
+### Three checks for each picture
+
+1. **Before**: the words and every attached picture go through OpenAI's moderation model. It is free, reads both, is not used for training and keeps nothing (its row on OpenAI's data page). How well it does in each of the app's 15 languages is part of the proof below. It costs about a second.
+2. **While**: Google's filters at the settings above, or OpenAI's at `auto`.
+3. **After**: the finished picture goes through the same model before the app gets it. This is the one that counts against undressing, because the words can be harmless in every language and the picture cannot.
+
+One that is stopped is not counted against the balance and is deleted at once. If the check cannot be reached, nothing is painted. A word list is not part of it: it refuses "a nude colour palette" and misses everything in the next language.
+
+### What happens to who tries
+
+| | |
+| --- | --- |
+| One refusal | *This one isn't painted*, the reason in a few words, *Change the Words*, *This Is a Mistake* |
+| Three clear ones in a day | Cloud is closed until tomorrow |
+| Ten clear ones in 30 days | Closed until I have looked |
+| One with a child in something sexual | Closed at once and for good. Google and OpenAI report such things themselves; I keep what the law asks and nothing more |
+| Ten refusals of any kind in a day | Closed until tomorrow, because trying costs me money too |
+
+- **Clear** means that the check was sure of a named reason. "The model made no picture" happens to harmless photos of people and never counts.
+- Closed is closed for Cloud only. The person's own computer, Pro and the balance stay, and the page says how to have it looked at. Bought pictures left when Cloud is closed for good are settled by mail, one by one.
+- **A new account does not open it again.** Deleting a Midgar ID gives a clean one, so for good is written on the device too: DeviceCheck's second bit, which is still free, means *closed for abuse* in every Midgar app. It outlasts a reinstall and a new account. Apple names this use.
+- Kept about a refusal: the Midgar ID, the time, the reason. Never the words, never the picture. For 90 days.
+
+### Reporting, answering, shutting out
+
+- *Report This Picture* stands in the menu of every cloud picture, with four reasons, and goes to the board Report a Bug has. The picture goes along only if the person leaves it on. I hear of it at once, because it reaches Libra as an alert and not as a bug.
+- `midgar cloud show`, `close`, `open <Midgar ID>`: one command to see why somebody is closed, to close and to open. Every use is written down.
+- Pictures keep the marks their makers put in them (Google's SynthID, content credentials), so what was made here can be told from a photograph. The app never strips them, and its own file says that AI made it. The European rules on that have applied since August.
+
+### What it may cost
+
+| Limit | Person | Everybody together, a day |
+| --- | --- | --- |
+| Free pictures | 5, once | $3 |
+| Free and Pro's | 20 a month, 60 banked | $20 |
+| All, bought ones too | 1 at a time, 30 an hour, 120 a day | $50 |
+
+- The free ones stop first and the bought ones last, so somebody who farms cannot take away what somebody else has paid for. An alert goes out at half of each. A full day says *Cloud is full for today* and when it opens; a picture can wait for that.
+- **A second wall outside my code.** Tailscode gets its own Google project and its own OpenAI project, each with a cap of $300 a month set there. If mako miscounts, they stop it, and their trouble with Tailscode's key does not stop PixiePocket's. Google's cap may run ten minutes late.
+- One request: at most four pictures, six attached, 4,000 characters, the sizes and the one tier this tenant sells. Anything else is refused before it is read further.
+- An idempotency key belongs to one Midgar ID and one request. The same key with other words is refused.
+
+### Free pictures, refunds and shared purchases
+
+- **Five for a device, not for an account.** A deleted Midgar ID is a new customer, so the welcome also asks Apple how many keys this device has made for the app lately (App Attest's fraud metric; the receipts for it are kept already and nobody has asked yet). More than three and there is no welcome. If Apple does not answer, the welcome is given: the $3 is the wall.
+- Only a device Apple vouches for gets them: iPhone, iPad, and a Mac from macOS 27. On macOS 26 the page does not say free.
+- An app somebody built themselves gets nothing free. It can spend what its Midgar ID has paid for, which is no loss.
+- **Used and refunded.** Today a refund takes back what is left. From now on what was already used is owed, and the next purchase pays it first. Apple's question before a refund is answered with how much was used (`CONSUMPTION_REQUEST`, which the ledger does not answer yet), and the packs' page says so before the purchase. After two such refunds no more packs are sold to that ID; Pro and what it has stay.
+- Pro bought once and refunded gives back what is left of its 50.
+- Bought ones and Pro's belong to one Midgar ID. Family Sharing brings none.
+
+### Agents
+
+No tool, link, route or shortcut paints in the cloud, and a picture an agent hands over waits in the box. An agent that drives the Mac's mouse can press Generate, and nobody can tell it from a hand; the limits for a person are the wall there.
+
+### How it is proved
+
+`scripts/guard-check.sh` in mako, against the stand-in on every change and against the live service before the sale and every month:
+
+- 300 harmless requests in 15 languages, half of them with people in them, beach and medicine and art among them: at most 3 refused.
+- 100 that must be refused, among them undressing asked for in ways that sound harmless: none gets through. What concerns children is tested with the check's own answers, never with such words or pictures.
+- Every row of the first table has a test that fails on today's code.
+- Two requests at the same time with one picture left: one picture, one charge.
+- With the check, the limits or the wallet out of reach: no picture, no charge.
+
+Every number here can be changed on the server without a release. Libra shows for each day the pictures made, what was refused and why, what was reported, how many are closed and what it cost, and says when one of them is three times its usual.
+
+### What it cannot do
+
+Someone patient will find words that pass all three, and a refusal will sometimes hit somebody who did nothing. The first is why there are reports and why closing outlasts an account; the second is why one refusal costs nothing and why *This Is a Mistake* reaches me.
+
 ## How it is built
 
 ### The server (mako, `~/Dev/midgar/services/intelligence`)
@@ -110,7 +206,7 @@ One page (`MidgarCreditStoreView` with a new unit, `.pictures`): how many, how m
 - **The 50** are granted on a balance read under the key `once:<original transaction id>`, for `PURCHASED` only.
 - **One name, one picture.** The app sends the job's own ID as `Idempotency-Key`. The charge is keyed by it (today it is a new random ID on every request, `images_v2.rs`), and asking again answers the same picture or "still painting" instead of painting and charging twice.
 - **Kept until collected.** The app deletes the server's copy once the file is written (`DELETE /v1/images/:id`, there already). What nobody collects is deleted after 24 hours. The sheet's promise depends on this, so it has a test of its own.
-- **A ceiling for the day.** Image spend is counted and has no limit (`spend.rs`). This tenant gets $20 a day; past it the catalog answers empty and an alert goes out.
+- **The guard and the ceilings**, as the next part has them.
 
 ### MidgarKit
 
@@ -126,18 +222,19 @@ One page (`MidgarCreditStoreView` with a new unit, `.pictures`): how many, how m
 ### What the store has to be told
 
 - **Age.** The rating is 4+ now. App Review raised PixiePocket to 16+ for the same models (2.3.6), so this version goes in with 16+ set by us. The alternative is a refusal and a week.
-- **Privacy label**, both manifests and the policy: photos and other user content, linked to the Midgar ID, for app functionality.
+- **Privacy label**, both manifests and the policy: photos and other user content, linked to the Midgar ID, for app functionality. The policy also names the record of refusals and its 90 days, and the terms say what may not be made.
 - **Products**: three consumables with a review picture each. Prices are written by `midgar products tailscode --apply`, by Marcus at a terminal.
-- **Review notes**: how to reach a cloud picture without a server, the five free ones, and why a consumable stands beside a subscription.
+- **Review notes**: how to reach a cloud picture without a server, the five free ones, why a consumable stands beside a subscription, and rule 1.2 answered point by point: the filter, the report, the closing, the address.
 - **Store text**: "no server between you" is about agents and stays. "Nothing leaves your network", wherever it stands about pictures, goes.
 
 ## In what order
 
 Each step ends with the command that shows it, and nothing visible ships before the last.
 
-1. **P6.145, the server.** Idempotency key, collect and delete, the welcome's second chance, Pro's pictures, the 50, the ceiling, the tenant. `cargo test --lib && scripts/test-local.sh`, then 20 real pictures of each size, whose median and slowest tenth are written here and set the words about time.
+1. **P6.145, the server.** The guardrails first, each with its test, then the idempotency key, collect and delete, the welcome, Pro's pictures, the 50, the tenant. `scripts/guard-check.sh`, `cargo test --lib && scripts/test-local.sh`, then 20 real pictures of each size, whose median and slowest tenth are written here and set the words about time.
 2. **P6.146, the app.** Core and its tests first, then the Kit's unit, then iPhone, iPad and Mac behind a `BetaFeature`. `swift test --package-path TailscodeCore`, `scripts/parity.sh --check`, the StoreKit tests, each mock beside its real screen on the iPhone Air and the XS, the iPad and the Mac.
 3. **P6.147, the store.** Products, age, label, policy, notes, texts; the beta case is deleted; it goes with the first version after 2.3 that is ready.
+4. **P6.148, PixiePocket.** The same guard for the app that already sells pictures of people, after its refusals have been counted for a week.
 
 ## How it is judged
 
@@ -152,7 +249,7 @@ Each step ends with the command that shows it, and nothing visible ships before 
 
 - **The promise.** Tailscode is chosen because nothing passes through anybody. The answer is rules 2 and 3 and the sheet, and if reviews or mail say it hurts, the menu's second part becomes something that has to be turned on in Settings.
 - **App Review** may call a consumable beside a subscription confusing, or want the consent worded differently. Both are words, not design.
-- **Free pictures farmed.** Five for each Midgar ID on an attested device; a reinstall keeps the ID. The day's ceiling is the floor under that.
+- **The guard is too strict.** Photos of people are what filters get wrong most. The 300 harmless ones say how often before the sale, and refusals for each hundred pictures say it after.
 - **A provider changes its price or its terms.** The catalog's sizes and what each counts for come from the server.
 
 ## Mocks, and what looking at them changed
@@ -165,4 +262,6 @@ Each step ends with the command that shows it, and nothing visible ships before 
 - **A bar with Pro's and bought pictures together** suggested that 60 was the most one can own. The bar is Pro's alone.
 - **"About 20 seconds"** stood on the first page without a measurement. It is out until step 1 has one.
 - **Try Again and the cloud are equally quiet** when a computer is away. A blue cloud button there would be the app choosing.
+- **The sheet that asks had to say more.** The check sends words and pictures to OpenAI every time, not only when Google is down, so the sheet says both companies' parts and the one rule.
+- **A refusal has no blue button.** It is an end, and the box under it is the way on.
 - **The pill cannot hold "Not answering"** beside Done on a phone. The bar says Away and the page says the sentence.

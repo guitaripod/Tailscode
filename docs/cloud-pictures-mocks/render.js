@@ -4,6 +4,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright-core');
 const shots = [
   ['iphone.html', '#a', 'iphone-ways-in.png', 984],
   ['iphone.html', '#b', 'iphone-in-use.png', 984],
+  ['iphone.html', '#g', 'iphone-guardrails.png', 984],
   ['mac.html', '#m', 'mac.png', 1640],
 ];
 
