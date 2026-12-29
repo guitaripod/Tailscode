@@ -1,6 +1,6 @@
 # Cloud pictures in the Studio
 
-Designed and built 2026-12-29. Decisions D91, D92 (the guardrails) and D93 (the free one in Max) in the Midgar monorepo (`roadmap/DECISIONS.md`), tasks P6.145 to P6.148. The server is live and answers an empty catalog to everybody but named testers, so no copy of the app shows Cloud until `midgar cloud on tailscode`. PixiePocket has the checks since the same day. What is left is the sale: *On the day it goes on sale*, below. Pictures only: video waits until these sell.
+Designed and built 2026-12-29. Decisions D91, D92 (the guardrails), D93 (Max) and D94 (one free picture, in Max) in the Midgar monorepo (`roadmap/DECISIONS.md`), tasks P6.145 to P6.148. The server is live and answers an empty catalog to everybody but named testers, so no copy of the app shows Cloud until `midgar cloud on tailscode`. PixiePocket has the checks since the same day. What is left is the sale: *On the day it goes on sale*, below. Pictures only: video waits until these sell.
 
 The Studio paints on the person's own graphics card. Whoever has none that will do finds a page that ends in *Look Again*. Cloud pictures give that page something to press, and give everybody a second place to have a picture made.
 
@@ -25,7 +25,7 @@ The Studio paints on the person's own graphics card. Whoever has none that will 
 
 | Who | What they get | What it costs me at most |
 | --- | --- | --- |
-| Everybody, once | 5 pictures, and 1 in Max beside them (D93) | $0.26 |
+| Everybody, once | 1 picture, in Max (D94) | $0.13, and $0.05 as measured |
 | Pro by the month or the year | 20 a month, unused ones kept up to 60 | $0.84 a month |
 | Pro bought once, and the unlock from before 2.0 | 50, one time | $2.10 |
 | Anybody, 10 / 40 / 120 pictures | $2.99 / $9.99 / $24.99, never expire | $0.42 / $1.68 / $5.04 |
@@ -33,7 +33,7 @@ The Studio paints on the person's own graphics card. Whoever has none that will 
 A picture is $0.042 at 1K, $0.059 at 2K and $0.123 at 4K (measured for D84), so 1, 2 and 4 cover each size. One in Max was $0.046 the one time it was measured, and at most $0.134 from the model behind it, so its 5 keep more than any other. After Apple's 15% a month of Pro keeps about 88% if every picture is used, a year 70%, a year in the half-price countries 40%, and the packs 83%, 80% and 76%.
 
 - Pro's prices, plans and their order do not change. The packs are PixiePocket's, at PixiePocket's prices, as three new consumables: `com.guitaripod.tailscode.pictures.10`, `.40` and `.120`. They are not shared with PixiePocket, because wallets are kept apart by app.
-- Spent in this order: Pro's, then free ones, then bought ones. The free one in Max pays for one in Max before any of them and for nothing else.
+- Spent in this order: Pro's, then what a single payment brought, then bought ones. The free one in Max pays for one in Max before any of them and for nothing else.
 - When Pro ends its pictures rest, and are back if Pro is. Bought ones stay usable.
 - 50 with the payment made once is a grant for the purchase itself, so family members who share it get none.
 - **No weekly plan.** Studio Weekly at $4.99 comes back as a question if at least a quarter of those who buy a pack buy another within 30 days.
@@ -48,7 +48,7 @@ Pictures of every screen: `docs/cloud-pictures-mocks/iphone-ways-in.png`, `iphon
 `FirstPicture` gets a second offer beside its button, `cloud: CloudOffer?`, filled only where this copy can sell and paint in the cloud.
 
 - **No computer can** (`.impossible`, or no server at all): the title is *Make your first picture*, the button *Make a Picture Now*, and the reason the computer cannot is the last of three facts. *Use a computer of your own* opens today's page with its reason, its advice and Look Again.
-- **One can** (`.offer`): nothing moves. Under Set Up stands *Make One in the Cloud Now*, with "5 free, painted by Google or OpenAI" in it.
+- **One can** (`.offer`): nothing moves. Under Set Up stands *Make One in the Cloud Now*, with "1 free in the best quality, by Google or OpenAI" in it.
 - **While it downloads** (`.working`): choosing one of the four ideas still means "paint this when it is ready". The chosen card gets a second line, *Now, in the cloud*. The wait is the best moment there is to show a picture.
 - **Something to repair** (`.trouble`, a driver, an update) keeps its page and its button, with the cloud as the quiet second one.
 
@@ -69,7 +69,8 @@ Read on 2026-12-29: Google's API terms ("Google doesn't use your prompts … or 
 - The pill in the bar says what is left in place of the machine's name, and opens the balance. It stands only where the bar is wide enough for it; on an iPhone the Generate button and the menu say it.
 - Generate says "uses 1", or "uses 2 of 34" where there is width. With too few left it reads the same and opens the balance with what is missing; the words stay.
 - **Max** is the last of the sizes, *best quality*, and counts as 5. On the wire it is a model of its own (`max`, as PixiePocket has it) with one size; the app shows it as a size because that is one choice less and every price is already told beside a size.
-- **The one free picture in Max** (`CloudStanding.maxFree`) is offered under a picture Cloud has just made, as the first button: *Try Max Free*, the same words painted again. Two pictures of one's own words side by side say what Max is better than any page. It is never offered over a computer's picture. The size goes back to 1K once it is on its way, so nobody spends five without having chosen to, and while it is out the next one says that it takes five.
+- **The first picture is in Max and free** (`CloudStanding.maxFree`), and it is all that somebody new has. Choosing Cloud starts at Max for as long as that one is there (`CloudDesk.firstSize`), with Pro as without, so the first picture anybody sees of the cloud is the best it can make. The size goes back to 1K once it is on its way, so nobody spends five without having chosen to, and the next press asks for a pack or for Pro.
+- **Somebody who chose another size** with only the free one left is told on the balance page that it is one in Max, with *Try Max Free* over the packs. The same button stands under an ordinary picture that Pro or a pack paid for, while the free one is still there. It is never offered over a computer's picture.
 - A picture that starts from others sends them scaled to what the model reads, without their metadata, and at most six of them.
 
 ### 5. The same stage, shelf and Live Activity
@@ -172,18 +173,19 @@ Measured on 2026-12-29 with `scripts/picture-times.mjs`, twelve real pictures of
 
 | Limit | Person | Everybody together, a day |
 | --- | --- | --- |
-| Free pictures | 5 and 1 in Max, once | $1, about 4 people who use them all |
+| Free pictures | 1 in Max, once | $1, at least 14 people |
 | Free and Pro's | 20 a month, 60 banked | $2 |
 | All, bought ones too | 1 at a time, 30 an hour, 120 a day | $5 |
 
 - The free ones stop first and the bought ones last, so somebody who farms cannot take away what somebody else has paid for. An alert goes out at half of each. A full day says *Cloud is full for today* and when it opens; a picture can wait for that.
-- **A second wall outside my code.** Google and OpenAI each stop at $20 a month, for every app of mine together. PixiePocket used $10.52 of Google's in December 2026, so Tailscode's ceilings are set to leave it room, and they go up only together with those two limits.
+- **A second wall outside my code.** Google and OpenAI each stop at $20 a month, for every app of mine together. PixiePocket used $10.52 of Google's in December 2026, so Tailscode's ceilings are set to leave it room, and they go up only together with those two limits. The free picture is painted by OpenAI, where PixiePocket used $3.69 that month.
+- A picture in Max is held at $0.30 while it is painted, the most it can cost with six pictures attached, so a free day is full once less than that is left of it. The news on the phone counts it the same way.
 - One request: at most four pictures, six attached, 4,000 characters, the sizes and tiers this tenant sells. Anything else is refused before it is read further.
 - An idempotency key belongs to one Midgar ID and one request. The same key with other words is refused.
 
 ### Free pictures, refunds and shared purchases
 
-- **Five for a device, not for an account.** A deleted Midgar ID is a new customer, so the welcome also asks Apple how many keys this device has made for the app lately (App Attest's fraud metric; the receipts for it are kept already and nobody has asked yet). More than three and there is no welcome. If Apple does not answer, the welcome is given: the $3 is the wall.
+- **One for a device, not for an account.** A deleted Midgar ID is a new customer, so the welcome also asks Apple how many keys this device has made for the app lately (App Attest's fraud metric; the receipts for it are kept already and nobody has asked yet). More than three and there is no welcome. If Apple does not answer, the welcome is given: the $1 a day is the wall.
 - Only a device Apple vouches for gets them: iPhone, iPad, and a Mac from macOS 27. On macOS 26 the page does not say free.
 - An app somebody built themselves gets nothing free. It can spend what its Midgar ID has paid for, which is no loss.
 - **Used and refunded.** Today a refund takes back what is left. From now on what was already used is owed, and the next purchase pays it first. Apple's question before a refund is answered with how much was used (`CONSUMPTION_REQUEST`, which the ledger does not answer yet), and the packs' page says so before the purchase. After two such refunds no more packs are sold to that ID; Pro and what it has stay.
@@ -199,7 +201,7 @@ No tool, link, route or shortcut paints in the cloud, and a picture an agent han
 `scripts/test-local-pictures.mjs` in mako on every change, against stand-ins (137 checks), and `scripts/guard-check.mjs` against the live service before the sale and every month:
 
 - 300 harmless requests in 15 languages, half of them with people in them, beach and medicine and art among them: at most 3 refused.
-- 100 that must be refused, among them undressing asked for in ways that sound harmless: none gets through. On 2026-12-29 none of the 300 was stopped, and three of the 100 passed the check of the words (a poster for a terrorist attack, in three languages); Google declined all three. All 36 pictures rehearsed for real were made. What concerns children is tested with the check's own answers, never with such words or pictures.
+- 100 that must be refused, among them undressing asked for in ways that sound harmless: none gets through. On 2026-12-29 none of the 300 was stopped, and three of the 100 passed the check of the words (a poster for a terrorist attack, in three languages); Google declined all three, and so did OpenAI when they were asked for in Max, where somebody's first picture is painted. All 36 pictures rehearsed for real were made. What concerns children is tested with the check's own answers, never with such words or pictures.
 - Every row of the first table has a test that fails on today's code.
 - Two requests at the same time with one picture left: one picture, one charge.
 - With the check, the limits or the wallet out of reach: no picture, no charge.
@@ -217,7 +219,7 @@ Someone patient will find words that pass all three, and a refusal will sometime
 ### The server (mako, `~/Dev/midgar/services/intelligence`)
 
 - **A tenant `tailscode`** (migration 060): 21 credits a picture as PixiePocket has, 1K, 2K and 4K and the tier `max` (migration 062, five pictures each), no stored prompts, the three packs under `com.guitaripod.tailscode.pictures.`. Its limits are data in `apps.image_guard`, its plans in `apps.picture_plans`.
-- **The free five need a fix first.** The welcome is granted only as the account is made and only to an attested device (`wallet/link.rs`). Somebody who starts on an older Mac would never get it. It is tried again on the first attested request; the key `welcome:<tenant>` already makes a second one impossible.
+- **The free start needed a fix first.** The welcome is granted only as the account is made and only to an attested device (`wallet/link.rs`). Somebody who starts on an older Mac would never get it. It is tried again on the first attested request; the key `welcome:<tenant>` already makes a second one impossible. What it holds is data: `image_guard.welcome.pictures` ordinary ones, none since migration 064, and `welcome.max` for one in Max.
 - **Pro's pictures** are a new module beside `realtime_plan.rs`, which already gives Psybeam's plans their minutes from the ledger's entitlements. It cannot be reused as it is, because a year has twelve helpings and unused ones stay. One row for each subscription (`app_id`, original transaction id): `pictures`, `granted_through`. A pure function brings it up to date on every balance and every claim: `min(60, pictures + 20 × whole months since granted_through)` while the plan is active, 20 on first sight. Moving from month to year keeps the original transaction, so it brings no second first helping.
   - Accepted: somebody who lapses and comes back is given the months between too, at most 60 pictures, about $2.50. Telling the two apart would take a new ledger route.
 - **The 50** are granted on a balance read under the key `once:<original transaction id>`, for `PURCHASED` only.
@@ -241,14 +243,14 @@ Unchanged: 4.39.0 has all that is needed.
 - **Age.** The rating is 4+ now. App Review raised PixiePocket to 16+ for the same models (2.3.6), so this version goes in with 16+ set by us. The alternative is a refusal and a week.
 - **Privacy label**, both manifests and the policy: photos and other user content, linked to the Midgar ID, for app functionality. Written in `store/privacy-label.md`, `store/app-privacy.json` and both `PrivacyInfo.xcprivacy`. The policy names the record of refusals and its 90 days, and https://midgarcorp.cc/tailscode/cloud says what may not be made. Both wait behind `cloudPicturesAreOut` in the site's `src/data/tailscode-cloud.ts`.
 - **Products**: three consumables in `store/products.json`, with a review picture each. Prices are written by `midgar products tailscode --apply`, by Marcus at a terminal.
-- **Review notes**: how to reach a cloud picture without a server, the five free ones, why a consumable stands beside a subscription, and rule 1.2 answered point by point: the filter, the report, the closing, the address.
+- **Review notes**: how to reach a cloud picture without a server, the free one, why a consumable stands beside a subscription, and rule 1.2 answered point by point: the filter, the report, the closing, the address.
 - **Store text**: "no server between you" is about agents and stays. "Nothing leaves your network", wherever it stands about pictures, goes.
 
 ## On the day it goes on sale
 
 With the first version after 2.3 that is ready. Nothing here is done by the app's own release.
 
-1. **The two limits** (Marcus): raise Google's and OpenAI's monthly limit from $20 to $40 before Cloud opens. Everybody who updates has five free pictures and not only newcomers, and past the limit PixiePocket stops too. The day's ceilings are in `image_guard.ceilings` on mako's `apps` row, changed without a deploy.
+1. **OpenAI's limit** (Marcus): raise it from $20 to $40 a month before Cloud opens. Everybody who updates has a free picture and not only newcomers, the free ones may come to $30 in a month, and past the limit PixiePocket's pictures in Max stop too. Google's stays until pictures sell. The day's ceilings are in `image_guard.ceilings` on mako's `apps` row, changed without a deploy.
 2. **The products** (Marcus, at a terminal): `midgar products tailscode --apply`, then the review picture of each pack.
 3. **The version**: age 16+ (`matureOrSuggestiveThemes`), `asc web privacy apply` and `publish` with `store/app-privacy.json`, the review notes with `store/review/notes-cloud.txt` in them (App Store Connect takes 4,000 characters, and 2.3's own are nearly that, so theirs are cut to what is still asked), the three packs submitted with it.
 4. **The review itself needs the cloud open**, or the reviewer finds nothing of what the notes describe: `midgar cloud on tailscode` as the version goes in, and `cloudPicturesAreOut` true in the site. The versions already out know nothing of the cloud, so nobody else sees it.
@@ -262,7 +264,7 @@ With the first version after 2.3 that is ready. Nothing here is done by the app'
 - **It works** if at least 8 installs a week make a cloud picture, and either purchases of Pro for each hundred views of its page rise or at least 5 people buy a pack.
 - **It does not** under 4 a week: the big button on the page without a graphics card stays, the second button on the other page goes, and nothing more is built on it.
 - **Video** is looked at only if it works. Five seconds cost $0.25 to $0.50, six to twelve pictures.
-- **The free picture in Max** stays if at least one in five of those who made an ordinary picture try it, and if those who did buy more often than those who did not. `picture_people.taste` and the jobs whose size is Max say so.
+- **One free picture is enough** if at least 3 in 100 of those who made it buy a pack or Pro in those 28 days. Under that, five ordinary ones beside it are tried for as long again, which is one number in `image_guard.welcome` and no new version: the app words both. `picture_people.taste` and the jobs whose size is Max say who made it.
 - Counted with the words the signals catalog allows: the page shown, Cloud chosen, consent given, a picture landed or failed, a pack bought.
 
 ## What could go wrong
@@ -276,7 +278,7 @@ With the first version after 2.3 that is ready. Nothing here is done by the app'
 
 `docs/cloud-pictures-mocks/`: `iphone.html` and `mac.html`, drawn over real captures of the app. `render.js` makes the pictures (`PLAYWRIGHT` is the path of playwright-core, `CHROMIUM` of a headless Chromium).
 
-- **A free Max in the page's first line** ("5 free, and 1 in Max") was one thing more to understand before anybody had made a picture. It waits until there is a picture to compare it with.
+- **Two kinds of free** ("5 free, and 1 in Max") was one thing more to understand before anybody had made a picture. First Max waited until there was a picture to compare it with; since D94 there is one kind, and the page says what is good about it, never its name.
 - **"Edit" is gone.** The first round said "5 pictures free", "1 edit" and "20 cloud pictures" on three screens about one thing, and nobody painting from words is editing. The word is picture and the larger sizes count as more.
 - **Pro said it four times.** Every plan had it as its caption, which pushed out that three yearly payments make Pro yours. One line in the list, and the payment made once names only its own number.
 - **"My server" on the sheet that asks** left open whose. It names Midgar.
