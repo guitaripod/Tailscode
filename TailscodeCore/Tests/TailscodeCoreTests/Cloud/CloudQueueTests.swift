@@ -83,8 +83,10 @@ struct CloudQueueTests {
         let failed = try #require(bench.queue.job(job.id))
         #expect(failed.refusal == CloudRefusal(.words, reason: "sexual") && !failed.isOut)
         #expect(failed.failure == failed.refusal?.title)
-        let written = try #require(bench.ledger.read(.jobs, as: [ImageGenJob].self)?.first)
-        #expect(written.refusal == failed.refusal, "and it is still known after the app was closed")
+        let isWritten = await bench.eventually {
+            bench.ledger.read(.jobs, as: [ImageGenJob].self)?.first?.refusal == failed.refusal
+        }
+        #expect(isWritten, "and it is still known after the app was closed")
         bench.queue.retry(job.id)
         #expect(bench.queue.job(job.id)?.refusal == nil)
         #expect(await bench.eventually { bench.landings.count == 1 })
