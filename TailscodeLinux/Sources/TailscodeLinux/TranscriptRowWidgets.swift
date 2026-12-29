@@ -10,7 +10,7 @@ extension TranscriptRow {
     /// for the cascade to pace.
     var streamedText: String? {
         switch kind {
-        case .agentProse(let text, _): return text
+        case .agentProse(let text, _): return text.isEmpty ? nil : text
         case .codeBlock(_, let body): return body
         default: return nil
         }
@@ -132,8 +132,6 @@ extension TranscriptRow {
             return folded.members.map { Self.searchText(for: $0.call) }.joined(separator: " ")
         case .responseStats(let stats):
             return stats.spoken
-        case .cleanBar(let bar):
-            return bar.credit
         case .cleanHolding(let holding):
             return holding.spoken
         case .cleanAsking(let asking):
@@ -241,8 +239,6 @@ extension TranscriptRow {
             return SubagentRowView.makeGroup(members, key: key, context: context)
         case .responseStats(let stats):
             return Self.responseStats(stats)
-        case .cleanBar(let bar):
-            return Self.cleanBar(bar, context: context)
         case .cleanHolding(let holding):
             return Self.cleanHolding(holding)
         case .cleanAsking(let asking):

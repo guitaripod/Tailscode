@@ -115,22 +115,21 @@ import Testing
 
         func tidied() -> CleanBar? {
             let own = CleanBar(
-                key: key, chat: "chat", level: .briefing, name: "Briefing", wordsBefore: 55, wordsAfter: 20,
-                writer: nil, place: nil, unfolded: CleanUnfold.isOpen(key), writing: false, suggestion: nil, folded: 0)
+                key: key, chat: "chat", name: "Briefing", wordsBefore: 55, wordsAfter: 20,
+                writer: nil, place: nil, unfolded: CleanUnfold.isOpen(key), writing: false, folded: 0)
             let shown = CleanShown(text: "words", bar: own, decisions: [])
             return reading().bar(under: shown, key: key, of: newest)
         }
         let folded = reading().stamp(of: newest)
         let both = tidied()
         #expect(both?.line == "Briefing · 55 → 20 words · 2 earlier updates")
-        #expect(both.map(CleanMark.fits) == true)
         #expect(both.map { CleanMark.press(CleanMark.address($0)) } == true)
         #expect(CleanUnfold.isOpen(key))
         #expect(read(messages).hidden.isEmpty)
         #expect(tidied()?.unfolded == true)
         #expect(reading().stamp(of: newest) != folded)
 
-        CleanUnfold.toggle(key, chat: nil, level: .briefing)
+        CleanUnfold.toggle(key)
         #expect(tidied()?.unfolded == false)
         tidied()?.toggle()
         #expect(tidied()?.unfolded == true)
@@ -227,8 +226,8 @@ import Testing
         let messages = [message("q", "Go.", role: .user), answer] + lines
         let key = read(messages).bars["k3"]?.key ?? ""
         #expect(key == "updates:k1")
-        CleanUnfold.toggle(key, chat: nil, level: .briefing)
-        defer { CleanUnfold.toggle(key, chat: nil, level: .briefing) }
+        CleanUnfold.toggle(key)
+        defer { CleanUnfold.toggle(key) }
         let opened = read(messages)
         #expect(opened.hidden.isEmpty)
         #expect(opened.bars["k3"]?.unfolded == true)

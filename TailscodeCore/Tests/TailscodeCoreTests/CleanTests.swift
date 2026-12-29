@@ -731,7 +731,7 @@ private let reply = CleanFixtures.reply
         let shown = CleanTranscript.shown(
             reply, key: "r", chat: "chat-test", surface: .regular, isAnswer: true, sealed: true, eligible: false,
             desk: desk)
-        #expect(shown.bar?.level == .briefing && shown.bar?.writer == nil)
+        #expect(shown.bar?.name == CleanLevel.briefing.title && shown.bar?.writer == nil)
         #expect(shown.decisions.count == 3)
         #expect(shown.bar?.line.hasPrefix("Briefing · ") == true)
     }

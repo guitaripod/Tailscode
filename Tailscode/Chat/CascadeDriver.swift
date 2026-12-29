@@ -448,7 +448,7 @@ extension ChatRow {
     /// for the cascade to pace.
     var streamedText: String? {
         switch content {
-        case .text(let text): return role == .user ? nil : text
+        case .text(let text): return role == .user || text.isEmpty ? nil : text
         case .code(let block): return block.source
         default: return nil
         }

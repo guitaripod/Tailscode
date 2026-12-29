@@ -141,8 +141,6 @@ struct TranscriptRow: Hashable {
         case failedTurn(FailedTurn)
         /// What the answer above it took, drawn only where the reader asked for it.
         case responseStats(ResponseStats)
-        /// The line under a reply Clean tidied: its stop, the words it saved, Show all.
-        case cleanBar(CleanBar)
         /// A reply held until it is tidied, drawn in its place as what is on its way.
         case cleanHolding(CleanHolding)
         /// The questions a tidied reply asks, as answers to press.
@@ -282,8 +280,6 @@ struct TranscriptRow: Hashable {
             return "\(turn.title) \(turn.detail) \(turn.reason)"
         case .responseStats(let stats):
             return stats.spoken
-        case .cleanBar(let bar):
-            return bar.credit
         case .cleanHolding(let holding):
             return holding.spoken
         case .cleanAsking(let asking):

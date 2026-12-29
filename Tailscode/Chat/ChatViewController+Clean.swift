@@ -85,29 +85,25 @@ extension ChatViewController {
         }
     }
 
-    func toggleClean(_ bar: CleanBar) {
-        bar.toggle()
+    /// Opens or tidies what a mark stands for, or moves the whole chat a stop and says where it landed.
+    func takeCleanMark(_ act: CleanMark.Choice.Act, at address: URL) {
+        let level = CleanMark.take(act, at: address, surface: Self.cleanSurface(traitCollection))
+        renderCleanNow()
+        if let level { showCleanStop(level) }
     }
 
-    /// The mark's press as an action VoiceOver and Full Keyboard Access can reach, since a glyph
+    /// What the mark does as actions VoiceOver and Full Keyboard Access can reach, since a glyph
     /// inside the words is not an element of its own.
     func offerCleanToggle(_ bar: CleanBar?, on cell: TextBubbleCell) {
         guard let bar else { return }
-        cell.accessibilityCustomActions = [
-            UIAccessibilityCustomAction(name: CleanMark.spoken(bar)) { [weak self] _ in
-                self?.toggleClean(bar)
+        let address = CleanMark.address(bar)
+        cell.accessibilityCustomActions = CleanMark.choices(address, surface: Self.cleanSurface(traitCollection)).map {
+            choice in
+            UIAccessibilityCustomAction(name: choice.act == .toggle ? CleanMark.spoken(bar) : choice.title) {
+                [weak self] _ in
+                self?.takeCleanMark(choice.act, at: address)
                 return true
             }
-        ]
-    }
-
-    func answerCleanSuggestion(_ bar: CleanBar, accepted: Bool) {
-        guard let chat = bar.chat else { return }
-        if accepted {
-            CleanUnfold.accept(chat, surface: Self.cleanSurface(traitCollection))
-            if let level = CleanChatLevels.level(for: chat) { showCleanStop(level) }
-        } else {
-            CleanUnfold.decline(chat)
         }
     }
 

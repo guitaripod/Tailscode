@@ -5,28 +5,25 @@ import Foundation
 import TailscodeCore
 
 extension CleanReading {
-    /// What follows a reply's words: its mark on its last run of prose, even with code or a
-    /// table after it, or its line when it has no prose or an offer to make, then its questions.
+    /// What follows a reply's words: its mark on its last run of prose, even with code or a table
+    /// after it, or by itself under a reply with no prose, then its questions.
     func append(_ shown: CleanShown, key: String, of message: ChatMessage, to rows: inout [TranscriptRow]) {
-        if let bar = bar(under: shown, key: key, of: message), !Self.mark(bar, lastOf: key, in: &rows) {
-            rows.append(TranscriptRow(key: "\(key):clean", kind: .cleanBar(bar)))
-        }
+        if let bar = bar(under: shown, key: key, of: message) { Self.mark(bar, lastOf: key, in: &rows) }
         if let asking = asking(shown, key: key) {
             rows.append(TranscriptRow(key: "\(key):asking", kind: .cleanAsking(asking)))
         }
     }
 
     /// Hangs the mark on the reply's last run of prose, so it costs no line of its own.
-    private static func mark(_ bar: CleanBar, lastOf key: String, in rows: inout [TranscriptRow]) -> Bool {
-        guard CleanMark.fits(bar),
-            let last = rows.indices.reversed().prefix(while: { rows[$0].key.hasPrefix("\(key):s") }).first(where: {
-                if case .agentProse = rows[$0].kind { return true } else { return false }
-            }),
-            case .agentProse(let text, let markup) = rows[last].kind
-        else { return false }
+    private static func mark(_ bar: CleanBar, lastOf key: String, in rows: inout [TranscriptRow]) {
         _ = LabelLinks.installed
-        rows[last] = TranscriptRow(key: rows[last].key, kind: .agentProse(text: text, markup: markup + Self.markup(bar)))
-        return true
+        for index in rows.indices.reversed().prefix(while: { rows[$0].key.hasPrefix("\(key):s") }) {
+            guard case .agentProse(let text, let words) = rows[index].kind else { continue }
+            rows[index] = TranscriptRow(
+                key: rows[index].key, kind: .agentProse(text: text, markup: words + "\u{00A0}" + markup(bar)))
+            return
+        }
+        rows.append(TranscriptRow(key: "\(key):clean", kind: .agentProse(text: "", markup: markup(bar))))
     }
 
     /// The mark as a link after the last word: Pango draws no symbol images, so it is a glyph in the
@@ -38,46 +35,12 @@ extension CleanReading {
         let fade = bar.writing ? " alpha=\"45%\"" : ""
         let address = PangoMarkdown.escape(CleanMark.address(bar).absoluteString)
         let title = PangoMarkdown.escape(CleanMark.spoken(bar))
-        return "\u{00A0}<a href=\"\(address)\" title=\"\(title)\"><span foreground=\"\(ink)\"\(fade) underline=\"none\">"
+        return "<a href=\"\(address)\" title=\"\(title)\"><span foreground=\"\(ink)\"\(fade) underline=\"none\">"
             + CleanMark.glyph(bar) + "</span></a>"
     }
 }
 
 extension TranscriptRow {
-    /// The line under a reply Clean tidied, in the dimmest ink the transcript has unless a model
-    /// wrote the short version, with Show all and, once the person keeps opening this chat's
-    /// replies whole, the offer of the fuller stop.
-    static func cleanBar(_ bar: CleanBar, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
-        let row = Gtk.groupBox(GTK_ORIENTATION_HORIZONTAL, spacing: 8, spoken: bar.credit)
-        Gtk.addClass(row, "clean-bar")
-        gtk_widget_set_halign(row, GTK_ALIGN_START)
-        let words = bar.writing ? "\(bar.line) · " + Localized.text("tidying…") : bar.line
-        let line = Gtk.label(words, css: bar.writer == nil ? "clean-line" : "clean-line-model", selectable: false)
-        Tip.set(line, bar.credit)
-        gtk_box_append(ptr(row), line)
-        gtk_box_append(
-            ptr(row),
-            ChatChips.plain(bar.toggleTitle) {
-                Gtk.onMain { bar.toggle() }
-            })
-        if let offer = bar.suggestionTitle, let chat = bar.chat {
-            let toast = context.toast
-            gtk_box_append(
-                ptr(row),
-                ChatChips.plain(offer) {
-                    Gtk.onMain {
-                        CleanUnfold.accept(chat, surface: .regular)
-                        if let level = CleanChatLevels.level(for: chat) {
-                            toast?("\(CleanSetting.current.name(of: level)) · \(level.caption)")
-                        }
-                    }
-                })
-            gtk_box_append(
-                ptr(row), ChatChips.plain(Localized.text("Not here")) { Gtk.onMain { CleanUnfold.decline(chat) } })
-        }
-        return row
-    }
-
     /// The questions a tidied reply asks. The newest settled reply's are a question card like the
     /// one an agent's own question tool raises, made compact: each question's topic in a capsule,
     /// the question in small strong type and its answers as pills that wrap, one press sending a

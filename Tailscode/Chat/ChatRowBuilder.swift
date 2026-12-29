@@ -321,13 +321,8 @@ enum ChatRowBuilder {
                                 }
                             }
                         }
-                        if let cleaned, let bar = reading.bar(under: cleaned, key: id, of: message),
-                            !Self.markLastWords(&rows, with: bar, of: id)
-                        {
-                            rows.append(
-                                ChatRow(
-                                    id: "\(id):clean", messageID: message.id, role: message.role,
-                                    content: .cleanBar(bar)))
+                        if let cleaned, let bar = reading.bar(under: cleaned, key: id, of: message) {
+                            Self.markLastWords(&rows, with: bar, of: id, messageID: message.id)
                         }
                         if let cleaned, let asking = reading.asking(cleaned, key: id) {
                             rows.append(
@@ -581,6 +576,21 @@ enum ChatRowBuilder {
         return docked
     }
 
+    /// Hangs a reply's Clean mark on its last run of prose, even when code or a table follows
+    /// it, so the mark costs no line of its own. A reply with no prose has the mark stand by itself
+    /// under it, as a row of prose with no words.
+    private static func markLastWords(_ rows: inout [ChatRow], with bar: CleanBar, of id: String, messageID: String) {
+        if let last = rows.indices.reversed().prefix(while: { rows[$0].id.hasPrefix("\(id):seg") }).first(where: {
+            if case .text = rows[$0].content { return true } else { return false }
+        }) {
+            rows[last].clean = bar
+            return
+        }
+        var row = ChatRow(id: "\(id):clean", messageID: messageID, role: .assistant, content: .text(""))
+        row.clean = bar
+        rows.append(row)
+    }
+
     /// One row per block of an answer, named by the block's *place* in it — always, even while the
     /// message is still a single paragraph of prose.
     ///
@@ -592,19 +602,6 @@ enum ChatRowBuilder {
     /// replacement the whole text at once — the reveal snaps to the end and starts again on an
     /// empty code block. The index is the one name a paragraph keeps while everything after it
     /// grows. Both desktops have always built it unconditionally; this client was the outlier.
-    /// Hangs a reply's Clean mark on its last run of prose, even when code or a table follows
-    /// it, so the mark costs no line of its own. A reply with no prose, and a bar offering a fuller
-    /// stop, keep the line, since a glyph cannot carry the offer.
-    private static func markLastWords(_ rows: inout [ChatRow], with bar: CleanBar, of id: String) -> Bool {
-        guard CleanMark.fits(bar),
-            let last = rows.indices.reversed().prefix(while: { rows[$0].id.hasPrefix("\(id):seg") }).first(where: {
-                if case .text = rows[$0].content { return true } else { return false }
-            })
-        else { return false }
-        rows[last].clean = bar
-        return true
-    }
-
     private static func segmentRows(
         _ text: String, id: String, messageID: String, role: MessageRole, sealed: Bool, pictures: Bool
     ) -> [ChatRow] {

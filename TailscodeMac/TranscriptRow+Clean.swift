@@ -3,44 +3,6 @@ import CodingAgentKit
 import TailscodeCore
 
 extension TranscriptRow {
-    /// The line under a reply Clean tidied, in the dimmest ink the transcript has unless a model
-    /// wrote the short version, with Show all and, once the person keeps opening this chat's
-    /// replies whole, the offer of the fuller stop.
-    @MainActor
-    static func cleanBar(_ bar: CleanBar, context: TranscriptContext) -> NSView {
-        let strip = NSStackView()
-        strip.orientation = .horizontal
-        strip.alignment = .firstBaseline
-        strip.spacing = MacTheme.Spacing.s
-        strip.translatesAutoresizingMaskIntoConstraints = false
-        let words = bar.writing ? "\(bar.line) · " + Localized.text("tidying…") : bar.line
-        let line = RowKit.label(
-            words, font: MacTheme.Ramp.font(.rowMeta),
-            color: bar.writer == nil ? MacTheme.Color.tertiaryLabel : MacTheme.Color.mark)
-        line.toolTip = bar.credit
-        line.lineBreakMode = .byTruncatingTail
-        line.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        strip.addArrangedSubview(line)
-        strip.addArrangedSubview(
-            RowKit.linkButton(bar.toggleTitle) {
-                bar.toggle()
-            })
-        if let offer = bar.suggestionTitle, let chat = bar.chat {
-            strip.addArrangedSubview(
-                RowKit.linkButton(offer) {
-                    CleanUnfold.accept(chat, surface: .regular)
-                    if let level = CleanChatLevels.level(for: chat) {
-                        context.toast?("\(CleanSetting.current.name(of: level)) · \(level.caption)")
-                    }
-                })
-            strip.addArrangedSubview(RowKit.linkButton(Localized.text("Not here")) { CleanUnfold.decline(chat) })
-        }
-        strip.setAccessibilityElement(true)
-        strip.setAccessibilityRole(.group)
-        strip.setAccessibilityLabel(bar.credit)
-        return strip
-    }
-
     /// The questions a tidied reply asks. The newest settled reply's are a question card like the
     /// one an agent's own question tool raises, one press sending a lone question's answer at
     /// once; an older reply's are read-only lines, so a question is never lost to a shorter stop.

@@ -562,8 +562,6 @@ struct TranscriptRow: Hashable {
         case subagentGroup([AgentMember])
         /// What the answer above it took, drawn only where the reader asked for it.
         case responseStats(ResponseStats)
-        /// The line under a reply Clean tidied: its stop, the words it saved, Show all.
-        case cleanBar(CleanBar)
         /// A reply held until it is tidied, drawn in its place as what is on its way.
         case cleanHolding(CleanHolding)
         /// The questions a tidied reply asks, as answers to press.

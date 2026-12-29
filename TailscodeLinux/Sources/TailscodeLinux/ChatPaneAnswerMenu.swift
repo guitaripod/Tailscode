@@ -36,6 +36,11 @@ extension ChatPane {
     /// label under the pointer and the link it is on, then the block, then the whole answer. It
     /// hangs from the pane, because a row of an answer still being written is remade under it.
     func presentAnswerMenu(rowKey: String, over row: UnsafeMutablePointer<GtkWidget>, x: Double, y: Double) {
+        guard let place = Gtk.bounds(of: row, in: root) else { return }
+        if let mark = Self.link(under: row, x: x, y: y), CleanMark.owns(mark) {
+            openMessageMenu(on: root, x: place.x + x, y: place.y + y, sections: [cleanChoices(mark)])
+            return
+        }
         guard let menu = answerMenu(rowKey: rowKey, over: row, x: x, y: y),
             let shown = renderedRows.first(where: { $0.key == rowKey }), let id = hoverOwner(of: shown)
         else { return }
@@ -44,8 +49,20 @@ extension ChatPane {
                 (item.title, nil, { [weak self] in Gtk.onMain { [weak self] in self?.perform(item.act, on: id) } })
             }
         }
-        guard let place = Gtk.bounds(of: row, in: root) else { return }
         openMessageMenu(on: root, x: place.x + x, y: place.y + y, heading: menu.heading, sections: sections)
+    }
+
+    /// What a Clean mark offers: opening or tidying what it stands for, and moving the whole chat a
+    /// stop, said once it has moved.
+    func cleanChoices(_ mark: URL) -> [(title: String, detail: String?, action: @Sendable () -> Void)] {
+        CleanMark.choices(mark, surface: .regular).map { choice in
+            (choice.title, nil, { [weak self] in
+                Gtk.onMain { [weak self] in
+                    guard let level = CleanMark.take(choice.act, at: mark, surface: .regular) else { return }
+                    self?.host?.toast("\(CleanSetting.current.name(of: level)) · \(level.caption)")
+                }
+            })
+        }
     }
 
     func answerMenu(rowKey: String, over row: UnsafeMutablePointer<GtkWidget>, x: Double, y: Double) -> AnswerMenu? {
@@ -85,10 +102,15 @@ extension ChatPane {
         return String(cString: words)
     }
 
+    private static func link(under row: UnsafeMutablePointer<GtkWidget>, x: Double, y: Double) -> URL? {
+        var character: Int32 = -1
+        return tailscode_label_under(row, x, y, &character).flatMap { link(in: $0, at: Int(character)) }
+    }
+
     private static func link(in label: UnsafeMutablePointer<GtkWidget>, at character: Int) -> URL? {
         guard character >= 0, let markup = tailscode_label_markup(label),
             let address = PangoLinks.address(at: character, in: String(cString: markup)),
-            let url = URL(string: address), !CleanMark.owns(url)
+            let url = URL(string: address)
         else { return nil }
         return url
     }

@@ -59,8 +59,6 @@ enum ChatFind {
             return "\(turn.title) \(turn.detail)"
         case .responseStats(let stats):
             return stats.spoken
-        case .cleanBar(let bar):
-            return bar.line
         case .cleanHolding, .pictureFeed:
             return ""
         case .cleanAsking(let asking):

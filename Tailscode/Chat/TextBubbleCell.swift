@@ -516,7 +516,7 @@ extension TextBubbleCell: UIGestureRecognizerDelegate {
         markTapTouchesMark = false
         guard let mark = mark(at: tap.location(in: textView)) else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.55)
-        linkDelegate?.textBubbleCell(self, pressedCleanMark: mark.address, steps: 0)
+        linkDelegate?.textBubbleCell(self, took: .toggle, onCleanMark: mark.address)
     }
 
     private func mark(at point: CGPoint) -> CleanMarkAttachment? { markFrame(at: point)?.mark }
@@ -539,19 +539,14 @@ extension TextBubbleCell: UIGestureRecognizerDelegate {
     /// What a hold on the mark offers: what Clean did to this reply, opening or tidying it, and
     /// moving the whole chat a stop shorter or fuller.
     fileprivate func markMenu(_ mark: CleanMarkAttachment) -> UIMenu {
-        let send: (Int) -> Void = { [weak self] steps in
-            guard let self else { return }
-            self.linkDelegate?.textBubbleCell(self, pressedCleanMark: mark.address, steps: steps)
-        }
-        var actions = [
-            UIAction(title: mark.toggleTitle, image: UIImage(systemName: mark.symbol)) { _ in send(0) }
-        ]
-        if CleanMark.chat(mark.address) != nil {
-            actions += [
-                UIAction(title: Localized.text("Shorter in this chat"), image: UIImage(systemName: "text.badge.minus")) { _ in send(1) },
-                UIAction(title: Localized.text("Fuller in this chat"), image: UIImage(systemName: "text.badge.plus")) { _ in send(-1) },
-            ]
-        }
-        return UIMenu(title: mark.summary, options: .displayInline, children: actions)
+        let choices = CleanMark.choices(mark.address, surface: ChatViewController.cleanSurface(traitCollection))
+        return UIMenu(
+            title: mark.summary, options: .displayInline,
+            children: choices.map { choice in
+                UIAction(title: choice.title, image: UIImage(systemName: choice.symbol)) { [weak self] _ in
+                    guard let self else { return }
+                    self.linkDelegate?.textBubbleCell(self, took: choice.act, onCleanMark: mark.address)
+                }
+            })
     }
 }

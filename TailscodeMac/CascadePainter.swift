@@ -453,7 +453,7 @@ extension TranscriptRow {
 
     var streamedText: String? {
         switch kind {
-        case .agentProse(let text, _): return text
+        case .agentProse(let text, _): return text.isEmpty ? nil : text
         case .codeBlock(_, let body): return body
         default: return nil
         }

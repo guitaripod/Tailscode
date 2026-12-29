@@ -31,9 +31,13 @@ enum AnswerMenuDoor {
 }
 
 extension TranscriptViewController {
-    /// What a secondary click on an answer opens (`AnswerMenu`): nil over anything else, whose own
-    /// menu then answers.
+    /// What a secondary click on an answer opens (`AnswerMenu`), or on its Clean mark: nil over
+    /// anything else, whose own menu then answers.
     func answerMenu(for event: NSEvent, link: URL?, selection: String?) -> NSMenu? {
+        if let link, CleanMark.owns(link) {
+            hoverBar.dismiss()
+            return cleanMenu(link)
+        }
         let point = canvas.convert(event.locationInWindow, from: nil)
         guard let target = messageTarget(at: point), !target.isPrompt,
             let message = lastState?.messages.last(where: { $0.id == target.messageID })
@@ -49,6 +53,19 @@ extension TranscriptViewController {
                         in: composer.catalog)
                 }),
             of: message)
+    }
+
+    /// Opening or tidying what the mark stands for, and moving the whole chat a stop.
+    private func cleanMenu(_ mark: URL) -> NSMenu {
+        let menu = NSMenu()
+        for choice in CleanMark.choices(mark, surface: .regular) {
+            let item = ClosureMenuItem(title: choice.title) { [weak self] in
+                TranscriptRow.takeCleanMark(choice.act, at: mark, toast: self?.onToast)
+            }
+            item.image = NSImage(systemSymbolName: choice.symbol, accessibilityDescription: nil)
+            menu.addItem(item)
+        }
+        return menu
     }
 
     private func answerBlock(at point: NSPoint) -> AnswerMenu.Block? {

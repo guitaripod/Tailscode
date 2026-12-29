@@ -106,7 +106,7 @@ enum RowKit {
         /// The menu of the answer these words belong to, or nil where they are not an answer's. An
         /// editor, which passes a selection even when it is empty, has the link in its own menu.
         func answerMenu(for event: NSEvent, selection: String? = nil) -> NSMenu? {
-            let target = selection != nil ? nil : link(at: convert(event.locationInWindow, from: nil)).flatMap { CleanMark.owns($0) ? nil : $0 }
+            let target = selection != nil ? nil : link(at: convert(event.locationInWindow, from: nil))
             return AnswerMenuDoor.menu(over: self, event: event, link: target, selection: selection)
         }
 

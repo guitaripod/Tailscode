@@ -19,28 +19,28 @@ extension ChatChecks {
         ]
         let builder = TranscriptRowBuilder()
         builder.cleanChat = chat
-        func read() -> (prose: [String], lines: Int, mark: URL?) {
+        func read() -> (prose: [String], mark: URL?) {
             var prose: [String] = []
-            var lines = 0
             var mark: URL?
             for row in builder.rows(for: messages) {
-                if case .cleanBar = row.kind { lines += 1 }
                 guard case .agentProse(let text, let rendered) = row.kind else { continue }
                 prose.append(text)
                 mark = TranscriptRow.cleanMark(in: rendered)?.address
             }
-            return (prose, lines, mark)
+            return (prose, mark)
         }
         let folded = read()
         try expect(
-            folded.prose == ["The builder runs.", "The builder is at nine of nine."] && folded.lines == 0,
+            folded.prose == ["The builder runs.", "The builder is at nine of nine."],
             "a run of updates reads as its newest line and nothing else: \(folded.prose)")
         try expect(folded.mark.map(CleanMark.press) == true, "the newest update ends on the mark that opens the rest")
         builder.cleanMoved()
         let opened = read()
-        try expect(opened.prose.count == 3 && opened.lines == 0, "a press shows every update: \(opened.prose)")
+        try expect(opened.prose.count == 3, "a press shows every update: \(opened.prose)")
         _ = opened.mark.map(CleanMark.press)
         builder.cleanMoved()
         try expect(read().prose == folded.prose, "and a second press folds them again")
+        let choices = folded.mark.map { CleanMark.choices($0, surface: .regular).map(\.act) } ?? []
+        try expect(choices == [.toggle, .shorter, .fuller], "the mark's menu moves the chat a stop: \(choices)")
     }
 }

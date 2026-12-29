@@ -60,7 +60,7 @@ extension SelfTest {
         CleanChatLevels.set(.telegram, for: chat)
         defer {
             if CleanUnfold.isOpen(key) {
-                CleanUnfold.toggle(key, chat: nil, level: .telegram)
+                CleanUnfold.toggle(key)
             }
             CleanChatLevels.set(previous, for: chat)
         }
@@ -100,7 +100,7 @@ extension SelfTest {
             return done()
         }
         let openBegan = Date()
-        CleanUnfold.toggle(key, chat: chat, level: .telegram)
+        CleanUnfold.toggle(key)
         let opened = pumpUntil(1) { showsMarker() }
         let openSeconds = Date().timeIntervalSince(openBegan)
         try expect(opened, "opening the reply draws every word")
@@ -108,7 +108,7 @@ extension SelfTest {
         CleanUnfold.reload()
         try expect(CleanUnfold.isOpen(key), "and the open state survives a reload")
         let closeBegan = Date()
-        CleanUnfold.toggle(key, chat: chat, level: .telegram)
+        CleanUnfold.toggle(key)
         let closed = pumpUntil(1) { !showsMarker() }
         let closeSeconds = Date().timeIntervalSince(closeBegan)
         try expect(closed, "collapsing tidies the reply again")
@@ -137,25 +137,29 @@ extension SelfTest {
         ]
         let builder = TranscriptRowBuilder()
         builder.setCleanChat(chat)
-        func read() -> (prose: [String], lines: Int, marks: Int) {
-            var found = (prose: [String](), lines: 0, marks: 0)
+        func read() -> (prose: [String], marks: Int, mark: URL?) {
+            var found = (prose: [String](), marks: 0, mark: URL?.none)
             for row in builder.rows(for: messages) {
-                if case .cleanBar = row.kind { found.lines += 1 }
                 guard case .agentProse(let text, let markup) = row.kind else { continue }
                 found.prose.append(text)
-                if markup.contains("tailscode-clean:") { found.marks += 1 }
+                if markup.contains("tailscode-clean:") {
+                    found.marks += 1
+                    found.mark = PangoLinks.address(at: text.unicodeScalars.count + 1, in: markup).flatMap { URL(string: $0) }
+                }
             }
             return found
         }
         let folded = read()
         try expect(
-            folded.prose == ["The builder runs.", "The builder is at nine of nine."] && folded.lines == 0
+            folded.prose == ["The builder runs.", "The builder is at nine of nine."]
                 && folded.marks == 1,
             "a run of updates reads as its newest line ending on the mark: \(folded)")
+        let choices = folded.mark.map { CleanMark.choices($0, surface: .regular).map(\.act) } ?? []
+        try expect(choices == [.toggle, .shorter, .fuller], "a click on the mark finds what moves the chat a stop: \(choices)")
         let key = "updates:\(chat)-p1"
-        CleanUnfold.toggle(key, chat: nil, level: .briefing)
+        CleanUnfold.toggle(key)
         let opened = read()
-        CleanUnfold.toggle(key, chat: nil, level: .briefing)
-        try expect(opened.prose.count == 3 && opened.lines == 0, "opened, every update stands: \(opened)")
+        CleanUnfold.toggle(key)
+        try expect(opened.prose.count == 3, "opened, every update stands: \(opened)")
     }
 }

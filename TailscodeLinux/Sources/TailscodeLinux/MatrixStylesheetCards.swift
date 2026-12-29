@@ -98,8 +98,6 @@ extension MatrixStylesheet {
         .queued-level > button:hover { color: \(accent); background-color: alpha(\(accent), 0.07); }
         .response-stat-glyph { color: \(dimInk); \(t(.responseStat)) }
         .response-stat-value { color: \(dimInk); \(t(.responseStat)) }
-        .clean-line { color: \(dimInk); \(t(.responseStat)) }
-        .clean-line-model { color: \(special); \(t(.responseStat)) }
         .clean-question { color: \(text); \(t(.cardTitle)) }
         .clean-question-past { color: \(textDim); \(t(.cardTitle)) }
         .clean-asking { margin-top: 4px; }

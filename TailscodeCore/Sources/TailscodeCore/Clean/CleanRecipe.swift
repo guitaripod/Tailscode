@@ -211,20 +211,14 @@ public enum CleanChatLevels {
     }
 }
 
-/// Which replies a person opened whole, across launches, and how often they did in each chat:
-/// three opened at one stop and the chat offers the stop one fuller. Kept with the Clean recipe, in
-/// one defaults value, so a reply opened whole stays open whole the next time its chat is read and
-/// a declined offer stays declined.
+/// Which replies a person opened whole, across launches. Kept with the Clean recipe, in one defaults
+/// value, so a reply opened whole stays open whole the next time its chat is read.
 public enum CleanUnfold {
-    public static let suggestAfter = 3
     public static let key = "tailscode.clean.unfold"
     private static let heldKeys = 2000
-    private static let heldChats = 300
 
     private struct State: Codable {
         var open: [String: Double] = [:]
-        var counts: [String: [Double]] = [:]
-        var declined: [String: Double] = [:]
     }
 
     private static let lock = NSLock()
@@ -250,85 +244,33 @@ public enum CleanUnfold {
         lock.withLock { loadLocked().open[key] != nil }
     }
 
-    /// Opens a reply and the run of status lines folded above it together, or folds both again once
-    /// both are open. Only the reply counts toward the chat's offer of a fuller stop.
-    static func toggle(_ key: String, updates: String?, chat: String?, level: CleanLevel) {
-        guard let updates else { return toggle(key, chat: chat, level: level) }
-        let states = (reply: isOpen(key), run: isOpen(updates))
-        let opened = states.reply && states.run
-        if states.reply == opened { toggle(key, chat: chat, level: level) }
-        if states.run == opened { toggle(updates, chat: nil, level: level) }
+    /// Whether a reply is whole: open itself, and so is the run of status lines folded above it.
+    static func isOpen(_ key: String, updates: String?) -> Bool {
+        isOpen(key) && updates.map(isOpen) ?? true
     }
 
-    public static func toggle(_ key: String, chat: String?, level: CleanLevel) {
+    /// Opens a reply and the run of status lines folded above it together, or folds both again once
+    /// both are open.
+    static func toggle(_ key: String, updates: String?) {
+        let opened = isOpen(key, updates: updates)
+        for each in [key, updates].compactMap({ $0 }) where isOpen(each) == opened { toggle(each) }
+    }
+
+    public static func toggle(_ key: String) {
         lock.withLock {
             var state = loadLocked()
-            let now = Date().timeIntervalSince1970
             if state.open.removeValue(forKey: key) == nil {
-                state.open[key] = now
-                if let chat {
-                    let held = state.counts[chat]
-                    if held?.count == 2, Int(held?[0] ?? -1) == level.rawValue {
-                        state.counts[chat] = [Double(level.rawValue), (held?[1] ?? 0) + 1]
-                    } else {
-                        state.counts[chat] = [Double(level.rawValue), 1]
-                    }
-                }
+                state.open[key] = Date().timeIntervalSince1970
                 if state.open.count > heldKeys {
                     let drop = state.open.count - heldKeys
                     for id in state.open.sorted(by: { $0.value < $1.value }).prefix(drop).map(\.key) {
                         state.open[id] = nil
                     }
                 }
-                if state.counts.count > heldChats {
-                    let drop = state.counts.count - heldChats
-                    for id in state.counts.sorted(by: { ($0.value.last ?? 0) < ($1.value.last ?? 0) })
-                        .prefix(drop).map(\.key)
-                    {
-                        state.counts[id] = nil
-                    }
-                }
             }
             saveLocked(state)
         }
         CleanState.bump(key)
-    }
-
-    /// The stop a chat could move to, when the person keeps opening replies there in full.
-    public static func suggestion(for chat: String?, at level: CleanLevel) -> CleanLevel? {
-        guard let chat, level > .everyWord else { return nil }
-        return lock.withLock {
-            let state = loadLocked()
-            guard state.declined[chat] == nil, let held = state.counts[chat], held.count >= 2,
-                Int(held[0]) == level.rawValue, held[1] >= Double(suggestAfter)
-            else { return nil }
-            return level.fuller()
-        }
-    }
-
-    public static func decline(_ chat: String) {
-        lock.withLock {
-            var state = loadLocked()
-            state.declined[chat] = Date().timeIntervalSince1970
-            state.counts[chat] = nil
-            if state.declined.count > heldChats {
-                let drop = state.declined.count - heldChats
-                for id in state.declined.sorted(by: { $0.value < $1.value }).prefix(drop).map(\.key) {
-                    state.declined[id] = nil
-                }
-            }
-            saveLocked(state)
-        }
-        CleanState.bump()
-    }
-
-    public static func accept(_ chat: String, surface: CleanSurface) {
-        lock.withLock {
-            var state = loadLocked()
-            state.counts[chat] = nil
-            saveLocked(state)
-        }
-        CleanChatLevels.nudge(chat, by: -1, surface: surface)
     }
 
     public static func reset() {

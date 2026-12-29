@@ -5,11 +5,10 @@ import Testing
 @testable import TailscodeCore
 
 @Suite struct CleanMarkTests {
-    private func bar(key: String, chat: String?, suggestion: CleanLevel? = nil, folded: Int = 0) -> CleanBar {
+    private func bar(key: String, chat: String?) -> CleanBar {
         CleanBar(
-            key: key, chat: chat, level: .briefing, name: "Briefing", wordsBefore: 400, wordsAfter: 60,
-            writer: nil, place: nil, unfolded: CleanUnfold.isOpen(key), writing: false, suggestion: suggestion,
-            folded: folded)
+            key: key, chat: chat, name: "Briefing", wordsBefore: 400, wordsAfter: 60,
+            writer: nil, place: nil, unfolded: CleanUnfold.isOpen(key), writing: false, folded: 0)
     }
 
     @Test func aPressOpensTheReplyAndASecondTidiesItAgain() {
@@ -26,10 +25,10 @@ import Testing
 
     @Test func anOpenedReplyStaysOpenAcrossLaunches() {
         let key = "mark-\(UUID().uuidString)"
-        CleanUnfold.toggle(key, chat: nil, level: .briefing)
+        CleanUnfold.toggle(key)
         CleanUnfold.reload()
         #expect(CleanUnfold.isOpen(key))
-        CleanUnfold.toggle(key, chat: nil, level: .briefing)
+        CleanUnfold.toggle(key)
         CleanUnfold.reload()
         #expect(!CleanUnfold.isOpen(key))
     }
@@ -40,10 +39,32 @@ import Testing
         #expect(!CleanMark.press(web))
     }
 
-    @Test func onlyALineWithAnOfferKeepsItsRow() {
-        #expect(CleanMark.fits(bar(key: "a", chat: "c")))
-        #expect(!CleanMark.fits(bar(key: "a", chat: "c", suggestion: .edited)))
-        #expect(CleanMark.fits(bar(key: "a", chat: "c", folded: 3)))
+    @Test func theMenuMovesTheChatAStopAndLeavesOutTheStopsItHasRunOutOf() throws {
+        let chat = "mark-chat-\(UUID().uuidString)"
+        let address = CleanMark.address(bar(key: "mark-\(UUID().uuidString)", chat: chat))
+        func acts() -> [CleanMark.Choice.Act] { CleanMark.choices(address, surface: .regular).map(\.act) }
+        CleanChatLevels.set(.briefing, for: chat)
+        defer { CleanChatLevels.set(nil, for: chat) }
+        #expect(acts() == [.toggle, .shorter, .fuller])
+        let fuller = try #require(CleanMark.take(.fuller, at: address, surface: .regular))
+        #expect(fuller == CleanLevel.briefing.fuller())
+        #expect(CleanMark.take(.shorter, at: address, surface: .regular) == .briefing)
+
+        while CleanMark.take(.shorter, at: address, surface: .regular) != nil {}
+        #expect(acts() == [.toggle, .fuller])
+        while CleanMark.take(.fuller, at: address, surface: .regular) != nil {}
+        #expect(acts() == [.toggle, .shorter])
+    }
+
+    @Test func theMenuOpensAReplyAndSaysSoOnceItIsOpen() {
+        let key = "mark-\(UUID().uuidString)"
+        let address = CleanMark.address(bar(key: key, chat: nil))
+        #expect(CleanMark.choices(address, surface: .small).map(\.title) == ["Show all"])
+        #expect(CleanMark.take(.toggle, at: address, surface: .small) == nil)
+        #expect(CleanUnfold.isOpen(key))
+        #expect(CleanMark.choices(address, surface: .small).map(\.title) == ["Show less"])
+        CleanUnfold.toggle(key)
+        #expect(CleanMark.choices(URL(string: "https://example.com")!, surface: .small).isEmpty)
     }
 }
 

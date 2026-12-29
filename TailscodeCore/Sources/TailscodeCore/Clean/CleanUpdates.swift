@@ -35,14 +35,12 @@ public struct CleanUpdates: Sendable, Equatable {
         let recipe = CleanSetting.current
         let level = recipe.level(chat: CleanChatLevels.level(for: chat), surface: surface)
         return read(
-            messages, level: level, name: recipe.name(of: level), turnOpen: turnOpen, workIsHeld: workIsHeld,
-            scans: scans)
+            messages, chat: chat, level: level, name: recipe.name(of: level), turnOpen: turnOpen,
+            workIsHeld: workIsHeld, scans: scans)
     }
 
-    /// The bars name no chat: opening a fold shows lines that were each already short, so it is
-    /// not counted toward offering the chat a fuller stop.
     static func read(
-        _ messages: [ChatMessage], level: CleanLevel, name: String, turnOpen: Bool,
+        _ messages: [ChatMessage], chat: String? = nil, level: CleanLevel, name: String, turnOpen: Bool,
         workIsHeld: Bool = false, scans: TranscriptScans? = nil
     ) -> CleanUpdates {
         guard level.foldsUpdates else { return .none }
@@ -69,8 +67,8 @@ public struct CleanUpdates: Sendable, Equatable {
             let unfolded = CleanUnfold.isOpen(key)
             if !unfolded { hidden.formUnion(run.dropLast() + notices) }
             bars[newest] = CleanBar(
-                key: key, chat: nil, level: level, name: name, wordsBefore: 0, wordsAfter: 0, writer: nil,
-                place: nil, unfolded: unfolded, writing: false, suggestion: nil, folded: run.count - 1)
+                key: key, chat: chat, name: name, wordsBefore: 0, wordsAfter: 0, writer: nil,
+                place: nil, unfolded: unfolded, writing: false, folded: run.count - 1)
         }
         func leaveTurnToIronwit() {
             waiting = notices[turnStart.notices...] + waiting

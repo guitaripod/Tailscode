@@ -47,7 +47,7 @@ struct AuroraInkTests {
             UIImage(systemName: "arrow.up.right.circle.fill", withConfiguration: UIImage.SymbolConfiguration(font: font))?
                 .withTintColor(tint, renderingMode: .alwaysOriginal))
         let mark = CleanMarkAttachment(
-            image: image, tint: tint, address: try #require(URL(string: "tailscode://clean")), toggleTitle: "",
+            image: image, tint: tint, address: try #require(URL(string: "tailscode://clean")),
             symbol: "arrow.up.right.circle.fill", summary: "")
         mark.bounds = CGRect(origin: CGPoint(x: 0, y: (font.capHeight - image.size.height) / 2), size: image.size)
         let glyph = NSMutableAttributedString(attachment: mark)

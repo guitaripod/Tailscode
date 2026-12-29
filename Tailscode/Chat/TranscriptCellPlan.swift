@@ -77,7 +77,6 @@ enum TranscriptCellPlan {
         case .failed: return FailedTurnCell.reuseID
         case .answerless: return AnswerlessTurnCell.reuseID
         case .responseStats: return ResponseStatsCell.reuseID
-        case .cleanBar: return CleanBarCell.reuseID
         case .cleanHolding: return CleanHoldingCell.reuseID
         case .cleanAsking: return CleanAskingCell.reuseID
         case .linkRail: return LinkRailCell.reuseID

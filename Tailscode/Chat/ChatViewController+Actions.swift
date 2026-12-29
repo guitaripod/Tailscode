@@ -214,7 +214,7 @@ extension ChatViewController {
                 body = "_\(reading.title) — \(reading.detail)_"
             case .failed(let turn):
                 body = "_\(turn.title) — \(turn.reason)_"
-            case .responseStats, .timestamp, .cleanBar, .cleanHolding, .pictureFeed:
+            case .responseStats, .timestamp, .cleanHolding, .pictureFeed:
                 continue
             case .cleanAsking(let asking):
                 body = asking.decisions.map(\.question).joined(separator: "\n\n")
@@ -246,7 +246,7 @@ extension ChatViewController {
         for id in orderedIDs[(index + 1)...] {
             guard let row = rowsByID[id] else { continue }
             if row.role == .user { break }
-            if case .text(let text) = row.content { answer = text }
+            if case .text(let text) = row.content, !text.isEmpty { answer = text }
         }
         return answer
     }

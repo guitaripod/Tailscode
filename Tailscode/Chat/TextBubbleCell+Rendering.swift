@@ -159,16 +159,18 @@ extension TextBubbleCell {
             .withTintColor(ink, renderingMode: .alwaysOriginal)
         else { return words }
         let attachment = CleanMarkAttachment(
-            image: image, tint: ink, address: CleanMark.address(bar), toggleTitle: bar.toggleTitle,
-            symbol: CleanMark.symbol(bar), summary: CleanMark.spoken(bar))
+            image: image, tint: ink, address: CleanMark.address(bar), symbol: CleanMark.symbol(bar), summary: CleanMark.spoken(bar))
         attachment.accessibilityLabel = CleanMark.spoken(bar)
         let lift = (font.capHeight - image.size.height) / 2
         attachment.bounds = CGRect(origin: CGPoint(x: 0, y: lift), size: image.size)
         let result = NSMutableAttributedString(attributedString: words)
-        var tail = result.length > 0 ? result.attributes(at: result.length - 1, effectiveRange: nil) : [:]
+        var tail =
+            result.length > 0
+            ? result.attributes(at: result.length - 1, effectiveRange: nil)
+            : Theme.Ramp.attributes(.answer, color: Theme.Color.label)
         tail[.link] = nil
         tail[.attachment] = nil
-        result.append(NSAttributedString(string: "\u{00A0}", attributes: tail))
+        if result.length > 0 { result.append(NSAttributedString(string: "\u{00A0}", attributes: tail)) }
         let glyph = NSMutableAttributedString(attachment: attachment)
         glyph.addAttributes(tail, range: NSRange(location: 0, length: glyph.length))
         result.append(glyph)
@@ -553,14 +555,12 @@ extension TextBubbleCell {
 final class CleanMarkAttachment: NSTextAttachment {
     let tint: UIColor
     let address: URL
-    let toggleTitle: String
     let symbol: String
     let summary: String
 
-    init(image: UIImage, tint: UIColor, address: URL, toggleTitle: String, symbol: String, summary: String) {
+    init(image: UIImage, tint: UIColor, address: URL, symbol: String, summary: String) {
         self.tint = tint
         self.address = address
-        self.toggleTitle = toggleTitle
         self.symbol = symbol
         self.summary = summary
         super.init(data: nil, ofType: nil)

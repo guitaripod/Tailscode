@@ -70,11 +70,6 @@ struct CleanUpdateRowsTests {
         let messages = conversation(glancing: glancing)
         let folded = rows(messages, brains: brains)
         #expect(prose(folded) == ["The builder runs in the background.", "The builder is at nine of nine."])
-        #expect(
-            !folded.contains { row in
-                if case .cleanBar = row.content { return true }
-                return false
-            })
         let mark = try #require(folded.last { $0.messageID == "p2" && $0.clean != nil }?.clean)
         #expect(mark.folded == 1 && !mark.unfolded)
 
@@ -99,5 +94,18 @@ struct CleanUpdateRowsTests {
             return false
         }
         #expect(notes.map(\.messageID) == ["n2"])
+    }
+
+    @Test func aReplyOfCodeAloneCarriesItsMarkUnderItWithNoWords() throws {
+        CleanChatLevels.set(.telegram, for: chat)
+        defer { CleanChatLevels.set(nil, for: chat) }
+        let filler = Array(repeating: "Let me know if you want anything else.", count: 8).joined(separator: " ")
+        let reply = message("code", .assistant, [words("```swift\nlet retries = 3\n```\n\n\(filler)")], at: 5)
+        let drawn = rows([message("q", .user, [words("Show me.")], at: 0), reply], brains: false)
+            .filter { $0.messageID == "code" }
+        #expect(prose(drawn).filter { !$0.isEmpty }.isEmpty)
+        let mark = try #require(drawn.last)
+        #expect(mark.clean != nil && mark.streamedText == nil)
+        #expect(drawn.count == 2)
     }
 }

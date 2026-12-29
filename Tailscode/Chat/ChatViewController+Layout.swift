@@ -88,7 +88,6 @@ extension ChatViewController {
             AnswerlessTurnCell.self, forCellWithReuseIdentifier: AnswerlessTurnCell.reuseID)
         collectionView.register(
             ResponseStatsCell.self, forCellWithReuseIdentifier: ResponseStatsCell.reuseID)
-        collectionView.register(CleanBarCell.self, forCellWithReuseIdentifier: CleanBarCell.reuseID)
         collectionView.register(CleanHoldingCell.self, forCellWithReuseIdentifier: CleanHoldingCell.reuseID)
         collectionView.register(CleanAskingCell.self, forCellWithReuseIdentifier: CleanAskingCell.reuseID)
         collectionView.register(

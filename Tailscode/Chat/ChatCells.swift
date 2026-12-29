@@ -7,7 +7,7 @@ protocol TextBubbleCellDelegate: AnyObject {
     func textBubbleCell(_ cell: TextBubbleCell, didTapLink url: URL)
     /// A Clean mark was pressed: `steps` 0 opens or tidies the reply, otherwise the chat moves that
     /// many stops shorter (positive) or fuller.
-    func textBubbleCell(_ cell: TextBubbleCell, pressedCleanMark address: URL, steps: Int)
+    func textBubbleCell(_ cell: TextBubbleCell, took act: CleanMark.Choice.Act, onCleanMark address: URL)
 }
 
 struct ChatRow: Hashable {
@@ -75,8 +75,6 @@ struct ChatRow: Hashable {
         case videos([FileReference])
         /// The line under a turn's pictures that opens everything the agent worked through.
         case pictureFeed(PictureFeedLine)
-        /// The line under a reply Clean tidied: the stop, the words saved, and Show all.
-        case cleanBar(CleanBar)
         /// A reply held until it is tidied, drawn in its place as what is on its way.
         case cleanHolding(CleanHolding)
         /// The questions a tidied reply asks, as buttons.

@@ -3,11 +3,10 @@ import Foundation
 
 /// What a press under an agent's words opens: the reply Clean tidied (its stop, how many words it
 /// saved, who tidied it), the status lines folded under its newest one, or both at once. Drawn as a
-/// mark after the last word (`CleanMark`), or as a line where it has an offer to make.
+/// mark after the last word (`CleanMark`).
 public struct CleanBar: Sendable, Equatable, Hashable {
     public let key: String
     public let chat: String?
-    public let level: CleanLevel
     public let name: String
     public let wordsBefore: Int
     public let wordsAfter: Int
@@ -17,8 +16,6 @@ public struct CleanBar: Sendable, Equatable, Hashable {
     public let unfolded: Bool
     /// A model's version is being written.
     public let writing: Bool
-    /// The stop the chat could move to, because the person keeps opening replies whole.
-    public let suggestion: CleanLevel?
     /// How many status lines are folded above the newest one (`CleanUpdates`); 0 where none are.
     public let folded: Int
     /// The run of status lines folded above a line that was itself tidied, which the same press opens.
@@ -39,15 +36,15 @@ public struct CleanBar: Sendable, Equatable, Hashable {
     /// This reply's bar opening the run folded above it as well: whole only once both are.
     func folding(_ run: CleanBar) -> CleanBar {
         var both = CleanBar(
-            key: key, chat: chat, level: level, name: name, wordsBefore: wordsBefore, wordsAfter: wordsAfter,
+            key: key, chat: chat, name: name, wordsBefore: wordsBefore, wordsAfter: wordsAfter,
             writer: writer, place: place, unfolded: unfolded && run.unfolded, writing: writing,
-            suggestion: suggestion, folded: run.folded)
+            folded: run.folded)
         both.updates = run.key
         return both
     }
 
     /// Opens everything the bar stands for, or folds it all again.
-    public func toggle() { CleanUnfold.toggle(key, updates: updates, chat: chat, level: level) }
+    public func toggle() { CleanUnfold.toggle(key, updates: updates) }
 
     /// Who tidied, for an accessibility label and a tooltip.
     public var credit: String {
@@ -57,10 +54,10 @@ public struct CleanBar: Sendable, Equatable, Hashable {
         return Localized.text("Tidied by %@", writer)
     }
 
-    public var toggleTitle: String { unfolded ? Localized.text("Show less") : Localized.text("Show all") }
+    public var toggleTitle: String { Self.toggleTitle(unfolded: unfolded) }
 
-    public var suggestionTitle: String? {
-        suggestion.map { Localized.text("Read this chat at %@?", $0.title) }
+    static func toggleTitle(unfolded: Bool) -> String {
+        unfolded ? Localized.text("Show less") : Localized.text("Show all")
     }
 }
 
@@ -166,9 +163,9 @@ public enum CleanTranscript {
         CleanReceipt.count(key, saved: unfolded ? 0 : result.wordsBefore - result.wordsAfter)
         if result.wordsBefore >= previewWords, !staysHere { CleanPreviewSource.offer(text) }
         let bar = CleanBar(
-            key: key, chat: chat, level: level, name: recipe.name(of: level), wordsBefore: result.wordsBefore,
+            key: key, chat: chat, name: recipe.name(of: level), wordsBefore: result.wordsBefore,
             wordsAfter: result.wordsAfter, writer: result.writer, place: result.place, unfolded: unfolded,
-            writing: writing, suggestion: CleanUnfold.suggestion(for: chat, at: level), folded: 0)
+            writing: writing, folded: 0)
         return CleanShown(
             text: unfolded ? text : result.text, bar: bar, decisions: result.decisions, write: write && !unfolded)
     }
@@ -207,9 +204,9 @@ public enum CleanTranscript {
         let (result, writing) = desk.result(
             key: "preview", text: text, level: level, recipe: recipe, eligible: settled)
         let bar = CleanBar(
-            key: "preview", chat: nil, level: level, name: recipe.name(of: level), wordsBefore: result.wordsBefore,
+            key: "preview", chat: nil, name: recipe.name(of: level), wordsBefore: result.wordsBefore,
             wordsAfter: result.wordsAfter, writer: result.writer, place: result.place, unfolded: false,
-            writing: writing, suggestion: nil, folded: 0)
+            writing: writing, folded: 0)
         return CleanShown(text: result.text, bar: bar, decisions: result.decisions)
     }
 
@@ -572,13 +569,11 @@ public struct CleanReading: Sendable {
 public enum CleanMark {
     static let scheme = "tailscode-clean"
 
-    /// A reply keeps its line instead of the mark when the line offers a fuller stop, since a glyph
-    /// cannot carry the offer.
-    public static func fits(_ bar: CleanBar) -> Bool { bar.suggestion == nil }
-
     /// Expand while the reply is tidied, compress once it is open whole.
-    public static func symbol(_ bar: CleanBar) -> String {
-        bar.unfolded ? "rectangle.compress.vertical" : "rectangle.expand.vertical"
+    public static func symbol(_ bar: CleanBar) -> String { symbol(unfolded: bar.unfolded) }
+
+    private static func symbol(unfolded: Bool) -> String {
+        unfolded ? "rectangle.compress.vertical" : "rectangle.expand.vertical"
     }
 
     /// The mark as a character, for a toolkit whose text cannot hold a symbol image: down while the
@@ -600,30 +595,70 @@ public enum CleanMark {
         parts.host = "toggle"
         parts.queryItems = [
             URLQueryItem(name: "key", value: bar.key),
-            URLQueryItem(name: "level", value: String(bar.level.rawValue)),
         ] + (bar.chat.map { [URLQueryItem(name: "chat", value: $0)] } ?? [])
             + (bar.updates.map { [URLQueryItem(name: "updates", value: $0)] } ?? [])
         return parts.url ?? URL(fileURLWithPath: "/")
     }
 
-    /// The chat a mark's address names, for moving the whole chat a stop shorter or fuller.
-    public static func chat(_ address: URL) -> String? {
+    private static func value(_ name: String, in address: URL) -> String? {
         guard owns(address) else { return nil }
-        return URLComponents(url: address, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "chat" }?.value
+        return URLComponents(url: address, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == name }?.value
     }
 
-    /// Opens the reply a mark's address names whole, or tidies it again. False for any other
-    /// address, which the caller opens as it would.
+    /// Opens what a mark's address names whole, or tidies it again. False for any other address,
+    /// which the caller opens as it would.
     @discardableResult
     public static func press(_ address: URL) -> Bool {
-        guard address.scheme == scheme,
-            let items = URLComponents(url: address, resolvingAgainstBaseURL: false)?.queryItems,
-            let key = items.first(where: { $0.name == "key" })?.value,
-            let level = items.first(where: { $0.name == "level" })?.value.flatMap(Int.init).flatMap(CleanLevel.init)
-        else { return false }
-        CleanUnfold.toggle(
-            key, updates: items.first { $0.name == "updates" }?.value,
-            chat: items.first { $0.name == "chat" }?.value, level: level)
+        guard let key = value("key", in: address) else { return false }
+        CleanUnfold.toggle(key, updates: value("updates", in: address))
         return true
+    }
+
+    /// What a mark does besides its press, for the menu a hold or a secondary click opens on it.
+    public struct Choice: Sendable, Equatable {
+        public enum Act: Sendable, Equatable {
+            case toggle
+            /// The whole chat, one stop shorter or fuller.
+            case shorter
+            case fuller
+        }
+
+        public let title: String
+        /// An SF Symbol, for a client whose menus carry pictures.
+        public let symbol: String
+        public let act: Act
+    }
+
+    /// The press first, then the stops the chat can still move to from where it is read now.
+    public static func choices(_ address: URL, surface: CleanSurface) -> [Choice] {
+        guard let key = value("key", in: address) else { return [] }
+        let unfolded = CleanUnfold.isOpen(key, updates: value("updates", in: address))
+        var choices = [
+            Choice(title: CleanBar.toggleTitle(unfolded: unfolded), symbol: symbol(unfolded: unfolded), act: .toggle)
+        ]
+        guard let chat = value("chat", in: address) else { return choices }
+        let level = CleanSetting.current.level(chat: CleanChatLevels.level(for: chat), surface: surface)
+        if level.shorter() != level {
+            choices.append(
+                Choice(title: Localized.text("Shorter in this chat"), symbol: "text.badge.minus", act: .shorter))
+        }
+        if level.fuller() != level {
+            choices.append(Choice(title: Localized.text("Fuller in this chat"), symbol: "text.badge.plus", act: .fuller))
+        }
+        return choices
+    }
+
+    /// Does what a choice says, and gives back the stop the chat landed on when it moved.
+    @discardableResult
+    public static func take(_ act: Choice.Act, at address: URL, surface: CleanSurface) -> CleanLevel? {
+        switch act {
+        case .toggle:
+            press(address)
+            return nil
+        case .shorter, .fuller:
+            return value("chat", in: address).flatMap {
+                CleanChatLevels.nudge($0, by: act == .shorter ? 1 : -1, surface: surface)
+            }
+        }
     }
 }

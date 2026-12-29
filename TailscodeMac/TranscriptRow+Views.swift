@@ -26,7 +26,7 @@ extension TranscriptRow {
                     RowKit.verb(PlainReading.title) {
                         context?.copyPlainAnswer?(rowKey)
                     },
-                ] + (mark.map { mark in [RowKit.verb(mark.spoken) { CleanMark.press(mark.address) }] } ?? [])
+                ] + (mark.map { Self.cleanVerbs($0, context: context) } ?? [])
             }
             return label
         case .codeBlock(let language, let body):
@@ -94,8 +94,6 @@ extension TranscriptRow {
             return Self.failedTurn(turn, context: context)
         case .responseStats(let stats):
             return Self.responseStats(stats)
-        case .cleanBar(let bar):
-            return Self.cleanBar(bar, context: context)
         case .cleanHolding(let holding):
             return CleanHoldingView(holding)
         case .cleanAsking(let asking):
