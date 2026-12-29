@@ -294,7 +294,12 @@ The card sits at the call that began the run, as `SubagentCard` does. It keeps o
 
 - **A peer chat is an ordinary chat on its server.** Under the title it has one line, "Asked by **Opus** in "Mushroom game"", which opens the lead's chat on any client that holds the lead's server.
 - **The person can talk to a peer directly.** What they say is marked in the transcript `peer_read` gives the lead ("the person said: …"), and the placeholder line says "Opus sees what you say".
-- **In the chat list, peer chats nest under their lead** behind a "4 peers" disclosure, open while any of them is working. They never appear as rows of their own on Home's recents. Search finds them. On a list that lacks the lead's server, a peer chat's second line says "for Mushroom game on macbook".
+- **In the chat list, peer chats nest under their lead** behind a "4 peers" disclosure, open while any of them is working. Search finds them. On a list that lacks the lead's server, a peer chat's second line says "for Mushroom game on macbook".
+- **On Home, a lead's peers stand under its card, a line each** (`HomePeers`, `PeerLines` in Core), and never as rows of their own. A line is the peer's state mark, its title, the word its state needs ("waits for you", "failed", "pending", "offline"), and its machine when that is not the lead's. A press opens the peer's chat.
+  - **Three lines at most** (`PeerLineLimit.lines`): failures nobody has read, then work, then what is pending, the oldest first within each so a line holds still. **A peer that waits for the person always has a line**, however many there are.
+  - **The rest is one foot**: "2 more · 2 done", or "3 peers · Done" with no line above it when all of them are over. A press draws every peer in place. A foot never stands for a single peer: that one is drawn.
+  - **The lead stands where its peers need it.** One whose peer waits is filed under NEEDS YOU and one whose peer works under WORKING, neither of which hides a row behind a foot.
+  - **How a run stands is asked of the lead's server** (`PeerRunDesk`), because a listing calls a peer that stopped for a permission working and one that failed at rest. Beside a chat list, where Home draws questions and no bands, a waiting peer has its question there.
 - **The Agents board shows runs under the lead,** with the machine chip, and once only: not again under the peer's own server.
 - **The Live Activity** gains a detail key, `peers`, for the count working. A small card reads "Opus · 3 peers".
 - **Notifications:** the lead's ending notifies as any work ending does. A peer finishing does not notify. A peer approval does.

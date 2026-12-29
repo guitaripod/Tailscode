@@ -26,10 +26,7 @@ extension HomeViewController {
                     section = Self.headedSection(columns: wide ? 2 : 1, estimatedHeight: 150)
                 case .needsYou, .working, .pending, .pinned, .review, .saved, .recent:
                     section = Self.bandSection(environment) { [weak self] indexPath in
-                        guard let self, let item = self.dataSource.itemIdentifier(for: indexPath)
-                        else { return false }
-                        if case .more = item { return true }
-                        return false
+                        self?.divider(under: indexPath) ?? .words
                     }
                 }
             } else {
@@ -343,10 +340,21 @@ extension HomeViewController {
         return section
     }
 
+    /// The line under a row of a band: from where its words begin, across the card under a foot, or
+    /// none between a lead and the peers that stand under it.
+    private enum Divider { case words, whole, hidden }
+
+    private func divider(under indexPath: IndexPath) -> Divider {
+        let next = IndexPath(item: indexPath.item + 1, section: indexPath.section)
+        if dataSource.itemIdentifier(for: next)?.peerLine != nil { return .hidden }
+        if case .more = dataSource.itemIdentifier(for: indexPath) { return .whole }
+        return .words
+    }
+
     /// A band is one grouped list: the rows of one kind of attention, sharing a surface, with the
     /// separator starting where the text does so the state tiles read as one column.
     private static func bandSection(
-        _ environment: NSCollectionLayoutEnvironment, isFooter: @escaping (IndexPath) -> Bool
+        _ environment: NSCollectionLayoutEnvironment, divider: @escaping (IndexPath) -> Divider
     ) -> NSCollectionLayoutSection {
         var configuration = UICollectionLayoutListConfiguration.themed(.insetGrouped)
         configuration.headerMode = .supplementary
@@ -354,8 +362,10 @@ extension HomeViewController {
         let inset = ChatRowContentView.textInset(for: environment.traitCollection)
         configuration.itemSeparatorHandler = { indexPath, separators in
             var out = separators
+            let line = divider(indexPath)
+            if line == .hidden { out.bottomSeparatorVisibility = .hidden }
             out.bottomSeparatorInsets = NSDirectionalEdgeInsets(
-                top: 0, leading: isFooter(indexPath) ? 0 : inset, bottom: 0, trailing: 0)
+                top: 0, leading: line == .whole ? 0 : inset, bottom: 0, trailing: 0)
             return out
         }
         let section = NSCollectionLayoutSection.list(using: configuration, layoutEnvironment: environment)
@@ -442,6 +452,12 @@ extension HomeViewController {
         let moreCell = UICollectionView.CellRegistration<ChatRowCell, HomeMoreCard> {
             cell, _, card in Self.dress(cell, foot: card.foot)
         }
+        let peerCell = UICollectionView.CellRegistration<ChatRowCell, HomePeerCard> {
+            cell, _, card in Self.dress(cell, line: .peer(card.facts), attention: card.band == .needsYou)
+        }
+        let peerFootCell = UICollectionView.CellRegistration<ChatRowCell, HomePeerFootCard> {
+            cell, _, card in Self.dress(cell, line: .foot(card.foot), attention: card.band == .needsYou)
+        }
         let placeholderCell = UICollectionView.CellRegistration<RecentPlaceholderCell, Int> {
             _, _, _ in
         }
@@ -492,6 +508,12 @@ extension HomeViewController {
             case .more(let card):
                 return collectionView.dequeueConfiguredReusableCell(
                     using: moreCell, for: indexPath, item: card)
+            case .peer(let card):
+                return collectionView.dequeueConfiguredReusableCell(
+                    using: peerCell, for: indexPath, item: card)
+            case .peerFoot(let card):
+                return collectionView.dequeueConfiguredReusableCell(
+                    using: peerFootCell, for: indexPath, item: card)
             case .placeholder(let index):
                 return collectionView.dequeueConfiguredReusableCell(
                     using: placeholderCell, for: indexPath, item: index)
@@ -519,7 +541,7 @@ extension HomeViewController {
         let reading = bandReadings[section]
         switch section {
         case .needsYou, .asks:
-            view.configure(title: String(localized: "Needs you"), count: count, needsYou: true)
+            view.configure(title: String(localized: "Needs you"), count: reading?.total ?? count, needsYou: true)
         case .working:
             view.configure(
                 title: String(localized: "Working"), count: reading?.total ?? count,

@@ -191,6 +191,8 @@ final class AskCardCell: ContentCardCell {
     private let badge = ActivityBadgeView(pointSize: 16)
     private let titleLabel = UILabel()
     private let leadLabel = UILabel()
+    /// Whom a peer that asks works for.
+    private let peerLabel = UILabel()
     private let ageLabel = UILabel()
     private let commandLabel = UILabel()
     private let commandSurface = UIView()
@@ -219,6 +221,9 @@ final class AskCardCell: ContentCardCell {
         leadLabel.font = Theme.Ramp.font(.panelDetail)
         leadLabel.textColor = Theme.Color.secondaryLabel
         leadLabel.numberOfLines = 2
+
+        peerLabel.font = Theme.Ramp.font(.panelFootnote)
+        peerLabel.textColor = Theme.Color.secondaryLabel
 
         ageLabel.font = ChatRowContentView.figureFont
         ageLabel.textColor = Theme.Color.secondaryLabel
@@ -274,7 +279,7 @@ final class AskCardCell: ContentCardCell {
                 self?.onOpen?()
             }, for: .touchUpInside)
 
-        let titles = UIStackView(arrangedSubviews: [titleLabel, leadLabel])
+        let titles = UIStackView(arrangedSubviews: [titleLabel, peerLabel, leadLabel])
         titles.axis = .vertical
         titles.spacing = 2
         let head = UIStackView(arrangedSubviews: [tile, titles, ageLabel])
@@ -315,6 +320,8 @@ final class AskCardCell: ContentCardCell {
         tile.backgroundColor = facts.icon.tone.color.withAlphaComponent(0.14)
         badge.show(facts.icon, spoken: nil)
         titleLabel.text = facts.title
+        peerLabel.text = facts.peerLine
+        peerLabel.isHidden = facts.peerLine == nil
         ageLabel.text = facts.figure
         if let news = facts.news {
             leadLabel.text = news.lead
@@ -326,7 +333,7 @@ final class AskCardCell: ContentCardCell {
         }
         metaLabel.attributedText = ChatRowFacts.metaText(
             facts.plan.metaLadder[0], mark: facts.plan.projectMark, chipTrails: false)
-        accessibilityElements = [titleLabel, leadLabel, commandLabel, openButton]
+        accessibilityElements = [titleLabel, peerLabel, leadLabel, commandLabel, openButton]
         openButton.accessibilityLabel = String(localized: "Open \(facts.title)")
     }
 }

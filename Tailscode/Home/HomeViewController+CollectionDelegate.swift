@@ -9,6 +9,7 @@ extension HomeViewController: UICollectionViewDelegate {
         switch boardItem(at: indexPath) {
         case .chat(let card): warm(card.entry)
         case .ask(let card): warm(card.entry)
+        case .peer(let card): warm(card.entry)
         default: break
         }
     }
@@ -54,6 +55,10 @@ extension HomeViewController: UICollectionViewDelegate {
             openSaved(card.chat)
         case .more(let card):
             pressFoot(card.foot)
+        case .peer(let card):
+            openChat(for: card.entry)
+        case .peerFoot(let card):
+            pressPeers(of: card.lead)
         }
     }
 
@@ -74,8 +79,11 @@ extension HomeViewController: UICollectionViewDelegate {
                 state: card.row.state)
         case .ask(let card):
             return sessionMenu(for: card.entry, allowDelete: false, state: .awaitingApproval)
+        case .peer(let card):
+            return sessionMenu(
+                for: card.entry, allowDelete: !card.row.state.isInFlight, state: card.row.state)
         case .status, .schedule, .machineNews, .shelfBar, .masters, .glance, .quota, .alert, .demoNudge, .proInvitation,
-            .more, .placeholder:
+            .more, .peerFoot, .placeholder:
             return nil
         }
     }

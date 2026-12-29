@@ -302,8 +302,11 @@ public struct HomeBoard: Equatable, Sendable {
     /// conversation arrives in the listing's own order (newest first), so the recent band takes the
     /// first few it meets while still counting the rest; only the four bands that re-order what
     /// they hold (waiting, working, pending, pinned) keep every member to sort.
+    ///
+    /// - Parameter peers: the peer chats behind the rows, which can lift their lead into the band
+    ///   their own state asks for (``HomePeers/lift(_:)``).
     public static func bands<Row: HomeRow>(
-        rows: [Row], limits: HomeBandLimits = .phone
+        rows: [Row], limits: HomeBandLimits = .phone, peers: HomePeers<Row>? = nil
     ) -> [Band<Row>] {
         var needs: [Row] = []
         var working: [Row] = []
@@ -318,10 +321,11 @@ public struct HomeBoard: Equatable, Sendable {
         let recentLimit = limits.limit(for: .recent) ?? 0
         for row in rows {
             let section: SessionSection
-            if row.state.needsYou {
+            let lift = peers?.lift(row.entry)
+            if row.state.needsYou || lift == .needsYou {
                 section = .needsYou
                 needs.append(row)
-            } else if row.state.isInFlight {
+            } else if row.state.isInFlight || lift == .working {
                 section = .working
                 working.append(row)
             } else if row.state.isPending {

@@ -167,6 +167,11 @@ final class HomeViewController: UIViewController {
     var lastTickAt = Date()
     /// How far RECENT has been opened past its limit on this screen.
     var recentReach = HomeReach()
+    /// The leads whose every peer is drawn on this screen, by their key.
+    var openPeers: Set<String> = []
+    /// What the leads' servers last said of the runs behind their peer chats.
+    var peerRuns = PeerRunDesk()
+    var peerRunsTask: Task<Void, Never>?
     /// Whether RECENT is drawn with chats still below its foot, which is when scrolling to the
     /// foot brings the next page.
     var canReachFurther = false

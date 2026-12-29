@@ -317,6 +317,16 @@ final class ActivityBadgeView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Draws the mark at another size, for a line whose words grow with the reader's type.
+    func resize(to pointSize: CGFloat) {
+        guard pointSize != self.pointSize else { return }
+        self.pointSize = pointSize
+        hourglass?.removeFromSuperview()
+        hourglass = nil
+        invalidateIntrinsicContentSize()
+        apply()
+    }
+
     override var intrinsicContentSize: CGSize {
         CGSize(width: pointSize + 6, height: pointSize + 6)
     }

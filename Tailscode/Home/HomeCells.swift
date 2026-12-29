@@ -49,6 +49,8 @@ enum HomeItem: Hashable {
     case quota(QuotaCard)
     case saved(SavedCard)
     case more(HomeMoreCard)
+    case peer(HomePeerCard)
+    case peerFoot(HomePeerFootCard)
     case placeholder(Int)
 }
 
@@ -59,7 +61,7 @@ extension HomeItem {
     /// handlers made from the old value, which only the registration hands the new one.
     var redrawsInPlace: Bool {
         switch self {
-        case .chat, .saved, .status, .glance, .shelfBar, .quota, .more: return true
+        case .chat, .saved, .status, .glance, .shelfBar, .quota, .more, .peer, .peerFoot: return true
         case .schedule, .machineNews, .masters, .alert, .demoNudge, .proInvitation, .ask, .placeholder:
             return false
         }
@@ -124,6 +126,11 @@ extension HomeItem {
             hasher.combine(card.facts.signature)
         case .more(let card):
             hasher.combine(card.foot)
+        case .peer(let card):
+            hasher.combine(card.signature)
+        case .peerFoot(let card):
+            hasher.combine(card.foot)
+            hasher.combine(card.band)
         case .placeholder(let index):
             hasher.combine(index)
         }

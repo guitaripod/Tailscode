@@ -57,12 +57,6 @@ struct PeerNestingTests {
         #expect(folds.isOpen("lead", peers: [idle]))
     }
 
-    @Test("Home's bands keep a lead and leave its peers' chats under it")
-    func homeKeepsLeadsOnly() {
-        let rows = [F.row(F.entry("lead")), peer("astra", of: "lead"), peer("qwen", of: "gone")]
-        #expect(PeerNesting.leadsOnly(rows).map(\.entry.session.id) == ["lead", "qwen"])
-    }
-
     @Test("A peer chat is archived while its lead is, and back when the lead is")
     func peersFollowTheLeadIntoTheArchive() {
         let astra = peer("astra", of: "lead").entry.session

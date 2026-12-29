@@ -133,7 +133,7 @@ extension HomeViewController {
         let folds = today ? [] : readings.folds
         let servers = viewModel.realServers
         let down = hasLoadedOnce ? servers.filter { viewModel.unreachable.contains($0.id) } : []
-        let presence = SessionActivity.shared.presenceSummary()
+        let presence = boardPresence()
         let missed = Dictionary(
             ActivityInbox.all().map { ($0.sessionID, $0.reason) }, uniquingKeysWith: { first, _ in first })
         let input = HomeBoardWalk.Input(
@@ -148,9 +148,10 @@ extension HomeViewController {
                     trail: readings.trail)
                 : nil,
             dress: HomeBoardWalk.Dress(
-                observedAt: viewModel.observedAt, asks: SessionActivity.shared.approvalAsks(), missed: missed,
+                observedAt: viewModel.observedAt, asks: peerRuns.asks.merging(SessionActivity.shared.approvalAsks()) { $1 },
+                missed: missed,
                 preset: ChatListSettingsStore.current.preset, masters: MasterDesk.shared.board,
-                shut: today ? Set(SessionSection.allCases) : folds))
+                shut: today ? Set(SessionSection.allCases) : folds, openPeers: openPeers))
         return BoardPlan(
             input: input, readings: readings, presence: presence, missed: missed, today: today,
             folds: folds, servers: servers, down: down)
@@ -223,19 +224,17 @@ extension HomeViewController {
             snapshot.appendItems([.proInvitation(card)], toSection: .proInvitation)
         }
 
-        func cards(_ section: SessionSection) -> [HomeItem] { (walk.cards[section] ?? []).map(HomeItem.chat) }
+        func led(_ item: HomeItem, by key: String) -> [HomeItem] { [item] + (walk.peers[key]?.items ?? []) }
+        func cards(_ section: SessionSection) -> [HomeItem] {
+            (walk.cards[section] ?? []).flatMap { led(.chat($0), by: HomeBoardWalk.key($0.entry)) }
+        }
         let bands = Dictionary(uniqueKeysWithValues: walk.bands.map { ($0.section, $0) })
         if today {
-            let asks = (bands[.needsYou]?.rows ?? []).map { seed -> HomeItem in
-                let id = seed.entry.session.id
+            let waiting = (bands[.needsYou]?.rows ?? []).filter(\.state.needsYou) + walk.waitingPeers
+            let asks = waiting.map { seed -> HomeItem in
                 let row = SessionRowModel(
                     seed: seed, observedAt: viewModel.observedAt[seed.entry.profileID])
-                return .ask(
-                    AskCard(
-                        row: row,
-                        facts: ChatRowFacts(
-                            row: row, vocabulary: vocabulary,
-                            ask: SessionActivity.shared.approvalAsk(for: id), missed: missed[id])))
+                return .ask(askCard(for: row, vocabulary: vocabulary, missed: missed[seed.entry.session.id]))
             }
             if !asks.isEmpty {
                 snapshot.appendSections([.asks])
@@ -259,7 +258,10 @@ extension HomeViewController {
             guard let band = bands[section] else { continue }
             let id = HomeSection(section)
             snapshot.appendSections([id])
-            bandCounts[id] = (band.total, band.fresh)
+            bandCounts[id] = (
+                section == .needsYou
+                    ? band.rows.count(where: \.state.needsYou) + walk.waitingPeers.count : band.total,
+                band.fresh)
             guard !folds.contains(section) else { continue }
             snapshot.appendItems(uniqued(cards(section), in: id), toSection: id)
         }
@@ -268,7 +270,10 @@ extension HomeViewController {
             bandCounts[.saved] = (savedCards.count, savedCards.count { $0.facts.unread })
             if !folds.contains(.saved) {
                 snapshot.appendItems(
-                    uniqued(savedCards.map(HomeItem.saved), in: .saved), toSection: .saved)
+                    uniqued(
+                        savedCards.flatMap {
+                            led(.saved($0), by: HomeBoardWalk.key($0.chat.profileID, $0.chat.sessionID))
+                        }, in: .saved), toSection: .saved)
             }
         }
         if !today, let band = bands[.recent] {
@@ -305,9 +310,9 @@ extension HomeViewController {
         mark("compare")
         let rowItems = snapshot.itemIdentifiers.filter {
             switch $0 {
-            case .chat, .ask, .saved, .placeholder: return true
+            case .chat, .ask, .saved, .placeholder, .peer: return true
             case .status, .schedule, .machineNews, .shelfBar, .masters, .glance, .quota, .alert, .demoNudge, .proInvitation,
-                .more:
+                .more, .peerFoot:
                 return false
             }
         }.count
@@ -441,6 +446,10 @@ extension HomeViewController {
     /// the scroll — is dressed again from its newest value.
     func redrawIfStale(_ cell: UICollectionViewCell, at indexPath: IndexPath) {
         guard let item = boardItem(at: indexPath), let row = cell as? ChatRowCell else { return }
+        if let line = item.peerLine {
+            if (row.contentConfiguration as? HomePeerLineConfiguration)?.line != line { dress(cell, with: item) }
+            return
+        }
         let facts: ChatRowFacts
         switch item {
         case .chat(let card): facts = card.facts
@@ -467,6 +476,10 @@ extension HomeViewController {
             (cell as? QuotaCardCell)?.configure(card)
         case .more(let card):
             (cell as? ChatRowCell).map { Self.dress($0, foot: card.foot) }
+        case .peer(let card):
+            (cell as? ChatRowCell).map { Self.dress($0, line: .peer(card.facts), attention: card.band == .needsYou) }
+        case .peerFoot(let card):
+            (cell as? ChatRowCell).map { Self.dress($0, line: .foot(card.foot), attention: card.band == .needsYou) }
         case .schedule, .machineNews, .masters, .alert, .demoNudge, .proInvitation, .ask, .placeholder:
             return
         }

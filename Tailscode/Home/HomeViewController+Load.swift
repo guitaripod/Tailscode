@@ -136,19 +136,14 @@ extension HomeViewController {
                 ChatRowCard(
                     row: row,
                     facts: ChatRowFacts(
-                        row: row, vocabulary: appliedVocabulary,
-                        ask: SessionActivity.shared.approvalAsk(for: card.entry.session.id),
+                        row: row, vocabulary: appliedVocabulary, ask: approvalAsk(for: card.entry.session.id),
                         missed: appliedMissed[card.entry.session.id], section: card.band),
                     band: card.band))
         case .ask(let card):
-            let row = retimed(card.row, at: now)
             return .ask(
-                AskCard(
-                    row: row,
-                    facts: ChatRowFacts(
-                        row: row, vocabulary: appliedVocabulary,
-                        ask: SessionActivity.shared.approvalAsk(for: card.entry.session.id),
-                        missed: appliedMissed[card.entry.session.id])))
+                askCard(
+                    for: retimed(card.row, at: now), vocabulary: appliedVocabulary,
+                    missed: appliedMissed[card.entry.session.id]))
         case .saved(let card):
             return .saved(SavedCard(chat: card.chat, unread: card.facts.unread))
         default:
@@ -242,6 +237,7 @@ extension HomeViewController {
         HomeQuickActions.retireResume()
         updateComposer()
         applySnapshot()
+        askPeerRuns()
         await adoptDeliveredNotices()
         startEnrichment(force: reason == .user)
     }

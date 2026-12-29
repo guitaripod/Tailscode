@@ -40,16 +40,6 @@ public struct PeerNesting: Sendable {
         }
         return PeerNesting(sections: kept, peers: peers, orphanLines: orphanLines)
     }
-
-    /// The rows with every peer chat whose lead is among them left out: Home's bands show the lead,
-    /// never its peers' chats as rows of their own.
-    public static func leadsOnly<Row: HomeRow>(_ rows: [Row]) -> [Row] {
-        let leads = Set(rows.filter { $0.entry.session.askedBy == nil }.map(\.entry.session.id))
-        return rows.filter { row in
-            guard let lead = row.entry.session.askedBy?.sessionID else { return true }
-            return !leads.contains(lead)
-        }
-    }
 }
 
 /// Which leads show their peer chats: a fold stands open by itself while any of its peers works or

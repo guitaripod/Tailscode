@@ -46,6 +46,8 @@ struct HomeBoardWalk: Sendable {
         let masters: MasterBoard
         /// The bands that draw no rows: the shut ones, and every one beside a chat list.
         let shut: Set<SessionSection>
+        /// The leads whose every peer is drawn, by their key.
+        let openPeers: Set<String>
     }
 
     /// What the status sentence reads besides the rows, present only when the board shows one.
@@ -62,6 +64,10 @@ struct HomeBoardWalk: Sendable {
     /// The cards of every band that draws its rows, worded.
     let cards: [SessionSection: [ChatRowCard]]
     let saved: [SavedCard]
+    /// What stands under each card that leads peers, by its key.
+    let peers: [String: HomePeerGroup]
+    /// The peers that wait for the person, for a board that draws questions and no bands.
+    let waitingPeers: [HomeRowSeed]
     let status: HomeStatus?
     let hasNews: Bool
 
@@ -73,7 +79,7 @@ struct HomeBoardWalk: Sendable {
     struct Base: Sendable {
         let key: Key
         let seeds: [HomeRowSeed]
-        let leads: [HomeRowSeed]
+        let peers: HomePeers<HomeRowSeed>
         let vocabulary: ChatListVocabulary
         let hasNews: Bool
     }
@@ -106,13 +112,13 @@ struct HomeBoardWalk: Sendable {
         let fleet = Key(input)
         let base = kept.flatMap { $0.key == fleet ? $0 : nil } ?? walkFleet(input, key: fleet)
         let seeds = base.seeds
-        let saved = savedPicks(seeds: seeds, input: input)
+        let saved = savedPicks(seeds: seeds, peers: base.peers, input: input)
         let savedKeys = Set(saved.map { key($0.chat.profileID, $0.chat.sessionID) })
-        let leads = base.leads
+        let leads = base.peers.leads
         let bands = HomeBoard.bands(
             rows: savedKeys.isEmpty
                 ? leads : leads.filter { !savedKeys.contains(key($0.entry.profileID, $0.entry.session.id)) },
-            limits: input.limits)
+            limits: input.limits, peers: base.peers)
         let status = input.status.map {
             HomeStatus.reading(
                 rows: seeds, offline: $0.offline,
@@ -121,6 +127,9 @@ struct HomeBoardWalk: Sendable {
         let walk = HomeBoardWalk(
             isEmpty: seeds.isEmpty, vocabulary: base.vocabulary, bands: bands,
             cards: cards(bands, vocabulary: base.vocabulary, dress: input.dress), saved: saved,
+            peers: groups(under: bands, saved: saved, base: base, dress: input.dress),
+            waitingPeers: leads.filter { base.peers.lift($0.entry) == .needsYou }
+                .flatMap { base.peers.peers(of: $0.entry).filter(\.state.needsYou) },
             status: status, hasNews: base.hasNews)
         return (walk, base)
     }
@@ -145,6 +154,48 @@ struct HomeBoardWalk: Sendable {
         return cards
     }
 
+    /// The lines under every drawn card that leads peers: the cards of the bands that are open, and
+    /// the saved ones, whose rows are bookmarks and whose leads stand in no band.
+    private static func groups(
+        under bands: [HomeBoard.Band<HomeRowSeed>], saved: [SavedCard], base: Base, dress: Dress
+    ) -> [String: HomePeerGroup] {
+        guard base.peers.leads.count < base.seeds.count else { return [:] }
+        var groups: [String: HomePeerGroup] = [:]
+        for band in bands where !dress.shut.contains(band.section) {
+            for seed in band.rows {
+                let peers = base.peers.peers(of: seed.entry)
+                groups[key(seed.entry)] = group(peers, under: seed.entry, band: band.section, dress: dress)
+            }
+        }
+        guard !saved.isEmpty, !dress.shut.contains(.saved) else { return groups }
+        let picked = Set(saved.map { key($0.chat.profileID, $0.chat.sessionID) })
+        for lead in base.peers.leads where picked.contains(key(lead.entry)) {
+            let peers = base.peers.peers(of: lead.entry)
+            groups[key(lead.entry)] = group(peers, under: lead.entry, band: .saved, dress: dress)
+        }
+        return groups
+    }
+
+    private static func group(
+        _ peers: [HomeRowSeed], under lead: SessionEntry, band: SessionSection, dress: Dress
+    ) -> HomePeerGroup? {
+        let leadKey = key(lead)
+        guard let lines = PeerLines(peers, open: dress.openPeers.contains(leadKey)) else { return nil }
+        let now = Date()
+        let leadTitle = SessionListViewController.displayTitle(lead.session.title)
+        return HomePeerGroup(
+            lines: lines.shown.map { seed in
+                let row = SessionRowModel(seed: seed, observedAt: dress.observedAt[seed.entry.profileID], now: now)
+                return HomePeerCard(
+                    row: row,
+                    facts: HomePeerLine(
+                        peer: seed, title: SessionListViewController.displayTitle(row.title), lead: lead,
+                        leadTitle: leadTitle),
+                    band: band)
+            },
+            foot: lines.foot.map { HomePeerFootCard(lead: leadKey, foot: $0, band: band) })
+    }
+
     private static func walkFleet(_ input: Input, key fleet: Key) -> Base {
         let pins = PinLookup(input.pins)
         let peers = PeerArchive(input.archived)
@@ -165,7 +216,7 @@ struct HomeBoardWalk: Sendable {
             entries: input.entries, saved: input.saved, presence: input.presence,
             unreachable: Set(input.unreachable), notices: input.notices, isUnread: input.unread)
         return Base(
-            key: fleet, seeds: seeds, leads: PeerNesting.leadsOnly(seeds),
+            key: fleet, seeds: seeds, peers: HomePeers(seeds),
             vocabulary: ChatListVocabulary(rows: seeds), hasNews: !sweep.isEmpty)
     }
 
@@ -179,13 +230,16 @@ struct HomeBoardWalk: Sendable {
         return (made.walk, made.base, threadTime() - began)
     }
 
-    /// The bookmarks Home shows: openable, not already on the board as a working, pending or pinned chat,
-    /// and no more than the saved band holds.
-    private static func savedPicks(seeds: [HomeRowSeed], input: Input) -> [SavedCard] {
+    /// The bookmarks Home shows: openable, not already on the board as a working, pending or pinned chat
+    /// or as one whose peers put it higher, and no more than the saved band holds.
+    private static func savedPicks(
+        seeds: [HomeRowSeed], peers: HomePeers<HomeRowSeed>, input: Input
+    ) -> [SavedCard] {
         guard !input.saved.isEmpty else { return [] }
         let listed = Set(input.entries.map { key($0.profileID, $0.session.id) })
         let kept = Set(
-            seeds.filter { $0.state.isInFlight || $0.state.isPending || $0.pinned }.map { key($0.entry.profileID, $0.entry.session.id) })
+            seeds.filter { $0.state.isInFlight || $0.state.isPending || $0.pinned || peers.lift($0.entry) != nil }
+                .map { key($0.entry) })
         return Array(
             input.saved.lazy
                 .filter { isOpenable($0, input: input, listed: listed) }
@@ -203,7 +257,9 @@ struct HomeBoardWalk: Sendable {
         return !input.hasLoadedOnce || input.unreachable.contains(chat.profileID)
     }
 
-    private static func key(_ profileID: String, _ sessionID: String) -> String {
+    static func key(_ entry: SessionEntry) -> String { key(entry.profileID, entry.session.id) }
+
+    static func key(_ profileID: String, _ sessionID: String) -> String {
         "\(profileID)\u{1}\(sessionID)"
     }
 
