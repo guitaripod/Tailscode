@@ -926,6 +926,7 @@ final class ChatViewController: UIViewController {
 
     let segmentMemo = SegmentRowMemo()
     var seamTracker = ModelSeamTracker()
+    var voiceTracker = ChatVoiceTracker()
     let brain = ChatBrainController()
     lazy var brainSearch = BrainSearchWarmer(
         store: brain.store, isVisible: { [weak self] in self?.view.window != nil },

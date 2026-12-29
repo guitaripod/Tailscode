@@ -128,6 +128,8 @@ struct TranscriptRow: Hashable {
         /// The answering model changed here: one flat line before the answer that the new model
         /// wrote, so the change is read where it happened and not inferred from a footer.
         case modelSeam(ModelSwitch)
+        /// Whose words follow, in a conversation more than one model speaks in.
+        case voice(ChatVoice)
         /// Where a chapter of the conversation began, above the message that opened it.
         case chapterHeading(ChapterHeading)
         /// The first row of a chat that was carried from another: where it came from, opening the
@@ -263,6 +265,8 @@ struct TranscriptRow: Hashable {
             return board.items.map(\.subject).joined(separator: " ")
         case .compaction(let compaction):
             return compaction.summary ?? ""
+        case .voice(let voice):
+            return voice.name
         case .modelSeam(let change):
             return change.line
         case .chapterHeading(let heading):

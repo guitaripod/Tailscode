@@ -9,11 +9,12 @@ final class ChatFaceView: NSView {
     private let ring = CALayer()
 
     /// - Parameter name: the model's word, which picks the face where its ID says nothing.
-    init(model: String, name: String, side: CGFloat, working: Bool) {
+    /// - Parameter known: the face it wears elsewhere, where that says more than its ID.
+    init(model: String, name: String, known: MarkLook? = nil, side: CGFloat, working: Bool) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
-        let mark = PeerInk.mark(model: model, name: name, side: side)
+        let mark = PeerInk.mark(model: model, name: name, known: known, side: side)
         addSubview(mark)
         ring.borderWidth = 1.5
         ring.isHidden = !working

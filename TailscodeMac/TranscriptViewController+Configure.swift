@@ -228,6 +228,10 @@ extension TranscriptViewController {
     /// and the brain's reading of the turns, and this is the one place the state is handed to it.
     func buildRows(_ messages: [ChatMessage], state: ConversationState) -> [TranscriptRow] {
         rowBuilder.catalog = composer.catalog
+        rowBuilder.ownModel = ActiveModel.recorded(entry?.session, catalog: composer.catalog)
+        context.agentType = backend?.agentType ?? .claudeCode
+        context.peerHome = entry?.profileID ?? ""
+        wirePeerVerbs()
         rowBuilder.chapters = state.chapters
         rowBuilder.cleanChat = entry?.session.id
         rowBuilder.staysHere = staysHere
@@ -362,7 +366,8 @@ extension TranscriptViewController {
         }
         context.askAgain = { [weak self] words in
             guard let self, !words.isEmpty else { return }
-            guard self.composer.sendAgain(words) else {
+            let asked = self.lastState?.messages.last { $0.role == .user }
+            guard self.composer.sendAgain(words, to: asked?.addressed ?? []) else {
                 self.onToast?(Localized.text("Send or clear what is in the composer first."))
                 return
             }

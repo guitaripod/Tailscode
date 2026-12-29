@@ -17,7 +17,8 @@ extension DemoWorld {
             .merging(chapterScripts) { current, _ in current }
             .merging(everydayClaudeScripts) { current, _ in current }
             .merging(swarmScripts) { current, _ in current }
-            .merging(linkScripts) { current, _ in current },
+            .merging(linkScripts) { current, _ in current }
+            .merging(guestsScripts) { current, _ in current },
         replyTurns: [claudeReplyA, claudeReplyB],
         interactive: true,
         sessions: counted([
@@ -60,7 +61,7 @@ extension DemoWorld {
                 id: "demo-c4", agentType: .claudeCode, title: "Explain the auth token refresh flow",
                 directory: "/Users/demo/dev/pulse-server", createdAt: ago(95_500), updatedAt: ago(94_000),
                 model: "claude-haiku-4-5", reasoningEffort: "low"),
-        ] + swarmSessions + linkSessions + rangeSessions + chapterSessions + everydayClaudeSessions),
+        ] + swarmSessions + linkSessions + guestsSessions + rangeSessions + chapterSessions + everydayClaudeSessions),
         models: [
             ModelInfo(
                 id: "claude-fable-5", name: "Fable 5", providerID: "anthropic",
@@ -79,7 +80,7 @@ extension DemoWorld {
             ModelInfo(
                 id: "claude-haiku-4-5", name: "Haiku 4.5", providerID: "anthropic",
                 capabilities: readsEverything, variants: [], contextWindow: 200_000),
-        ],
+        ] + guestsModels,
         defaultModelID: "claude-fable-5",
         reasoningEffortOptions: ["low", "medium", "high", "xhigh", "max", "ultracode"],
         health: ServerHealth(healthy: true, version: "1.2.0"),
@@ -93,6 +94,7 @@ extension DemoWorld {
             supportsGoals: true, supportsCompaction: true, supportsSchedules: true,
             supportsMachineAgents: true, supportsExperts: true, supportsTerminals: true, supportsPeers: true,
             supportsChatLinks: true,
+            supportsGuests: true,
             supportsLiveEffort: true, supportsUploads: true),
         quota: UsageQuota(
             providerName: "Claude", subtitle: "Ultra", source: "tailscode-server", live: true,
@@ -164,7 +166,8 @@ extension DemoWorld {
                     isCompleted: true),
             ],
         ].merging(swarmDemoEnabled ? [swarmSessionID: swarmRuns] : [:]) { current, _ in current }
-            .merging(linkRuns) { current, _ in current },
+            .merging(linkRuns) { current, _ in current }
+            .merging(guestsRuns) { current, _ in current },
         subagentScripts: [
             "agent-cache-audit": subagentCacheScript,
             "agent-test-shard": subagentShardScript,

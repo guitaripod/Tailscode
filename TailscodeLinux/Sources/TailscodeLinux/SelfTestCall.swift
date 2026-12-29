@@ -189,6 +189,10 @@ extension SelfTest {
             case "settings": report("settings: \(try checkSettingsPages()) claims hold")
             case "agent": report("background agent: \(try checkBackgroundAgent()) claims hold")
             case "carry": report("model seam and carry: \(try checkModelSeamAndCarry()) claims hold")
+            case "guests":
+                if !Gtk.hasDisplay { report("guests: no display"); exit(2) }
+                MatrixTheme.install()
+                report("guests: \(try checkGuests()) claims hold")
             case "paste": report("folded paste: \(try checkFoldedPaste()) claims hold")
             case "send": report("send moment: \(try checkSendMoment()) claims hold")
             case "workflow":

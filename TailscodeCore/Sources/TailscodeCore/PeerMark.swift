@@ -361,6 +361,32 @@ public enum PeerMark {
         character.isLetter || character.isNumber || character == "-" || character == "."
     }
 
+    /// The handles a message opens with, in order: "@opus", "@opus and @qwen", "Hey @opus". Anything
+    /// else before a handle makes it somebody the message speaks of.
+    static func opening(_ words: String, handles: [String]) -> [String] {
+        let names = Set(handles)
+        guard !names.isEmpty, words.contains("@") else { return [] }
+        var found: [String] = []
+        let pieces = words.split(whereSeparator: { $0.isWhitespace || $0 == "," }).lazy.map(String.init)
+        for (index, piece) in pieces.enumerated() {
+            if piece.first == "@" {
+                let handle = String(piece.dropFirst().prefix(while: isHandleCharacter))
+                let bare = handle.hasSuffix(".") ? String(handle.dropLast()) : handle
+                guard names.contains(bare) else { break }
+                if !found.contains(bare) { found.append(bare) }
+                continue
+            }
+            let word = piece.lowercased()
+            guard found.isEmpty ? index == 0 && greetings.contains(word) : joiners.contains(word) else { break }
+        }
+        return found
+    }
+
+    private static let greetings: Set<String> = ["hey", "hi", "hello", "ok", "okay", "so", "hei", "moi", "hej", "hallo", "hola", "ciao", "oi", "salut"]
+    private static let joiners: Set<String> = [
+        "&", "+", "and", "und", "y", "e", "et", "i", "och", "og", "ja", "と", "和", "、", "그리고",
+    ]
+
     /// Whether a handle may end at `index`: the words end there, or go on with something that is
     /// not part of a handle, after any full stops that close a sentence.
     private static func endsWord(_ characters: [Character], at index: Int) -> Bool {

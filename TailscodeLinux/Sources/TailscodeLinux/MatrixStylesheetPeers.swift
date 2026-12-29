@@ -19,6 +19,18 @@ extension MatrixStylesheet {
             from { opacity: 0.55; }
             to { opacity: 1; }
         }
+        .voice-row, .voice-row.flat { padding: 2px 8px 2px 0; min-height: 0; background: none; border-radius: 10px; }
+        button.voice-row:hover { background-color: \(canvasRaised); }
+        .voice-name { color: \(text); \(t(.cardTitle)) }
+        .voice-mark {
+            min-width: 14px; min-height: 14px; border-radius: 999px; border: 2px solid \(canvas);
+            font-size: 9px; font-weight: 700; color: \(canvas); background-color: \(textDim);
+        }
+        .voice-live { background-color: \(accent); }
+        .voice-attention { background-color: \(warn); }
+        .voice-danger { background-color: \(danger); }
+        .voice-quiet { background-color: \(rule); color: \(text); }
+        .voice-moves { animation: peer-breathe 1400ms ease-in-out infinite alternate; }
         .chat-face { border: 1.5px solid transparent; border-radius: 999px; padding: 1.5px; }
         .chat-face-working { border-color: \(accent); }
         .chat-thread {

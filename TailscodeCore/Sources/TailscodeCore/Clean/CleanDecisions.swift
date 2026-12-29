@@ -49,7 +49,7 @@ public enum CleanDecisions {
         var asking = false
         for (index, block) in blocks.enumerated() {
             if block.isHeading { asking = Self.asksFor(block.body) }
-            guard !block.isVerbatim, block.kind != .quote, !block.isHeading, index >= tail || asking,
+            guard !block.isVerbatim, block.kind != .quote, !block.isHeading, !Self.isPutToAModel(block.body), index >= tail || asking,
                 decisions.count < most
             else {
                 rest.append(block)
@@ -73,6 +73,14 @@ public enum CleanDecisions {
             }
         }
         return (decisions, Self.droppingEmptySections(rest))
+    }
+
+    /// A paragraph that opens with a handle is one model speaking to another (docs/guests.md), so
+    /// what it asks is not the person's to answer.
+    static func isPutToAModel(_ body: String) -> Bool {
+        let bare = body.drop { $0 == "*" || $0 == "_" || $0.isWhitespace }
+        guard bare.first == "@", let next = bare.dropFirst().first else { return false }
+        return next.isLetter || next.isNumber
     }
 
     /// A reply carrying the model's own chat-template tags (`</reasoning_end>`, `<tool call>`) is a

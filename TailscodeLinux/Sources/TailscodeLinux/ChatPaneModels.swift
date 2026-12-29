@@ -217,7 +217,7 @@ extension ChatPane {
 
     func observedModelID() -> String? {
         guard let messages = lastState?.messages else { return nil }
-        for message in messages.reversed() where message.role == .assistant {
+        for message in messages.reversed() where message.isOwnAnswer {
             if let id = message.modelID, !id.isEmpty { return id }
         }
         return nil
@@ -238,7 +238,7 @@ extension ChatPane {
 
     func observedEffort() -> String? {
         guard let messages = lastState?.messages else { return nil }
-        for message in messages.reversed() where message.role == .assistant {
+        for message in messages.reversed() where message.isOwnAnswer {
             if let effort = message.reasoningEffort, !effort.isEmpty { return effort }
         }
         return nil

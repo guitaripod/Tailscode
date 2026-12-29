@@ -73,6 +73,18 @@ public enum PeerSeat {
         return run
     }
 
+    /// The runs that draw a card. A guest's words are the chat's own messages, so it has one only
+    /// while it cannot go on without the person or its machine.
+    public static func carded(_ runs: [PeerRun]) -> [PeerRun] {
+        runs.filter { $0.speaks != true || $0.state == .waitsForPerson || $0.state == .waitingForMachine }
+    }
+
+    /// The guests that wait for the person, by run, which raise their hand over their words
+    /// (``ChatVoiceTracker``).
+    public static func waiting(_ runs: [PeerRun]) -> Set<String> {
+        Set(runs.filter { $0.speaks == true && $0.state == .waitsForPerson }.map(\.run))
+    }
+
     /// Each run seated at its call, from the calls in transcript order.
     public static func seat(_ runs: [PeerRun], calls: [ToolCall]) -> PeerSeating {
         let starts = calls.filter(starts)

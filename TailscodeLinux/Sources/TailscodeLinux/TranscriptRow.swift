@@ -44,6 +44,10 @@ final class TranscriptContext: @unchecked Sendable {
     var agentFacts: [String: SubagentSummary] = [:]
     /// Where each peer run's card sits, read from the lead's transcript and its runs together.
     var peerSeating = PeerSeating.empty
+    /// The agent this conversation's server runs, whose face its own model wears.
+    var agentType = AgentType.claudeCode
+    /// A guest's line pressed: the box speaks to it.
+    var speakTo: (@Sendable (ChatSpeaker) -> Void)?
     /// The summary each peer run rode in on, by run, for what a run's card reads off it alone: its
     /// todo list.
     var peerAgents: [String: SubagentSummary] = [:]
@@ -207,6 +211,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
     private var publishedPolicy: NeuralOpenPolicy?
     private var publishedMessages: [ChatMessage] = []
     private var seamTracker = ModelSeamTracker()
+    private var voiceTracker = ChatVoiceTracker()
     private var catalog: [ModelInfo] = []
     private var chapterSource: [ConversationChapter] = []
     private var chapterHeadings: [String: ChapterHeading] = [:]
@@ -250,6 +255,42 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         published.lock()
         defer { published.unlock() }
         return cleanChat
+    }
+
+    private var ownModel: ModelSelection?
+
+    /// The model the session's record names, for an answer that does not say who wrote it.
+    /// Answers whether it changed.
+    func setOwnModel(_ model: ModelSelection?) -> Bool {
+        published.lock()
+        defer { published.unlock() }
+        guard model != ownModel else { return false }
+        ownModel = model
+        return true
+    }
+
+    private var currentOwnModel: ModelSelection? {
+        published.lock()
+        defer { published.unlock() }
+        return ownModel
+    }
+
+    private var waitingGuests: Set<String> = []
+
+    /// The guests' runs that wait for the person (`PeerSeat.waiting`). Answers whether they changed,
+    /// so a pane builds its rows again only then.
+    func setWaitingGuests(_ runs: Set<String>) -> Bool {
+        published.lock()
+        defer { published.unlock() }
+        guard runs != waitingGuests else { return false }
+        waitingGuests = runs
+        return true
+    }
+
+    private var currentWaitingGuests: Set<String> {
+        published.lock()
+        defer { published.unlock() }
+        return waitingGuests
     }
 
     private var currentCatalog: [ModelInfo] {
@@ -401,6 +442,8 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         let look = Self.look(web: web)
         let messages = MediaMentions.expanded(messages, turnOpen: turnOpen, scans: scans)
         let seams = seamTracker.update(messages, catalog: currentCatalog)
+        let voices = voiceTracker.update(
+            messages, catalog: currentCatalog, own: currentOwnModel, waiting: currentWaitingGuests)
         if chapters != chapterSource {
             chapterSource = chapters
             chapterHeadings = ChapterReading.headings(chapters)
@@ -427,7 +470,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
                     all.append(TranscriptRow(key: line.key, kind: .pictureFeed(line)))
                 }
             }
-            guard !clean.hides(message) else { continue }
+            guard !clean.hides(message), !message.handsFloorOver else { continue }
             var rows = Self.messageRows(
                 message, after: prompt, writing: writing, turnOpen: turnOpen, look: look,
                 carried: message.role == .user && !sawUser, clean: clean, web: web, modelName: modelName)
@@ -436,6 +479,9 @@ final class TranscriptRowBuilder: @unchecked Sendable {
                 sawUser = true
             }
             if brain != nil { rows = brain!.apply(to: rows, of: message) }
+            if let voice = voices[message.id] {
+                rows.insert(TranscriptRow(key: "voice:\(message.id)", kind: .voice(voice)), at: 0)
+            }
             guard !rows.isEmpty else { continue }
             if message.role == .user, !all.isEmpty {
                 all.append(TranscriptRow(key: "break:\(message.id)", kind: .turnBreak))
@@ -592,6 +638,8 @@ struct TranscriptRow: Hashable {
         /// Where the answering model changed inside the conversation: one flat line before the
         /// first answer the new model wrote.
         case modelSeam(ModelSwitch)
+        /// Whose words follow, in a conversation more than one model speaks in.
+        case voice(ChatVoice)
         case chapterHeading(ChapterHeading)
         /// The first row of a carried conversation: where it came from, opening the brief it rode in.
         case carried(CarryReading)

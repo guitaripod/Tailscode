@@ -347,7 +347,7 @@ extension ChatViewController: UICollectionViewDelegate {
             return turn.reason
         case .chapterHeading(let heading):
             return heading.title
-        case .timestamp, .note, .modelSeam, .carried, .asker:
+        case .timestamp, .note, .modelSeam, .voice, .carried, .asker:
             return nil
         }
     }

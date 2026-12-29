@@ -402,6 +402,12 @@ extension TranscriptViewController {
                 held.restate(brain)
                 continue
             }
+            if case .voice(let voice) = rows[source].kind, index < rowViews.count,
+                let held = rowViews[index] as? ChatVoiceView
+            {
+                held.restate(voice, context: context)
+                continue
+            }
             if case .cleanHolding(let holding) = rows[source].kind, index < rowViews.count,
                 let held = rowViews[index] as? CleanHoldingView
             {

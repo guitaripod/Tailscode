@@ -131,7 +131,13 @@ extension ChatViewController {
         PeerLineFacts(
             lead: leadWord, uncommitted: git?.snapshot.changedTotal ?? 0, chips: composer.chips,
             catalogs: peerServers(),
-            working: composer.chips.contains { $0.chat != nil } ? PeerCandidates.working(SessionListCache.live ?? []) : [])
+            working: composer.chips.contains { $0.chat != nil } ? PeerCandidates.working(SessionListCache.live ?? []) : [],
+            speaking: spokenTo(composer.chips, in: composer.chipWords))
+    }
+
+    /// The chips a message is spoken to, none where the server takes no guests.
+    func spokenTo(_ chips: [PeerChip], in words: String) -> Set<Int> {
+        viewModel.backend.capabilities.supportsGuests ? PeerChip.speaking(chips, in: words) : []
     }
 
     /// A peer's chat says, above its box, which lead asked for the work and opens that lead's chat.
@@ -211,6 +217,7 @@ extension ChatViewController {
     /// Sends the words with the roster their chips make, each other server's grant fetched first.
     func sendWithPeers(_ text: String, chips: [PeerChip]) {
         let roster = PeerLine.sent(chips, facts: peerFacts)
+        let speaking = spokenTo(roster, in: text)
         PeerRecents.record(chips)
         warmPeerCandidates()
         let session = viewModel.session.id
@@ -224,7 +231,7 @@ extension ChatViewController {
                     grants[server.id] = grant.grant
                 }
             }
-            self?.sendDraft(text, peers: PeerChip.roster(roster, grants: grants))
+            self?.sendDraft(text, peers: PeerChip.roster(roster, grants: grants, speaking: speaking))
         }
     }
 

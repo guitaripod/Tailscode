@@ -72,7 +72,7 @@ public struct ModelFollow: Sendable {
     }
 
     private static func answered(_ message: ChatMessage) -> Bool {
-        message.role == .assistant && !(message.modelID ?? "").isEmpty
+        message.isOwnAnswer && !(message.modelID ?? "").isEmpty
     }
 
     private static func word(of message: ChatMessage, _ catalog: [ModelInfo]) -> String {

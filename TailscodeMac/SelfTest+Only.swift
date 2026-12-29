@@ -56,6 +56,8 @@ extension SelfTest {
                 report("model peers: \(try await checkPeers()) claims hold")
             case "links":
                 report("chat links: \(try await checkChatLinks()) claims hold")
+            case "guests":
+                report("guests: \(try await checkGuests()) claims hold")
             case "chat":
                 let chat = ChatChecks.Child().verdict()
                 if let failure = chat.failures.first { throw SelfTestFailure("compact chat: " + failure) }

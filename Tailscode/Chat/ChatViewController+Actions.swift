@@ -196,6 +196,9 @@ extension ChatViewController {
             case .modelSeam(let seam):
                 sheet.line("_\(seam.line)_")
                 continue
+            case .voice(let voice):
+                sheet.line("**" + ([voice.name] + [voice.toWords].compactMap { $0 }).joined(separator: " ") + "**")
+                continue
             case .chapterHeading(let heading):
                 sheet.line("### \(heading.label): \(heading.title)")
                 continue

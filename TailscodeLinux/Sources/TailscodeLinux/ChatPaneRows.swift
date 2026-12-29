@@ -175,7 +175,7 @@ extension ChatPane {
         for index in renderedRows.indices where renderedRows[index] != window[index] {
             if renderedRows[index].chatClass != window[index].chatClass { markGaps(from: index) }
             renderedRows[index] = window[index]
-            if restatedPending(at: index) || restatedBrain(at: index) { continue }
+            if restatedPending(at: index) || restatedBrain(at: index) || restatedVoice(at: index) { continue }
             rebuildRow(at: index)
         }
     }
@@ -187,6 +187,15 @@ extension ChatPane {
             let view = BrainView.current(of: ptr(raw))
         else { return false }
         view.restate(brain)
+        return true
+    }
+
+    /// A line over a model's words keeps its widget while what the model does changes.
+    func restatedVoice(at index: Int) -> Bool {
+        guard case .voice(let voice) = renderedRows[index].kind, index < rowWidgets.count,
+            let raw = UnsafeMutableRawPointer(bitPattern: rowWidgets[index]), let row = ChatVoiceRow.current(of: ptr(raw))
+        else { return false }
+        row.restate(voice, context: context)
         return true
     }
 

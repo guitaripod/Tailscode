@@ -82,6 +82,8 @@ extension TranscriptRow {
             return Self.seam(compaction, key: key, context: context)
         case .modelSeam(let change):
             return Self.modelSeam(change)
+        case .voice(let voice):
+            return ChatVoiceView(voice, context: context)
         case .chapterHeading(let heading):
             return Self.chapterHeading(heading, key: key, context: context)
         case .carried(let reading):

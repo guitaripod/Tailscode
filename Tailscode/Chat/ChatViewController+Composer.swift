@@ -143,13 +143,22 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
     /// picture is what the turn choked on.
     func askAgain(_ turn: AnswerlessTurn) {
         guard turn.offersRemedy, !viewModel.isBusy else { return }
-        sendDraft(turn.prompt)
+        sendAgain(turn.prompt)
+    }
+
+    /// The last words once more, to whoever they were for: the guests they were spoken to, or the
+    /// chat's own model.
+    private func sendAgain(_ words: String) {
+        let guests = viewModel.state.messages.last { $0.role == .user }?.addressed ?? []
+        guard !guests.isEmpty else { return sendDraft(words) }
+        let servers = peerServers()
+        sendWithPeers(words, chips: guests.map { PeerChip(guest: $0, servers: servers) })
     }
 
     /// The same words again after a turn that stopped with an error, through the ordinary send.
     func retryFailed(_ turn: FailedTurn) {
         guard turn.offersRemedy, !viewModel.isBusy else { return }
-        sendDraft(turn.prompt)
+        sendAgain(turn.prompt)
     }
 
     /// What a row that did not go offers. Sending again is the ordinary send — it keeps the row,

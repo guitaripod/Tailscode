@@ -146,15 +146,44 @@ public struct PeerChip: Sendable, Hashable, Codable {
 
     /// The roster a send carries, one entry per chip with its handle, and the grant the client got
     /// from each other server, by server id.
-    public static func roster(_ chips: [PeerChip], grants: [String: String] = [:]) -> [PeerRosterEntry] {
-        zip(chips, handles(chips)).map { chip, handle in
-            PeerRosterEntry(
+    /// - Parameter speaking: the chips the message is spoken to (``speaking(_:in:)``), which answer
+    ///   in the chat themselves. Empty for a server that takes no guests.
+    public static func roster(
+        _ chips: [PeerChip], grants: [String: String] = [:], speaking: Set<Int> = []
+    ) -> [PeerRosterEntry] {
+        zip(chips, handles(chips)).enumerated().map { index, pair in
+            let (chip, handle) = pair
+            return PeerRosterEntry(
                 handle: handle, name: chip.chat == nil ? chip.shownName : chip.name, server: chip.server,
                 model: chip.model, label: chip.label,
                 level: chip.level, role: chip.chat == nil ? chip.role : .ask, copies: chip.copies > 1 ? chip.copies : nil,
                 grant: chip.server.address == nil ? nil : grants[chip.server.id], local: chip.local ? true : nil,
-                chat: chip.chat)
+                chat: chip.chat, speaks: speaking.contains(index) ? true : nil)
         }
+    }
+
+    /// The chips a message is spoken to, by index: the models it opens with (docs/guests.md). "@opus
+    /// why?" is put to Opus, who answers in the chat; "have @opus check it" is work the chat's own
+    /// model hands out. Several copies, a checker and a chat are never spoken to.
+    public static func speaking(_ chips: [PeerChip], in words: String) -> Set<Int> {
+        let opening = Set(PeerMark.opening(words, handles: handles(chips)))
+        return Set(zip(chips.indices, zip(chips, handles(chips))).compactMap { index, pair in
+            let (chip, handle) = pair
+            let speaks = chip.chat == nil && chip.copies == 1 && chip.role != .check && opening.contains(handle)
+            return speaks ? index : nil
+        })
+    }
+
+    /// The chip that puts the next words to a guest already in the conversation, the way it was
+    /// brought in.
+    /// - Parameter servers: what this device holds, for the guest's own server and its row there.
+    public init(guest: ChatSpeaker, servers: [PeerServerCatalog]) {
+        let server = servers.first { $0.server.id == guest.server }?.server
+            ?? servers.first { $0.server.name == guest.machine }?.server
+            ?? PeerServerRef(id: guest.server, name: guest.machine)
+        self.init(
+            name: guest.name, model: guest.model, label: guest.name, level: guest.level, server: server,
+            local: guest.local == true)
     }
 
     /// The chats a roster names on each other server, by server id: what that server's grant for

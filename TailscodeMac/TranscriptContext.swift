@@ -46,6 +46,10 @@ final class TranscriptContext {
     var openPeers: Set<String> = []
     /// The group rows the reader opened, by call.
     var openPeerGroups: Set<String> = []
+    /// The agent this conversation's server runs, whose face its own model wears.
+    var agentType = AgentType.claudeCode
+    /// A guest's line pressed: the box speaks to it.
+    var speakTo: ((ChatSpeaker) -> Void)?
     /// A run's ■: that run alone is stopped on the lead's server.
     var stopPeerRun: ((PeerRun) -> Void)?
     /// A run's Deny or Allow, answered on the server the run is on.

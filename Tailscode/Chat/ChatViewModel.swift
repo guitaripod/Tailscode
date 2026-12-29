@@ -221,7 +221,7 @@ final class ChatViewModel {
     }
 
     private var lastAssistantEffort: String? {
-        for message in state.messages.reversed() where message.role == .assistant {
+        for message in state.messages.reversed() where message.isOwnAnswer {
             if let effort = message.reasoningEffort, !effort.isEmpty { return effort }
         }
         return nil

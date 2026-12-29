@@ -92,7 +92,7 @@ extension ChatChecks {
             "a prompt is the heading of its answer, so the answer sits at the paragraph gap")
         for upper in ChatRowClass.allCases {
             for lower in ChatRowClass.allCases {
-                if upper != .prompt && lower != .prompt {
+                if ![upper, lower].contains(where: { $0 == .prompt || $0 == .voice }) {
                     try expect(
                         gap(.row(upper), .row(lower), compact) == gap(.row(lower), .row(upper), compact),
                         "the air between \(upper) and \(lower) is the same either way round")

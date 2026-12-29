@@ -2,6 +2,8 @@
 
 What was asked: t3code lets you @-mention models from different harnesses and subscriptions in a prompt, so one model can run multi-step swarms where the models check each other's work, clean up and optimise, and local models take the tasks that are expensive or get refused. Tailscode should have this and do it better, with attention to the small UX and functionality details. The doc follows the same order as the other design docs: **look** (§1), **design** (§2 to §9, mocks in `docs/model-swarm-mocks/`), **contracts** (§10), **implement** (§12).
 
+A chip that opens the message is no peer since 29 December 2026: that model answers the person itself, in the chat (`docs/guests.md`). This doc is about a chip further into the sentence.
+
 The words used throughout: the chat's own model is the **lead**. A model the person @-mentions is a **peer**. One piece of work the lead gives a peer is a **run**.
 
 ## 1. What I looked at

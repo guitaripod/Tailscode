@@ -59,6 +59,12 @@ final class TranscriptRowBuilder {
     func cleanMoved() { prefix = nil }
     private var seamTracker = ModelSeamTracker()
     private var seams: [String: ModelSwitch] = [:]
+    private var voiceTracker = ChatVoiceTracker()
+    private var voices: [String: ChatVoice] = [:]
+    /// The guests' runs that wait for the person (`PeerSeat.waiting`).
+    var waitingGuests: Set<String> = []
+    /// The model the session's record names, for an answer that does not say who wrote it.
+    var ownModel: ModelSelection?
     private var headings: [String: ChapterHeading] = [:]
 
     /// The conversation's chapters, whose headings go above the messages they began at. A list
@@ -167,6 +173,7 @@ final class TranscriptRowBuilder {
                 workIsHeld: brains != nil, scans: scans)
         } ?? .off
         seams = seamTracker.update(messages, catalog: catalog)
+        voices = voiceTracker.update(messages, catalog: catalog, own: ownModel, waiting: waitingGuests)
         let same = isLastMessages(messages)
         lastMessages = messages
         let verified = prefixHolds(messages, turnOpen: turnOpen, same: same)
@@ -226,15 +233,21 @@ final class TranscriptRowBuilder {
         } else {
             shaped = nil
         }
-        if clean.hides(message) { rows = [] }
+        if clean.hides(message) || message.handsFloorOver { rows = [] }
         if !rows.isEmpty, let change = seams[message.id] {
             rows.insert(Self.seamRow(change, before: message), at: 0)
         }
+        if let voice = voices[message.id] { rows.insert(Self.voiceRow(voice, before: message), at: 0) }
         if !rows.isEmpty, message.role == .user, let heading = headings[message.id] {
             rows.insert(
                 TranscriptRow(key: "\(message.id):chapter", kind: .chapterHeading(heading)), at: 0)
         }
         return (rows, (message, prompt?.id, sealed, cleanStamp, folded, trailing, shaped))
+    }
+
+    /// The line over a stretch of one model's words, keyed by the message it opens at.
+    private static func voiceRow(_ voice: ChatVoice, before message: ChatMessage) -> TranscriptRow {
+        TranscriptRow(key: "\(message.id):voice", kind: .voice(voice))
     }
 
     /// The line that stands ahead of the answer a different model wrote. It is keyed by that
@@ -400,6 +413,8 @@ final class TranscriptRowBuilder {
         var all: [TranscriptRow] = []
         var tracker = ModelSeamTracker()
         let seams = tracker.update(messages, catalog: catalog)
+        var speaking = ChatVoiceTracker()
+        let voices = speaking.update(messages, catalog: catalog)
         let writing = messages.last?.id
         let pictures = TurnPictures.read(in: messages, turnOpen: turnOpen)
         var prompt: ChatMessage?
@@ -416,6 +431,8 @@ final class TranscriptRowBuilder {
                 if !settled { rows.removeAll { $0.key == trailing } }
             }
             if message.role == .user { prompt = message }
+            if message.handsFloorOver { rows = [] }
+            if let voice = voices[message.id] { rows.insert(voiceRow(voice, before: message), at: 0) }
             guard !rows.isEmpty else { continue }
             if message.role == .user, !all.isEmpty {
                 all.append(TranscriptRow(key: "break:\(message.id)", kind: .turnBreak))

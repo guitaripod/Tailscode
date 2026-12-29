@@ -129,6 +129,7 @@ enum ParityManifest {
         case .composerPrediction: return .implemented("acceptPrediction")
         case .composerDoors: return .notApplicable("the slash and the @ are one keystroke on a desk's keyboard; the keys exist because a touch keyboard hides both")
         case .peerMentions: return .partial("PeerBox", missing: "the lines above the box never say a machine lacks a checkout or that a model is not signed in, since nothing on this client reads either; ⌃⌥⇧1–6, chips as GtkTextChildAnchors, Backspace twice, the chip menu, the roster with grants, kept drafts and the project's files under the models are all here")
+        case .chatGuests: return .implemented("ChatVoiceRow")
         case .peerRuns: return .partial("PeerCardView", missing: "peer_wait, peer_read and peer_apply calls are folded away rather than drawn inside the run's card, and deleting several marked chats at once does not ask about their peer chats; peer chats nest under their lead, a peer chat says who asked, deleting a lead asks about its peer chats, and the header counts peers")
         case .chatNudges: return .implemented("ChatNudgeRun.send")
         case .drafts: return .implemented("DraftStore")

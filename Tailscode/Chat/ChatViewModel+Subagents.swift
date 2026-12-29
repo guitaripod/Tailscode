@@ -15,7 +15,7 @@ extension ChatViewModel {
 
     var subagentPresence: SubagentPresence {
         SubagentPresence(
-            agents: trackedSubagents, hold: agentHold,
+            agents: trackedSubagents.besideTheChat, hold: agentHold,
             since: state.messages.last(where: { $0.role == .user })?.createdAt)
     }
 

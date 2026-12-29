@@ -597,9 +597,16 @@ final class ComposerView: NSView {
     /// Words handed to the composer from the transcript — the one action a turn that said
     /// nothing offers — sent the ordinary way. Anything half-typed keeps the box: a retry may
     /// not throw away a sentence somebody is in the middle of.
-    func sendAgain(_ words: String) -> Bool {
+    ///
+    /// - Parameter guests: the models the words were spoken to, which hear them again.
+    func sendAgain(_ words: String, to guests: [ChatSpeaker] = []) -> Bool {
         guard !holdsWords else { return false }
-        fill(with: words)
+        if guests.isEmpty {
+            fill(with: words)
+        } else {
+            let servers = peerCatalogs()
+            openKept(PeerMark.draft(words, chips: guests.map { PeerChip(guest: $0, servers: servers) }))
+        }
         sendNow()
         return true
     }

@@ -45,6 +45,8 @@ struct ChatRow: Hashable {
         case compaction(CompactionRow)
         /// Where the answering model changed, as one flat line before the answer it changed on.
         case modelSeam(ModelSwitch)
+        /// Whose words follow, in a conversation more than one model speaks in.
+        case voice(ChatVoice)
         /// Where a chapter of the conversation began, above the message that opened it.
         case chapterHeading(ChapterHeading)
         /// Who asks, over a question from another of the person's chats, and the way there.

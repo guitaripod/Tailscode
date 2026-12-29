@@ -497,6 +497,10 @@ extension ChatViewController {
             phase("brain")
         #endif
         let seams = seamTracker.update(reading.messages, catalog: availableModels)
+        let voices = voiceTracker.update(
+            reading.messages, catalog: availableModels,
+            own: ActiveModel.recorded(viewModel.session, catalog: availableModels),
+            waiting: PeerSeat.waiting(viewModel.trackedSubagents.compactMap(\.peer)))
         #if DEBUG
             phase("seams")
         #endif
@@ -518,7 +522,7 @@ extension ChatViewController {
         var rows = ChatRowBuilder.makeRows(
             from: reading.messages, agents: subagentPlacement(for: reading.messages),
             runs: Dictionary(runs.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest }),
-            turnOpen: reading.running, memo: segmentMemo, brains: layout, seams: seams,
+            turnOpen: reading.running, memo: segmentMemo, brains: layout, seams: seams, voices: voices,
             headings: chapterHeadings,
             modelName: { [contextID = viewModel.contextID] selection in
                 ModelCatalog.cached(for: contextID).first { $0.selection == selection }?.name

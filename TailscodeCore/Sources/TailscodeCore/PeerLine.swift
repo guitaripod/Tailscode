@@ -24,12 +24,17 @@ public struct PeerLineFacts: Sendable, Hashable {
     public var refused: [Int: ModelRefusal]
     /// Chats, by session id, that are at work right now, where a question waits its turn.
     public var working: Set<String>
+    /// Chips, by index, the message is spoken to, which answer in the chat themselves
+    /// (``PeerChip/speaking(_:in:)``). Always empty on a server that takes no guests.
+    public var speaking: Set<Int>
 
     public init(
         lead: String, uncommitted: Int = 0, noCheckout: Set<String> = [], away: Set<String> = [],
-        unready: [Int: Unready] = [:], refused: [Int: ModelRefusal] = [:], working: Set<String> = []
+        unready: [Int: Unready] = [:], refused: [Int: ModelRefusal] = [:], working: Set<String> = [],
+        speaking: Set<Int> = []
     ) {
         self.working = working
+        self.speaking = speaking
         self.lead = lead
         self.uncommitted = uncommitted
         self.noCheckout = noCheckout
@@ -44,7 +49,7 @@ public struct PeerLineFacts: Sendable, Hashable {
     /// whether or not its model is still offered, so only its server is looked for.
     public init(
         lead: String, uncommitted: Int = 0, noCheckout: Set<String> = [], chips: [PeerChip],
-        catalogs: [PeerServerCatalog], working: Set<String> = [], now: Date = Date()
+        catalogs: [PeerServerCatalog], working: Set<String> = [], speaking: Set<Int> = [], now: Date = Date()
     ) {
         var away: Set<String> = []
         var unready: [Int: Unready] = [:]
@@ -64,13 +69,14 @@ public struct PeerLineFacts: Sendable, Hashable {
         }
         self.init(
             lead: lead, uncommitted: uncommitted, noCheckout: noCheckout, away: away, unready: unready,
-            refused: refused, working: working)
+            refused: refused, working: working, speaking: speaking)
     }
 }
 
 /// One line above the field, drawn only while it is true (docs/model-swarm.md §3.3).
 public struct PeerLine: Sendable, Hashable {
     public enum Kind: Int, Sendable, Hashable, Comparable {
+        case answers
         case leads
         case asks
         case checks
@@ -104,10 +110,16 @@ public struct PeerLine: Sendable, Hashable {
         guard !chips.isEmpty else { return [] }
         let models = chips.filter { $0.chat == nil }
         let chats = chips.filter { $0.chat != nil }
-        var found: [PeerLine] = models.isEmpty ? [] : [leads(models, facts: facts)]
+        let speaking = chips.indices.filter(facts.speaking.contains).map { chips[$0] }
+        var found: [PeerLine] = []
+        if !speaking.isEmpty {
+            found.append(answers(speaking, facts: facts))
+        } else if !models.isEmpty {
+            found.append(leads(models, facts: facts))
+        }
         if !chats.isEmpty { found.append(asks(chats, facts: facts)) }
         let work = chips.filter { $0.role == .work }
-        let checkers = chips.filter { $0.role == .check }
+        let checkers = speaking.isEmpty ? chips.filter { $0.role == .check } : []
         if !checkers.isEmpty, !work.isEmpty {
             let one = checkers.count == 1 && checkers[0].copies == 1
             let format = one
@@ -180,6 +192,20 @@ public struct PeerLine: Sendable, Hashable {
             demoted.role = .ask
             return demoted
         }
+    }
+
+    /// "❝ Opus answers you here", and from which machine when it is another one, where it reads and
+    /// changes nothing.
+    private static func answers(_ chips: [PeerChip], facts: PeerLineFacts) -> PeerLine {
+        guard chips.count == 1, let chip = chips.first else {
+            return line(.answers, "❝", Localized.text("%@ answer you here, one after the other"), [names(chips)])
+        }
+        guard chip.server.address != nil else {
+            return line(.answers, "❝", Localized.text("%@ answers you here"), [names(chips)])
+        }
+        return line(
+            .answers, "❝", Localized.text("%1$@ answers you here from %2$@ and changes nothing"),
+            [names(chips), [Piece(text: chip.server.name, strong: false)]])
     }
 
     /// "⇄ Opus can read and ask Pixie marketing film", and what a chat at work means for a question.

@@ -25,7 +25,8 @@ public struct ModelSwitch: Sendable, Hashable {
 /// conversation: settled answers are read once and remembered, and a call after a token touches
 /// only the answer still being written. The words compared are the ones a person reads — the pill's
 /// word, not the id — so `opus` against `claude-opus-4-8` never says "Opus → Opus", and effort alone
-/// never makes a seam. A seam never crosses backends, because that is a carry and starts a chat.
+/// never makes a seam. A guest's answer is no change of model, because the line over it says whose it
+/// is (``ChatVoiceTracker``). A seam never crosses backends, because that is a carry and starts a chat.
 public struct ModelSeamTracker: Sendable {
     private var settled = 0
     private var lastID: String?
@@ -50,7 +51,7 @@ public struct ModelSeamTracker: Sendable {
         var index = settled
         while index < messages.count {
             let message = messages[index]
-            if message.role == .assistant, let modelID = message.modelID, !modelID.isEmpty {
+            if message.role == .assistant, message.speaker == nil, let modelID = message.modelID, !modelID.isEmpty {
                 let selection = ModelSelection(providerID: message.providerID ?? "", modelID: modelID)
                 let current = self.word(selection, catalog)
                 if let previous = word, previous != current {

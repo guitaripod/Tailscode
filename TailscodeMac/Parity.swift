@@ -146,6 +146,7 @@ enum ParityManifest {
         case .composerDoors: return .notApplicable("the slash and the @ are one keystroke on a desk's keyboard; the keys exist because a touch keyboard hides both")
         case .peerMentions: return .implemented("PeerMentionPopover")
         case .peerRuns: return .implemented("PeerCardView")
+        case .chatGuests: return .implemented("ChatVoiceView")
         case .chatLinks: return .implemented("pasteLinksChat")
         case .chatNudges: return .implemented("ChatNudgeRun.send")
         case .drafts: return .implemented("DraftStore")

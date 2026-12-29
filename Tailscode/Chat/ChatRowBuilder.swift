@@ -22,6 +22,7 @@ enum ChatRowBuilder {
     ///   stamps nothing on the record itself (the Claude bridge) leaves every message reading
     ///   `isStreaming == false`, whether the turn that wrote it is still open or not. Only the
     ///   conversation knows that (`MessageSegment.isSealed`).
+    /// - Parameter voices: whose words follow, keyed by the message a stretch of them opens at.
     /// - Parameter seams: where the answering model changed, keyed by the answer that follows
     ///   the change (`ModelSeamTracker`), so a settled answer costs a lookup here and nothing more.
     /// - Parameter modelName: the display name the client already shows for a model, for a note
@@ -29,7 +30,7 @@ enum ChatRowBuilder {
     static func makeRows(
         from messages: [ChatMessage], agents: ChatViewController.SubagentPlacement,
         runs: [String: WorkflowRun] = [:], turnOpen: Bool = false, memo: SegmentRowMemo? = nil,
-        brains: BrainLayout = .none, seams: [String: ModelSwitch] = [:],
+        brains: BrainLayout = .none, seams: [String: ModelSwitch] = [:], voices: [String: ChatVoice] = [:],
         headings: [String: ChapterHeading] = [:],
         modelName: (ModelSelection) -> String? = { _ in nil },
         clean: CleanContext = .off
@@ -80,9 +81,9 @@ enum ChatRowBuilder {
             case .assistant:
                 if brain == nil, !brains.isEmpty { brain = brains.turn(startingAt: message.id) }
             case .system:
-                break
+                if message.handsFloorOver { brain = nil }
             }
-            if updates.hidden.contains(message.id) { continue }
+            if updates.hidden.contains(message.id) || message.handsFloorOver { continue }
             if message.role == .user, let heading = headings[message.id] {
                 rows.append(ChatRow(
                     id: "chapter:\(message.id)", messageID: message.id, role: .system,
@@ -103,6 +104,10 @@ enum ChatRowBuilder {
                 rows.append(ChatRow(
                     id: "\(message.id):seam", messageID: message.id, role: .system,
                     content: .modelSeam(seam)))
+            }
+            if let voice = voices[message.id] {
+                rows.append(ChatRow(
+                    id: "\(message.id):voice", messageID: message.id, role: .system, content: .voice(voice)))
             }
             let contentStart = rows.count
             /// A time is put above what a message draws where it stays, and a message the brain took

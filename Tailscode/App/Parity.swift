@@ -132,6 +132,7 @@ enum ParityManifest {
         case .composerDoors: return .implemented("ComposerDoors")
         case .peerMentions: return .implemented("PeerChipAttachment")
         case .peerRuns: return .implemented("PeerCardCell")
+        case .chatGuests: return .implemented("ChatVoiceCell")
         case .chatNudges: return .implemented("ChatNudgeRun.send")
         case .drafts: return .implemented("draftScope")
         case .sendQueue: return .implemented("editQueued")

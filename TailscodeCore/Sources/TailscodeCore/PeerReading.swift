@@ -139,7 +139,8 @@ public enum PeerReading {
 
     /// The chat header's count: "Opus · 3 peers working", or "2 peers wait for you"; nil when no
     /// run is going.
-    public static func header(lead: String, runs: [PeerRun]) -> String? {
+    public static func header(lead: String, runs all: [PeerRun]) -> String? {
+        let runs = all.filter { $0.speaks != true || $0.state == .waitsForPerson }
         let waiting = runs.filter { $0.state == .waitsForPerson }.count
         if waiting > 0 {
             return waiting == 1 ? Localized.text("1 peer waits for you") : Localized.text("%d peers wait for you", waiting)

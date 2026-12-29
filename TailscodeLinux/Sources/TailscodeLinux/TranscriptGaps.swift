@@ -22,6 +22,8 @@ extension TranscriptRow {
             return .furniture
         case .compaction, .modelSeam, .carried, .chapterHeading:
             return .seam
+        case .voice:
+            return .voice
         case .linkRail:
             return .rail
         case .pictures, .videos:

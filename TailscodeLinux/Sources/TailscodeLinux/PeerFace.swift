@@ -11,17 +11,17 @@ enum PeerFace {
 
     /// A chat's face: its model's, with a ring round it while the chat is at work. The ring's room is
     /// always there, so a chat that starts or stops working moves nothing beside it.
-    static func chat(model: String, name: String, side: Int32, working: Bool) -> UnsafeMutablePointer<GtkWidget> {
+    static func chat(model: String, name: String, known: MarkLook? = nil, side: Int32, working: Bool) -> UnsafeMutablePointer<GtkWidget> {
         let seat = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         Gtk.addClass(seat, "chat-face")
         if working { Gtk.addClass(seat, "chat-face-working") }
         gtk_widget_set_valign(seat, GTK_ALIGN_CENTER)
-        gtk_box_append(ptr(seat), widget(model: model, name: name, side: side))
+        gtk_box_append(ptr(seat), widget(model: model, name: name, known: known, side: side))
         return seat
     }
 
-    static func widget(model: String, name: String, side: Int32) -> UnsafeMutablePointer<GtkWidget> {
-        if let mark = MarkLook.maker(id: model, name: name) {
+    static func widget(model: String, name: String, known: MarkLook? = nil, side: Int32) -> UnsafeMutablePointer<GtkWidget> {
+        if let mark = known ?? MarkLook.maker(id: model, name: name) {
             let face = BrandMarkView.widget(mark, side: side)
             gtk_widget_set_halign(face, GTK_ALIGN_CENTER)
             return face

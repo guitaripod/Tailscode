@@ -265,7 +265,8 @@ enum Kit {
     /// 0.117.0 lets a message name another chat, which its model may read and ask.
     /// 0.119.0 names the project a chat with no folder worked in, and fetches that project's icon.
     /// 0.120.0 carries what each machine spent in a plan's window, and prices every model by its version.
-    static let version = Version(0, 120, 0)
+    /// 0.121.0 lets a second model join a conversation and says whose words each answer is.
+    static let version = Version(0, 121, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

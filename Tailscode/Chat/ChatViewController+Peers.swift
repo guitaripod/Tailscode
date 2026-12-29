@@ -11,7 +11,7 @@ extension ChatViewController {
 
     /// Every peer run seated at the call that started it, with the card each one draws.
     func seatPeers(_ agents: [SubagentSummary], messages: [ChatMessage], into placement: inout SubagentPlacement) {
-        let runs = agents.compactMap(\.peer)
+        let runs = PeerSeat.carded(agents.compactMap(\.peer))
         composer.leadName = runs.isEmpty ? nil : leadWord
         guard !runs.isEmpty else { return }
         placement.peers = PeerSeat.seat(runs, calls: segmentMemo.scans.peerStarts(in: messages))
@@ -36,6 +36,14 @@ extension ChatViewController {
             stop: { [weak self] in self?.stopPeerRun(run) },
             answer: { [weak self] ask, allow in self?.answerPeer(run, ask: ask, allow: allow) },
             open: { [weak self] in self?.openPeerChat(run) })
+    }
+
+    /// Puts the next words to a guest: its chip opens the box, before whatever is written there.
+    func speak(to guest: ChatSpeaker) {
+        defer { composer.focus() }
+        let chip = PeerChip(guest: guest, servers: peerServers())
+        guard !composer.chips.contains(where: { $0.isSameModel(as: chip) }) else { return }
+        composer.placeChip(chip, replacing: NSRange(location: 0, length: 0))
     }
 
     func togglePeerGroup(_ groupID: String) {

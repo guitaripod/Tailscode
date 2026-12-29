@@ -71,6 +71,8 @@ enum ChatLayout {
             return .row(.rail)
         case .compaction, .modelSeam, .carried, .peerTask, .chapterHeading:
             return .row(.seam)
+        case .voice:
+            return .row(.voice)
         case .interruption, .reasoning, .tool, .run, .subagent, .subagentGroup, .workflowGroup, .responseStats,
             .note,
             .revertPending, .pictureFeed:

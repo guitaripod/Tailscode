@@ -72,3 +72,9 @@ public struct SubagentPresence: Sendable, Equatable {
         }
     }
 }
+
+extension [SubagentSummary] {
+    /// The agents at work beside the conversation. A guest's run is not one: it speaks in the
+    /// conversation itself, so counting it would say that somebody else is busy (docs/guests.md).
+    public var besideTheChat: [SubagentSummary] { filter { $0.peer?.speaks != true } }
+}

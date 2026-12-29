@@ -420,6 +420,11 @@ final class ActivityBadgeView: NSView {
     private(set) var icon: ActivityIcon?
     private var spoken: String?
 
+    /// Overrides the tone's colour, for a badge standing on a ground of that colour.
+    var overrideColor: NSColor? {
+        didSet { imageView.contentTintColor = overrideColor ?? icon?.tone.color }
+    }
+
     /// Whether the badge is moving at all, and what its symbol's layer is carrying — for a harness
     /// that proves the motion is the render server's rather than a clock of the app's own.
     var isMoving: Bool { pulse.isMoving }
@@ -467,7 +472,7 @@ final class ActivityBadgeView: NSView {
         let configuration = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)
         imageView.image = NSImage(systemSymbolName: icon.symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(configuration)
-        imageView.contentTintColor = icon.tone.color
+        imageView.contentTintColor = overrideColor ?? icon.tone.color
         setAccessibilityElement(true)
         setAccessibilityRole(.image)
         setAccessibilityLabel(spoken)

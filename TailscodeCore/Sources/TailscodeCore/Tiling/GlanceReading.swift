@@ -99,7 +99,7 @@ public struct GlanceReading: Sendable, Equatable {
         while index > floor {
             index -= 1
             let message = messages[index]
-            guard message.role == .assistant, let model = message.modelID else { continue }
+            guard message.isOwnAnswer, let model = message.modelID else { continue }
             facts.model = model
             facts.effort = message.reasoningEffort
             break

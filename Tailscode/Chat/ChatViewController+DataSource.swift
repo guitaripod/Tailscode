@@ -349,6 +349,13 @@ extension ChatViewController {
                 chip: ModelBadge.chip(
                     selection: seam.selection, effort: nil, catalog: self.availableModels))
             return cell
+        case .voice(let voice):
+            let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: ChatVoiceCell.reuseID, for: indexPath) as! ChatVoiceCell
+            cell.configure(
+                voice, own: viewModel.backend.agentType, server: viewModel.contextID, chat: viewModel.session.id,
+                onPress: voice.party.guest.map { guest in { [weak self] in self?.speak(to: guest) } })
+            return cell
         case .asker(let task):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: ChatAskerCell.reuseID, for: indexPath) as! ChatAskerCell

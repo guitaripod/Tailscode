@@ -63,6 +63,9 @@ public enum ChatRowClass: Sendable, CaseIterable {
     case furniture
     /// Compaction, model-change and interruption divider lines.
     case seam
+    /// The line that says which model's words follow, in a chat more than one speaks in: it begins
+    /// somebody's turn the way a prompt does.
+    case voice
     /// The link rail.
     case rail
     case picture
@@ -134,7 +137,8 @@ public struct ChatMetrics: Sendable, Equatable {
     public func gap(from previous: ChatRowClass?, to next: ChatRowClass) -> Double {
         guard let previous else { return 0 }
         if next == .prompt { return turnGap }
-        if previous == .prompt { return paragraphGap }
+        if previous == .prompt || previous == .voice { return paragraphGap }
+        if next == .voice { return turnGap }
         if previous == .picture && next == .picture { return pictureRowGap }
         if previous == .picture || next == .picture { return pictureStripGap }
         switch (previous, next) {

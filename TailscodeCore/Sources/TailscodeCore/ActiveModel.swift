@@ -21,12 +21,14 @@ public enum ActiveModel {
                 providerID: door(observed.providerID, model: observed.modelID ?? "", catalog: catalog),
                 modelID: observed.modelID ?? "")
         }
-        if let stored = session?.model, !stored.isEmpty {
-            return ModelSelection(
-                providerID: door(session?.modelProviderID, model: stored, catalog: catalog),
-                modelID: stored)
-        }
-        return nil
+        return recorded(session, catalog: catalog)
+    }
+
+    /// The model the session's record names, whoever answered last and whatever is picked next.
+    public static func recorded(_ session: AgentSession?, catalog: [ModelInfo] = []) -> ModelSelection? {
+        guard let stored = session?.model, !stored.isEmpty else { return nil }
+        return ModelSelection(
+            providerID: door(session?.modelProviderID, model: stored, catalog: catalog), modelID: stored)
     }
 
     /// The model the failed turn actually went out on — the provenance of a failure, which the
@@ -39,7 +41,7 @@ public enum ActiveModel {
     }
 
     private static func lastAssistant(in messages: [ChatMessage]) -> ChatMessage? {
-        messages.last { $0.role == .assistant && !($0.modelID ?? "").isEmpty }
+        messages.last { $0.isOwnAnswer && !($0.modelID ?? "").isEmpty }
     }
 
     private static func door(_ recorded: String?, model: String, catalog: [ModelInfo]) -> String {

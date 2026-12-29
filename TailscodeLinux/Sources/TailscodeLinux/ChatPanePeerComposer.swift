@@ -350,7 +350,8 @@ extension ChatPane {
         PeerLineFacts(
             lead: peerLeadWord, uncommitted: git?.changedCount ?? 0,
             chips: peerBox.ordered(in: composerText()).map(\.chip), catalogs: peerCatalogs.map(\.catalog),
-            working: PeerCandidates.working(host?.entries ?? []))
+            working: PeerCandidates.working(host?.entries ?? []),
+            speaking: spokenTo(peerBox.ordered(in: composerText()).map(\.chip), in: peerBox.outgoing(composerText()).text))
     }
 
     /// At most three lines above the field while the box holds a chip, each a consequence that is

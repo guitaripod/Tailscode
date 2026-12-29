@@ -65,6 +65,7 @@ enum TranscriptCellPlan {
         case .compaction: return CompactionCell.reuseID
         case .chapterHeading: return ChapterHeadingCell.reuseID
         case .modelSeam: return ModelSeamCell.reuseID
+        case .voice: return ChatVoiceCell.reuseID
         case .carried: return CarriedLineCell.reuseID
         case .asker: return ChatAskerCell.reuseID
         case .pasted: return PastedTextCell.reuseID

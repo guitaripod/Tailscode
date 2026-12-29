@@ -362,7 +362,7 @@ public final class NeuralTurnCache: @unchecked Sendable {
             guard !state.prefixIDs.contains(message.id), seenIDs.insert(message.id).inserted
             else { continue }
             switch message.role {
-            case .user:
+            case .user, .system where message.handsFloorOver:
                 if !current.isEmpty {
                     tail.append((currentStart, current))
                     current = []
@@ -472,7 +472,8 @@ public final class NeuralTurnCache: @unchecked Sendable {
 
     /// The runs of assistant messages between user messages, the way the partition splits them:
     /// a message seen twice counts once, a system note joins the turn it arrived in, and a user
-    /// message ends a run. The harness's note that background work ended is a prompt nobody typed
+    /// message ends a run, as does a model handing the floor to another, whose work is its own to
+    /// show. The harness's note that background work ended is a prompt nobody typed
     /// (``ChatMessage/opensHarnessTurn``), so what the agent does about it is more of the work the
     /// person asked for and one brain holds it all; `NeuralTurnWords` keeps the answer before it.
     static func groups(of messages: [ChatMessage]) -> [[ChatMessage]] { grouped(messages).groups }
@@ -490,7 +491,7 @@ public final class NeuralTurnCache: @unchecked Sendable {
         for (index, message) in messages.enumerated() {
             guard seen.insert(message.id).inserted else { continue }
             switch message.role {
-            case .user:
+            case .user, .system where message.handsFloorOver:
                 if !current.isEmpty {
                     groups.append(current)
                     starts.append(currentStart)

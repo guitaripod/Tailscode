@@ -85,7 +85,7 @@ public struct StatusFacts: Sendable {
     /// worked for this answer from the ones left over from earlier turns.
     public var lastPromptAt: Date?
     public var presence: SubagentPresence {
-        SubagentPresence(agents: agents, hold: agentHold, since: lastPromptAt)
+        SubagentPresence(agents: agents.besideTheChat, hold: agentHold, since: lastPromptAt)
     }
     public var activeAgents: Int { presence.liveCount }
     public var finishedAgents: Int { presence.current.count - presence.liveCount }
@@ -254,7 +254,7 @@ public struct StatusFacts: Sendable {
         case .background(let tasks): return .inBackground(tasks: tasks)
         case .stalled(let tasks): return .stalled(tasks: tasks)
         case .working:
-            let active = SubagentPresence(agents: agents, hold: .going).liveCount
+            let active = SubagentPresence(agents: agents.besideTheChat, hold: .going).liveCount
             guard let kind = ActivityKind.inFlight(in: state, running: scan.runningCall) else {
                 return active > 0 ? .delegating(active: active) : .working
             }

@@ -30,7 +30,9 @@ extension TranscriptViewController {
     /// lead's calls about each run gathered for its card, and answers the calls whose runs changed. The
     /// runs can be told before the words that hold their calls, so every newer transcript asks again.
     func seatPeerRuns(_ agents: [SubagentSummary]) -> (calls: Set<String>, unseated: Bool) {
-        let runs = agents.compactMap(\.peer)
+        let all = agents.compactMap(\.peer)
+        rowBuilder.waitingGuests = PeerSeat.waiting(all)
+        let runs = PeerSeat.carded(all)
         let before = context.peerSeating
         guard !runs.isEmpty || before != .empty else { return ([], false) }
         let calls = (lastState?.messages ?? []).flatMap(\.parts).compactMap { part -> ToolCall? in
@@ -84,6 +86,7 @@ extension TranscriptViewController {
         context.peerToggled = { [weak self] _ in self?.redrawPeerRows() }
         context.requestPeerSteps = { [weak self] id in self?.fetchPeerSteps(id) }
         context.openPeerLead = { [weak self] in self?.openPeerLead() }
+        context.speakTo = { [weak self] guest in self?.composer.speak(to: guest) }
     }
 
     /// The peer's own conversation, read through the lead's bridge (`subagentMessages` answers a
@@ -194,7 +197,7 @@ extension TranscriptViewController {
         }
         let hosts = peerHosts(chips)
         guard !hosts.isEmpty, let entry else {
-            sendPrompt(text, model: model, effort: effort, attachments: attachments, peers: PeerChip.roster(chips))
+            sendPrompt(text, model: model, effort: effort, attachments: attachments, peers: PeerChip.roster(chips, speaking: spokenTo(chips, in: text)))
             return
         }
         let leadSession = entry.session.id
@@ -208,8 +211,13 @@ extension TranscriptViewController {
             }
             self.sendPrompt(
                 text, model: model, effort: effort, attachments: attachments,
-                peers: PeerChip.roster(chips, grants: grants))
+                peers: PeerChip.roster(chips, grants: grants, speaking: self.spokenTo(chips, in: text)))
         }
+    }
+
+    /// The chips a message is spoken to, none where the server takes no guests.
+    private func spokenTo(_ chips: [PeerChip], in words: String) -> Set<Int> {
+        backend?.capabilities.supportsGuests == true ? PeerChip.speaking(chips, in: words) : []
     }
 
     /// The other servers the chips run on, with the backend that grants on each and the chats there

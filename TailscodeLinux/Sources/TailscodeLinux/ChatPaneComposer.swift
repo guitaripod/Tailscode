@@ -411,7 +411,8 @@ extension ChatPane {
         else { return }
         let chips = peerBox.outgoing(composerText()).chips
         if refusesPeerSend(chips) { return }
-        let roster = PeerChip.roster(PeerLine.sent(chips, facts: peerLineFacts()))
+        let roster = PeerChip.roster(
+            PeerLine.sent(chips, facts: peerLineFacts()), speaking: spokenTo(chips, in: text))
         guard !text.isEmpty || !outgoing.isEmpty || editingQueued != nil, let conversation
         else { return }
         if !chips.isEmpty {
@@ -477,7 +478,14 @@ extension ChatPane {
             addWordsToComposer(words)
             return
         }
-        fillComposer(with: words)
+        let guests = lastState?.messages.last { $0.role == .user }?.addressed ?? []
+        if guests.isEmpty {
+            fillComposer(with: words)
+        } else {
+            let servers = peerCatalogs.map(\.catalog)
+            addWordsToComposer(
+                PeerMark.draft(words, chips: guests.map { PeerChip(guest: $0, servers: servers) }), announcing: false)
+        }
         sendFromComposer()
     }
 

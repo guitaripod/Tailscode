@@ -76,6 +76,7 @@ extension ChatViewController {
             CompactionCell.self, forCellWithReuseIdentifier: CompactionCell.reuseID)
         collectionView.register(
             ModelSeamCell.self, forCellWithReuseIdentifier: ModelSeamCell.reuseID)
+        collectionView.register(ChatVoiceCell.self, forCellWithReuseIdentifier: ChatVoiceCell.reuseID)
         collectionView.register(
             ChapterHeadingCell.self, forCellWithReuseIdentifier: ChapterHeadingCell.reuseID)
         collectionView.register(

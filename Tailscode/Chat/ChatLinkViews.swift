@@ -39,8 +39,9 @@ final class ChatFaceView: UIView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     /// - Parameter name: the model's word, which picks the face where its ID says nothing.
-    func show(model: String, name: String, working: Bool) {
-        let look = MarkLook.maker(id: model, name: name)
+    /// - Parameter known: the face it wears elsewhere, where that says more than its ID.
+    func show(model: String, name: String, known: MarkLook? = nil, working: Bool) {
+        let look = known ?? MarkLook.maker(id: model, name: name)
         picture.isHidden = look == nil
         ball.isHidden = look != nil
         if let look {

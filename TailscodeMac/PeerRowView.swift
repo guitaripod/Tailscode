@@ -61,13 +61,13 @@ enum PeerInk {
     static func hue(_ run: PeerRun) -> NSColor { hue(model: run.model, name: run.faceName) }
 
     /// The creature of the maker of `model`, held at `side`.
-    static func mark(model: String, name: String, side: CGFloat, away: Bool = false) -> PartyMarkView {
+    static func mark(model: String, name: String, known: MarkLook? = nil, side: CGFloat, away: Bool = false) -> PartyMarkView {
         let mark = PartyMarkView()
         mark.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             mark.widthAnchor.constraint(equalToConstant: side), mark.heightAnchor.constraint(equalToConstant: side),
         ])
-        mark.show(MarkLook.maker(id: model, name: name), away: away)
+        mark.show(known ?? MarkLook.maker(id: model, name: name), away: away)
         return mark
     }
 }

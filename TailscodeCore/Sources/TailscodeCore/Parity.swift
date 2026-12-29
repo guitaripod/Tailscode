@@ -139,6 +139,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case composerDoors
     case peerMentions
     case peerRuns
+    case chatGuests
     case chatLinks
     case chatNudges
     case drafts

@@ -159,6 +159,8 @@ extension TranscriptRow {
             return brain.slot.findWords
         case .modelSeam(let seam):
             return seam.line
+        case .voice(let voice):
+            return voice.name
         case .chapterHeading(let heading):
             return heading.label + " " + heading.title
         case .carried(let reading):
@@ -264,6 +266,8 @@ extension TranscriptRow {
             return BrainView.make(row, context: context)
         case .modelSeam(let seam):
             return Self.modelSeam(seam)
+        case .voice(let voice):
+            return ChatVoiceRow.make(voice, context: context)
         case .chapterHeading(let heading):
             return Self.chapterHeading(heading, key: key, context: context)
         case .carried(let reading):

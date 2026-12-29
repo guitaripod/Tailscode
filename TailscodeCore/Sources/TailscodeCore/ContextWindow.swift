@@ -209,7 +209,7 @@ public struct ContextFill: Sendable, Equatable {
         messages: [ChatMessage], sessionModel: String? = nil, sessionProvider: String? = nil,
         catalog: [ModelInfo] = []
     ) -> ContextFill? {
-        let author = messages.last(where: { $0.role == .assistant && $0.modelID != nil })
+        let author = messages.last(where: { $0.isOwnAnswer && $0.modelID != nil })
         let model = author?.modelID ?? sessionModel
         let provider = author == nil ? sessionProvider : author?.providerID
         var used: Int?
@@ -227,7 +227,7 @@ public struct ContextFill: Sendable, Equatable {
                     break scan
                 }
             }
-            if message.role == .assistant, let context = message.context, !context.isEmpty {
+            if message.isOwnAnswer, let context = message.context, !context.isEmpty {
                 used = context.total
                 tiers = context
                 basis = .reported

@@ -78,10 +78,10 @@ import Testing
         }
     }
 
-    @Test func gapIsSymmetricForEveryPairThatDoesNotTouchAPrompt() {
+    @Test func gapIsSymmetricForEveryPairThatBeginsNobodysTurn() {
         for (density, input, metrics) in everyTable() {
-            for a in ChatRowClass.allCases where a != .prompt {
-                for b in ChatRowClass.allCases where b != .prompt {
+            for a in ChatRowClass.allCases where a != .prompt && a != .voice {
+                for b in ChatRowClass.allCases where b != .prompt && b != .voice {
                     #expect(
                         metrics.gap(from: a, to: b) == metrics.gap(from: b, to: a),
                         "\(a) and \(b) at \(density) \(input)")
@@ -122,6 +122,9 @@ import Testing
         #expect(m.gap(from: .prompt, to: .prose) == 8, "a prompt is the heading of its answer")
         #expect(m.gap(from: .prompt, to: .furniture) == 8)
         #expect(m.gap(from: .furniture, to: .prompt) == 16)
+        #expect(m.gap(from: .prose, to: .voice) == 16, "another model begins to speak")
+        #expect(m.gap(from: .prompt, to: .voice) == 8, "the one the prompt was put to")
+        #expect(m.gap(from: .voice, to: .prose) == 8)
     }
 
     @Test func comfortableKeepsTodaysRhythmExceptBetweenTurns() {
@@ -129,7 +132,7 @@ import Testing
         for a in ChatRowClass.allCases {
             for b in ChatRowClass.allCases {
                 let expected: Double =
-                    b == .prompt ? 24 : (a == .picture && b == .picture ? 8 : 12)
+                    b == .prompt || (b == .voice && a != .prompt && a != .voice) ? 24 : (a == .picture && b == .picture ? 8 : 12)
                 #expect(m.gap(from: a, to: b) == expected, "\(a) to \(b)")
             }
         }

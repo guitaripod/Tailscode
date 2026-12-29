@@ -28,12 +28,28 @@ extension ChatPane {
         context.answerPeerAsk = { [weak self] run, ask, allow in
             Gtk.onMain { [weak self] in self?.answerPeerAsk(run, ask, allow: allow) }
         }
+        context.speakTo = { [weak self] guest in
+            Gtk.onMain { [weak self] in self?.speak(to: guest) }
+        }
         context.openPeerChat = { [weak self] run in
             Gtk.onMain { [weak self] in self?.openPeerChat(run) }
         }
         context.requestPeerSteps = { [weak self] run in
             Gtk.onMain { [weak self] in self?.fetchPeerSteps(run) }
         }
+    }
+
+    /// Puts the next words to a guest: its chip opens the box, before whatever is written there.
+    func speak(to guest: ChatSpeaker) {
+        gtk_widget_grab_focus(entryView)
+        let chip = PeerChip(guest: guest, servers: peerCatalogs.map(\.catalog))
+        guard !peerBox.ordered(in: composerText()).contains(where: { $0.chip.isSameModel(as: chip) }) else { return }
+        peerBox.insert(chip, replacing: 0..<0)
+    }
+
+    /// The chips a message is spoken to, none where the server takes no guests.
+    func spokenTo(_ chips: [PeerChip], in words: String) -> Set<Int> {
+        backend?.capabilities.supportsGuests == true ? PeerChip.speaking(chips, in: words) : []
     }
 
     /// Seats the runs again at their calls and redraws exactly the stacks whose runs changed. A
@@ -43,7 +59,8 @@ extension ChatPane {
             if case .tool(let call) = part.kind, PeerSeat.starts(call) { return call }
             return nil
         }
-        let seating = PeerSeat.seat(peerRuns, calls: calls)
+        let seating = PeerSeat.seat(PeerSeat.carded(peerRuns), calls: calls)
+        if rowBuilder.setWaitingGuests(PeerSeat.waiting(peerRuns)), let lastState { feed.rebuild(lastState) }
         refreshPeerPlaceholder()
         refreshAskedByLine()
         context.peerLead = peerLeadWord

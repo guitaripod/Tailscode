@@ -12,6 +12,9 @@ extension ComposerView {
     /// This chat's own server can start peers (tailscode-server 1.72).
     var leadTakesCalls: Bool { backend?.capabilities.supportsPeers == true }
 
+    /// This chat's own server lets a model brought in answer in it (tailscode-server 1.103).
+    var leadTakesGuests: Bool { backend?.capabilities.supportsGuests == true }
+
     /// This chat's own server can let it read and ask another chat (tailscode-server 1.96).
     var leadLinksChats: Bool { backend?.capabilities.supportsChatLinks == true }
 
@@ -182,7 +185,15 @@ extension ComposerView {
     func peerFacts(_ chips: [PeerChip], catalogs: [PeerServerCatalog]) -> PeerLineFacts {
         PeerLineFacts(
             lead: peerLeadWord, uncommitted: peerUncommitted?() ?? 0, chips: chips, catalogs: catalogs,
-            working: chips.contains { $0.chat != nil } ? PeerCandidates.working(listedChats()) : [])
+            working: chips.contains { $0.chat != nil } ? PeerCandidates.working(listedChats()) : [],
+            speaking: leadTakesGuests ? PeerChip.speaking(chips, in: peerWords) : [])
+    }
+
+    /// Puts the next words to a guest: its chip opens the box, before whatever is written there.
+    func speak(to guest: ChatSpeaker) {
+        let chip = PeerChip(guest: guest, servers: peerCatalogs())
+        guard !editorChips.contains(where: { $0.isSameModel(as: chip) }) else { return takeFocus() }
+        place(chip, replacing: NSRange(location: 0, length: 0))
     }
 
     /// The lines above the box and the placeholder after the chips, drawn again on every change.

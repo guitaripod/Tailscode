@@ -71,6 +71,8 @@ enum ChatFind {
             return line.text
         case .modelSeam(let seam):
             return seam.line
+        case .voice(let voice):
+            return voice.name
         case .chapterHeading(let heading):
             return heading.label + " " + heading.title
         case .asker(let task):
