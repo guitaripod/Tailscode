@@ -9,6 +9,7 @@ extension UsageWidgetStore {
     /// account; a read that failed, or came back as an estimate, leaves the last good numbers
     /// where they are — the widget then wears them as cached — until they are too old to keep.
     static func writeLive(_ quotas: [UsageQuota], reload: Bool = true) {
+        if !isWidget { QuotaWorthStore.lend(to: suiteName) }
         let now = Date()
         for quota in QuotaReports.admitted(quotas) {
             let heldAt = held(providerName: quota.providerName, accountID: quota.accountID)?.readAt
@@ -49,6 +50,9 @@ extension UsageWidgetStore {
             upsertProvider(provider, reload: reload)
         }
     }
+
+    /// Whether this is a widget's process, which reads what its app left and learns nothing itself.
+    static var isWidget: Bool { Bundle.main.bundleURL.pathExtension == "appex" }
 
     /// The last numbers any surface landed — the background refresh, a silent
     /// push, the widget, or an earlier foreground pass — rebuilt as quotas. Every
@@ -119,7 +123,7 @@ extension UsageWidgetEntry {
                         currency: gauge.currency,
                         note: gauge.caption)
                 },
-                readAt: provider.readAt)
+                readAt: provider.readAt, accountID: provider.accountID)
         }
     }
 
@@ -127,7 +131,8 @@ extension UsageWidgetEntry {
         grouping: WidgetGrouping = .automatic, detail: WidgetDetail = .automatic,
         providerFilter: Set<String>? = nil, now: Date = Date()
     ) -> WidgetGlance {
-        WidgetGlance.make(
+        if UsageWidgetStore.isWidget { QuotaWorthStore.borrow(from: UsageWidgetStore.suiteName) }
+        return WidgetGlance.make(
             quotas: widgetQuotas, updatedAt: date, now: now, grouping: grouping, detail: detail,
             providerFilter: providerFilter)
     }

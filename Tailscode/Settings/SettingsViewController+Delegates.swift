@@ -204,6 +204,9 @@ extension SettingsViewController: UICollectionViewDelegate {
             navigationController?.pushViewController(ChatListSettingsViewController(), animated: true)
         case .currency:
             chooseCurrency()
+        case .quotaUnit:
+            Theme.Haptics.tap()
+            navigationController?.pushViewController(QuotaUnitViewController(), animated: true)
         case .activityStyle:
             chooseActivityStyle()
         case .liveActivityLook:

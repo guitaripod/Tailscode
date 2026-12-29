@@ -98,6 +98,7 @@ extension MatrixStylesheet {
         \(tiles.joined(separator: "\n"))
         \(chosen.joined(separator: "\n"))
         .settings-page-title { \(t(.panelTitle)) color: \(text); }
+        .quota-unit-amount { color: \(text); font-size: 22px; font-weight: 700; font-feature-settings: "tnum"; }
         .settings-content preferencesgroup > box > box.header label.heading {
             padding-left: 9px;
             border-left: 3px solid \(textDim);

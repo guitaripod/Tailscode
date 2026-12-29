@@ -109,6 +109,12 @@ enum SettingsPlainWords {
 
     /// Writes what the finder chose into an entry row without it counting as the person typing.
     static func fill(_ row: UnsafeMutablePointer<GtkWidget>?, _ text: String) {
+        set(row, text)
+        if let row { judge(text, on: row) }
+    }
+
+    /// Writes a line into an entry row without it counting as the person typing.
+    static func set(_ row: UnsafeMutablePointer<GtkWidget>?, _ text: String) {
         guard let row,
             let raw = g_object_get_data(UnsafeMutableRawPointer(row).assumingMemoryBound(to: GObject.self), "tailscode-entry")
         else { return }
@@ -117,7 +123,6 @@ enum SettingsPlainWords {
         g_object_set_data(object, "tailscode-quiet", UnsafeMutableRawPointer(bitPattern: 1))
         gtk_editable_set_text(op(entry), text)
         g_object_set_data(object, "tailscode-quiet", nil)
-        judge(text, on: row)
     }
 
     /// Marks the address row when what was typed is not on this machine or the person's network.

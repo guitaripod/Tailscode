@@ -71,6 +71,8 @@ final class UsageViewController: UIViewController {
         buildContent()
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardChanged), name: QuotaBoardStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(boardChanged), name: MoneySetting.didChange, object: nil)
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
             (controller: UsageViewController, _: UITraitCollection) in
             controller.render()
@@ -268,6 +270,7 @@ final class UsageViewController: UIViewController {
         }
         if !fetched.isEmpty {
             lastRefreshed = Date()
+            QuotaWorthStore.learn(fetched)
             RangeRecorder.observe(quotas: QuotaRollup.account(from: reports).map(\.quota))
         }
         refreshUpdatedLabel()
@@ -475,9 +478,7 @@ final class UsageViewController: UIViewController {
                 ? String(localized: "Empty")
                 : QuotaGlance.money(gauge.usedUSD ?? 0, gauge.currency)
         } else {
-            percent = QuotaSurface.amountLabel(
-                fraction: gauge.fraction,
-                percentText: "\(Int((min(max(gauge.fraction, 0), 1) * 100).rounded()))%")
+            percent = QuotaSurface.windowBrief(gauge)
         }
         let amount: String
         if isBalance {

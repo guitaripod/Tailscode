@@ -194,7 +194,6 @@ public struct PaceRow: Sendable, Equatable, Identifiable {
         let pace = QuotaPace.read(
             gauge, provider: provider, now: now, trail: trail, calendar: clock.calendar)
         let fill = min(1, max(0, gauge.fraction))
-        let percent = "\(Int((fill * 100).rounded()))%"
         let level = levelTone(gauge.fraction)
 
         var tone = level
@@ -233,7 +232,7 @@ public struct PaceRow: Sendable, Equatable, Identifiable {
             id: QuotaTrail.identity(provider: provider, gauge: gauge), kind: .window, slug: slug,
             title: gauge.label,
             detail: dimmed ? Localized.text("not this model") : RangeWords.resets(gauge, now: now),
-            amount: QuotaSurface.amountLabel(fraction: gauge.fraction, percentText: percent),
+            amount: QuotaSurface.windowBrief(gauge),
             fill: fill, tick: pace?.elapsed, tickApproximate: pace?.approximate ?? false,
             tailEnd: pace?.tailEnd, tailIsNews: pace?.isNews ?? false, tone: tone,
             tailTone: pace?.isNews == true ? .attention : .quiet, news: news, verdict: verdict,

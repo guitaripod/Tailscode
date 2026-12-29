@@ -425,6 +425,7 @@ enum ParityManifest {
         case .shippedOnDevice: return .implemented("DeviceTeller")
         case .yourModelSetup: return .implemented("YourModelSetupSheet")
         case .localCurrency: return .implemented("currencyChanged")
+        case .quotaUnit: return .implemented("QuotaUnitRows")
         case .proInvitation:
             return .varies(
                 direct: .notApplicable("the direct build is unlocked and sells nothing"),

@@ -228,7 +228,7 @@ public struct QuotaGlance: Sendable, Equatable {
                 + (gauge.trustedReset ? remaining : Localized.text("about %@", remaining))
         }
         return Line(
-            kind: .window, text: text, trailing: percent(gauge), tone: tone,
+            kind: .window, text: text, trailing: figure(gauge), tone: tone,
             fraction: clamped(gauge.fraction), slug: holding.slug,
             row: reading.row(holding, gauge), short: ProviderBrand.short(holding.providerName))
     }
@@ -317,7 +317,7 @@ public struct QuotaGlance: Sendable, Equatable {
             return Line(
                 kind: .window,
                 text: Localized.text("%@ %@ still open", holding.providerName, gauge.label),
-                trailing: percent(gauge), tone: .ok, fraction: clamped(gauge.fraction),
+                trailing: figure(gauge), tone: .ok, fraction: clamped(gauge.fraction),
                 slug: holding.slug, row: reading.row(holding, gauge),
                 short: ProviderBrand.short(holding.providerName))
         }
@@ -406,12 +406,13 @@ public struct QuotaGlance: Sendable, Equatable {
             if holding.gauges.isEmpty, let error = holding.quota.error {
                 out.append("   \(error)")
             }
+            let countsInPercent = QuotaUnitSetting.current.kind == .percent
             for gauge in holding.gauges {
                 var row =
                     isBalance(gauge)
                     ? "   \(gauge.label)  \(money(gauge.usedUSD ?? 0, gauge.currency))"
-                    : "   \(gauge.label)  \(percent(gauge))"
-                if let used = gauge.usedUSD, let limit = gauge.limitUSD {
+                    : "   \(gauge.label)  \(countsInPercent ? figure(gauge) : QuotaSurface.windowAmount(gauge))"
+                if countsInPercent, let used = gauge.usedUSD, let limit = gauge.limitUSD {
                     row += "  \(money(used, gauge.currency)) / \(money(limit, gauge.currency))"
                 }
                 if let resets = gauge.resetsAt, resets > now {
@@ -458,10 +459,8 @@ public struct QuotaGlance: Sendable, Equatable {
 
     private static func clamped(_ fraction: Double) -> Double { min(max(fraction, 0), 1) }
 
-    private static func percent(_ gauge: UsageQuota.Gauge) -> String {
-        QuotaSurface.amountLabel(
-            fraction: gauge.fraction,
-            percentText: "\(Int((clamped(gauge.fraction) * 100).rounded()))%")
+    private static func figure(_ gauge: UsageQuota.Gauge) -> String {
+        QuotaSurface.windowBrief(gauge)
     }
 
     public static func money(_ value: Double, _ currency: String?) -> String {

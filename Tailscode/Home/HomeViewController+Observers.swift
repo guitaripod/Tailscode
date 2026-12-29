@@ -57,6 +57,9 @@ extension HomeViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardDidChange),
             name: QuotaBoardStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(boardDidChange),
+            name: MoneySetting.didChange, object: nil)
         for name in [ModelCatalogStore.didChange, ModelNaming.didChange, ProjectIconDesk.didChange] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
                 [weak self] _ in

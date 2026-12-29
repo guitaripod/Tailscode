@@ -4,6 +4,7 @@ import MidgarUI
 import TailscodeCore
 import TailscodeMetal
 import UIKit
+import WidgetKit
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -76,6 +77,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             forName: ActivityInbox.didChange, object: nil, queue: .main
         ) { _ in
             MainActor.assumeIsolated { NotificationManager.syncBadge() }
+        }
+        QuotaWorthStore.lend(to: UsageWidgetStore.suiteName)
+        NotificationCenter.default.addObserver(
+            forName: MoneySetting.didChange, object: nil, queue: .main
+        ) { _ in
+            QuotaWorthStore.lend(to: UsageWidgetStore.suiteName)
+            WidgetCenter.shared.reloadTimelines(ofKind: UsageWidgetStore.kind)
         }
         TailscodeShortcuts.updateAppShortcutParameters()
         NotificationCenter.default.addObserver(

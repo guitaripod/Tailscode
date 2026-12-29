@@ -44,8 +44,7 @@ extension MainWindowController {
     private func observeRange(_ reports: [(String, UsageQuota)]) {
         guard !reports.isEmpty else { return }
         let notices = RangeStore.observe(
-            quotas: QuotaRollup.account(from: reports).map(\.quota),
-            announce: MacNotifier.notifyRunningLow)
+            reports: reports, announce: MacNotifier.notifyRunningLow)
         for notice in notices { MacNotifier.shared.raiseRunningLow(notice) }
     }
 

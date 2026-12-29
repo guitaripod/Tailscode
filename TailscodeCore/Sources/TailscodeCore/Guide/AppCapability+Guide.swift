@@ -80,7 +80,7 @@ extension AppCapability {
         case .usageWidgets:
             .widgets
         case .usageGauges, .quotaExhaustion, .quotaScoping, .usagePanel, .liveMeters, .usageAnalytics,
-            .deepseekBalance, .ollamaCloudUsage, .sessionSpend, .range, .localCurrency:
+            .deepseekBalance, .ollamaCloudUsage, .sessionSpend, .range, .localCurrency, .quotaUnit:
             .usage
         case .carMode:
             .carMode

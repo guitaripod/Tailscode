@@ -373,14 +373,19 @@ public enum QuotaSurface {
 
     /// The figure a window wears beside its bar, on every client and every surface: the state when
     /// the window is at its wall — "$10 / $10" beside a full bar says nothing the bar does not,
-    /// where "Used up" says what happened — then a spend window as its money, then the percent.
-    public static func windowAmount(_ gauge: UsageQuota.Gauge) -> String {
-        if gauge.fraction >= exhaustedFloor { return Localized.text("Used up") }
-        if let used = gauge.usedUSD, let limit = gauge.limitUSD {
-            return spendAmount(used, limit, currency: gauge.currency)
-        }
-        let share = min(max(gauge.fraction, 0), 1)
-        return "\(Int((share * 100).rounded()))%"
+    /// where "Used up" says what happened, then the window in the person's own unit
+    /// (``QuotaUnit``), which unless they chose one is a spend window's money, then the percent.
+    public static func windowAmount(
+        _ gauge: UsageQuota.Gauge, in unit: QuotaUnit = QuotaUnitSetting.current
+    ) -> String {
+        gauge.fraction >= exhaustedFloor ? Localized.text("Used up") : unit.amount(of: gauge)
+    }
+
+    /// The same window where there is only room for one figure: a ring, a strip, a widget.
+    public static func windowBrief(
+        _ gauge: UsageQuota.Gauge, in unit: QuotaUnit = QuotaUnitSetting.current
+    ) -> String {
+        gauge.fraction >= exhaustedFloor ? Localized.text("Used up") : unit.brief(of: gauge)
     }
 
     /// A short, actionable sentence for a provider that could not be read. The server's own
@@ -408,12 +413,6 @@ public enum QuotaSurface {
         guard let error = quota.error else { return Localized.text("Unavailable") }
         return error.contains("Error Domain=")
             ? Localized.text("%@ could not be read", quota.providerName) : error
-    }
-
-    /// Percent label for a gauge that is full: "Used up" rather than "100%", so a bar at the wall
-    /// reads as a state, not a measurement.
-    public static func amountLabel(fraction: Double, percentText: String) -> String {
-        fraction >= exhaustedFloor ? Localized.text("Used up") : percentText
     }
 
     /// What a quota card's provenance badge says, one word on every client: an estimate names

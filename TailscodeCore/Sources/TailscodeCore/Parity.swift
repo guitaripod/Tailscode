@@ -317,6 +317,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case shippedOnDevice
     case yourModelSetup
     case localCurrency
+    case quotaUnit
     case reviewPrompt
     case proUnlock
     case proInvitation

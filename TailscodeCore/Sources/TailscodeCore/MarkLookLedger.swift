@@ -30,6 +30,9 @@ struct MarkLookLedger: Sendable, Equatable {
 
     private static let cornerKey = "corner"
     private static let packKey = "pack"
+    /// What the person counts limits and costs in (``QuotaUnit``). It is no icon, and it travels here
+    /// because this is the shelf every server already keeps.
+    private static let unitKey = "unit"
     private static let modelPrefix = "model:"
     private static let housePrefix = "house:"
 
@@ -43,7 +46,7 @@ struct MarkLookLedger: Sendable, Equatable {
     /// ones this version cannot read as well.
     mutating func record(from before: MarkLooks, to after: MarkLooks, now: Date = Date()) {
         guard !after.isAutomatic else {
-            for (key, held) in choices where held.value != nil { put(nil, at: key, now) }
+            for (key, held) in choices where held.value != nil && key != Self.unitKey { put(nil, at: key, now) }
             return
         }
         let held = Dictionary(before.models.map { ($0.id, $0) }) { first, _ in first }
@@ -60,6 +63,14 @@ struct MarkLookLedger: Sendable, Equatable {
 
     private mutating func put(_ value: String?, at key: String, _ now: Date) {
         choices[key] = .made(value, over: choices[key], now: now)
+    }
+
+    var unit: QuotaUnit {
+        choices[Self.unitKey]?.value.flatMap { Self.read(QuotaUnit.self, $0) } ?? .standard
+    }
+
+    mutating func record(unit: QuotaUnit, now: Date = Date()) {
+        put(unit == .standard ? nil : Self.words(unit), at: Self.unitKey, now)
     }
 
     /// The choices this version can read.

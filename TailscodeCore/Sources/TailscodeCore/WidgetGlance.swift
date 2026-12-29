@@ -48,15 +48,18 @@ public struct WidgetQuota: Sendable, Equatable {
     /// numbers, and they are cached once they are older than ``QuotaFreshness/staleAfter`` even
     /// while another provider's snapshot is minutes old.
     public var readAt: Date?
+    public var accountID: String?
 
     public init(
-        providerName: String, subtitle: String, isLive: Bool, gauges: [Gauge], readAt: Date? = nil
+        providerName: String, subtitle: String, isLive: Bool, gauges: [Gauge], readAt: Date? = nil,
+        accountID: String? = nil
     ) {
         self.providerName = providerName
         self.subtitle = subtitle
         self.isLive = isLive
         self.gauges = gauges
         self.readAt = readAt
+        self.accountID = accountID
     }
 }
 
@@ -375,9 +378,7 @@ public struct WidgetGlance: Sendable, Equatable {
                 ? Localized.text("Empty") : QuotaGlance.money(gauge.usedUSD ?? 0, gauge.currency)
             tone = exhausted ? .danger : .balance
         } else {
-            value = QuotaSurface.amountLabel(
-                fraction: gauge.fraction,
-                percentText: "\(Int((clamped * 100).rounded()))%")
+            value = QuotaSurface.windowBrief(priced(gauge, in: quota))
             if exhausted {
                 tone = .danger
             } else if clamped >= warmFloor {
@@ -431,6 +432,15 @@ public struct WidgetGlance: Sendable, Equatable {
                 provider: short, label: gauge.label, value: value, kind: kind, exhausted: exhausted,
                 resetsAt: standing ? gauge.resetsAt : nil, now: now)
                 + (pace?.news.map { ". \($0.lead) \($0.body)" } ?? ""))
+    }
+
+    /// The gauge with what a full one is worth beside it, for a figure in the person's own unit.
+    private static func priced(_ gauge: WidgetQuota.Gauge, in quota: WidgetQuota) -> UsageQuota.Gauge {
+        let bare = UsageQuota(
+            providerName: quota.providerName, subtitle: quota.subtitle, source: "", live: quota.isLive,
+            gauges: [usageGauge(gauge)], details: [])
+        let holding = QuotaRollup.identity(providerName: quota.providerName, accountID: quota.accountID)
+        return QuotaWorthStore.book.price(bare, holding: holding).gauges[0]
     }
 
     private static func usageGauge(_ gauge: WidgetQuota.Gauge) -> UsageQuota.Gauge {

@@ -47,10 +47,13 @@ struct QuotaSurfaceTests {
         #expect(QuotaSurface.isExhausted(1.0))
         #expect(QuotaSurface.isExhausted(1.02))
         #expect(!QuotaSurface.isExhausted(0.99))
-        #expect(
-            QuotaSurface.amountLabel(fraction: 1.0, percentText: "100%")
-                == Localized.text("Used up"))
-        #expect(QuotaSurface.amountLabel(fraction: 0.62, percentText: "62%") == "62%")
+        func brief(_ fraction: Double) -> String {
+            QuotaSurface.windowBrief(
+                UsageQuota.Gauge(key: "w", label: "Weekly", fraction: fraction, resetsAt: nil, trustedReset: false),
+                in: .standard)
+        }
+        #expect(brief(1) == Localized.text("Used up"))
+        #expect(brief(0.62) == "62%")
     }
 
     @Test("The hottest full window wins, preferring the nearest reset")

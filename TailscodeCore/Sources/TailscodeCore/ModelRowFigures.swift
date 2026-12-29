@@ -59,7 +59,7 @@ public struct ModelRowFigures: Sendable, Hashable {
 
     /// A price without the zeros at the end of its cents.
     static func short(_ perMillion: Double) -> String {
-        let text = Money.estimate(perMillion)
+        let text = Money.price(perMillion)
         guard let last = text.lastIndex(where: \.isNumber),
             let point = text[...last].lastIndex(where: { $0 == "." || $0 == "," }),
             text.distance(from: point, to: last) == 2

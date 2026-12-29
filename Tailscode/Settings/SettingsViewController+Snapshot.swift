@@ -62,7 +62,7 @@ extension SettingsViewController {
         case .appearance:
             return [
                 (.theme, [.appearance]),
-                (.usageMeters, [.usageMeterTheme, .toggle(.usageMeterMuted)]),
+                (.usageMeters, [.quotaUnit, .usageMeterTheme, .toggle(.usageMeterMuted)]),
                 (.density, [.chatDensity]),
                 (.chatList, [.chatList]),
             ]
@@ -332,6 +332,9 @@ extension SettingsViewController {
         case .currency:
             return "\(MoneySetting.title) \(MoneySetting.explanation) "
                 + String(localized: "money cost price euro dollar spend", comment: "search keywords")
+        case .quotaUnit:
+            return "\(QuotaUnitSetting.title) \(QuotaUnitSetting.explanation) "
+                + Localized.text("unit currency coin gold percent quota limit usage cost custom left")
         case .chatList:
             return "\(ChatListSettingsWords.groupTitle) \(ChatListSettingsWords.rowsTitle) "
                 + Localized.text("chat list rows compact standard filter views unread recent oldest newest landmarks")

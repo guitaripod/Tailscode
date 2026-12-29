@@ -127,6 +127,8 @@ final class UsageFooterView: NSView {
             self, selector: #selector(repaint), name: OllamaUsage.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(repaint), name: QuotaBoardStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(repaint), name: MoneySetting.didChange, object: nil)
     }
 
     @available(*, unavailable)
@@ -325,6 +327,8 @@ final class UsagePanelViewController: NSViewController {
         super.init(nibName: nil, bundle: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardChanged), name: QuotaBoardStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(boardChanged), name: MoneySetting.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardChanged), name: MacTheme.Chrome.didRepaint, object: nil)
     }

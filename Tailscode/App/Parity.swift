@@ -345,6 +345,7 @@ enum ParityManifest {
         case .shippedOnDevice: return .implemented("DeviceTeller")
         case .yourModelSetup: return .implemented("YourModelSetupViewController")
         case .localCurrency: return .implemented("chooseCurrency")
+        case .quotaUnit: return .implemented("QuotaUnitViewController")
         case .proUnlock: return .implemented("ProAccess")
         case .proInvitation: return .implemented("ProInvitationCell")
         case .proWeek: return .implemented("presentRestingChoices")

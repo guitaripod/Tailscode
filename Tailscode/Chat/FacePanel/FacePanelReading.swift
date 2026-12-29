@@ -105,8 +105,10 @@ struct FacePanelReading: Equatable {
         static func plan(_ window: UsageQuota.Gauge) -> Gauge {
             let share = min(1, max(0, window.fraction))
             let tone: Tone = QuotaSurface.isExhausted(share) ? .full : share >= 0.85 ? .close : .plan
+            let isPlain = QuotaUnitSetting.current.kind == .percent
+            let amount = isPlain ? QuotaSurface.windowAmount(window) : QuotaSurface.windowBrief(window)
             return Gauge(
-                .plan, name: window.label, figure: [Part(text: QuotaSurface.windowAmount(window), tone: tone == .plan ? nil : tone)],
+                .plan, name: window.label, figure: [Part(text: amount, tone: tone == .plan ? nil : tone)],
                 arcs: [Arc(share: share, tone: tone)])
         }
 

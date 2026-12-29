@@ -378,7 +378,9 @@ public enum MarkLookStore {
     public static let didChange = Notification.Name("tailscode.icons.didChange")
 
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var memo: (ledger: MarkLookLedger, looks: MarkLooks)?
+    nonisolated(unsafe) private static var memo: (ledger: MarkLookLedger, looks: MarkLooks, unit: QuotaUnit)?
+    /// The unit a widget was handed by its app, whose own settings it cannot read.
+    nonisolated(unsafe) private static var lent: QuotaUnit?
     nonisolated(unsafe) private static var posed: MarkLooks?
     /// What the demo world wears, or nil in the real one; read once for every coming and going of the demo.
     nonisolated(unsafe) private static var demo: MarkLooks??
@@ -410,11 +412,11 @@ public enum MarkLookStore {
     /// Every choice as the devices share it.
     static var choices: [String: SharedChoice] { lock.withLock { heldLocked().ledger.choices } }
 
-    private static func heldLocked() -> (ledger: MarkLookLedger, looks: MarkLooks) {
+    private static func heldLocked() -> (ledger: MarkLookLedger, looks: MarkLooks, unit: QuotaUnit) {
         if let memo { return memo }
         let defaults = UserDefaults.standard
         let ledger = MarkLookLedger(shared: defaults.data(forKey: sharedKey), looks: defaults.data(forKey: key))
-        let read = (ledger, ledger.looks)
+        let read = (ledger, ledger.looks, ledger.unit)
         memo = read
         return read
     }
@@ -445,17 +447,37 @@ public enum MarkLookStore {
         if outcome == .choice { MarkLookSync.shared.schedule() }
     }
 
+    /// What the person counts limits and costs in.
+    static var unit: QuotaUnit { lock.withLock { lent ?? heldLocked().unit } }
+
+    static func choose(unit: QuotaUnit) {
+        let isNew = lock.withLock { () -> Bool in
+            var ledger = heldLocked().ledger
+            guard ledger.unit != unit else { return false }
+            ledger.record(unit: unit)
+            keepLocked(ledger)
+            return true
+        }
+        guard isNew else { return }
+        StoreNotice.post(MoneySetting.didChange)
+        MarkLookSync.shared.schedule()
+    }
+
+    static func lend(unit: QuotaUnit?) { lock.withLock { lent = unit } }
+
     /// Folds in what a server holds. Returns whether it knew something this device did not.
     @discardableResult
     static func merge(_ choices: [String: SharedChoice]) -> Bool {
-        let (learned, redraws) = lock.withLock {
+        let (learned, redraws, recounts) = lock.withLock {
             let before = heldLocked()
             var ledger = before.ledger
-            guard ledger.choices.merge(choices) else { return (false, false) }
+            guard ledger.choices.merge(choices) else { return (false, false, false) }
             keepLocked(ledger)
-            return (true, stagedLocked() == nil && heldLocked().looks != before.looks)
+            let after = heldLocked()
+            return (true, stagedLocked() == nil && after.looks != before.looks, after.unit != before.unit)
         }
         if redraws { StoreNotice.post(didChange) }
+        if recounts { StoreNotice.post(MoneySetting.didChange) }
         return learned
     }
 
@@ -469,7 +491,7 @@ public enum MarkLookStore {
     /// The plain choices are written beside the shared ones, for a version from before those.
     private static func keepLocked(_ ledger: MarkLookLedger) {
         let looks = ledger.looks, defaults = UserDefaults.standard
-        memo = (ledger, looks)
+        memo = (ledger, looks, ledger.unit)
         if let data = try? JSONEncoder().encode(ledger.choices) { defaults.set(data, forKey: sharedKey) }
         if looks.isAutomatic {
             defaults.removeObject(forKey: key)

@@ -592,6 +592,11 @@ extension SettingsViewController {
             content.text = MoneySetting.title
             content.secondaryText = MoneySetting.chosen ?? MoneySetting.automatic(MoneySetting.regional)
             cell.accessories = [.disclosureIndicator()]
+        case .quotaUnit:
+            content = quiet(.valueCell())
+            content.text = QuotaUnitSetting.title
+            content.secondaryText = QuotaUnitSetting.chosen.label
+            cell.accessories = [.disclosureIndicator()]
         case .activityStyle:
             content = quiet(.valueCell())
             content.text = ActivityStyleSetting.title

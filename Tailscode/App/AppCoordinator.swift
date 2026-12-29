@@ -243,9 +243,9 @@ final class AppCoordinator: NSObject {
     #if DEBUG
         /// Opens Settings at a page on launch, so each page can be screenshotted
         /// without driving touches.
-        /// `TAILSCODE_SETTINGS_SECTION=<page>` opens Settings on a page. Three slugs name a screen
+        /// `TAILSCODE_SETTINGS_SECTION=<page>` opens Settings on a page. Four slugs name a screen
         /// one press past a page, because a picture of it should not need a finger:
-        /// `live-activity`, `theme` and `ears`.
+        /// `live-activity`, `theme`, `ears` and `quota-unit`.
         private func openSettingsForDebug(slug: String) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 let deeper: (page: SettingsViewController.Page, screen: UIViewController)?
@@ -253,6 +253,7 @@ final class AppCoordinator: NSObject {
                 case "live-activity": deeper = (.notifications, LiveActivityLookViewController())
                 case "theme": deeper = (.appearance, ThemePickerViewController())
                 case "ears": deeper = (.chat, DictationEarsViewController())
+                case "quota-unit": deeper = (.appearance, QuotaUnitViewController())
                 default: deeper = nil
                 }
                 guard let deeper else {

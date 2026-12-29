@@ -80,8 +80,7 @@ extension MainWindow {
     /// Hands a fresh report to the range's history and raises the one notice it may owe. The account
     /// is recorded once however many machines reported it.
     static func recordRange(_ snapshot: [(String, UsageQuota)]) {
-        let account = QuotaRollup.account(from: snapshot).map(\.quota)
-        let notices = RangeStore.observe(quotas: account, announce: Notifier.notifyRunningLow)
+        let notices = RangeStore.observe(reports: snapshot, announce: Notifier.notifyRunningLow)
         for notice in notices { Notifier.shared.raiseRunningLow(notice) }
     }
 

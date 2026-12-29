@@ -282,6 +282,7 @@ extension SettingsViewController {
         case chatDensity
         case chatList
         case currency
+        case quotaUnit
         case activityStyle
         case liveActivityLook
         case noticeFinish

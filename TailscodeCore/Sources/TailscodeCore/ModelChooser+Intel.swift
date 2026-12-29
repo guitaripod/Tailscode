@@ -233,9 +233,9 @@ public enum ModelIntelWords {
         count == 1 ? Localized.text("1 day") : Localized.text("%@ days", "\(count)")
     }
 
-    /// A price per million tokens, as an estimate in the person's currency.
+    /// A price per million tokens, in the person's currency.
     public static func price(_ perMillion: Double) -> String {
-        perMillion == 0 ? Localized.text("no cost") : Money.estimate(perMillion)
+        perMillion == 0 ? Localized.text("no cost") : Money.price(perMillion)
     }
 
     public static func change(_ fraction: Double) -> String {

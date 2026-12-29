@@ -30,6 +30,17 @@ public enum RangeStore {
         return load().trail
     }
 
+    /// Records what every machine answered: what a full window is worth from each one's own part of
+    /// the spend (``QuotaWorthStore``), and the account's windows from the readings folded together.
+    @discardableResult
+    public static func observe(
+        reports: [(String, UsageQuota)], announce: Bool, now: Date = Date(), clock: RangeClock = .current
+    ) -> [RunningLowNotice] {
+        let holdings = QuotaRollup.account(from: reports, now: now)
+        QuotaWorthStore.note(reports, holdings: holdings, now: now)
+        return observe(quotas: holdings.map(\.quota), announce: announce, now: now, clock: clock)
+    }
+
     /// Records a fresh report from the account and, when `announce` is true, decides which windows
     /// are worth saying something about.
     ///

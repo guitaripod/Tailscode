@@ -308,6 +308,7 @@ enum ParityManifest {
         case .inShortOnDevice: return .notApplicable("Linux has no model of its own on the device; a turn here is told by the model the person files, or outlined")
         case .yourModelSetup: return .implemented("YourModelSetupDialog")
         case .localCurrency: return .implemented("MoneySetting")
+        case .quotaUnit: return .implemented("SettingsQuotaUnit")
         case .proInvitation: return .notApplicable("no store and no purchase on Linux — there is nothing to invite anyone to buy")
         case .proWeek: return .notApplicable("Linux sells nothing and is whole, so there is no week to offer")
         case .proSteering: return .notApplicable("Linux sells nothing and is whole, so steering is never gated")

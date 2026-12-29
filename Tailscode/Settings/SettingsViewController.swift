@@ -223,6 +223,8 @@ final class SettingsViewController: UIViewController {
             self, selector: #selector(usageMetersChanged), name: QuotaBoardStore.didChange,
             object: nil)
         center.addObserver(
+            self, selector: #selector(moneyChanged), name: MoneySetting.didChange, object: nil)
+        center.addObserver(
             self, selector: #selector(bugBoardChanged), name: MidgarBugBoard.didChange, object: nil)
     }
 
@@ -232,6 +234,8 @@ final class SettingsViewController: UIViewController {
     @objc private func usageMetersChanged() {
         reconfigure([.usageMeterTheme, .toggle(.usageMeterMuted)])
     }
+
+    @objc private func moneyChanged() { reconfigure([.currency, .quotaUnit]) }
 
     @objc private func cleanChanged() { reconfigure([.clean]) }
 

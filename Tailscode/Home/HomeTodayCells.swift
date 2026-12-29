@@ -149,8 +149,7 @@ private final class GaugeRow: UIStackView {
         let row = PaceRow.window(
             provider: provider, slug: ProviderBrand.brand(provider), gauge: gauge,
             trail: RangeStore.trail)
-        let raw = "\(Int((min(max(gauge.fraction, 0), 1) * 100).rounded()))%"
-        percent.text = QuotaSurface.amountLabel(fraction: gauge.fraction, percentText: raw)
+        percent.text = QuotaSurface.windowBrief(gauge)
         if row.tone == .danger {
             percent.textColor = Theme.Color.danger
         } else {

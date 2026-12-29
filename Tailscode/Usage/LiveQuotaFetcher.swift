@@ -51,6 +51,7 @@ enum LiveQuotaFetcher {
         }
         let reports = results.sorted(by: { $0.index < $1.index })
             .flatMap { entry in entry.quotas.map { (entry.server, $0) } }
+        if !UsageWidgetStore.isWidget { QuotaWorthStore.learn(reports) }
         return QuotaRollup.account(from: reports).map(\.quota)
     }
 

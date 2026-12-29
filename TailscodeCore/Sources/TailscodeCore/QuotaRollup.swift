@@ -50,9 +50,11 @@ public enum QuotaRollup {
     /// One holding per provider, tightest window first, from every server's report. A window
     /// whose stated reset has passed by `now` is read as reset before anything is folded
     /// (``QuotaReset``).
-    public static func account(from reports: [(String, UsageQuota)], now: Date = Date())
-        -> [QuotaHolding]
-    {
+    ///
+    /// Each window leaves with what a full one is worth, where `book` knows (``QuotaWorthBook``).
+    public static func account(
+        from reports: [(String, UsageQuota)], now: Date = Date(), book: QuotaWorthBook = QuotaWorthStore.book
+    ) -> [QuotaHolding] {
         let reports = reports.map { ($0.0, QuotaReset.settled($0.1, now: now)) }
         let knownAccounts = reports.reduce(into: [String: Set<String>]()) { result, report in
             let family = family(of: report.1)
@@ -107,8 +109,9 @@ public enum QuotaRollup {
                 folded[key].map { quota in
                     var named = quota
                     if named.accountID == nil { named.accountID = accounts[key] }
+                    let identity = identity(providerName: named.providerName, accountID: named.accountID)
                     return QuotaHolding(
-                        quota: named, machines: machines[key] ?? [],
+                        quota: book.price(named, holding: identity), machines: machines[key] ?? [],
                         failedMachines: failures[key] ?? [], accountID: accounts[key])
                 }
             }

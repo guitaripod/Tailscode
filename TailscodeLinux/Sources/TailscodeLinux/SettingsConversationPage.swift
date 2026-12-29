@@ -120,6 +120,7 @@ enum SettingsConversationPage {
                 MoneySetting.choose(index == 0 ? nil : currencies[index - 1])
                 onLayoutChanged()
             }, to: transcript)
+        SettingsQuotaUnit.add(to: transcript, onChange: onLayoutChanged)
         SettingsRows.add(
             SettingsRows.switchRow(
                 title: LinkEmbedsSetting.title,

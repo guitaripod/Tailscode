@@ -478,6 +478,7 @@ extension PreferencesWindow {
                 options: [MoneySetting.automatic(MoneySetting.regional)] + currencies.map(MoneySetting.label),
                 selected: MoneySetting.chosen.flatMap { currencies.firstIndex(of: $0) }.map { $0 + 1 } ?? 0,
                 action: #selector(currencyChanged)))
+        column.addArrangedSubview(QuotaUnitRows(onChange: { [weak self] in self?.onTranscriptChanged() }))
         column.addArrangedSubview(
             switchRow(
                 title: LinkEmbedsSetting.title,

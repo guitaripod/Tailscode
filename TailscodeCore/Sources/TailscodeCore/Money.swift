@@ -28,8 +28,15 @@ public enum Money {
 
     /// An estimate in dollars, said in the person's currency at the precision it is worth
     /// reading: two places below a hundred, whole above, and a floor so a turn that cost a
-    /// hundredth of a cent says so rather than reading as free.
+    /// hundredth of a cent says so rather than reading as free. Where the person counts in a unit
+    /// of their own it is said in that, at what a full week of it is worth (``QuotaUnit``).
     public static func estimate(_ usd: Double) -> String {
+        QuotaUnitSetting.current.cost(usd, weekUSD: QuotaWorthStore.weekUSD) ?? price(usd)
+    }
+
+    /// The same figure as money whatever the person counts in: what a model asks for a million
+    /// tokens is a price and not something anybody spent.
+    public static func price(_ usd: Double) -> String {
         guard !speaksDollarsOnly else { return dollars(usd) }
         let code = MoneySetting.code
         guard code != "USD" else { return dollars(usd) }
@@ -41,9 +48,12 @@ public enum Money {
     /// The same estimate with the mark that says it was priced rather than billed.
     public static func approximate(_ usd: Double) -> String { "~" + estimate(usd) }
 
-    /// Whether a line states money: dollars, or the currency estimates are being said in.
+    /// Whether a line states money: dollars, the currency estimates are being said in, or the unit
+    /// the person made up for them.
     public static func appears(in line: String) -> Bool {
         if line.contains("$") { return true }
+        let unit = QuotaUnitSetting.current
+        if unit.kind == .own, !unit.isShare, line.contains(unit.mark) { return true }
         let code = MoneySetting.code
         guard code != "USD" else { return false }
         formatterLock.lock()

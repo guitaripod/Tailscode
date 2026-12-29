@@ -99,19 +99,19 @@ extension DemoWorld {
             gauges: [
                 UsageQuota.Gauge(
                     key: "session", label: "Session", fraction: 0.62,
-                    resetsAt: hence(10_080), trustedReset: true),
+                    resetsAt: hence(10_080), trustedReset: true, spentUSD: 422.375, spentSince: ago(7_920)),
                 UsageQuota.Gauge(
                     key: "week", label: "Weekly", fraction: 0.34,
-                    resetsAt: hence(311_000), trustedReset: true),
+                    resetsAt: hence(311_000), trustedReset: true, spentUSD: 1_853, spentSince: ago(293_800)),
                 UsageQuota.Gauge(
                     key: "opus", label: "Opus", fraction: 0.11,
-                    resetsAt: hence(311_000), trustedReset: true),
+                    resetsAt: hence(311_000), trustedReset: true, spentUSD: 299.75, spentSince: ago(293_800)),
             ],
             details: [
                 UsageQuota.Detail(key: "Plan", value: "Ultra"),
                 UsageQuota.Detail(key: "Session window", value: "5h rolling"),
                 UsageQuota.Detail(key: "Most used model", value: "Fable 5"),
-            ]),
+            ], spentBy: "demo-claude"),
         additionalQuotas: [
             UsageQuota(
                 providerName: "Grok", subtitle: "grok-code-fast-1", source: "tailscode-server",

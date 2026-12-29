@@ -22,6 +22,7 @@ public enum DemoMode {
     public static func enter() {
         DemoNudge.reset()
         isActive = true
+        QuotaUnitForm.stage()
     }
 
     /// `--demo`: the world for this one launch. A screenshot, a recording or a check run with the
@@ -30,6 +31,7 @@ public enum DemoMode {
     public static func enterForThisLaunch() {
         thisLaunch = true
         MarkLookStore.demoDidChange()
+        QuotaUnitForm.stage()
     }
 
     public static func leave() {
