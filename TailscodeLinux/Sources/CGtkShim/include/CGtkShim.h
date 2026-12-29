@@ -201,6 +201,17 @@ void tailscode_label_open_links(GtkWidget *label);
 /// Clean mark's) answers TRUE and is never given to the browser.
 void tailscode_label_set_link_hook(gboolean (*hook)(const char *uri));
 
+/// Gives the link a label ends on a target a hand can hit: the whole height of the last line, from
+/// a little before the link to well past it. Only a link whose address begins with `scheme` is
+/// widened, and it is looked for at each press, so a label whose markup is rewritten needs nothing
+/// more. `scheme` must outlive the label.
+void tailscode_label_widen_last_link(GtkWidget *label, const char *scheme);
+
+/// The middle of that target in the label's coordinates and its size; FALSE when the label ends on
+/// no such link.
+gboolean tailscode_label_last_link_target(
+    GtkWidget *label, const char *scheme, double *x, double *y, double *width, double *height);
+
 /// Opens a link or a file in whatever the desktop uses for it, through GTK's own launcher rather
 /// than an `xdg-open` child: the launcher hands the browser the display this window is on, where a
 /// bare child inherits only this process's environment — and a process restarted by a script

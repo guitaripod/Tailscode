@@ -151,6 +151,7 @@ extension ChatPane {
     /// asks for more than one answer; anything else is the plain pick-one.
     func driverQuestionDemo(_ mode: String) {
         if mode == "clean" { return driverCleanAskingDemo() }
+        if mode == "grunt" { return driverGruntDemo() }
         if mode == "streamed" { return driverStreamedQuestionDemo() }
         let now = Date()
         let asked = ChatMessage(
@@ -274,6 +275,33 @@ extension ChatPane {
             ],
             createdAt: now)
         reassert(ConversationState(messages: [asked, reply], status: .idle, hasLoadedTranscript: true))
+    }
+
+    /// Two replies read at Grunt, each ending on the mark that opens it, so the mark's target can be
+    /// pressed and photographed.
+    private func driverGruntDemo() {
+        CleanSetting.update { $0.level = .grunt }
+        rowBuilder.setCleanChat("demo-grunt")
+        let now = Date()
+        let replies = [
+            "The notice is gone from the shared code, iPhone and iPad, Mac and Linux, and the change is committed but not pushed. The affected tests and all three app builds are running now. Once they pass, I'll push, install it on this machine and clean up.",
+            "You're right, it was redundant: the notice is gone from iPhone, iPad, Mac and Linux, because the pill already shows the level.\n\n- **Behaviour:** a level picked mid-turn still reaches the running turn.\n- **Linux:** installed and restarted on this machine.\n- **Checks:** all the app builds and the affected tests passed.",
+        ]
+        let messages = replies.enumerated().flatMap { index, reply in
+            [
+                ChatMessage(
+                    id: "demo-grunt-prompt-\(index)", role: .user, agentType: .claudeCode,
+                    parts: [MessagePart(id: "t", kind: .text(index == 0 ? "Drop the notice." : "Is it done?"))],
+                    createdAt: now.addingTimeInterval(Double(index * 20 - 60))),
+                ChatMessage(
+                    id: "demo-grunt-answer-\(index)", role: .assistant, agentType: .claudeCode,
+                    parts: [MessagePart(id: "a", kind: .text(reply))],
+                    createdAt: now.addingTimeInterval(Double(index * 20 - 50))),
+            ]
+        }
+        let state = ConversationState(messages: messages, status: .idle, hasLoadedTranscript: true)
+        lastState = state
+        reassert(state)
     }
 
     /// A turn waiting on its provider between attempts, so the card and its countdown can be

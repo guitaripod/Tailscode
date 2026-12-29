@@ -35,7 +35,7 @@ extension CleanReading {
         let fade = bar.writing ? " alpha=\"45%\"" : ""
         let address = PangoMarkdown.escape(CleanMark.address(bar).absoluteString)
         let title = PangoMarkdown.escape(CleanMark.spoken(bar))
-        return "<a href=\"\(address)\" title=\"\(title)\"><span foreground=\"\(ink)\"\(fade) underline=\"none\">"
+        return "<a href=\"\(address)\" title=\"\(title)\"><span foreground=\"\(ink)\"\(fade) underline=\"none\" weight=\"bold\" size=\"125%\">"
             + CleanMark.glyph(bar) + "</span></a>"
     }
 }

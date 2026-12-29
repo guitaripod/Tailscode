@@ -1068,6 +1068,140 @@ void tailscode_label_open_links(GtkWidget *label) {
     g_signal_connect(label, "activate-link", G_CALLBACK(tailscode_label_link_activated), NULL);
 }
 
+#define TAILSCODE_LINK_REACH_BEFORE 8
+#define TAILSCODE_LINK_REACH_AFTER 56
+#define TAILSCODE_LINK_REACH_ABOVE 6
+
+/// The address of the link a label's markup ends on when it begins with `scheme`, to be freed.
+static char *tailscode_label_last_link(GtkWidget *label, const char *scheme) {
+    const char *markup = gtk_label_get_label(GTK_LABEL(label));
+    if (markup == NULL || !g_str_has_suffix(markup, "</a>")) { return NULL; }
+    const char *open = g_strrstr(markup, "<a href=\"");
+    if (open == NULL) { return NULL; }
+    open += strlen("<a href=\"");
+    const char *close = strchr(open, '"');
+    if (close == NULL || !g_str_has_prefix(open, scheme)) { return NULL; }
+    char *escaped = g_strndup(open, (gsize)(close - open));
+    char *address = NULL;
+    pango_parse_markup(escaped, -1, 0, NULL, &address, NULL, NULL);
+    g_free(escaped);
+    return address;
+}
+
+/// Where the last link's target stands in the label, its glyph found from the end of the layout.
+static gboolean tailscode_label_last_link_area(GtkWidget *label, graphene_rect_t *area) {
+    PangoLayout *layout = gtk_label_get_layout(GTK_LABEL(label));
+    const char *text = pango_layout_get_text(layout);
+    size_t length = text ? strlen(text) : 0;
+    if (length == 0) { return FALSE; }
+    const char *last = g_utf8_find_prev_char(text, text + length);
+    if (last == NULL) { return FALSE; }
+    PangoRectangle glyph;
+    pango_layout_index_to_pos(layout, (int)(last - text), &glyph);
+    int left = 0, top = 0;
+    gtk_label_get_layout_offsets(GTK_LABEL(label), &left, &top);
+    double from = left + (double)MIN(glyph.x, glyph.x + glyph.width) / PANGO_SCALE;
+    double to = left + (double)MAX(glyph.x, glyph.x + glyph.width) / PANGO_SCALE;
+    double before = glyph.width < 0 ? TAILSCODE_LINK_REACH_AFTER : TAILSCODE_LINK_REACH_BEFORE;
+    double after = glyph.width < 0 ? TAILSCODE_LINK_REACH_BEFORE : TAILSCODE_LINK_REACH_AFTER;
+    double y = top + (double)glyph.y / PANGO_SCALE - TAILSCODE_LINK_REACH_ABOVE;
+    double height = (double)glyph.height / PANGO_SCALE + 2 * TAILSCODE_LINK_REACH_ABOVE;
+    graphene_rect_init(
+        area, (float)(from - before), (float)y, (float)(to - from + before + after), (float)height);
+    return TRUE;
+}
+
+static char *tailscode_label_last_link_at(
+    GtkWidget *label, const char *scheme, double x, double y) {
+    graphene_rect_t area;
+    char *address = tailscode_label_last_link(label, scheme);
+    if (address == NULL) { return NULL; }
+    if (tailscode_label_last_link_area(label, &area)
+        && graphene_rect_contains_point(&area, &GRAPHENE_POINT_INIT((float)x, (float)y))) {
+        return address;
+    }
+    g_free(address);
+    return NULL;
+}
+
+gboolean tailscode_label_last_link_target(
+    GtkWidget *label, const char *scheme, double *x, double *y, double *width, double *height) {
+    if (!GTK_IS_LABEL(label)) { return FALSE; }
+    char *address = tailscode_label_last_link(label, scheme);
+    graphene_rect_t area;
+    if (address == NULL || !tailscode_label_last_link_area(label, &area)) {
+        g_free(address);
+        return FALSE;
+    }
+    g_free(address);
+    *x = area.origin.x + area.size.width / 2;
+    *y = area.origin.y + area.size.height / 2;
+    *width = area.size.width;
+    *height = area.size.height;
+    return TRUE;
+}
+
+/// A mouse press on the target is taken before the label begins a selection with it; a finger's is
+/// taken only once it lifts, so a scroll may begin there.
+static void tailscode_last_link_pressed(
+    GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer scheme) {
+    (void)n_press;
+    GtkEventController *controller = GTK_EVENT_CONTROLLER(gesture);
+    char *address =
+        tailscode_label_last_link_at(gtk_event_controller_get_widget(controller), scheme, x, y);
+    if (address == NULL) {
+        gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_DENIED);
+        return;
+    }
+    g_free(address);
+    GdkEvent *event = gtk_event_controller_get_current_event(controller);
+    if (event != NULL && gdk_event_get_event_type(event) != GDK_TOUCH_BEGIN) {
+        gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+    }
+}
+
+static void tailscode_last_link_released(
+    GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer scheme) {
+    (void)n_press;
+    GtkWidget *label = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(gesture));
+    char *address = tailscode_label_last_link_at(label, scheme, x, y);
+    if (address == NULL) { return; }
+    gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+    tailscode_label_link_activated(GTK_LABEL(label), address, NULL);
+    g_free(address);
+}
+
+/// The hand over the whole target; off it the label gets back the cursor its words wear, and over
+/// its other links it sets its own.
+static void tailscode_last_link_moved(
+    GtkEventControllerMotion *motion, gdouble x, gdouble y, gpointer scheme) {
+    GtkWidget *label = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(motion));
+    char *address = tailscode_label_last_link_at(label, scheme, x, y);
+    gboolean over = address != NULL;
+    g_free(address);
+    gboolean was = g_object_get_data(G_OBJECT(motion), "over") != NULL;
+    if (over) {
+        gtk_widget_set_cursor_from_name(label, "pointer");
+    } else if (was && gtk_label_get_current_uri(GTK_LABEL(label)) == NULL) {
+        gtk_widget_set_cursor_from_name(label, "text");
+    }
+    if (over != was) {
+        g_object_set_data(G_OBJECT(motion), "over", over ? GINT_TO_POINTER(1) : NULL);
+    }
+}
+
+void tailscode_label_widen_last_link(GtkWidget *label, const char *scheme) {
+    GtkGesture *click = gtk_gesture_click_new();
+    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), GDK_BUTTON_PRIMARY);
+    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(click), GTK_PHASE_CAPTURE);
+    g_signal_connect(click, "pressed", G_CALLBACK(tailscode_last_link_pressed), (gpointer)scheme);
+    g_signal_connect(click, "released", G_CALLBACK(tailscode_last_link_released), (gpointer)scheme);
+    gtk_widget_add_controller(label, GTK_EVENT_CONTROLLER(click));
+    GtkEventController *motion = gtk_event_controller_motion_new();
+    g_signal_connect(motion, "motion", G_CALLBACK(tailscode_last_link_moved), (gpointer)scheme);
+    gtk_widget_add_controller(label, motion);
+}
+
 void tailscode_open_uri(GtkWidget *anchor, const char *uri) {
     if (uri == NULL || *uri == '\0') { return; }
     tailscode_export_display_env();

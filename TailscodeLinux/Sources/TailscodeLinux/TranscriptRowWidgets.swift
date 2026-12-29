@@ -189,6 +189,7 @@ extension TranscriptRow {
             return label
         case .agentProse(let text, let markup):
             let label = Gtk.markupLabel(markup, css: "agent-text")
+            tailscode_label_widen_last_link(label, LabelLinks.cleanScheme)
             if let marker = PangoMarkdown.hangingMarker(for: text) {
                 tailscode_label_set_hanging_marker(label, marker)
             }

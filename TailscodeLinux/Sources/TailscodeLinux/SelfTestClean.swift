@@ -90,6 +90,7 @@ extension SelfTest {
             }
         }
         try expect(!showsMarker(), "a tidied reply hides the sentence the stop cut")
+        try checkMarkTarget(in: pane, expect)
         func pumpUntil(_ seconds: Double, _ done: () -> Bool) -> Bool {
             let end = Date().addingTimeInterval(seconds)
             while Date() < end {
@@ -117,6 +118,17 @@ extension SelfTest {
         try expect(!CleanUnfold.isOpen(key), "and the closed state survives a reload")
         withExtendedLifetime(host) {}
         return checks
+    }
+
+    /// The mark a tidied reply ends on takes a press well past its glyph, and a line without one
+    /// widens nothing.
+    private static func checkMarkTarget(in pane: ChatPane, _ expect: (Bool, String) throws -> Void) throws {
+        var x = 0.0, y = 0.0, width = 0.0, height = 0.0
+        let widened = pane.rowWidgets.compactMap { UnsafeMutableRawPointer(bitPattern: $0) }.filter {
+            tailscode_label_last_link_target(ptr($0), LabelLinks.cleanScheme, &x, &y, &width, &height) != 0
+        }
+        try expect(widened.count == 1, "one reply of the chat ends on a mark: \(widened.count)")
+        try expect(width >= 64 && height >= 28, "the mark takes a press over \(Int(width))×\(Int(height)) points")
     }
 
     /// Lines background work reports back with read as the newest one, whose last word opens the
