@@ -9,6 +9,7 @@ public enum BetaFeature: String, Sendable, CaseIterable {
     case device
     case terminalReveal
     case peers
+    case pictureStory
 
     /// Alpha is the stage before beta: the mark says the feature is here to be looked at, not
     /// relied on. One catalog, two capsules.
@@ -36,7 +37,33 @@ public enum BetaFeature: String, Sendable, CaseIterable {
         case .device: return Self.deviceCard
         case .terminalReveal: return Self.terminalRevealCard
         case .peers: return Self.peersCard
+        case .pictureStory: return Self.pictureStoryCard
         }
+    }
+
+    private static var pictureStoryCard: BetaCard {
+        BetaCard(
+            name: Localized.text("Picture stories"),
+            symbol: "photo.stack",
+            glyph: "▤",
+            title: Localized.text("Picture stories are in beta"),
+            lead: Localized.text("A turn's pictures as a few named scenes, newest first, instead of one long grid."),
+            paragraphs: [
+                Localized.text(
+                    "The app splits the pictures into scenes where the agent spoke, and Apple Intelligence names each one from what the agent said. It all happens on this device, and no model on your servers is asked."),
+                Localized.text(
+                    "It is beta because a model this small names some scenes loosely. The pictures, their order and every number come from the turn itself."),
+            ],
+            works: [
+                Localized.text("Every picture is still under All"),
+                Localized.text("A long turn is named from its newest scenes back"),
+            ],
+            rough: [
+                Localized.text("Some scene names are vague or miss the point"),
+                Localized.text("Without Apple Intelligence, scenes use the agent's own words"),
+            ],
+            changes: [],
+            reportName: Localized.text("Tailscode's log on this device"))
     }
 
     private static var peersCard: BetaCard {

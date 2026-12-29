@@ -73,7 +73,7 @@ enum ParityManifest {
         case .pictureActions: return .implemented("presentPictureMenu")
         case .latestPictures: return .implemented("TurnPictures.read")
         case .pictureFeed: return .implemented("PictureFeedSheet")
-        case .pictureStory: return .implemented("PictureStoryPage")
+        case .pictureStory: return .gap("coming: only a device's own model names the scenes, and Linux has none to ask yet, so the feed opens on its squares and says the story is on its way")
         case .viewerFilmstrip: return .implemented("ViewerStrip")
         case .webPictures: return .implemented("WebPicture.rowKey")
         case .promptFold: return .implemented("PromptFoldView")

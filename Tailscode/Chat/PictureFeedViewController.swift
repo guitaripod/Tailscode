@@ -19,7 +19,7 @@ final class PictureFeedViewController: UIViewController {
     private let filters = UISegmentedControl()
     private lazy var storyView = PictureStoryView(backend: backend)
     private let prompt: String?
-    private let staysHere: Bool
+    private var beta: UIBarButtonItem?
     /// The page is on its story rather than its squares.
     private var isStory = true
     private var stories: (any NSObjectProtocol)?
@@ -29,14 +29,11 @@ final class PictureFeedViewController: UIViewController {
     var turn: String { feed.turn }
     var isOpenTurn: Bool { feed.isOpen }
 
-    /// - Parameters:
-    ///   - prompt: what the person asked for, which the model that directs the story reads.
-    ///   - staysHere: no model on another machine may read this chat.
-    init(feed: PictureFeed, backend: any CodingAgentBackend, prompt: String?, staysHere: Bool) {
+    /// - Parameter prompt: what the person asked for, which the model that names the scenes reads.
+    init(feed: PictureFeed, backend: any CodingAgentBackend, prompt: String?) {
         self.feed = feed
         self.backend = backend
         self.prompt = prompt
-        self.staysHere = staysHere
         super.init(nibName: nil, bundle: nil)
         stories = NotificationCenter.default.addObserver(
             forName: PictureDirector.didChange, object: nil, queue: .main
@@ -59,11 +56,10 @@ final class PictureFeedViewController: UIViewController {
     /// The page as it is presented: a tall sheet in the dark the viewer opens in, so a picture is seen
     /// on the same ground in both.
     static func sheet(
-        _ feed: PictureFeed, backend: any CodingAgentBackend, prompt: String? = nil, staysHere: Bool = false
+        _ feed: PictureFeed, backend: any CodingAgentBackend, prompt: String? = nil
     ) -> UINavigationController {
         let host = UINavigationController(
-            rootViewController: PictureFeedViewController(
-                feed: feed, backend: backend, prompt: prompt, staysHere: staysHere))
+            rootViewController: PictureFeedViewController(feed: feed, backend: backend, prompt: prompt))
         host.overrideUserInterfaceStyle = .dark
         host.modalPresentationStyle = .pageSheet
         host.sheetPresentationController?.prefersGrabberVisible = true
@@ -99,6 +95,15 @@ final class PictureFeedViewController: UIViewController {
         navigationItem.titleView = titles
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+
+        let badge = BetaBadge(feature: .pictureStory) { [weak self] in
+            guard let self else { return [] }
+            return self.storyView.story?.reportLines(pictures: self.feed.count) ?? []
+        }
+        let beta = UIBarButtonItem(customView: badge)
+        if #available(iOS 26, *) { beta.hidesSharedBackground = true }
+        navigationItem.leftBarButtonItem = beta
+        self.beta = beta
 
         filters.addAction(UIAction { [weak self] _ in self?.choose() }, for: .valueChanged)
         toolbarItems = [.flexibleSpace(), UIBarButtonItem(customView: filters), .flexibleSpace()]
@@ -198,7 +203,7 @@ final class PictureFeedViewController: UIViewController {
     }
 
     private func tell() {
-        guard isStory, let story = PictureDirector.shared.show(feed, prompt: prompt, staysHere: staysHere) else { return }
+        guard isStory, let story = PictureDirector.shared.show(feed, prompt: prompt) else { return }
         storyView.show(story, of: feed)
     }
 
@@ -222,6 +227,7 @@ final class PictureFeedViewController: UIViewController {
         turnPages()
         storyView.isHidden = !isStory
         grid.isHidden = isStory
+        beta?.isHidden = !isStory
         sections = feed.newestFirst(filter)
         if isStory { return tell() }
         layout.stretches = sections.map {

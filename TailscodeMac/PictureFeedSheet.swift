@@ -29,19 +29,16 @@ final class PictureFeedSheet {
     private var storyButton: NSButton?
     /// The page is on its story rather than its squares.
     private(set) var isStory = true
-    private var reading = Reading()
+    private var prompt: String?
+    private lazy var beta = BetaBadge(feature: .pictureStory) { [weak self] in
+        guard let self else { return [] }
+        return self.story.story?.reportLines(pictures: self.feed?.count ?? 0) ?? []
+    }
     private var stories: (any NSObjectProtocol)?
     private var fetch: (FileReference, String) -> Void = { _, _ in }
     private var ask: (FileReference, Bool) -> Void = { _, _ in }
     private var toast: ((String) -> Void)?
     private var keyMonitor: Any?
-
-    /// What the model that directs the story may read beside the pictures' own words: what the person asked
-    /// for, and whether the chat has to stay on this computer.
-    struct Reading {
-        var prompt: String?
-        var staysHere = false
-    }
 
     init(stack: SheetStack = .shared, viewer: @escaping () -> MediaViewer = { .shared }) {
         self.viewer = viewer
@@ -71,10 +68,12 @@ final class PictureFeedSheet {
     func isUp(for owner: AnyObject) -> Bool { isUp && self.owner === owner }
 
     /// Raises the feed over the conversation, in place of a viewer that is up.
+    ///
+    /// - Parameter prompt: what the person asked for, which the model that names the story's scenes reads.
     func present(
         _ feed: PictureFeed, owner: AnyObject?, host: NSWindow?,
         fetch: @escaping (FileReference, String) -> Void, ask: @escaping (FileReference, Bool) -> Void,
-        reading: Reading = Reading(), toast: ((String) -> Void)?
+        prompt: String? = nil, toast: ((String) -> Void)?
     ) {
         guard feed.count > 0 else { return }
         let viewer = self.viewer()
@@ -86,7 +85,7 @@ final class PictureFeedSheet {
         self.ask = ask
         self.toast = toast
         self.feed = feed
-        self.reading = reading
+        self.prompt = prompt
         filter = .all
         isStory = true
         fill()
@@ -124,7 +123,7 @@ final class PictureFeedSheet {
         story.font = MacTheme.Ramp.font(.control)
         story.answers(to: "s")
         storyButton = story
-        toolbar.leading = [story] + filters.map(\.button)
+        toolbar.leading = [story] + filters.map(\.button) + [beta]
         toolbar.title = title
         toolbar.trailing = [done]
     }
@@ -148,7 +147,7 @@ final class PictureFeedSheet {
 
     private func tell() {
         guard isStory, let feed,
-            let told = PictureDirector.shared.show(feed, prompt: reading.prompt, staysHere: reading.staysHere)
+            let told = PictureDirector.shared.show(feed, prompt: prompt)
         else { return }
         story.show(told, of: feed)
     }
@@ -163,6 +162,7 @@ final class PictureFeedSheet {
         if !hasStory { isStory = false }
         storyButton?.isHidden = !hasStory
         storyButton?.wearChosen(isStory)
+        beta.isHidden = !isStory
         for (kind, button) in filters {
             button.isHidden = kind == .all ? !isMixed && !hasStory : !isMixed
             button.wearChosen(!isStory && kind == filter)

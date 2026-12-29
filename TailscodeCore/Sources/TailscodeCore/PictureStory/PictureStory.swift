@@ -4,10 +4,13 @@ import Foundation
 /// that shows where it ended up in front and the way there small beside it.
 ///
 /// An agent looks at one picture between two sentences, so a feed of a day's work is hundreds of
-/// headings over single squares. A model reads what the agent said around its pictures and says which
-/// of them belong together, what came of each stretch and which one shows it (`PictureStoryAsk`). The
-/// words are the model's; every picture, count, order and time is the turn's own, and with no model
+/// headings over single squares. The code cuts them into scenes where the agent spoke, and the model
+/// inside the device reads what was said around each and names what came of it (`PictureStoryAsk`). The
+/// names are the model's; every picture, count, order and time is the turn's own, and with no model
 /// the same page stands on the agent's own words.
+///
+/// It is a beta (`BetaFeature.pictureStory`), and only where a device has a model of its own: a server's
+/// is never asked, since it would be at work for every page that opens.
 public struct PictureStory: Sendable, Equatable {
     public struct Scene: Sendable, Equatable, Codable {
         public let says: String
@@ -18,7 +21,7 @@ public struct PictureStory: Sendable, Equatable {
         public let to: Int
         /// The picture that shows where the scene ended up.
         public let lead: Int
-        /// An earlier picture of the scene with something wrong in it that `lead` has right.
+        /// The first version in the scene of the picture `lead` is the last of.
         public let before: Int?
         public let isModelWritten: Bool
 
@@ -26,12 +29,6 @@ public struct PictureStory: Sendable, Equatable {
         public var pictures: ClosedRange<Int> { from...to }
         /// The scene's identity while its turn grows: where it begins never moves.
         public var id: Int { from }
-
-        func ending(at last: Int) -> Scene {
-            Scene(
-                says: says, saw: saw, from: from, to: last, lead: min(lead, last), before: before,
-                isModelWritten: isModelWritten)
-        }
     }
 
     public let title: String?
@@ -57,6 +54,11 @@ public struct PictureStory: Sendable, Equatable {
         feed.count >= fewestPictures && feed.sections.count > 1
     }
 
+    /// What a beta report says of a page: its size and who named it, never a word of it.
+    public func reportLines(pictures: Int) -> [String] {
+        ["Pictures: \(pictures)", "Scenes: \(scenes.count)", "Named by: \(byline ?? "the agent's own words")"]
+    }
+
     /// The page with no model: the scenes the code cuts, named by what the agent said as each began.
     public static func outline(of feed: PictureFeed) -> PictureStory {
         let reel = PictureReel(feed)
@@ -70,6 +72,8 @@ public struct PictureStory: Sendable, Equatable {
 public enum PictureStoryWords {
     /// The page's own name beside the plain squares it can be left for.
     public static var story: String { Localized.text("Story") }
+    /// What a client that has no story yet says in its place.
+    public static var comingToLinux: String { Localized.text("Story is coming to Linux") }
     public static var before: String { Localized.text("Before") }
     public static var after: String { Localized.text("After") }
     public static var fewer: String { Localized.text("Show less") }
@@ -132,7 +136,7 @@ struct PictureReel: Sendable {
 
     /// The most scenes a stretch is told in. A turn read in several stretches has fewer to each, so a
     /// day's work is not a page of forty headings.
-    func bounds(_ chapter: ClosedRange<Int>) -> ClosedRange<Int> {
+    func most(_ chapter: ClosedRange<Int>) -> Int {
         let most: Int
         switch chapter.count {
         case ..<4: most = 1
@@ -143,14 +147,13 @@ struct PictureReel: Sendable {
         case ..<70: most = 6
         default: most = 7
         }
-        let held = chapters.count > 1 ? min(most, 4) : most
-        return max(1, held - 2)...held
+        return chapters.count > 1 ? min(most, 4) : most
     }
 
     /// The scenes the code cuts a stretch into: about even shares, each beginning where the agent said
     /// something.
     func parts(_ chapter: ClosedRange<Int>) -> [ClosedRange<Int>] {
-        let count = bounds(chapter).upperBound
+        let count = most(chapter)
         let speaks = chapter.dropFirst().filter { frames[$0].said != nil }
         var starts: [Int] = []
         for share in 1..<max(count, 1) {
@@ -164,17 +167,22 @@ struct PictureReel: Sendable {
     }
 
     func outline(_ chapter: ClosedRange<Int>) -> [PictureStory.Scene] {
-        parts(chapter).map(scene)
+        parts(chapter).map { scene($0) }
     }
 
-    /// A stretch of pictures as one scene in the agent's own words.
-    func scene(_ part: ClosedRange<Int>) -> PictureStory.Scene {
-        PictureStory.Scene(
-            says: opening(part), saw: nil, from: part.lowerBound, to: part.upperBound, lead: lead(part),
-            before: nil, isModelWritten: false)
+    /// A stretch of pictures as one scene: by the name a model gave it, with what the agent said it saw
+    /// there, or in the agent's own words.
+    func scene(_ part: ClosedRange<Int>, named name: String? = nil) -> PictureStory.Scene {
+        let lead = lead(part)
+        let series = frames[lead].picture.series
+        let first = part.first { frames[$0].picture.series == series }
+        return PictureStory.Scene(
+            says: name ?? opening(part), saw: name == nil ? nil : verdict(part), from: part.lowerBound,
+            to: part.upperBound, lead: lead, before: first.flatMap { $0 < lead ? $0 : nil },
+            isModelWritten: name != nil)
     }
 
-    /// The picture a scene leads with when no model names one: the last the chat shows, or its last.
+    /// The picture a scene leads with: the last the chat shows, or its last.
     func lead(_ part: ClosedRange<Int>) -> Int {
         part.last { frames[$0].picture.isShown } ?? part.upperBound
     }
@@ -188,11 +196,6 @@ struct PictureReel: Sendable {
         let step = NeuralGistOutline.lead(
             of: part.lazy.compactMap { frames[$0].picture.caption }.first, limit: Self.openingLimit, period: false)
         return step.isEmpty ? frames[part.lowerBound].picture.kindWords : step
-    }
-
-    /// Whether two pictures are versions of one, which is what their files' names say (`PictureSeries`).
-    func isVersion(_ one: Int, of other: Int) -> Bool {
-        frames[one].picture.series == frames[other].picture.series
     }
 
     /// What the agent said once it had looked at a scene's last pictures, which is where it says what

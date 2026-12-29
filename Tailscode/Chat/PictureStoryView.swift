@@ -18,7 +18,7 @@ final class PictureStoryView: UIView {
     private var feed: PictureFeed?
     private var pictures: [SeenPicture] = []
     private var dates: [Date] = []
-    private var story: PictureStory?
+    private(set) var story: PictureStory?
     private var opened: Set<Int> = []
     private var shapes: [String: Double] = [:]
     private var laidWidth: CGFloat = 0

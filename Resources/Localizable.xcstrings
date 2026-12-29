@@ -871896,6 +871896,1117 @@
           }
         }
       }
+    },
+    "Picture stories": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture stories"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildgeschichten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historias de imágenes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Récits en images"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storie per immagini"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像のストーリー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미지 스토리"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historie obrazów"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Histórias de imagens"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片故事"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圖片故事"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildberättelser"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Billedhistorier"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildehistorier"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuvatarinat"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Myndasögur"
+          }
+        }
+      }
+    },
+    "Picture stories are in beta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture stories are in beta"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildgeschichten sind in der Beta"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las historias de imágenes están en beta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les récits en images sont en bêta"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le storie per immagini sono in beta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像のストーリーはベータ版です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미지 스토리는 베타 버전입니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historie obrazów są w becie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As histórias de imagens estão em beta"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片故事处于测试版"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圖片故事處於測試版"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildberättelser är i beta"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Billedhistorier er i beta"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildehistorier er i beta"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuvatarinat ovat betavaiheessa"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Myndasögur eru í beta"
+          }
+        }
+      }
+    },
+    "A turn's pictures as a few named scenes, newest first, instead of one long grid.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A turn's pictures as a few named scenes, newest first, instead of one long grid."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bilder eines Zugs als wenige benannte Szenen, die neueste zuerst, statt als ein langes Raster."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las imágenes de un turno en unas pocas escenas con nombre, la más reciente primero, en lugar de una cuadrícula larga."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les images d’un tour en quelques scènes nommées, la plus récente d’abord, au lieu d’une longue grille."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le immagini di un turno in poche scene con un nome, la più recente per prima, invece di una lunga griglia."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 つのターンの画像を、長い一覧ではなく、名前の付いた少数のシーンとして新しい順に表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 턴의 이미지를 긴 격자 대신 이름 붙은 몇 개의 장면으로, 최신순으로 보여 줍니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrazy z jednej tury jako kilka nazwanych scen, od najnowszej, zamiast jednej długiej siatki."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As imagens de um turno em poucas cenas com nome, a mais recente primeiro, em vez de uma grade longa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把一个回合的图片分成几个有名称的场景，最新的在前，而不是一长片网格。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把一個回合的圖片分成幾個有名稱的場景，最新的在前，而不是一長片網格。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En turs bilder som några få namngivna scener, den nyaste först, i stället för ett långt rutnät."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En turs billeder som få navngivne scener, den nyeste først, i stedet for ét langt gitter."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildene fra en tur som noen få navngitte scener, den nyeste først, i stedet for ett langt rutenett."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuoron kuvat muutamana nimettynä kohtauksena uusimmasta alkaen yhden pitkän ruudukon sijaan."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Myndir úr einni umferð sem nokkrar nefndar senur, sú nýjasta fyrst, í stað eins langs myndanets."
+          }
+        }
+      }
+    },
+    "The app splits the pictures into scenes where the agent spoke, and Apple Intelligence names each one from what the agent said. It all happens on this device, and no model on your servers is asked.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app splits the pictures into scenes where the agent spoke, and Apple Intelligence names each one from what the agent said. It all happens on this device, and no model on your servers is asked."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App teilt die Bilder dort in Szenen, wo der Agent etwas gesagt hat, und Apple Intelligence benennt jede nach dem, was er gesagt hat. Alles geschieht auf diesem Gerät, und kein Modell auf deinen Servern wird gefragt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app divide las imágenes en escenas donde habló el agente, y Apple Intelligence nombra cada una según lo que dijo. Todo ocurre en este dispositivo y no se consulta ningún modelo de tus servidores."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app découpe les images en scènes là où l’agent a parlé, et Apple Intelligence nomme chacune d’après ce qu’il a dit. Tout se passe sur cet appareil, et aucun modèle de vos serveurs n’est sollicité."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app divide le immagini in scene nei punti in cui l’agente ha parlato, e Apple Intelligence dà un nome a ciascuna in base a ciò che ha detto. Tutto avviene su questo dispositivo e nessun modello sui tuoi server viene interpellato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリはエージェントが発言したところで画像をシーンに分け、Apple Intelligence がその発言をもとに名前を付けます。すべてこのデバイス上で行われ、サーバ上のモデルには問い合わせません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱은 에이전트가 말한 지점에서 이미지를 장면으로 나누고, Apple Intelligence가 그 말을 바탕으로 이름을 붙입니다. 모두 이 기기에서 이루어지며 서버의 모델에는 묻지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikacja dzieli obrazy na sceny tam, gdzie agent coś powiedział, a Apple Intelligence nazywa każdą na podstawie jego słów. Wszystko dzieje się na tym urządzeniu i żaden model na twoich serwerach nie jest pytany."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app divide as imagens em cenas onde o agente falou, e o Apple Intelligence dá nome a cada uma pelo que ele disse. Tudo acontece neste dispositivo, e nenhum modelo nos seus servidores é consultado."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 会在智能体说话的地方把图片分成场景，Apple Intelligence 再根据它说的话为每个场景命名。一切都在此设备上完成，不会询问你服务器上的任何模型。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 會在代理說話的地方把圖片分成場景，Apple Intelligence 再根據它說的話為每個場景命名。一切都在此裝置上完成，不會詢問你伺服器上的任何模型。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appen delar upp bilderna i scener där agenten sa något, och Apple Intelligence namnger varje scen efter vad den sa. Allt sker på den här enheten, och ingen modell på dina servrar tillfrågas."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appen deler billederne op i scener, hvor agenten sagde noget, og Apple Intelligence navngiver hver scene ud fra det, den sagde. Det hele sker på denne enhed, og ingen model på dine servere bliver spurgt."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appen deler bildene i scener der agenten sa noe, og Apple Intelligence gir hver scene navn etter det den sa. Alt skjer på denne enheten, og ingen modell på serverne dine blir spurt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appi jakaa kuvat kohtauksiin niissä kohdissa, joissa agentti sanoi jotain, ja Apple Intelligence nimeää jokaisen agentin sanojen perusteella. Kaikki tapahtuu tällä laitteella, eikä palvelimiesi malleilta kysytä mitään."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forritið skiptir myndunum í senur þar sem agentinn sagði eitthvað og Apple Intelligence nefnir hverja þeirra eftir því sem hann sagði. Allt gerist í þessu tæki og ekkert líkan á netþjónunum þínum er spurt."
+          }
+        }
+      }
+    },
+    "It is beta because a model this small names some scenes loosely. The pictures, their order and every number come from the turn itself.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is beta because a model this small names some scenes loosely. The pictures, their order and every number come from the turn itself."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist Beta, weil ein so kleines Modell manche Szenen ungenau benennt. Die Bilder, ihre Reihenfolge und jede Zahl stammen aus dem Zug selbst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está en beta porque un modelo tan pequeño nombra algunas escenas de forma imprecisa. Las imágenes, su orden y cada número salen del propio turno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est une bêta parce qu’un modèle aussi petit nomme certaines scènes de façon approximative. Les images, leur ordre et chaque chiffre viennent du tour lui-même."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È in beta perché un modello così piccolo dà ad alcune scene nomi imprecisi. Le immagini, il loro ordine e ogni numero vengono dal turno stesso."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ベータ版なのは、これほど小さなモデルではシーン名が大まかになることがあるためです。画像、順序、数字はすべてターンそのものから取っています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이렇게 작은 모델은 일부 장면의 이름을 대략적으로 붙이기 때문에 베타입니다. 이미지와 순서, 모든 숫자는 턴 자체에서 가져옵니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To beta, bo tak mały model nazywa niektóre sceny nieprecyzyjnie. Obrazy, ich kolejność i każda liczba pochodzą z samej tury."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "É beta porque um modelo tão pequeno dá nomes imprecisos a algumas cenas. As imagens, a ordem e todos os números vêm do próprio turno."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之所以是测试版，是因为这么小的模型有时命名不够准确。图片、顺序和每个数字都来自回合本身。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之所以是測試版，是因為這麼小的模型有時命名不夠準確。圖片、順序和每個數字都來自回合本身。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är beta eftersom en så liten modell namnger vissa scener ungefärligt. Bilderna, deras ordning och varje siffra kommer från själva turen."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det er beta, fordi så lille en model navngiver nogle scener upræcist. Billederne, deres rækkefølge og hvert tal kommer fra selve turen."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det er beta fordi en så liten modell gir noen scener upresise navn. Bildene, rekkefølgen og hvert tall kommer fra selve turen."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämä on beta, koska näin pieni malli nimeää osan kohtauksista epätarkasti. Kuvat, niiden järjestys ja jokainen luku tulevat itse vuorosta."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þetta er beta vegna þess að svo lítið líkan nefnir sumar senur ónákvæmt. Myndirnar, röð þeirra og allar tölur koma úr umferðinni sjálfri."
+          }
+        }
+      }
+    },
+    "Every picture is still under All": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every picture is still under All"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Bild steht weiterhin unter „Alle“"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las imágenes siguen en Todos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque image reste dans Tous"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni immagine resta in Tutti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての画像は引き続き「すべて」にあります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 이미지는 그대로 ‘전체’에 있습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każdy obraz nadal jest pod „Wszystko”"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas as imagens continuam em Todos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每张图片仍在“全部”中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每張圖片仍在「全部」中"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje bild finns kvar under Alla"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvert billede er stadig under Alle"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvert bilde finnes fortsatt under Alle"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jokainen kuva on yhä kohdassa Kaikki"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allar myndir eru áfram undir Allt"
+          }
+        }
+      }
+    },
+    "A long turn is named from its newest scenes back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A long turn is named from its newest scenes back"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein langer Zug wird von den neuesten Szenen an rückwärts benannt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un turno largo se nombra desde sus escenas más recientes hacia atrás"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un long tour est nommé en partant de ses scènes les plus récentes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un turno lungo riceve i nomi a partire dalle scene più recenti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長いターンは新しいシーンからさかのぼって名前が付きます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "긴 턴은 최신 장면부터 거슬러 올라가며 이름이 붙습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Długa tura jest nazywana od najnowszych scen wstecz"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um turno longo recebe nomes das cenas mais recentes para trás"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "较长的回合会从最新的场景开始往前命名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "較長的回合會從最新的場景開始往前命名"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lång tur namnges från de nyaste scenerna och bakåt"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lang tur navngives fra de nyeste scener og bagud"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lang tur får navn fra de nyeste scenene og bakover"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pitkä vuoro nimetään uusimmista kohtauksista taaksepäin"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löng umferð fær nöfn frá nýjustu senunum og aftur á bak"
+          }
+        }
+      }
+    },
+    "Some scene names are vague or miss the point": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some scene names are vague or miss the point"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manche Szenennamen sind vage oder treffen es nicht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunos nombres de escena son vagos o no aciertan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certains noms de scènes sont vagues ou à côté"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcuni nomi di scena sono vaghi o fuori bersaglio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シーン名があいまいだったり、的外れだったりすることがあります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일부 장면 이름은 모호하거나 핵심을 벗어납니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niektóre nazwy scen są ogólnikowe lub nietrafione"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alguns nomes de cena são vagos ou erram o ponto"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有些场景名称含糊或没抓住重点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有些場景名稱含糊或沒抓住重點"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vissa scennamn är vaga eller missar poängen"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nogle scenenavne er vage eller rammer ved siden af"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noen scenenavn er vage eller bommer på poenget"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jotkin kohtausten nimet ovat epämääräisiä tai menevät ohi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sum senunöfn eru óljós eða hitta ekki í mark"
+          }
+        }
+      }
+    },
+    "Without Apple Intelligence, scenes use the agent's own words": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without Apple Intelligence, scenes use the agent's own words"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Apple Intelligence tragen die Szenen die eigenen Worte des Agenten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin Apple Intelligence, las escenas usan las propias palabras del agente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans Apple Intelligence, les scènes reprennent les mots de l’agent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza Apple Intelligence, le scene usano le parole dell’agente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence がない場合、シーンにはエージェント自身の言葉を使います"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence가 없으면 장면에 에이전트의 말을 그대로 씁니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez Apple Intelligence sceny używają słów samego agenta"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem o Apple Intelligence, as cenas usam as palavras do próprio agente"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有 Apple Intelligence 时，场景使用智能体自己的话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有 Apple Intelligence 時，場景使用代理自己的話"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utan Apple Intelligence används agentens egna ord"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uden Apple Intelligence bruger scenerne agentens egne ord"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uten Apple Intelligence bruker scenene agentens egne ord"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilman Apple Intelligencea kohtaukset käyttävät agentin omia sanoja"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Án Apple Intelligence nota senurnar orð agentsins sjálfs"
+          }
+        }
+      }
+    },
+    "Tailscode's log on this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscode's log on this device"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "das Protokoll von Tailscode auf diesem Gerät"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el registro de Tailscode en este dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le journal de Tailscode sur cet appareil"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "il log di Tailscode su questo dispositivo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスの Tailscode のログ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기의 Tailscode 로그"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dziennik Tailscode na tym urządzeniu"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o log do Tailscode neste dispositivo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备上的 Tailscode 日志"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此裝置上的 Tailscode 記錄"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscodes logg på den här enheten"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscodes log på denne enhed"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscodes logg på denne enheten"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscoden loki tällä laitteella"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "annáll Tailscode í þessu tæki"
+          }
+        }
+      }
+    },
+    "Story is coming to Linux": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Story is coming to Linux"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf kommt für Linux"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relato llegará a Linux"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Récit arrive sur Linux"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andamento arriverà su Linux"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「経過」は Linux にも登場予定です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘경과’가 Linux에도 제공될 예정입니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historia pojawi się na Linuksie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relato vai chegar ao Linux"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“叙事”即将登陆 Linux"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「敘事」即將登陸 Linux"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förlopp kommer till Linux"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forløb kommer til Linux"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historie kommer til Linux"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historia on tulossa Linuxille"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saga er væntanleg á Linux"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

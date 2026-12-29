@@ -97,23 +97,6 @@ extension SelfTest {
         PictureFeedSheet.present(feed: feed, fetch: { _, _ in }, quietly: { _, _ in }, notice: { _ in })
         guard let sheet = PictureFeedSheet.current else { throw SelfTestFailure("picture feed: no sheet") }
         let stack = studio.stack
-        pump(2) { stack.feedLayer.state == .open && !sheet.storySummary.contains("built=0") }
-        try expect(sheet.storySummary.contains("story=true scenes=") && sheet.storySummary.contains("by=- "), "it opens on the story, in the agent's own words: \(sheet.storySummary)")
-        PictureDirector.shared.place(
-            title: "Drawing the empty Home", now: "Both pictures sit right at every size.",
-            scenes: PictureWorkDemo.scenes(of: feed.count), writer: "A model", on: "this computer", for: feed)
-        pump(2) { sheet.storySummary.contains("A model") }
-        try expect(sheet.storySummary.contains("scenes=3"), "a model's scenes take their place: \(sheet.storySummary)")
-        let told = sheet.storySummary
-        if !told.contains("folded=0") {
-            sheet.driverUnfold()
-            pump(0.2)
-            try expect(sheet.storySummary != told, "a folded scene opens in place")
-            sheet.driverUnfold()
-            pump(0.2)
-            try expect(sheet.storySummary == told, "and folds again: \(sheet.storySummary)")
-        }
-        _ = stack.handleKey(keyval: UInt32(UnicodeScalar("1").value), state: 0)
         pump(2) { stack.feedLayer.state == .open && sheet.summary.contains("tiles=") && !sheet.summary.contains("tiles=0") }
         try expect(sheet.summary.contains("pictures=23"), "the feed holds every picture: \(sheet.summary)")
         try expect(stack.handleKey(keyval: UInt32(UnicodeScalar("3").value), state: 0) == true, "3 is a key of the feed")

@@ -61,13 +61,6 @@ enum PictureSmall {
 
     static func key(_ file: FileReference) -> String { "small:" + (file.url ?? file.path ?? "") }
 
-    /// The longest side of the copy a picture is drawn from where it leads a scene of the feed's story.
-    static let leadFit = 1_200
-
-    static func leadKey(_ file: FileReference) -> String { "lead:" + (file.url ?? file.path ?? "") }
-
-    static func leadCopy(of file: FileReference) -> FileReference { ServerFile.preview(of: file, fit: leadFit) ?? file }
-
     /// The reference the small copy is asked for by, which a server that cuts none answers whole.
     static func copy(of file: FileReference) -> FileReference { ServerFile.preview(of: file, fit: fit) ?? file }
 

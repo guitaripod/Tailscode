@@ -44,8 +44,7 @@ extension ChatViewController: ImageBubbleCellDelegate {
     func openPictureFeed(_ turn: String) {
         guard let feed = readPictureFeed(turn), feed.count > 0 else { return }
         let sheet = PictureFeedViewController.sheet(
-            feed, backend: viewModel.backend, prompt: pictureSource?.messages.first { $0.id == turn }?.text,
-            staysHere: DeviceChat.staysHere(profileID: viewModel.contextID))
+            feed, backend: viewModel.backend, prompt: pictureSource?.messages.first { $0.id == turn }?.text)
         pictureFeedLine = nil
         pictureFeed = sheet.viewControllers.first as? PictureFeedViewController
         view.endEditing(true)

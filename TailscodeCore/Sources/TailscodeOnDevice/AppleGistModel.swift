@@ -177,14 +177,14 @@ public final class AppleGistModel: PictureSceneModel, @unchecked Sendable {
         let model = SystemLanguageModel.default
         let context = Self.contextSize(model)
         var fitted: PictureStoryAsk?
-        for limit in PictureStoryAsk.saidLimits.dropFirst() {
+        for limit in PictureStoryAsk.saidLimits {
             guard let ask = make(limit) else { return nil }
             let used = await Self.tokens(ask.system, model: model) + Self.tokens(ask.user, model: model)
             guard used + Self.schemaTokens + Self.answerTokens <= context else { continue }
             fitted = ask
             break
         }
-        guard let ask = fitted, let parts = ask.parts, let schema = Self.schema(stages: parts.count) else { return nil }
+        guard let ask = fitted, let schema = Self.schema(stages: ask.parts.count) else { return nil }
         return await withTaskGroup(of: String?.self) { group in
             group.addTask {
                 let session = LanguageModelSession(model: model, instructions: ask.system)

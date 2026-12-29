@@ -60,8 +60,5 @@ struct PictureStoryShelf: Sendable {
         try? data.write(to: file(key), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
-    /// Lets go of every story: the model that wrote them is no longer the person's.
-    func clear() { try? FileManager.default.removeItem(at: folder) }
-
     func prune(now: Date) { CacheDiet.prune(folder, keep: Self.keep, cap: Self.cap, now: now) }
 }

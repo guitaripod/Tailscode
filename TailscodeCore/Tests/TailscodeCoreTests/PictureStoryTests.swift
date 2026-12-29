@@ -27,10 +27,6 @@ struct PictureStoryTests {
         return PictureFeed(turn: turn, isOpen: isOpen, sections: sections)
     }
 
-    private func answer(_ scenes: String, title: String = "Send button", now: String = "It is lit everywhere.") -> String {
-        "{\"title\": \"\(title)\", \"now\": \"\(now)\", \"scenes\": [\(scenes)]}"
-    }
-
     private func covers(_ scenes: [PictureStory.Scene], _ count: Int) -> Bool {
         var next = 0
         for scene in scenes {
@@ -63,55 +59,33 @@ struct PictureStoryTests {
         }
     }
 
-    @Test("What a model wrote is checked, never trusted")
+    @Test("The model names the scenes it is given, one name each, and anything else is no answer")
     func answersAreChecked() throws {
-        let reel = PictureReel(feed(12, shown: [4]))
-        let ask = PictureStoryAsk.make(reel, chapter: 0...11, isOpen: false, prompt: nil, language: "English")
-        let good = try #require(
-            ask.read(
-                "```json\n"
-                    + answer(
-                        "{\"says\":\"grey button fixed.\",\"saw\":\"It was grey\",\"to\":6,\"show\":6,\"before\":2},{\"says\":\"All lit\",\"saw\":\"\",\"to\":12,\"show\":3,\"before\":9}")
-                    + "\n```", reel: reel))
-        #expect(covers(good.scenes, 12))
-        #expect(good.scenes[0].says == "Grey button fixed" && good.scenes[0].lead == 5 && good.scenes[0].before == 1)
-        #expect(good.scenes[1].lead == 11 && good.scenes[1].before == nil && good.scenes[1].saw == nil)
-        let short = try #require(ask.read(answer("{\"says\":\"One\",\"to\":3,\"show\":99}"), reel: reel))
-        #expect(covers(short.scenes, 12) && short.scenes.count == 1)
-        let far = try #require(ask.read(answer("{\"says\":\"One\",\"to\":900,\"show\":\"5\"}"), reel: reel))
-        #expect(covers(far.scenes, 12) && far.scenes[0].lead == 4)
-        let many = (1...12).map { "{\"says\":\"Scene \($0)\",\"to\":\($0),\"show\":\($0)}" }.joined(separator: ",")
-        let folded = try #require(ask.read(answer(many), reel: reel))
-        #expect(covers(folded.scenes, 12) && folded.scenes.count == reel.bounds(0...11).upperBound)
-        for bad in ["", "no", "{}", answer(""), answer("{\"says\":\"\",\"to\":12}"), "{\"title\":\"x\",\"scenes\":[]}"] {
-            #expect(ask.read(bad, reel: reel) == nil)
-        }
-    }
-
-    @Test("A later stretch is read from its own first picture")
-    func laterStretch() throws {
         let reel = PictureReel(feed(200))
-        let chapter = try #require(reel.chapters.dropFirst().first)
-        let ask = PictureStoryAsk.make(reel, chapter: chapter, isOpen: false, prompt: nil, language: "English")
-        #expect(ask.user.contains("PICTURE 1: \(chapter.lowerBound).png"))
-        let told = try #require(ask.read(answer("{\"says\":\"One\",\"to\":2,\"show\":2},{\"says\":\"Two\",\"to\":\(chapter.count),\"show\":3}"), reel: reel))
-        #expect(told.scenes.first?.from == chapter.lowerBound && told.scenes.last?.to == chapter.upperBound)
-        #expect(told.scenes[1].lead == chapter.lowerBound + 2)
+        for chapter in reel.chapters {
+            let ask = PictureStoryAsk.make(reel, chapter: chapter, isOpen: false, prompt: "Fix it", language: "English")
+            #expect(ask.user.contains("PICTURE 1: \(chapter.lowerBound).png"))
+            let names = ask.parts.indices.map { "\"fixed thing \($0).\"" }
+            func written(_ names: [String], title: String = "Things") -> String {
+                "```json\n{\"title\":\"\(title)\",\"now\":\"All fixed.\",\"stages\":[\(names.joined(separator: ","))]}\n```"
+            }
+            let told = try #require(ask.read(written(names), reel: reel))
+            #expect(told.scenes.map(\.pictures) == ask.parts && told.scenes.allSatisfy(\.isModelWritten))
+            #expect(told.scenes.first?.says == "Fixed thing 0")
+            #expect(told.scenes.first?.from == chapter.lowerBound && told.scenes.last?.to == chapter.upperBound)
+            for bad in ["", "no", "{}", written(names, title: ""), written(Array(names.dropLast())), written(names + names)] {
+                #expect(ask.read(bad, reel: reel) == nil)
+            }
+        }
     }
 
-    @Test("A model inside a phone names the scenes it is given, one name each")
-    func partedAnswers() throws {
-        let reel = PictureReel(feed(20))
-        let ask = PictureStoryAsk.makeParted(reel, chapter: 0...19, isOpen: false, prompt: "Fix it", language: "English")
-        let parts = try #require(ask.parts)
-        let names = parts.indices.map { "\"Fixed thing \($0)\"" }
-        func written(_ names: [String]) -> String {
-            "{\"title\":\"Things\",\"now\":\"All fixed.\",\"stages\":[\(names.joined(separator: ","))]}"
-        }
-        let told = try #require(ask.read(written(names), reel: reel))
-        #expect(covers(told.scenes, 20) && told.scenes.map(\.pictures) == parts)
-        #expect(told.scenes.first?.saw != nil)
-        #expect(ask.read(written(Array(names.dropLast())), reel: reel) == nil)
+    @Test("A scene stands beside the first version of the picture it leads with, and no other picture")
+    func pairsAreVersions() throws {
+        let reel = PictureReel(feed(20, shown: [7]))
+        let scene = reel.scene(2...9)
+        #expect(scene.lead == 7 && scene.before == 3)
+        #expect(reel.scene(6...7).before == nil && reel.scene(4...4).before == nil)
+        #expect(reel.scene(2...9, named: "Named").saw != nil && scene.saw == nil)
     }
 
     @Test("Secrets and paths never reach a model")
@@ -122,8 +96,7 @@ struct PictureStoryTests {
         let reel = PictureReel(feed)
         for ask in [
             PictureStoryAsk.make(reel, chapter: 0...5, isOpen: false, prompt: "PASSWORD=hunter2 go"),
-            PictureStoryAsk.makeParted(reel, chapter: 0...5, isOpen: false, prompt: "PASSWORD=hunter2 go"),
-        ] {
+                    ] {
             #expect(!ask.user.contains("hunter2") && !ask.user.contains("/w/"))
         }
     }
@@ -195,19 +168,44 @@ struct PictureStoryTests {
 /// The desk that asks: who is asked, how often, and what a page shows meanwhile.
 @Suite("Picture director", .serialized)
 struct PictureDirectorTests {
-    private final class Wire: NeuralGistTransport, @unchecked Sendable {
+    private final class Device: PictureSceneModel, @unchecked Sendable {
         private let lock = NSLock()
-        private var asked: [String] = []
-        var bodies: [String] { lock.withLock { asked } }
-        let fails: Bool
-        init(fails: Bool = false) { self.fails = fails }
+        private var seen: [PictureStoryAsk] = []
+        var asks: [PictureStoryAsk] { lock.withLock { seen } }
+        let writes: Bool
+        let mayTell: Bool
+        init(writes: Bool = true, mayTell: Bool = true) {
+            self.writes = writes
+            self.mayTell = mayTell
+        }
 
+        let name = "Apple"
+        let place = "this Mac"
+        let isAvailable = true
+        let isWarm = false
+        let needsRest = false
+
+        func tell(fitting make: @escaping @Sendable (Int) -> NeuralGistAsk?) async -> (ask: NeuralGistAsk, text: String)? { nil }
+
+        func direct(
+            fitting make: @escaping @Sendable (Int) -> PictureStoryAsk?
+        ) async -> (ask: PictureStoryAsk, text: String)? {
+            guard let ask = make(80) else { return nil }
+            lock.withLock { seen.append(ask) }
+            guard writes else { return nil }
+            let names = ask.parts.map { "\"Fixed \($0.lowerBound)\"" }.joined(separator: ",")
+            return (ask, "{\"title\":\"Told\",\"now\":\"Done.\",\"stages\":[\(names)]}")
+        }
+    }
+
+    /// A server that must never hear of a turn's pictures.
+    private final class Server: NeuralGistTransport, @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        var posts: Int { lock.withLock { count } }
         func post(_ url: URL, body: Data) async throws -> Data {
-            let text = String(decoding: body, as: UTF8.self)
-            lock.withLock { asked.append(text) }
-            if fails { throw URLError(.cannotConnectToHost) }
-            let written = "{\"title\":\"Told\",\"now\":\"Done.\",\"scenes\":[{\"says\":\"Fixed it\",\"saw\":\"It was off.\",\"to\":999,\"show\":1,\"before\":0}]}"
-            return try JSONSerialization.data(withJSONObject: ["choices": [["message": ["content": written]]]])
+            lock.withLock { count += 1 }
+            throw URLError(.cannotConnectToHost)
         }
     }
 
@@ -226,100 +224,84 @@ struct PictureDirectorTests {
     }
 
     private func director(
-        _ wire: Wire, address: String = "http://127.0.0.1:9", ready: Bool = true, shelf: PictureStoryShelf? = nil
+        _ device: Device?, isOn: Bool = true, server: Server = Server(), shelf: PictureStoryShelf? = nil
     ) -> PictureDirector {
         let desk = NeuralGistDesk(
-            helper: { ImageGenHelper(address: address, model: "m", label: "Mine") }, isOn: { true }, isReady: { _ in ready },
-            duty: DeviceModelDuty())
-        return PictureDirector(desk: desk, transport: wire, isReady: { _ in ready }, duty: DeviceModelDuty(), shelf: shelf)
+            transport: server, helper: { ImageGenHelper(address: "http://127.0.0.1:9", model: "m", label: "Mine") },
+            isOn: { isOn }, isReady: { _ in true }, duty: DeviceModelDuty())
+        desk.useDevice(device)
+        return PictureDirector(desk: desk, duty: DeviceModelDuty(), shelf: shelf)
     }
 
-    private func settled(_ director: PictureDirector, _ feed: PictureFeed, staysHere: Bool = false) async throws -> PictureStory? {
-        for _ in 0..<100 {
-            let story = director.show(feed, staysHere: staysHere)
+    private func settled(_ director: PictureDirector, _ feed: PictureFeed) async throws -> PictureStory? {
+        for _ in 0..<200 {
+            let story = director.show(feed)
             if story?.scenes.allSatisfy(\.isModelWritten) == true { return story }
             try await Task.sleep(for: .milliseconds(10))
         }
-        return director.show(feed, staysHere: staysHere)
+        return director.show(feed)
     }
 
-    @Test("A page stands on the agent's words at once and is told once")
-    func toldOnce() async throws {
-        let wire = Wire()
-        let director = director(wire)
-        let feed = feed(12)
-        #expect(self.director(wire, ready: false).show(feed)?.scenes.contains { $0.isModelWritten } == false)
-        let story = try await settled(director, feed)
-        #expect(story?.title == "Told" && story?.now == "Done." && story?.byline?.contains("Mine") == true)
-        for _ in 0..<20 { _ = director.show(feed) }
-        try await Task.sleep(for: .milliseconds(100))
-        #expect(wire.bodies.count == 1)
-    }
-
-    @Test("A long turn is told from its newest stretch back")
-    func newestFirst() async throws {
-        let wire = Wire()
-        let director = director(wire)
-        let feed = feed(200)
-        let story = try await settled(director, feed)
-        let chapters = PictureReel(feed).chapters
-        #expect(chapters.count > 2 && wire.bodies.count == chapters.count)
-        #expect(wire.bodies.first?.contains("Looking at number 199") == true)
-        #expect(story?.scenes.map(\.from) == chapters.map(\.lowerBound))
-    }
-
-    @Test("A running turn shows what it adds, and is told again when it ends")
-    func grows() async throws {
-        let wire = Wire()
-        let director = director(wire)
-        _ = try await settled(director, feed(10, isOpen: true))
-        let grown = director.show(feed(12, isOpen: true))
-        #expect(grown?.scenes.last?.from == 10 && grown?.scenes.last?.isModelWritten == false)
-        try await Task.sleep(for: .milliseconds(60))
-        #expect(wire.bodies.count == 1)
-        let ended = try await settled(director, feed(12))
-        #expect(ended?.scenes.last?.to == 11 && wire.bodies.count == 2)
-    }
-
-    @Test("Nobody is asked who may not be")
-    func rules() async throws {
-        for (address, ready, stays, asks) in [
-            ("http://127.0.0.1:9", false, false, 0), ("https://api.example.com", true, false, 0),
-            ("http://192.168.1.9:80", true, true, 0), ("http://192.168.1.9:80", true, false, 1),
-        ] {
-            let wire = Wire()
-            let director = director(wire, address: address, ready: ready)
-            for _ in 0..<10 {
-                #expect(director.show(feed(12), staysHere: stays) != nil)
-                try await Task.sleep(for: .milliseconds(8))
-            }
-            #expect(wire.bodies.count == asks, "\(address) \(ready) \(stays)")
-        }
-    }
-
-    @Test("A model that does not answer is left alone, and a page put away asks for nothing")
-    func restraint() async throws {
-        let wire = Wire(fails: true)
-        let failing = director(wire)
-        for _ in 0..<15 {
-            _ = failing.show(feed(12))
+    private func shown(_ director: PictureDirector, _ feed: PictureFeed, times: Int = 15) async throws -> PictureStory? {
+        for _ in 0..<times {
+            _ = director.show(feed)
             try await Task.sleep(for: .milliseconds(8))
         }
-        #expect(wire.bodies.count == 1)
-        #expect(PictureStory.isWorthTelling(feed(4)) == false && failing.show(feed(4)) == nil)
+        return director.show(feed)
     }
 
-    @Test("What was told is on file for the next launch, and only for the same pictures")
+    @Test("A page is named once, however often it is drawn")
+    func toldOnce() async throws {
+        let device = Device()
+        let director = director(device)
+        let story = try await settled(director, feed(12))
+        #expect(story?.title == "Told" && story?.now == "Done." && story?.byline?.contains("Apple") == true)
+        _ = try await shown(director, feed(12))
+        #expect(device.asks.count == 1)
+    }
+
+    @Test("A long turn is named from its newest stretch back")
+    func newestFirst() async throws {
+        let device = Device()
+        let feed = feed(200)
+        let story = try await settled(director(device), feed)
+        let chapters = PictureReel(feed).chapters
+        #expect(chapters.count > 2 && device.asks.map(\.chapter) == chapters.reversed())
+        #expect(story?.scenes.first?.from == 0 && story?.scenes.last?.to == 199)
+    }
+
+    @Test("A running turn shows what it adds, and is named again when it ends")
+    func grows() async throws {
+        let device = Device()
+        let director = director(device)
+        _ = try await settled(director, feed(10, isOpen: true))
+        let grown = try await shown(director, feed(12, isOpen: true))
+        #expect(grown?.scenes.last?.from == 10 && grown?.scenes.last?.isModelWritten == false)
+        #expect(device.asks.count == 1)
+        let ended = try await settled(director, feed(12))
+        #expect(ended?.scenes.last?.to == 11 && device.asks.count == 2)
+    }
+
+    @Test("No server is ever asked, the person's own model among them, whatever the device can do")
+    func onlyTheDevice() async throws {
+        for (device, isOn) in [(nil, true), (Device(mayTell: false), true), (Device(), false), (Device(writes: false), true)] {
+            let server = Server()
+            let story = try await shown(director(device, isOn: isOn, server: server), feed(12))
+            #expect(story?.scenes.isEmpty == false && story?.scenes.contains { $0.isModelWritten } == false)
+            #expect(server.posts == 0)
+            #expect((device?.asks.count ?? 0) == (device?.writes == false ? 1 : 0))
+        }
+        #expect(PictureStory.isWorthTelling(feed(4)) == false && director(Device()).show(feed(4)) == nil)
+    }
+
+    @Test("What was named is on file for the next launch, and only for the same pictures")
     func onFile() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("stories-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let shelf = PictureStoryShelf(folder: folder)
-        let first = Wire()
-        _ = try await settled(director(first, shelf: shelf), feed(12))
-        for _ in 0..<100 where shelf.pages(for: "turn").isEmpty { try await Task.sleep(for: .milliseconds(10)) }
-        let second = Wire()
-        #expect(director(second, ready: false, shelf: shelf).show(feed(12))?.title == "Told")
-        #expect(second.bodies.isEmpty)
-        #expect(director(Wire(), ready: false, shelf: shelf).show(feed(9))?.title == nil)
+        _ = try await settled(director(Device(), shelf: shelf), feed(12))
+        for _ in 0..<200 where shelf.pages(for: "turn").isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(director(nil, shelf: shelf).show(feed(12))?.title == "Told")
+        #expect(director(nil, shelf: shelf).show(feed(9))?.title == nil)
     }
 }

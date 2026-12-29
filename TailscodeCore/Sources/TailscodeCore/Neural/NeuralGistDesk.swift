@@ -277,7 +277,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
 
     /// The same, for a turn whose chat stays on this computer: a model that runs on another machine is
     /// not shown it.
-    func writer(staysHere: Bool) -> ImageGenHelper? {
+    private func writer(staysHere: Bool) -> ImageGenHelper? {
         writer.flatMap { YourModelStore.mayRead($0, staysHere: staysHere) ? $0 : nil }
     }
 

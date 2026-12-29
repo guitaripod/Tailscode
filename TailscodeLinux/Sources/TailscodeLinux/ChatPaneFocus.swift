@@ -759,10 +759,7 @@ extension ChatPane {
     func presentFeed(turn: String) {
         guard let feed = readFeed(turn: turn) else { return }
         PictureFeedSheet.present(
-            feed: feed,
-            reading: PictureFeedSheet.Reading(
-                prompt: lastState?.messages.first { $0.id == turn }?.text, staysHere: rowBuilder.staysHere),
-            fetch: urgentFetch,
+            feed: feed, fetch: urgentFetch,
             quietly: { [weak self] reference, key in
                 Gtk.onMain { [weak self] in self?.fetchImage(reference, key: key) }
             },
