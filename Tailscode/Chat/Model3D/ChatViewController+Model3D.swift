@@ -43,10 +43,7 @@ extension ChatViewController: Model3DHosting {
             let frame = self.modelDesk.frame(for: file, held: held, row: row.id, spare: spare)
             frame.onMenu = { [weak self, weak frame] in
                 guard let self, let frame else { return nil }
-                return Model3DMenu.card(file, on: frame) { [weak self, weak frame] in
-                    guard let self, let frame else { return }
-                    self.shareModel(file, from: frame)
-                }
+                return Model3DMenu.card(file, on: frame, from: self.viewModel.contextID)
             }
             return frame
         }
@@ -60,27 +57,6 @@ extension ChatViewController: Model3DHosting {
             openModelForHarness(file)
         #endif
         return cell
-    }
-
-    /// The model's own file to the share sheet, fetched from its server under its own name.
-    func shareModel(_ file: FileReference, from source: UIView) {
-        let backend = viewModel.backend
-        let name = MediaTileReading.name(of: file)
-        Task { [weak self] in
-            do {
-                let folder = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("named-media-share", isDirectory: true)
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                let target = folder.appendingPathComponent(name)
-                try await backend.fetchFile(file, to: target)
-                guard let self else { return }
-                ClipExport.share(target, from: self, source: source)
-            } catch {
-                MidgarLog.error("could not fetch \(name): \(error)", category: .ui)
-                Theme.Haptics.error()
-                self?.presentToast(Model3DReading.words(Model3DFailure(error), name: name))
-            }
-        }
     }
 }
 
@@ -99,7 +75,7 @@ extension ChatViewController {
         let inspector = workspace?.inspector.isInstalled == true ? workspace?.inspector : nil
         let screen = Model3DViewController(frame, isPanel: inspector == nil && hasRoomBeside)
         screen.backend = viewModel.backend
-        screen.onShare = { [weak self] file, source in self?.shareModel(file, from: source) }
+        screen.profileID = viewModel.contextID
         screen.onClose = { [weak self] in self?.modelDesk.close() }
         screen.onGone = { [weak self] in self?.modelDesk.closed() }
         openModel = screen

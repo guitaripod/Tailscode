@@ -11,8 +11,9 @@ import UIKit
 final class Model3DViewController: UIViewController {
     let model: Model3DFrameView
     var backend: (any CodingAgentBackend)?
+    /// The server its files are kept from.
+    var profileID = ""
     var onClose: (() -> Void)?
-    var onShare: ((FileReference, UIView) -> Void)?
     /// It left the screen by a swipe or a gesture nobody here answered.
     var onGone: (() -> Void)?
 
@@ -189,10 +190,7 @@ final class Model3DViewController: UIViewController {
 
     private func verbs() -> [UIMenuElement] {
         guard let file = model.surface.file else { return [] }
-        return Model3DMenu.file(file) { [weak self] in
-            guard let self else { return }
-            self.onShare?(file, self.more)
-        }
+        return Model3DMenu.file(file, on: profileID)
     }
 
     /// The model at its real size on the floor or the table, in Apple's own viewer.
@@ -271,9 +269,8 @@ enum Model3DRoom {
 /// What can be done with a model's file, in the same rows wherever it is asked.
 enum Model3DMenu {
     @MainActor
-    static func file(_ file: FileReference, share: @escaping () -> Void) -> [UIMenuElement] {
-        [
-            UIAction(title: String(localized: "Share"), image: UIImage(systemName: "square.and.arrow.up")) { _ in share() },
+    static func file(_ file: FileReference, on profileID: String) -> [UIMenuElement] {
+        DownloadDesk.menu(for: DownloadSubject(file, on: profileID, ready: nil)) + [
             UIAction(title: String(localized: "Copy path"), image: UIImage(systemName: "doc.on.doc")) { _ in
                 UIPasteboard.general.string = ServerFile.path(of: file) ?? file.path
             },
@@ -282,7 +279,7 @@ enum Model3DMenu {
 
     @MainActor
     static func card(
-        _ file: FileReference, on frame: Model3DFrameView, share: @escaping () -> Void
+        _ file: FileReference, on frame: Model3DFrameView, from profileID: String
     ) -> UIContextMenuConfiguration {
         UIContextMenuConfiguration.offering { [weak frame] _ in
             var looks: [UIMenuElement] = [
@@ -296,7 +293,8 @@ enum Model3DMenu {
                 ) { _ in frame?.surface.goHome() })
             }
             return UIMenu(children: [
-                UIMenu(options: .displayInline, children: looks), UIMenu(options: .displayInline, children: Self.file(file, share: share)),
+                UIMenu(options: .displayInline, children: looks),
+                UIMenu(options: .displayInline, children: Self.file(file, on: profileID)),
             ])
         }
     }
