@@ -301,8 +301,8 @@ import MidgarCore
         }
 
         /// A long turn on opencode is many assistant messages, and the brain takes all but the first
-        /// and the last whole: the times over those messages must not be left standing in the
-        /// transcript with nothing under them.
+        /// and the last whole. The person coming back after an hour is dated and nothing the agent
+        /// wrote meanwhile is, and no time is left standing with nothing under it.
         private static func runTimestamps() {
             let start = Date(timeIntervalSince1970: 1_792_000_000)
             func message(_ id: String, _ role: MessageRole, at offset: TimeInterval, _ kind: MessagePart.Kind) -> ChatMessage {
@@ -317,6 +317,7 @@ import MidgarCore
             var messages = [message("u", .user, at: 0, .text("eta?"))]
             for n in 1...5 { messages.append(message("m\(n)", .assistant, at: Double(n) * 600, call(n))) }
             messages.append(message("m6", .assistant, at: 3600, .text("Done. The run finished with no errors in the log.")))
+            messages.append(message("u2", .user, at: 7200, .text("And the disk?")))
             let store = BrainStore()
             let layout = store.prepare(messages: messages, running: false, awaiting: .none) { _ in contextFor(true) }
             let rows = ChatRowBuilder.makeRows(from: messages, agents: ChatViewController.SubagentPlacement(), brains: layout)
@@ -325,7 +326,9 @@ import MidgarCore
                 "every time stands over a row of its own message",
                 stamps.allSatisfy { $0 + 1 < rows.count && rows[$0 + 1].messageID == rows[$0].messageID },
                 "\(rows.map(\.id))")
-            check("a time is shown for what is seen: the card and the answer, not the messages between", stamps.count == 2, "\(stamps.count) \(rows.map(\.id))")
+            check(
+                "a time stands over what the person came back with and nothing the agent wrote",
+                stamps.map { rows[$0].messageID } == ["u2"], "\(rows.map(\.id))")
         }
 
         /// Words a working turn has written so far are held out of the chat while they are short, so

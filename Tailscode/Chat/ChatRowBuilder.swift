@@ -48,7 +48,7 @@ enum ChatRowBuilder {
         let eligible = reading.eligible
         let updates = reading.updates
         var rows: [ChatRow] = []
-        var lastDate: Date?
+        var dating = TranscriptDating()
         var seenMessageIDs = Set<String>()
         var pendingUnattached = agents.unattached
         let openedUnattached = agents.unattached.filter(\.expanded)
@@ -93,13 +93,11 @@ enum ChatRowBuilder {
                     content: .chapterHeading(heading)))
             }
             let leading = rows.count
-            /// The time this message wears if it is the one that opens a gap, made when it turns
+            /// The time this message wears if it is one that is dated, made when it turns
             /// out to be: writing a date for every message on every arrival, to throw almost all
             /// of them away, was most of what composing a long transcript cost a token.
             let stamp: () -> ChatRow? = {
-                guard let previous = lastDate,
-                    message.createdAt.timeIntervalSince(previous) > Self.stampGap
-                else { return nil }
+                guard dating.dates(message.role, at: message.createdAt) else { return nil }
                 return ChatRow(
                     id: "ts:\(message.id)", messageID: message.id, role: .system,
                     content: .timestamp(
@@ -120,7 +118,7 @@ enum ChatRowBuilder {
                     .filter { !Self.isUnshown($0, among: unshown) }.map(Self.pictureMark)
                 guard sighting.stays(marks) else { return }
                 if let made = stamp() { rows.insert(made, at: leading) }
-                lastDate = max(message.createdAt, lastDate ?? .distantPast)
+                dating.saw(message.createdAt)
             }
             let context = SegmentRowMemo.MessageContext(
                 promptID: lastPrompt?.id, promptAt: lastPrompt?.createdAt,
@@ -832,9 +830,6 @@ enum ChatRowBuilder {
         }
         return (steps, report)
     }
-
-    /// How long after the message before it a message has to come to be dated.
-    static let stampGap: TimeInterval = 300
 
     static func relativeTimestamp(_ date: Date) -> String {
         let time = date.formatted(date: .omitted, time: .shortened)

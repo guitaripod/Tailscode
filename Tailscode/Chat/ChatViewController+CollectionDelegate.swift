@@ -91,6 +91,7 @@ extension ChatViewController: UICollectionViewDelegate {
         let asksAgain = rowsByID[id]?.role == .user
         let asked = sentWords(for: id) ?? text
         let plain = plainWords(for: id)
+        let written = chatMessage(for: id).map { MessageHover.stamp($0.createdAt) } ?? ""
         let sessionID = viewModel.session.id
 
         return UIContextMenuConfiguration.offering(identifier: id as NSString, previewProvider: nil) {
@@ -169,7 +170,7 @@ extension ChatViewController: UICollectionViewDelegate {
                             }
                         ]))
             }
-            return UIMenu(children: elements)
+            return UIMenu(title: written, children: elements)
         }
     }
 
