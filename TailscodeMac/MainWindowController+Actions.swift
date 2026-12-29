@@ -199,7 +199,7 @@ extension MainWindowController {
             guard let chatInHand else { return true }
             copyToPasteboard(chatInHand.session.id)
         case .copyProjectPath:
-            guard let directory = chatInHand?.session.directory else { return true }
+            guard let directory = chatInHand?.session.projectFolder else { return true }
             copyToPasteboard(directory)
         case .toggleSidebar:
             togglePane(.sidebar)

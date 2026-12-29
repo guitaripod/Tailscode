@@ -717,6 +717,7 @@ extension MainWindow {
             }
             let fresh = makeSidebarItem(item, vocabulary: vocabulary)
             if let plan = face?.plan { SidebarRow.fit(fresh, plan: plan, listWidth: rowWidth) }
+            SidebarRow.nameProject(fresh, was: sidebarRows[index].face, is: face)
             gtk_box_insert_child_after(ptr(sidebarList), fresh, old)
             gtk_box_remove(ptr(sidebarList), old)
             sidebarRows[index] = SidebarRowWidget(

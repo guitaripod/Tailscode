@@ -413,7 +413,7 @@ extension MainWindow {
         rows.append(
             (Localized.text("Copy session ID"), entry.session.id,
              { Gtk.onMain { Gtk.copyToClipboard(entry.session.id) } }))
-        if let directory = entry.session.directory {
+        if let directory = entry.session.projectFolder {
             rows.append(
                 (Localized.text("Copy project path"), directory,
                  { Gtk.onMain { Gtk.copyToClipboard(directory) } }))

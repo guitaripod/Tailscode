@@ -127,6 +127,48 @@ extension SelfTest {
             try expect(shown(part), "\(part) comes back at full width")
         }
         try expect(!shown(SidebarRow.Words.projectMark), "a folder the person chose wears no sign")
+        try checkWorkedOutProject(vocabulary: vocabulary, expect: expect)
         return checks
+    }
+
+    /// A chat its server placed wears the sign and says why, gives the sign up with the name and
+    /// never before it, and lets the name fade in only when the row had none.
+    private static func checkWorkedOutProject(
+        vocabulary: ChatListVocabulary, expect: (Bool, String) throws -> Void
+    ) throws {
+        guard let model = ChatListFixture.models().first(where: { $0.entry.session.id == "fx-away" }) else {
+            return try expect(false, "the fixture holds a chat with no folder")
+        }
+        func face(_ model: SessionRowModel) -> SidebarRow.Face {
+            SidebarRow.face(
+                model, focused: false, marked: false, vocabulary: vocabulary, section: nil, news: nil,
+                preset: .standard)
+        }
+        let row = SidebarRow.make(
+            model, focused: false, vocabulary: vocabulary, preset: .standard, onOpen: {}, onMenu: { _, _, _ in })
+        let window = gtk_window_new()!
+        gtk_window_set_child(ptr(window), row)
+        defer { gtk_window_destroy(ptr(window)) }
+        guard let mark = Gtk.descendant(of: row, named: SidebarRow.Words.projectMark),
+            let name = Gtk.descendant(of: row, named: SidebarRow.Words.project)
+        else { return try expect(false, "a project the server found wears the sign") }
+        try expect(Tip.text(of: name)?.contains("gpu-notes") == true, "the name says where it was found")
+        for width in stride(from: 900.0, through: 80, by: -20) {
+            SidebarRow.fit(row, plan: face(model).plan, listWidth: width)
+            try expect(
+                (gtk_widget_get_visible(mark) != 0) == (gtk_widget_get_visible(name) != 0),
+                "the sign goes with the name at \(Int(width))")
+        }
+        SidebarRow.nameProject(row, was: face(model), is: face(model))
+        try expect(gtk_widget_has_css_class(name, "row-project-arrived") == 0, "a name that stood stays still")
+        var session = model.entry.session
+        session.workedIn = nil
+        let unplaced = SessionRowModel(
+            entry: SessionEntry(
+                profileID: model.entry.profileID, profileName: model.entry.profileName, host: model.entry.host,
+                backendType: model.entry.backendType, session: session),
+            unreachable: false, unread: false, saved: false)
+        SidebarRow.nameProject(row, was: face(unplaced), is: face(model))
+        try expect(gtk_widget_has_css_class(name, "row-project-arrived") != 0, "a name that is new fades in")
     }
 }

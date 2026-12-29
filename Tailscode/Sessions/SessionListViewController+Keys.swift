@@ -119,7 +119,7 @@ extension SessionListViewController: KeyActionHost {
             UIPasteboard.general.string = entry.session.id
             Theme.Haptics.success()
         case .copyProjectPath:
-            guard let entry = cursorEntry(), let directory = entry.session.directory else {
+            guard let entry = cursorEntry(), let directory = entry.session.projectFolder else {
                 return false
             }
             UIPasteboard.general.string = directory

@@ -278,9 +278,7 @@ extension SessionListViewController {
 
     /// Every project the listing holds a chat in, which is what a project view needs to be applied.
     func listedProjects() -> Set<ProjectScope> {
-        Set(viewModel.entries.compactMap { entry in
-            entry.session.directory.map { ProjectScope(profileID: entry.profileID, directory: $0) }
-        })
+        ProjectScope.listed(in: viewModel.entries)
     }
 
     /// A view pressed: the list goes into it, or back to every chat when it already shows it. A

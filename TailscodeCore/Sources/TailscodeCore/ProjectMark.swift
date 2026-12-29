@@ -30,6 +30,25 @@ extension AgentSession {
     /// Whether the project its row names is one the server worked out.
     var worksUnplaced: Bool { workedIn.map { !$0.name.isEmpty } ?? false }
 
+    /// The folder of the project the conversation is about: the one its server worked out, or else the
+    /// one it was given. Nil in the folder a server runs chats without one in, which is no project.
+    public var projectFolder: String? {
+        if worksUnplaced { return workedIn?.path }
+        return directory.flatMap(ProjectScope.folder)
+    }
+
+    /// The project as it is read aloud, where "+1" would be read as a sum.
+    var projectSpoken: String? {
+        guard worksUnplaced, let workedIn, let others = workedIn.others, others > 0 else { return projectLabel }
+        return Localized.text("%@ and %@ more", workedIn.name, "\(others)")
+    }
+
+    /// Where a project nobody chose came from, for the help over its name.
+    public var projectOrigin: String? {
+        guard worksUnplaced, let workedIn else { return nil }
+        return Localized.text("Found from the files this chat worked on: %@", MasterReading.shortPath(workedIn.path))
+    }
+
     /// The project a row names: the one the server worked out for a chat with no folder, with how many
     /// others it touched as much, or else the folder the chat was given.
     var projectLabel: String? {

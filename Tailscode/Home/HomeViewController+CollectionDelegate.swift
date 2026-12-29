@@ -134,7 +134,7 @@ extension HomeViewController: UICollectionViewDelegate {
             actions += self.viewModel.nudgeActions(for: entry) { [weak self] outcome in
                 self?.toast(outcome.sentence)
             }
-            if let directory = entry.session.directory,
+            if let directory = entry.session.projectFolder,
                 let profile = self.viewModel.servers.first(where: { $0.id == entry.profileID })
             {
                 actions.append(

@@ -86,7 +86,7 @@ extension SessionListViewController: UICollectionViewDelegate {
                         SceneRouting.openInNewWindow(url)
                     })
             }
-            if let directory = entry.session.directory,
+            if let directory = entry.session.projectFolder,
                 let profile = self.viewModel.servers.first(where: { $0.id == entry.profileID })
             {
                 actions.append(

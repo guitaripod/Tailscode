@@ -56,7 +56,7 @@ public struct SessionRowSpoken: Hashable, Sendable {
         self.init(
             title: title ?? row.title, state: row.state.activity?.spoken, news: plan.news?.spoken,
             unread: row.unread, marks: row.titleMarks(under: nil), master: plan.master ? master : nil,
-            project: plan.project, server: plan.server,
+            project: plan.project == nil ? nil : row.entry.session.projectSpoken, server: plan.server,
             agent: plan.agent == nil ? nil : row.backendName,
             model: plan.chip == nil ? nil : plan.chipSpoken,
             updatedAt: row.entry.session.updatedAt, pullRequest: plan.pullRequest?.spoken,

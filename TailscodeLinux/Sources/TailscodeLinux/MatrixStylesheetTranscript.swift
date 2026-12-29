@@ -54,6 +54,8 @@ extension MatrixStylesheet {
             outline: 1px solid alpha(#808080, 0.35); outline-offset: -1px;
         }
         .row-project-icon-read { opacity: 0.6; }
+        @keyframes row-project-arrive { from { opacity: 0; } }
+        .row-project-arrived { animation: row-project-arrive 240ms ease-out; }
         .row-project-traced { \(t(.rowStamp)) opacity: 0.55; color: \(text); }
         .row-age { \(t(.rowStamp)) opacity: 0.7; color: \(text); }
         .row-focused .row-project, .row-focused .row-age { opacity: 1; }

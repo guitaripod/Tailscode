@@ -194,7 +194,7 @@ extension SidebarViewController: NSMenuDelegate {
             menuItem(
                 Localized.text("Copy session ID"), subtitle: entry.session.id,
                 action: #selector(menuCopyID)))
-        if let directory = entry.session.directory {
+        if let directory = entry.session.projectFolder {
             submenu.addItem(
                 menuItem(
                     Localized.text("Copy project path"), subtitle: directory,
@@ -322,7 +322,7 @@ extension SidebarViewController: NSMenuDelegate {
     }
 
     @objc private func menuCopyPath() {
-        guard let directory = menuModel?.entry.session.directory else { return }
+        guard let directory = menuModel?.entry.session.projectFolder else { return }
         copyToPasteboard(directory)
     }
 

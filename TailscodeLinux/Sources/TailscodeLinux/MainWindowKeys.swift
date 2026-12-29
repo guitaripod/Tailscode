@@ -283,7 +283,7 @@ extension MainWindow {
                 toast(Localized.text("Copied"))
             }
         case .copyProjectPath:
-            if let directory = activePane.entry?.session.directory {
+            if let directory = activePane.entry?.session.projectFolder {
                 Gtk.copyToClipboard(directory)
                 toast(Localized.text("Copied"))
             }

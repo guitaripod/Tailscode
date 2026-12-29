@@ -432,6 +432,16 @@ enum SidebarRow {
         static func mark(_ mark: ChatRowInk.TitleMark) -> String { "row-mark-\(mark)" }
     }
 
+    /// Lets the project a chat turned out to be about fade in once, when its row first names one.
+    static func nameProject(_ row: UnsafeMutablePointer<GtkWidget>, was old: Face?, is new: Face?) {
+        guard let old, let new, old.plan.project == nil, new.plan.project != nil, old.title == new.title else {
+            return
+        }
+        for name in [Words.project, Words.projectMark] {
+            if let widget = Gtk.descendant(of: row, named: name) { Gtk.addClass(widget, "row-project-arrived") }
+        }
+    }
+
     /// Sets the words of a row whose face has not changed: the news line, its tooltip, its times and
     /// what the row is called aloud. Says false when a part it needs is not where it was left, and
     /// the caller builds the row instead.
@@ -751,6 +761,7 @@ enum SidebarRow {
             }
             let label = Gtk.label(project, css: "row-project", selectable: false)
             gtk_widget_set_name(label, Words.project)
+            if let origin = model.entry.session.projectOrigin { Tip.set(label, origin) }
             gtk_box_append(ptr(line), label)
         }
         if let origin = meta.origin {

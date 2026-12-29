@@ -99,8 +99,8 @@ final class ArchivedChatsViewController: UIViewController {
             content.textProperties.font = Theme.Ramp.font(.answer)
             content.textProperties.numberOfLines = 1
             var parts: [String] = [entry.profileName]
-            if let dir = entry.session.directory {
-                parts.append((dir as NSString).lastPathComponent)
+            if let project = entry.session.projectFolder {
+                parts.append((project as NSString).lastPathComponent)
             }
             parts.append(Elapsed.ago(entry.session.updatedAt))
             content.secondaryText = parts.joined(separator: " · ")
@@ -147,7 +147,7 @@ final class ArchivedChatsViewController: UIViewController {
         if !searchQuery.isEmpty {
             list = list.filter {
                 $0.session.title.localizedCaseInsensitiveContains(searchQuery)
-                    || ($0.session.directory?.localizedCaseInsensitiveContains(searchQuery)
+                    || ($0.session.projectFolder?.localizedCaseInsensitiveContains(searchQuery)
                         ?? false)
                     || $0.profileName.localizedCaseInsensitiveContains(searchQuery)
             }

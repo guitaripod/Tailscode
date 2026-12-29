@@ -299,6 +299,7 @@ final class SidebarSessionCell: NSView {
     /// - Parameter dress: what the list around the row decides for it: which facts the listing
     ///   already says, the heading it sits under, and its news.
     func configure(with model: SessionRowModel, marked: Bool, dress: SidebarRowDress = .plain) {
+        let wasUnplaced = inked?.model.entry.session.id == model.entry.session.id && plan?.project == nil
         inked = (model, marked)
         layer?.backgroundColor =
             marked
@@ -323,6 +324,7 @@ final class SidebarSessionCell: NSView {
             model, preset: dress.preset, vocabulary: dress.vocabulary, section: dress.section,
             news: dress.news, chip: ModelBadge.chip(for: model.entry))
         self.plan = plan
+        if wasUnplaced, plan.project != nil { fadeDetailIn() }
         let titleMarks = plan.marks
         let master = plan.master ? MasterDesk.shared.row(for: model.entry) : nil
         measureMarks(plan.titleLadder, master: master, pullRequest: plan.pullRequest)
@@ -600,6 +602,25 @@ final class SidebarSessionCell: NSView {
         return plan.fitted(contentWidth: Double(columnWidth), largeType: false, measure: measure)
     }
 
+    /// The project a chat turned out to be about fades in once, when its row first names one.
+    private func fadeDetailIn() {
+        guard window != nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        let fade = CATransition()
+        fade.type = .fade
+        fade.duration = 0.24
+        detail.wantsLayer = true
+        detail.layer?.add(fade, forKey: "project")
+    }
+
+    /// The help over the last line: the whole of it when a fact was given up, and where a project
+    /// nobody chose came from. The project's icon is a picture in the line and no letter of the help.
+    private func detailHelp(isCut: Bool) -> String? {
+        let whole = isCut ? detailFits.first?.string : nil
+        let words = whole?.replacing("\u{FFFC}\u{2009}\u{2009}", with: "")
+        let lines = [words, plan?.project == nil ? nil : inked?.model.entry.session.projectOrigin].compactMap { $0 }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
     /// Draws one saying of the last line, or nothing when there is no room for even the project,
     /// and tells the whole line in a tooltip whenever a fact was given up.
     @discardableResult
@@ -608,14 +629,14 @@ final class SidebarSessionCell: NSView {
             let index = metaLadder.firstIndex(of: meta), index < detailFits.count
         else {
             if detail.attributedStringValue.length > 0 { detail.attributedStringValue = NSAttributedString() }
-            detail.toolTip = detailFits.first?.string
+            detail.toolTip = detailHelp(isCut: true)
             return (0, SidebarRowMetrics.detailBaseline())
         }
         let pick = detailFits[index]
         if detail.attributedStringValue != pick {
             detail.attributedStringValue = pick
         }
-        detail.toolTip = pick == longest ? nil : longest.string
+        detail.toolTip = detailHelp(isCut: pick != longest)
         return measured.details[index]
     }
 

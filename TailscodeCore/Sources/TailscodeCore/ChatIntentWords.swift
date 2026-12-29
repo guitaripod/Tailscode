@@ -29,7 +29,7 @@ extension Sequence<SessionEntry> {
         let wanted = Self.tokens(words)
         guard !wanted.isEmpty else { return Array(self) }
         return filter { entry in
-            let project = entry.session.directory.map { ($0 as NSString).lastPathComponent } ?? ""
+            let project = entry.session.projectLabel ?? ""
             let said = Self.tokens([entry.session.title, project, entry.profileName].joined(separator: " "))
             return wanted.allSatisfy { word in said.contains { $0.hasPrefix(word) } }
         }

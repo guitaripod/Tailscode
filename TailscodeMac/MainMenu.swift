@@ -868,7 +868,7 @@ extension MainMenu: NSMenuItemValidation {
         switch action {
         case #selector(rename): return hub.backendInHand?.capabilities.supportsRenaming == true
         case #selector(fork): return hub.backendInHand?.capabilities.supportsForking == true
-        case #selector(copyProjectPath): return hub.chatInHand?.session.directory != nil
+        case #selector(copyProjectPath): return hub.chatInHand?.session.projectFolder != nil
         default: return hub.chatInHand != nil
         }
     }
