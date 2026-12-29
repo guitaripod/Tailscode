@@ -1,0 +1,10 @@
+{
+  "file": "/Users/demo/dev/table/teapot.blend",
+  "part": "Handle_L",
+  "title": "Teapot for the table",
+  "ask": "Model a teapot for the table scene.",
+  "made": "The teapot is ready, with its handle, spout and lid as objects of their own.",
+  "change": "Make `Handle_L` thicker.",
+  "step": "Make the handle thicker",
+  "remade": "The handle is thicker now, and nothing else moved."
+}

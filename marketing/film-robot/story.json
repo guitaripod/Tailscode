@@ -1,0 +1,10 @@
+{
+  "file": "/Users/demo/dev/robot/robot.blend",
+  "part": "Head",
+  "title": "A robot for my shelf",
+  "ask": "Make me a little robot in Blender.",
+  "made": "Here it is.",
+  "change": "`Head` needs cat ears.",
+  "step": "Put cat ears on the head",
+  "remade": "Now it has cat ears."
+}

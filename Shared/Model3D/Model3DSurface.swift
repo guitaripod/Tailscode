@@ -430,8 +430,8 @@ final class Model3DSurface: NeuralPlatformView {
         }
 
         private func tick(_ link: CADisplayLink) {
-            let time = link.targetTimestamp
-            let seconds = last.map { time - $0 } ?? link.duration
+            let time = MidgarFilmPace.appTime(link.targetTimestamp)
+            let seconds = last.map { time - $0 } ?? MidgarFilmPace.appTime(link.duration)
             last = time
             if onTick?(min(max(seconds, 0), 0.1)) != true {
                 link.isPaused = true
@@ -479,7 +479,7 @@ extension Model3DSurface {
     /// A finger or a held button went this far, in points.
     func drag(by step: CGSize) {
         hold()
-        hand.turn(across: step.width / span, down: step.height / span, at: CACurrentMediaTime())
+        hand.turn(across: step.width / span, down: step.height / span, at: MidgarFilmPace.appTime(CACurrentMediaTime()))
         moved()
     }
 
@@ -499,7 +499,7 @@ extension Model3DSurface {
 
     func letGo() {
         isHeld = false
-        hand.letGo(at: CACurrentMediaTime())
+        hand.letGo(at: MidgarFilmPace.appTime(CACurrentMediaTime()))
         hasPointerMoved = pointer != nil
         keepPlace()
         moved()

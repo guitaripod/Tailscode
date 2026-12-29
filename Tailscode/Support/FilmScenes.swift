@@ -224,14 +224,15 @@ import UserNotifications
             await wait(3)
         }
 
-        /// A teapot turned where it stands in the chat, opened, its handle named, and made again at the same angle while it is
-        /// open. `TAILSCODE_MODEL` names other steps.
+        /// Something made in Blender, turned where it stands in the chat, opened, a part of it named, and made again at the same
+        /// angle while it is open. `TAILSCODE_MODEL` names other steps, or none. Unless one of them makes it again, whoever
+        /// holds the device goes on from there, and what they send is answered with it made again.
         private func model() async {
-            let film = FilmModel()
-            guard let chat = open(film.backend, film.session, on: "studio") else { return }
+            guard let film = FilmModel(), let chat = open(film.backend, film.session, on: "studio") else { return }
+            chat.composer.clear()
             await wait(4)
             await roll()
-            let steps = ProcessInfo.processInfo.environment["TAILSCODE_MODEL"] ?? "live,turn,open,turn,press:Handle_L,ask,remake,turn"
+            let steps = ProcessInfo.processInfo.environment["TAILSCODE_MODEL"] ?? "live,turn,open,turn,press:\(film.story.part),ask,remake,turn"
             for step in steps.split(separator: ",").map(String.init) {
                 switch step {
                 case "ask": film.ask()
@@ -241,6 +242,9 @@ import UserNotifications
                 await moment(step)
                 await wait(2)
             }
+            guard !steps.contains("remake") else { return }
+            while chat.viewModel.state.messages.last?.role != .user { try? await Task.sleep(for: .milliseconds(50)) }
+            await film.work()
         }
 
         /// Types an `@` and the start of Opus' name, takes it from the list, and types `words` after it.

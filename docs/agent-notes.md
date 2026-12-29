@@ -240,7 +240,7 @@
   - An answer keeps the model as it was when it was given: a reference carries `rev`, the message that names it, and `Model3DVersions` says which showing is the newest. An open model takes the newest one at the same angle; a card further up keeps its own.
   - The room is Quick Look's own AR with the USDZ copy, which carries no parts' names back; naming works in the chat and on the full page.
   - Measured with a teapot of 7,288 triangles: an iPhone XS turns it at 60 frames a second in the chat and full screen, the first live view takes 40 to 330 ms and opening it 32 to 47 ms; an iPad Pro M1 holds 119, an iPad mini 60; on Linux with the real card playing it costs 8% of one core. `TAILSCODE_MODEL=live,spin` (DEBUG) logs the frames a second.
-  - `TAILSCODE_FILM=model` with `--demo` plays the whole story without a server: turned, opened, a part named, made again while it is open. Put `marketing/film-model` in the app's `Documents/film` first. `scripts/shots.sh fl-model` does so by itself.
+  - `TAILSCODE_FILM=model` with `--demo` plays the whole story without a server: turned, opened, a part named, made again while it is open. What is made and what is said about it is a folder with `story.json` and both models as the server's `ModelViews` leaves them (`first`, `again`): a teapot in `marketing/film-model`, a robot in `marketing/film-robot`, whose `robot.py` builds it in Blender. `TAILSCODE_FILM_FILES` names the folder, or it is put in the app's `Documents/film`, which `scripts/shots.sh fl-model` does by itself. `TAILSCODE_MODEL` is the steps; without `remake` among them the scene waits for a message sent by hand and answers it with the newer model.
 
 ## Car mode
 
