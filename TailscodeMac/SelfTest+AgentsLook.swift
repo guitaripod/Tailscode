@@ -5,6 +5,8 @@ import TailscodeCore
 extension AgentsChecks {
     /// A session nobody watches says so in its peek, and offers to watch it.
     static func aListedAgentSaysSo(_ expect: (Bool, String) throws -> Void) async throws {
+        ColosseumStyleStore.save(ColosseumStyle(room: .board))
+        defer { ColosseumStyleStore.save(.standard) }
         let feed = DemoFeed()
         let controller = AgentsFixtures.controller(feed)
         await AgentsFixtures.settle(controller)

@@ -99,7 +99,7 @@ enum AgentsChecks {
         ColosseumStyleStore.save(.standard)
         defer { UserDefaults.standard.set(kept, forKey: ColosseumStyleStore.key) }
         step("everyAgentCanBePressed")
-        try await everyAgentCanBePressed(expect)
+        for room in ColosseumRoom.allCases { try await everyAgentCanBePressed(in: room, expect) }
         step("anEmptyColosseumIsACamp")
         try await anEmptyColosseumIsACamp(expect)
         step("aVerbInFlightIsSentOnce")
@@ -139,23 +139,25 @@ enum AgentsChecks {
         return "\(checks) agents claims"
     }
 
-    private static func everyAgentCanBePressed(_ expect: (Bool, String) throws -> Void) async throws {
+    private static func everyAgentCanBePressed(in room: ColosseumRoom, _ expect: (Bool, String) throws -> Void) async throws {
+        ColosseumStyleStore.save(ColosseumStyle(room: room))
+        defer { ColosseumStyleStore.save(.standard) }
         let feed = DemoFeed()
         let controller = AgentsFixtures.controller(feed)
         await AgentsFixtures.settle(controller)
         let board = feed.board
         let watched = board.needsYou.count + (board.working + board.background).filter { $0.isWatched || $0.isAway }.count
         guard let stage = controller.stage else { throw SelfTestFailure("agents: a stage") }
-        try expect(stage.buttons.agents.count == min(watched, AgentWall.maxTiles), "every agent it watches can be pressed (\(stage.buttons.agents.count) of \(watched))")
+        try expect(stage.buttons.agents.count == min(watched, AgentWall.maxTiles), "every agent it watches can be pressed in the \(room) (\(stage.buttons.agents.count) of \(watched))")
         let controls = AgentsFixtures.controls(controller)
-        try expect(controls.contains { $0.kind == .chip }, "and the ones it only lists have a place in the stands")
+        try expect(room != .board || controls.contains { $0.kind == .chip }, "and the ones it only lists have a place in the stands")
         try expect(controls.contains { $0.kind == .more } && !controls.contains { $0.kind == .close }, "the corner has its menu, and the window's own buttons are the way out")
         try expect(controls.allSatisfy { stage.bounds.insetBy(dx: -1, dy: -1).contains($0.rect.rect) }, "nothing to press lies outside the window")
         try expect(controls.allSatisfy { !$0.label.isEmpty }, "and everything says what it is")
         try expect(controls.filter { $0.kind == .more }.allSatisfy { $0.rect.y < 60 }, "the menu stands in the corner")
         guard let ask = board.needsYou.first else { throw SelfTestFailure("agents: the demo asks") }
         let kinds = Set(AgentsFixtures.controls(controller, of: ask.id).map { "\($0.kind)" })
-        try expect(kinds.isSuperset(of: ["agent", "approve", "deny"]), "the one waiting on the person can be answered where it stands: \(kinds)")
+        try expect(kinds.isSuperset(of: ["agent", "approve", "deny"]), "the one waiting on the person can be answered where it stands in the \(room): \(kinds)")
         try expect(stage.buttons.accessibilityChildrenInNavigationOrder()?.count == controls.count + 1, "VoiceOver finds the headline and every one of them")
         for control in controls {
             let middle = NSPoint(x: control.rect.midX, y: control.rect.midY)
