@@ -107,7 +107,7 @@ On an iPhone XS, the slowest phone this is for, an optimised build:
 | No window at all | | | about 223 M |
 
 - What the hunt costs over the raid in the small window is reading the tiger's pictures. It was 900 M until that window read films of half the size (`scripts/hunt/shrink.py`), at most 36 pictures a second (`TigerPlay.most`), and kept the ones that go round (`TigerReader.shelf`).
-- Not measured: an iPad, a newer iPhone, or the Mac app on a screen.
+- The Mac app was looked at on a virtual display and draws all three rooms; its frames were not timed there. Not measured: an iPad or a newer iPhone.
 
 ## 6. Trying it
 
