@@ -80,9 +80,8 @@ struct HomeBoxTests {
     @Test(arguments: [QuickAskLane.chat, .ask]) func noFingerIsLostBetweenTwoPills(lane: QuickAskLane) {
         let bar = bar(width: 420, lane: lane, destination: "macbook")
         let pills = stood(in: bar)
-        #expect(pills.allSatisfy { $0.height >= 36 })
         for x in stride(from: pills[0].minX, to: pills[pills.count - 1].maxX, by: 1) {
-            for y in [pills[0].minY - 7, pills[0].midY, pills[0].maxY + 7] {
+            for y in [pills[0].minY - 15, pills[0].midY, pills[0].maxY + 7] {
                 let hit = bar.hitTest(CGPoint(x: x, y: y), with: nil)
                 #expect(hit is UIControl && hit?.isDescendant(of: bar.pills) == true, "\(lane) \(x) \(y)")
             }

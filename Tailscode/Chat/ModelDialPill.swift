@@ -25,8 +25,11 @@ final class ModelDialPill: UIView {
         case form
 
         fileprivate var metrics: ChatChrome.ChipMetrics {
-            self == .form ? ChatChrome.chip(on: .touch) : ChatChrome.choiceChip(on: .touch)
+            self == .form ? ChatChrome.chip(on: .touch) : ChatChrome.factChip(on: .touch)
         }
+        fileprivate var role: TypeRole { self == .form ? ChatChrome.chipRole : ChatChrome.factRole(on: .touch) }
+        fileprivate var markSide: CGFloat { self == .form ? 16 : 14 }
+        fileprivate var barScale: CGFloat { self == .form ? 1 : 0.8 }
         fileprivate var fill: ChatChrome.Fill {
             self == .form ? ChatChrome.fill(.control) : ChatChrome.boxFill
         }
@@ -167,7 +170,7 @@ final class ModelDialPill: UIView {
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        TouchSlop.area(of: bounds, minimum: CGFloat(seat.metrics.hit)).contains(point)
+        TouchSlop.area(of: bounds).contains(point)
     }
 
     /// The whole chip is the model's button, the level's bars with it.
@@ -175,13 +178,6 @@ final class ModelDialPill: UIView {
         guard !isHidden, alpha > 0.01, isUserInteractionEnabled, self.point(inside: point, with: event)
         else { return nil }
         return content.choosesModel ? modelButton : self
-    }
-
-    /// The width the chip asks for with the level's half out, whether or not it is folded away now.
-    var fullWidth: CGFloat {
-        let folded = takesLevels && fold.isActive
-        let level = ceil(meter.intrinsicContentSize.width) + CGFloat(seat.metrics.padding) - Self.ending
-        return ceil(systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width) + (folded ? level : 0)
     }
 
     private func build() {
@@ -213,6 +209,8 @@ final class ModelDialPill: UIView {
                 return true
             },
         ]
+
+        meter.scale = seat.barScale
 
         meter.translatesAutoresizingMaskIntoConstraints = false
         effortZone.clipsToBounds = true
@@ -328,9 +326,9 @@ final class ModelDialPill: UIView {
 
     private func renderModel() {
         var config = modelButton.configuration ?? .plain()
-        config.image = content.markImage(side: 16, in: traitCollection)
+        config.image = content.markImage(side: seat.markSide, in: traitCollection)
         var title = AttributedString(content.modelWord)
-        title.font = Theme.Ramp.font(ChatChrome.chipRole)
+        title.font = Theme.Ramp.font(seat.role)
         config.attributedTitle = title
         modelButton.configuration = config
         modelButton.isUserInteractionEnabled = content.choosesModel

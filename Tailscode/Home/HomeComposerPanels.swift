@@ -325,7 +325,7 @@ final class HomeVideoChips: UIStackView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         alignment = .center
-        spacing = CGFloat(ChatChrome.choiceChip(on: .touch).spacing)
+        spacing = CGFloat(ChatChrome.factChip(on: .touch).spacing)
     }
 
     @available(*, unavailable) required init(coder: NSCoder) { fatalError() }
@@ -382,7 +382,7 @@ final class HomeImageChips: UIStackView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         alignment = .center
-        spacing = CGFloat(ChatChrome.choiceChip(on: .touch).spacing)
+        spacing = CGFloat(ChatChrome.factChip(on: .touch).spacing)
     }
 
     @available(*, unavailable) required init(coder: NSCoder) { fatalError() }

@@ -53,19 +53,6 @@ public enum ChatChrome {
         }
     }
 
-    /// The row of choices over Home's box: what the message is, where it goes, who answers. Each is
-    /// pressed often and with a thumb, and nothing under the row is being read, so on a phone it is
-    /// drawn larger than a fact and its target reaches the box beneath it.
-    public static func choiceChip(on surface: Surface) -> ChipMetrics {
-        switch surface {
-        case .touch:
-            return ChipMetrics(
-                height: 36, hit: 52, iconSize: 12, padding: 12, iconGap: 5, spacing: 6)
-        case .pointer:
-            return chip(on: .pointer)
-        }
-    }
-
     /// The font of the row of facts on `surface`.
     public static func factRole(on surface: Surface) -> TypeRole {
         surface == .touch ? .factChip : chipRole

@@ -412,7 +412,6 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
             return
         }
         dialPill.content = content
-        pills.setNeedsLayout()
         showsDial = true
     }
 

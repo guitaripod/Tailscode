@@ -130,9 +130,9 @@ it where a chat's strip stands:
   remove it. On 2026-12-28 the tap that opened the rail and the hold that charged went too: *effort is
   changed with the keyboard slider*. The bars set no level, there or on the new-chat sheet.
 - **The whole pill opens the models**, its bars too, since 2026-12-29: the list has the level's card.
-- **A pill is made for a thumb** (`ChatChrome.choiceChip`, 2026-12-29): 36 pt tall in the chip's own type,
-  with a target of 52 that reaches the box, and the air between two pills is the nearer one's. The facts of
-  a chat stay 24 pt. Where the row is short of room, Actions keeps its bolt and gives up its word.
+- **A pill is easier to hit than it is large** (2026-12-29): drawn at a fact's 24 pt, it is reached from 16 pt
+  above to the box 8 pt below, and the air between two pills is the nearer one's. Drawn at 36 pt for a day's
+  build, Marcus's answer was *don't make them bigger in size*.
 - What shows after the last pill is the board, and a press there is the board's.
 - **The row is the new lane's at once.** Every pill has its place and is pressed there from the first
   frame, and only what the last lane did not have fades in. The first build hid and showed pills inside
