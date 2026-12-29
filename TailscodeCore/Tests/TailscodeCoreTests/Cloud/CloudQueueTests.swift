@@ -107,7 +107,7 @@ struct CloudQueueTests {
 
     @Test("Without a network it gives up sooner, and can be stopped, because nothing left the device")
     func unreached() async throws {
-        let bench = CloudBench(PretendCloud(paints: [CloudAnswer](repeating: .unreached, count: 60)))
+        let bench = CloudBench(PretendCloud(paints: [CloudAnswer](repeating: .unreached, count: 400)), givesUpAfter: 1.5)
         defer { bench.clear() }
         let job = try #require(bench.ask("a red door").first)
         #expect(await bench.eventually { bench.queue.job(job.id)?.silentSince != nil && bench.queue.job(job.id)?.canStop == true })

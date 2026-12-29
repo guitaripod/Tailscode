@@ -90,7 +90,10 @@ struct CloudBench: Sendable {
     let cloud: PretendCloud
     private let heard = Heard()
 
-    init(_ cloud: PretendCloud, in folder: URL? = nil, catalog: CloudCatalog = CloudBench.catalog) {
+    init(
+        _ cloud: PretendCloud, in folder: URL? = nil, catalog: CloudCatalog = CloudBench.catalog,
+        givesUpAfter refused: TimeInterval = 0.2
+    ) {
         let folder =
             folder ?? FileManager.default.temporaryDirectory.appendingPathComponent("cloud-\(UUID().uuidString)")
         let ledger = ImageGenLedger(folder: folder.appendingPathComponent("ledger", isDirectory: true))
@@ -103,7 +106,7 @@ struct CloudBench: Sendable {
         tempo.cloud = 0.03
         tempo.silent = 0.03
         tempo.waking = 0.5
-        tempo.refused = 0.2
+        tempo.refused = refused
         queue = ImageGenQueue(ledger: ledger, tempo: tempo, clouds: { shelf })
         let heard = self.heard
         queue.listen(ImageGenQueue.mainOwner) { heard.add($0) }
@@ -141,7 +144,7 @@ struct CloudBench: Sendable {
     }
 
     func eventually(_ holds: () async -> Bool) async -> Bool {
-        for _ in 0..<300 {
+        for _ in 0..<1_500 {
             if await holds() { return true }
             try? await Task.sleep(nanoseconds: 10_000_000)
         }

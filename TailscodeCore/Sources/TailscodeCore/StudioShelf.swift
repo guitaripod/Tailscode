@@ -74,7 +74,7 @@ public enum StudioShelf {
     /// yet is newer than anything it knows.
     ///
     /// What the cloud made stands among the machine's by when each was asked for, which is in the name of
-    /// both.
+    /// both, and before those at the end whose names do not say.
     ///
     /// - Parameter cloud: what this device keeps of the cloud's, whenever it was made.
     public static func merge(
@@ -105,8 +105,14 @@ public enum StudioShelf {
             if !listed.contains(id) { add(id, .session(picture)) }
         }
         var clouds = Self.newestFirst(desk.slot.pictures.filter { $0.cloud != nil } + cloud)[...]
-        for item in machine {
-            if let moment = askedAt(item.filename) {
+        let moments = machine.map { askedAt($0.filename) }
+        let undated = (moments.lastIndex { $0 != nil } ?? -1) + 1
+        for (index, item) in machine.enumerated() {
+            if index == undated {
+                for rest in clouds { add(rest.id, .session(rest.picture)) }
+                clouds = []
+            }
+            if let moment = moments[index] {
                 while let next = clouds.first, next.at >= moment {
                     add(next.id, .session(next.picture))
                     clouds.removeFirst()

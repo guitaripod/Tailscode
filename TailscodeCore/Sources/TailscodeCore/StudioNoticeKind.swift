@@ -11,12 +11,17 @@ public enum StudioNoticeKind: String, Sendable, CaseIterable {
     case pictures = "tailscode.studio.pictures"
     case failed = "tailscode.studio.failed"
     case clip = "tailscode.studio.clip"
+    /// One the cloud painted. It offers no other like it: that would be counted, and a notice is no place to say so.
+    case cloud = "tailscode.studio.cloud"
+    /// One the cloud will not make as it is asked for, or not now, which asking again changes nothing about.
+    case refused = "tailscode.studio.refused"
 
     public var answers: [Answer] {
         switch self {
         case .picture: return [.save, .again, .edit]
         case .failed: return [.retry]
-        case .pictures, .clip: return []
+        case .cloud: return [.save, .edit]
+        case .pictures, .clip, .refused: return []
         }
     }
 
@@ -24,8 +29,8 @@ public enum StudioNoticeKind: String, Sendable, CaseIterable {
     /// to hide them.
     public var hidden: String {
         switch self {
-        case .picture, .pictures: return Localized.text("Picture ready")
-        case .failed: return Localized.text("A picture did not arrive")
+        case .picture, .pictures, .cloud: return Localized.text("Picture ready")
+        case .failed, .refused: return Localized.text("A picture did not arrive")
         case .clip: return Localized.text("Clip ready")
         }
     }

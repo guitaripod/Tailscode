@@ -3,9 +3,12 @@ import Foundation
 /// The cloud as the demo world and a staged screen have it: a catalog like the real one and a person who has
 /// Pro and bought a pack. No server hears of any of it.
 public enum CloudDemo {
+    /// The name of its model, by which the pictures it made are told from real ones.
+    public static let modelID = "demo"
+
     public static let catalog = CloudCatalog(models: [
         CloudCatalog.Model(
-            id: "standard",
+            id: modelID,
             sizes: [
                 .init(size: .oneK, counts: 1, seconds: 11, takesCutout: true),
                 .init(size: .twoK, counts: 2, seconds: 15, takesCutout: true),
@@ -24,6 +27,16 @@ public enum CloudDemo {
 
     /// Somebody new: five to start with and nothing agreed to yet.
     public static let newcomer = CloudStanding(balance: 5, consent: 0)
+
+    /// The standing that goes with a staged state of the Studio, or nil for a state the cloud has no part in.
+    public static func standing(behind state: ImageGenDemo.State) -> CloudStanding? {
+        switch state.rawValue {
+        case "cloud", "cloud-done", "cloud-painting", "away": return standing
+        case "cloud-refused", "cloud-unclear", "cloud-waiting": return newcomer.agreed(to: CloudConsent.version)
+        case let name where name.hasPrefix("cloud-"): return standing(named: name == "cloud-short" ? "none" : String(name.dropFirst(6)))
+        default: return nil
+        }
+    }
 
     /// A standing by its name, for a screen that is photographed: `new`, `free`, `pro`, `none`, `closed`,
     /// `shut` or `full`.

@@ -131,7 +131,8 @@ public struct ImageGenArrival: Sendable, Equatable {
         picture = landing.picture
         isLast = landing.left == 0
         failedJob = landing.failed
-        kind = landing.failed != nil ? .failed : job.batch == nil ? .picture : .pictures
+        kind =
+            landing.failed != nil ? .failed : job.batch != nil ? .pictures : job.endpoint.isCloud ? .cloud : .picture
         if let batch = job.batch {
             let here = batch.landed + 1
             body =
@@ -156,7 +157,7 @@ public struct ImageGenArrival: Sendable, Equatable {
         owner = job.owner
         picture = nil
         isLast = true
-        kind = .failed
+        kind = job.refusal.map { $0.isPassing && $0.until == nil } ?? true ? .failed : .refused
         failedJob = job.id
     }
 

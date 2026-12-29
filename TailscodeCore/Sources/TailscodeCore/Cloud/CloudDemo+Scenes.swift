@@ -36,7 +36,7 @@ extension ImageGenDemo.Scene {
             path: file(3) ?? "", prompt: job.ask.prompt, engine: job.ask.engine, mode: .generate, aspect: job.ask.aspect,
             seconds: 15, seed: 1, madeAt: now.addingTimeInterval(-24), width: 1_792, height: 2_400, ask: job.ask,
             machine: job.endpoint.address,
-            cloud: CloudMade(tile: job.expectedItem.id, maker: "Google", model: "standard", size: .twoK, counted: 2))
+            cloud: CloudMade(tile: job.expectedItem.id, maker: "Google", model: CloudDemo.modelID, size: .twoK, counted: 2))
         _ = desk.take(.landed(ImageGenLanding(job: job, picture: picture, data: Data(), left: 0)))
         made[ImageGenExhibit.made(picture).id] = 3
     }

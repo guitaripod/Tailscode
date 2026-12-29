@@ -82,7 +82,7 @@ extension CloudWords {
         guard let day = plan.nextAt else { return Localized.text("%@ a month", "\(plan.monthly)") }
         let more = min(plan.monthly, plan.cap - plan.left)
         return Localized.text(
-            "%1$@ more %2$@", "\(more)", day.formatted(.dateTime.month(.abbreviated).day()))
+            "%1$@ more on %2$@", "\(more)", day.formatted(.dateTime.month(.abbreviated).day()))
     }
 
     static var neverExpire: String { Localized.text("never expire") }

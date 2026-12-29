@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Every word about a picture painted in the cloud, for every client.
 public enum CloudWords {
@@ -9,7 +10,12 @@ public enum CloudWords {
 
     /// Whether anything about the cloud may be said at all, for words that stand far from the Studio. It is what
     /// the server last answered, so a copy that never asks (Linux, the direct Mac build) never says a word.
-    public static var isOffered: Bool { ImageGenStore.cloudCatalog().isOffered }
+    public static var isOffered: Bool { posed.withLock { $0 } || ImageGenStore.cloudCatalog().isOffered }
+
+    /// Speaks of the cloud while a staged one stands in for it, whatever the server last answered.
+    public static func pose(_ isPosed: Bool) { posed.withLock { $0 = isPosed } }
+
+    private static let posed = Mutex(false)
 
     static var guidePurpose: String {
         Localized.text("A picture can be painted in the cloud too, and only that one leaves your network.")
@@ -55,9 +61,11 @@ public enum CloudWords {
         return Localized.text("%@ left", "\(standing.left)")
     }
 
-    /// What Generate says under its title: what the press counts as, and where there is width of how many.
+    /// What Generate says under its title: what the press counts as, and where there is width of how many. Where
+    /// it takes more than there is, only how many are left.
     public static func uses(_ count: Int, of left: Int? = nil) -> String {
         guard let left else { return Localized.text("uses %@", "\(count)") }
+        guard left >= count else { return Localized.text("%@ left", "\(left)") }
         return Localized.text("uses %@ of %@", "\(count)", "\(left)")
     }
 

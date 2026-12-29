@@ -120,6 +120,15 @@ struct CloudShelfTests {
         #expect(shelf.map(\.id) == [clouds[1], clouds[0]].map { ImageGenExhibit.made($0).id }.enumerated().flatMap { [$1, listed[$0].id] })
     }
 
+    @Test("A computer's pictures whose names carry no day come after them")
+    func beforeUndated() {
+        let desk = ImageGenDesk(slot: ImageGenSlot(endpoint: ImageGenEndpoint(host: "studio-pc")))
+        let undated = ["ComfyUI_00012_.png", "ComfyUI_00011_.png"].map { ImageGenLibraryItem(filename: $0) }
+        let cloud = CloudBench.picture(named: "a", at: now)
+        let shelf = StudioShelf.merge(desk: desk, machine: undated, cloud: [cloud])
+        #expect(shelf.map(\.id) == [ImageGenExhibit.made(cloud).id] + undated.map(\.id))
+    }
+
     @Test("A picture whose line was lost is still a picture, and deleting one takes the file and the line")
     func lostPage() throws {
         let bench = CloudBench(PretendCloud())

@@ -279,6 +279,10 @@ public enum FirstPictureWords {
     static var cloudInstead: String { Localized.text("Make One in the Cloud Now") }
     /// While a computer is still being set up, for the picture that waits for it.
     static var cloudMeanwhile: String { Localized.text("Paint It Now, in the Cloud") }
+    /// Said as a computer takes over from the cloud.
+    public static func computerPaints(_ name: String) -> String {
+        Localized.text("%@ is ready and paints from now on", name)
+    }
     public static var useComputer: String { Localized.text("Use a computer of your own") }
     static var unlimited: String { Localized.text("A Linux PC with an NVIDIA card makes them without limit") }
 
