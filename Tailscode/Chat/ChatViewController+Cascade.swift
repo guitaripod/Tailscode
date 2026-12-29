@@ -249,17 +249,20 @@ extension ChatViewController {
     /// end. Which is the same rule the end of a turn already keeps — taking a row up and letting go
     /// of it are two different moments — applied to the other way a row stops being written.
     ///
+    /// What is finished is the row as it is now, not as it was while it was being written: the line
+    /// that only named a file is gone once the file's card stands under the words.
+    ///
     /// Returns whether the wave is still on the row. A row that has caught up, one that has been
     /// given up as stalled, and one the transcript no longer contains all say no, and the caller
     /// lets go of it exactly as before.
     private func drainStrandedCascade(in rows: [ChatRow]) -> Bool {
         guard let key = cascade.key, cascade.owes, key != abandonedCascadeRow,
-            let whole = wholeCascadeRow, whole.id == key, let source = whole.streamedText,
-            rows.contains(where: { $0.id == key })
+            let whole = rows.last(where: { $0.id == key }), let source = whole.streamedText
         else { return false }
         let safe = cascade.renderable(
             row: key, source, sealed: true, markdown: whole.streamsMarkdown)
         let row = safe == source ? whole : whole.held(to: safe)
+        wholeCascadeRow = whole
         rowsByID[key] = row
         cascade.focus(
             key, length: renderedLength(of: row), sealed: true, ultracode: cascadeUltracode,
