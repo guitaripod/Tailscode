@@ -21,6 +21,7 @@ extension HomeViewController {
                 if let self { DelegateGate.open(from: self, profile: profile) }
             }
         case .place(.studio): presentStudio()
+        case .place(.downloads): pushDownloads()
         case .scope(.all): pushChats()
         case .scope(.live):
             let list = SessionListViewController()

@@ -23,6 +23,7 @@ final class PhoneSidebar: NSObject {
         var version = ""
         var isRendering = false
         var isPainting = false
+        var isDownloading = false
         /// The theme's dark colours the Pro stage is lit and painted in, since the sidebar's stage is always dark, or nil
         /// where nothing has been drawn yet.
         var inks: ProStage.Inks?
@@ -70,6 +71,7 @@ final class PhoneSidebar: NSObject {
         for name: Notification.Name in [
             ProAccess.didChange, ProInvitation.didChange, MasterDesk.didChange, SavedChatStore.didChange,
             SessionPinStore.didChange, ImageGenStore.didChange, ImageStudio.didChange, MidgarBugBoard.didChange,
+            DownloadCenter.changed,
         ] {
             NotificationCenter.default.addObserver(self, selector: #selector(listingChanged), name: name, object: nil)
         }
@@ -156,7 +158,8 @@ final class PhoneSidebar: NSObject {
             digest: digest, machine: machine?.name, address: machine?.baseURL.host,
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             isRendering: ForgeRunner.shared.isRendering,
-            isPainting: StudioNotices.shared.out > 0, inks: ProStage.Inks(home.traitCollection.modifyingTraits { $0.userInterfaceStyle = .dark }),
+            isPainting: StudioNotices.shared.out > 0, isDownloading: DownloadCenter.shared.isBusy,
+            inks: ProStage.Inks(home.traitCollection.modifyingTraits { $0.userInterfaceStyle = .dark }),
             machines: ProStage.Machine.saved(in: home.traitCollection),
             ultracode: Self.ultracodeChats(home.viewModel.entries, isLive: home.isLive))
     }
@@ -247,6 +250,7 @@ final class PhoneSidebar: NSObject {
         switch place {
         case .agents: facts.digest.live > 0
         case .studio: facts.isRendering || facts.isPainting
+        case .downloads: facts.isDownloading
         default: false
         }
     }

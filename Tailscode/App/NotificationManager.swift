@@ -573,6 +573,14 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Send
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        if let press = DownloadPress(response) {
+            nonisolated(unsafe) let complete = completionHandler
+            Task { @MainActor in
+                LockedBoot.whenOpen { press.answer() }
+                complete()
+            }
+            return
+        }
         if let press = StudioPress(response) {
             nonisolated(unsafe) let complete = completionHandler
             Task { @MainActor in

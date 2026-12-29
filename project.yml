@@ -390,6 +390,7 @@ targets:
       - path: Tailscode/LiveActivity/ChatActivityAttributes.swift
       - path: Tailscode/LiveActivity/BoardActivityAttributes.swift
       - path: Tailscode/LiveActivity/StudioActivityAttributes.swift
+      - path: Tailscode/LiveActivity/DownloadActivityAttributes.swift
       - path: Tailscode/Usage/UsageWidgetStore.swift
       - path: Tailscode/Usage/UsageControlIntents.swift
       - path: Tailscode/Home/QuickAskControlIntent.swift

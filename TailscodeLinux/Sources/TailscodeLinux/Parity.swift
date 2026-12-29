@@ -214,6 +214,9 @@ enum ParityManifest {
         case .commandLine: return .implemented("CommandMenu")
         case .keyboardOnly: return .implemented("readsLeftover")
         case .controller: return .implemented("PadDriver")
+        case .fileDownloads:
+            return .gap(
+                "a file named in a chat is saved in one go, with no size said first, no progress and nothing to pause; the rules, the pieces and the words are Core's and wait for a desk to carry them")
         case .fileBrowser:
             return .notApplicable(
                 "the column is gone: a tree of the server's files beside a conversation is a second way to say something the composer already says better with @, and nobody reached for it on either desk")

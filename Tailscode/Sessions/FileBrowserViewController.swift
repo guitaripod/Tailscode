@@ -65,6 +65,14 @@ final class FileBrowserViewController: UIViewController {
             navigationItem.rightBarButtonItems = [navigationItem.rightBarButtonItem!, favButton]
         }
         if path == "." { explain(.files) }
+        let downloads = UIBarButtonItem(
+            image: UIImage(systemName: "arrow.down.circle"),
+            primaryAction: UIAction(
+                title: Localized.text("Downloads"), image: UIImage(systemName: "arrow.down.circle")
+            ) { [weak self] _ in
+                self?.navigationController?.pushViewController(DownloadsViewController(), animated: true)
+            })
+        navigationItem.rightBarButtonItems = (navigationItem.rightBarButtonItems ?? []) + [downloads]
         if navigationController?.viewControllers.first === self {
             navigationItem.leftBarButtonItem = UIBarButtonItem(
                 barButtonSystemItem: .cancel, target: self, action: #selector(cancelTapped))
@@ -122,7 +130,7 @@ final class FileBrowserViewController: UIViewController {
     private func configureDataSource() {
         let cell = UICollectionView.CellRegistration<SurfaceListCell, FileItem> {
             [weak self] cell, _, item in
-            guard self != nil else { return }
+            guard let self else { return }
             var content = UIListContentConfiguration.subtitleCell()
             switch item {
             case .favorite(let favPath):
@@ -146,10 +154,9 @@ final class FileBrowserViewController: UIViewController {
                     content.imageProperties.tintColor = Theme.Color.accent
                     cell.accessories = [.disclosureIndicator()]
                 } else {
-                    content.image = UIImage(systemName: "doc")
-                    content.imageProperties.tintColor = Theme.Color.tertiaryLabel
-                    content.textProperties.color = Theme.Color.tertiaryLabel
-                    cell.accessories = []
+                    content.image = UIImage(systemName: DownloadWords.symbol(MediaKind.of(path: node.name)?.kind))
+                    content.imageProperties.tintColor = Theme.Color.secondaryLabel
+                    cell.accessories = [self.keeping(node)]
                 }
             }
             content.textProperties.font = Theme.Ramp.font(.answer)
@@ -179,6 +186,23 @@ final class FileBrowserViewController: UIViewController {
         dataSource.supplementaryViewProvider = { collectionView, _, indexPath in
             collectionView.dequeueConfiguredReusableSupplementary(using: header, for: indexPath)
         }
+    }
+
+    /// The way to keep a file, at the end of its row. Its size is asked for as the menu opens, since a
+    /// listing does not say it.
+    private func keeping(_ node: FileNode) -> UICellAccessory {
+        let pill = DownloadPill(.inRow)
+        pill.show(DownloadSubject(path: node.path, on: profileID))
+        pill.onResized = { [weak self] in self?.layAgain(node) }
+        return .customView(
+            configuration: .init(customView: pill, placement: .trailing(displayed: .always), reservedLayoutWidth: .actual))
+    }
+
+    private func layAgain(_ node: FileNode) {
+        var snapshot = dataSource.snapshot()
+        guard snapshot.indexOfItem(.node(node)) != nil else { return }
+        snapshot.reconfigureItems([.node(node)])
+        dataSource.apply(snapshot, animatingDifferences: false)
     }
 
     private func load() async {
@@ -278,7 +302,19 @@ extension FileBrowserViewController: UICollectionViewDelegate {
                     backend: backend, profileID: profileID, path: node.path)
                 vc.onSelect = onSelect
                 navigationController?.pushViewController(vc, animated: true)
+            } else {
+                collectionView.cellForItem(at: indexPath)?.firstPill?.performPrimaryAction()
             }
         }
+    }
+}
+
+extension UIView {
+    /// The pill somewhere in this view, for a row that is one large press for it.
+    fileprivate var firstPill: DownloadPill? {
+        for view in subviews {
+            if let pill = view as? DownloadPill ?? view.firstPill { return pill }
+        }
+        return nil
     }
 }

@@ -102,6 +102,17 @@ enum NoticeSlots {
     }
 }
 
+/// The notices that end a download, by the category each wears, and what their buttons are called.
+enum DownloadNoticeKind: String, CaseIterable {
+    case here = "tailscode.download.here"
+    case inPhotos = "tailscode.download.photos"
+    case stopped = "tailscode.download.stopped"
+
+    static let open = "download.open"
+    static let share = "download.share"
+    static let again = "download.again"
+}
+
 /// Every category the app's notifications can wear, registered together because the system keeps
 /// exactly the set it was last given.
 enum NoticeCategories {
@@ -139,11 +150,37 @@ enum NoticeCategories {
                 options: []),
         ]
         categories += StudioNoticeKind.allCases.map(studio)
+        categories += DownloadNoticeKind.allCases.map(download)
         let table = NoticeSlots.entries()
         for slot in 0..<NoticeSlots.count {
             categories.append(slotCategory(slot, table[slot]))
         }
         return Set(categories)
+    }
+
+    /// A file that is here, or that stopped on its way.
+    private static func download(_ kind: DownloadNoticeKind) -> UNNotificationCategory {
+        let actions: [UNNotificationAction]
+        switch kind {
+        case .here:
+            actions = [
+                action(DownloadNoticeKind.open, Localized.text("Open"), symbol: "doc", options: [.foreground]),
+                action(
+                    DownloadNoticeKind.share, Localized.text("Share"), symbol: "square.and.arrow.up",
+                    options: [.foreground]),
+            ]
+        case .inPhotos: actions = []
+        case .stopped:
+            actions = [
+                action(
+                    DownloadNoticeKind.again, Localized.text("Try again"), symbol: "arrow.clockwise",
+                    options: [.foreground])
+            ]
+        }
+        return UNNotificationCategory(
+            identifier: kind.rawValue, actions: actions, intentIdentifiers: [],
+            hiddenPreviewsBodyPlaceholder: Localized.text("Download"),
+            categorySummaryFormat: Localized.text("%u more updates in %@"), options: [])
     }
 
     /// A picture or a clip that landed, or did not, with what a hand would do next on its buttons.

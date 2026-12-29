@@ -54,4 +54,5 @@ extension MidgarLog.Category {
     static let streaming = MidgarLog.Category("streaming")
     static let persistence = MidgarLog.Category("persistence")
     static let performance = MidgarLog.Category("performance")
+    static let downloads = MidgarLog.Category("downloads")
 }

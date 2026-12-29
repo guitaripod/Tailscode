@@ -653,6 +653,16 @@ final class AppCoordinator: NSObject {
             home.presentImage()
             return
         }
+        if url.host() == DownloadCardLink.host {
+            guard let home else {
+                pendingSessionLink = (url, Date())
+                return
+            }
+            pendingSessionLink = nil
+            if let id = DownloadCardLink.resuming(in: url) { DownloadCenter.shared.resume(id) }
+            home.pushDownloads()
+            return
+        }
         if url.host() == "usage" {
             guard let home else {
                 pendingSessionLink = (url, Date())

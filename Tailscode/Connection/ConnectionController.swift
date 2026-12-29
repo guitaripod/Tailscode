@@ -269,7 +269,12 @@ final class ConnectionController {
     }
 
     func password(for id: String) -> String? {
-        (try? store?.password(for: id)) ?? nil
+        if let kept = (try? store?.password(for: id)) ?? nil { return kept }
+        #if DEBUG
+            return overridePasswords[id] ?? nil
+        #else
+            return nil
+        #endif
     }
 
     func delete(_ id: String) throws {

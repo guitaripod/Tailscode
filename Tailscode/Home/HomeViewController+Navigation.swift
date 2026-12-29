@@ -507,6 +507,12 @@ extension HomeViewController {
         followImageBrief()
     }
 
+    func pushDownloads() {
+        guard !DownloadsViewController.isInView else { return }
+        if let workspace { return workspace.show(place: DownloadsViewController()) }
+        navigationController?.pushViewController(DownloadsViewController(), animated: true)
+    }
+
     func pushUsage() {
         if let workspace { return workspace.show(place: UsageViewController()) }
         navigationController?.pushViewController(UsageViewController(), animated: true)

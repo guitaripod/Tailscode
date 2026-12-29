@@ -12,7 +12,7 @@ enum SidebarScope: Hashable {
 /// A place that fills the conversation column, or opens over the window, rather than choosing
 /// what the list shows.
 enum SidebarPlace: Hashable {
-    case home, agents, journal, usage, schedules, delegate, studio, masters
+    case home, agents, journal, usage, schedules, delegate, studio, masters, downloads
 }
 
 /// Everything the chat list knows that the side of the window shows beside it, taken from the one
@@ -137,6 +137,8 @@ final class SidebarViewController: UIViewController {
             self, selector: #selector(updatesDidChange), name: UpdateMonitor.didChange, object: nil)
         center.addObserver(
             self, selector: #selector(storesDidChange), name: MasterDesk.didChange, object: nil)
+        center.addObserver(
+            self, selector: #selector(storesDidChange), name: DownloadCenter.changed, object: nil)
     }
 
     @objc private func storesDidChange() { apply(force: true) }
@@ -467,6 +469,7 @@ final class SidebarViewController: UIViewController {
         switch place {
         case .agents: return reading.digest.live > 0
         case .studio: return ForgeRunner.shared.isRendering || StudioNotices.shared.out > 0
+        case .downloads: return DownloadCenter.shared.isBusy
         default: return false
         }
     }
@@ -474,6 +477,7 @@ final class SidebarViewController: UIViewController {
     private static func busyWords(of place: SidebarPlace) -> String {
         switch place {
         case .agents: return String(localized: "Working")
+        case .downloads: return Localized.text("Downloading")
         default:
             return ForgeRunner.shared.isRendering
                 ? String(localized: "A video is rendering") : String(localized: "A picture is being made")
@@ -501,6 +505,7 @@ final class SidebarViewController: UIViewController {
         case .schedules: workspace.show(place: SchedulesViewController())
         case .masters: workspace.show(place: MastersViewController())
         case .studio: workspace.home.presentStudio()
+        case .downloads: workspace.show(place: DownloadsViewController())
         case .delegate: return openDelegate(from: indexPath)
         }
         workspace.sidebarDidChoose()

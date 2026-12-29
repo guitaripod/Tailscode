@@ -271,6 +271,9 @@ enum ParityManifest {
                 because:
                     "The Kit is a package and cannot be told which copy of the app it was linked into, so the local shell is compiled either way; inside the sandbox it simply comes back with nothing, which is the one degradation this surface was written to survive.")
         case .controller: return .implemented("PadDriver")
+        case .fileDownloads:
+            return .gap(
+                "a file named in a chat is saved to Downloads or shared from its menu in one go, with no size said first, no progress and nothing to pause; the rules, the pieces and the words are Core's and wait for a desk to carry them")
         case .fileBrowser:
             return .notApplicable(
                 "the inspector is gone: a tree of the server's files beside a conversation is a second way to say something the composer already says better with @, and nobody reached for it on either desk")

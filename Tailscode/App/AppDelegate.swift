@@ -59,6 +59,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             StudioClipFiles.prune()
             ImageExport.prune()
             NamedMediaStore.prune()
+            DispatchQueue.main.async { MainThread.call { DownloadCenter.shared.prune() } }
         })
         AuraSpeaker.shared.warmIfOn()
         FlashingLights.follow()
@@ -66,6 +67,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         NotificationManager.syncBadge()
         #if DEBUG
             NoticeDebug.runIfRequested()
+            DownloadDebug.runIfRequested()
             ChatRebuildBench.runIfRequested()
             GistDeviceBench.runIfRequested()
             CleanDeviceBench.runIfRequested()
@@ -104,24 +106,28 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             MainActor.assumeIsolated { PushRegistrar.rulesChanged() }
         }
         TurnWaitCenter.shared.start()
+        DownloadCenter.shared.start()
         UsageBackgroundRefresh.schedule()
         application.registerForRemoteNotifications()
     }
 
     /// The system relaunched or resumed this process to deliver what a background `URLSession`
-    /// finished while it wasn't running — one or more armed turn waits, in practice. The
-    /// completion handler is `TurnWaitCenter`'s own to call, once every wait this wake delivered
-    /// has become a notification, a settled Live Activity and a diagnostics line.
+    /// finished while it wasn't running: one or more armed turn waits, or the last piece of a download.
+    /// The completion handler is `TurnWaitCenter`'s or `DownloadCenter`'s own to call, once everything
+    /// this wake delivered has become a notification, a settled Live Activity and a file in its place.
     func application(
         _ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
         completionHandler: @escaping () -> Void
     ) {
-        guard identifier == TurnWaitCenter.sessionIdentifier, LockedBoot.isOpen else {
-            completionHandler()
-            return
-        }
+        guard LockedBoot.isOpen else { return completionHandler() }
         MidgarLog.info("handleEventsForBackgroundURLSession: \(identifier)", category: .lifecycle)
-        TurnWaitCenter.shared.awaitBackgroundEvents(completion: completionHandler)
+        if let download = DownloadTransfer.download(in: identifier) {
+            DownloadCenter.shared.awaitBackgroundEvents(of: download, completion: completionHandler)
+        } else if identifier == TurnWaitCenter.sessionIdentifier {
+            TurnWaitCenter.shared.awaitBackgroundEvents(completion: completionHandler)
+        } else {
+            completionHandler()
+        }
     }
 
     func application(

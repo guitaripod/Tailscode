@@ -11,8 +11,6 @@ final class VideoStripCell: UICollectionViewCell, RowGapCell {
     static let reuseID = "VideoStripCell"
 
     var onPlay: ((FileReference) -> Void)?
-    var onShare: ((FileReference, UIView) -> Void)?
-    var onSaveToPhotos: ((FileReference) -> Void)?
     /// Takes the clip to the Studio, as it ends or by a frame of it.
     var onStudio: ((FileReference, StudioErrand) -> Void)?
     var onRetry: ((FileReference) -> Void)?
@@ -25,6 +23,7 @@ final class VideoStripCell: UICollectionViewCell, RowGapCell {
     private var files: [FileReference] = []
     private var isOpen = false
     private var backend: (any CodingAgentBackend)?
+    private var profileID = ""
     private var tiles: [VideoStripTile] = []
     private var listening: NSObjectProtocol?
     private static let inset = Theme.Spacing.l
@@ -44,15 +43,14 @@ final class VideoStripCell: UICollectionViewCell, RowGapCell {
         files = []
         backend = nil
         onPlay = nil
-        onShare = nil
-        onSaveToPhotos = nil
         onStudio = nil
         onRetry = nil
         onOpenAll = nil
     }
 
-    func configure(files: [FileReference], isOpen: Bool, backend: (any CodingAgentBackend)?) {
+    func configure(files: [FileReference], isOpen: Bool, backend: (any CodingAgentBackend)?, profileID: String) {
         self.backend = backend
+        self.profileID = profileID
         if files != self.files { clear() }
         self.files = files
         self.isOpen = isOpen
@@ -108,7 +106,7 @@ final class VideoStripCell: UICollectionViewCell, RowGapCell {
     }
 
     private func add(_ file: FileReference) {
-        let tile = VideoStripTile(file: file)
+        let tile = VideoStripTile(file: file, profileID: profileID)
         tile.addAction(UIAction { [weak self, weak tile] _ in tile.map { self?.pressed($0) } }, for: .touchUpInside)
         tile.menu = { [weak self, weak tile] in tile.flatMap { self?.menu(for: $0) } }
         tiles.append(tile)
@@ -136,9 +134,8 @@ final class VideoStripCell: UICollectionViewCell, RowGapCell {
         }
         return NamedVideoMenu.configuration(
             for: tile.file, ready: ready,
+            keep: DownloadDesk.menu(for: DownloadSubject(tile.file, on: profileID, ready: ready)),
             play: { [weak self] in self?.onPlay?(tile.file) },
-            save: { [weak self] in self?.onSaveToPhotos?(tile.file) },
-            share: { [weak self] in self?.onShare?(tile.file, tile) },
             studio: { [weak self] errand in self?.onStudio?(tile.file, errand) })
     }
 }
@@ -146,6 +143,7 @@ final class VideoStripCell: UICollectionViewCell, RowGapCell {
 /// One video of a strip: its first frame filling the square, and its name under it.
 final class VideoStripTile: UIControl {
     let file: FileReference
+    private let profileID: String
     private(set) var counted = 0
     var menu: (() -> UIContextMenuConfiguration?)?
 
@@ -154,12 +152,14 @@ final class VideoStripTile: UIControl {
     private let mark = UIImageView()
     private let length = PaddedLabel()
     private let more = PaddedLabel()
+    private let keep = DownloadPill(.onSmallPicture)
     private let name = UILabel()
     private let spinner = UIActivityIndicatorView(style: .medium)
     private var place = (index: 0, count: 1)
 
-    init(file: FileReference) {
+    init(file: FileReference, profileID: String) {
         self.file = file
+        self.profileID = profileID
         super.init(frame: .zero)
         plate.backgroundColor = Theme.Color.assistantBubble
         plate.layer.cornerRadius = Theme.Radius.control
@@ -191,6 +191,7 @@ final class VideoStripTile: UIControl {
         for view in [poster, mark, length, more, spinner] { plate.addSubview(view) }
         addSubview(plate)
         addSubview(name)
+        addSubview(keep)
         isAccessibilityElement = true
         accessibilityTraits = [.button, .startsMediaSession]
         answersPointer(cornerRadius: Theme.Radius.control)
@@ -215,6 +216,7 @@ final class VideoStripTile: UIControl {
         self.counted = hidden
         more.text = PictureGalleryReading.badge(hidden: hidden)
         more.isHidden = hidden == 0
+        keep.alpha = hidden == 0 ? 1 : 0
         accessibilityLabel = VideoStrip.spoken(
             name: MediaTileReading.name(of: file), index: index, count: count, hidden: hidden)
         setNeedsLayout()
@@ -231,12 +233,15 @@ final class VideoStripTile: UIControl {
             spinner.stopAnimating()
             poster.image = ready.poster.map { UIImage(cgImage: $0) }
             clock = MediaTileReading.progress(at: nil, of: ready.duration)
+            keep.show(DownloadSubject(file, on: profileID, ready: ready))
         case .failed(let failure)?:
             spinner.stopAnimating()
+            keep.show(nil)
             symbol = failure.isRetryable ? "arrow.clockwise" : "video.slash.fill"
             accessibilityValue = MediaTileReading.words(failure, name: MediaTileReading.name(of: file))
         default:
             symbol = nil
+            keep.show(nil)
             spinner.startAnimating()
         }
         mark.isHidden = symbol == nil
@@ -258,10 +263,12 @@ final class VideoStripTile: UIControl {
             x: middle.x - Self.markSide / 2, y: middle.y - Self.markSide / 2, width: Self.markSide,
             height: Self.markSide)
         spinner.center = middle
-        let air: CGFloat = 4
+        let air: CGFloat = 3
         let clock = length.intrinsicContentSize
         length.frame = CGRect(
             x: air, y: plate.bounds.maxY - air - clock.height, width: clock.width, height: clock.height)
+        let arrow = keep.intrinsicContentSize
+        keep.frame = CGRect(x: side - air - arrow.width, y: air, width: arrow.width, height: arrow.height)
         let count = more.intrinsicContentSize
         more.frame = CGRect(
             x: side - air - count.width, y: plate.bounds.maxY - air - count.height, width: count.width,
@@ -280,21 +287,15 @@ final class VideoStripTile: UIControl {
 @MainActor
 enum NamedVideoMenu {
     static func configuration(
-        for file: FileReference, ready: NamedMediaStore.Ready, play: @escaping () -> Void,
-        save: @escaping () -> Void, share: @escaping () -> Void,
+        for file: FileReference, ready: NamedMediaStore.Ready, keep: [UIMenuElement], play: @escaping () -> Void,
         studio: @escaping @MainActor (StudioErrand) -> Void
     ) -> UIContextMenuConfiguration {
         UIContextMenuConfiguration.offering(
             identifier: nil, previewProvider: { NamedVideoPeek(ready: ready) }
         ) { _ in
             UIMenu(children: [
-                UIAction(title: String(localized: "Play"), image: UIImage(systemName: "play.fill")) { _ in play() },
-                UIAction(
-                    title: String(localized: "Save to Photos"), image: UIImage(systemName: "square.and.arrow.down")
-                ) { _ in save() },
-                UIAction(title: String(localized: "Share"), image: UIImage(systemName: "square.and.arrow.up")) { _ in
-                    share()
-                },
+                UIAction(title: String(localized: "Play"), image: UIImage(systemName: "play.fill")) { _ in play() }
+            ] + keep + [
                 UIAction(title: String(localized: "Copy path"), image: UIImage(systemName: "doc.on.doc")) { _ in
                     UIPasteboard.general.string = ServerFile.path(of: file) ?? file.path
                 },

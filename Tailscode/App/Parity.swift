@@ -235,6 +235,7 @@ enum ParityManifest {
             return .notApplicable("the screen is the pointer; with a keyboard attached the system's Full Keyboard Access walks every control")
         case .controller: return .implemented("PadDriver")
         case .fileBrowser: return .implemented("FileBrowserViewController")
+        case .fileDownloads: return .implemented("DownloadCenter")
         case .gitState: return .implemented("GitStatusViewController")
         case .terminalPane: return .implemented("TerminalViewController")
         case .splitFromTerminal: return .notApplicable("iOS has no tiling to split")

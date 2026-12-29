@@ -36,14 +36,13 @@ extension ChatViewController {
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: VideoTileCell.reuseID, for: indexPath) as! VideoTileCell
             cell.onPlay = { [weak self] file in self?.playNamedVideo(file) }
-            cell.onShare = { [weak self] file, source in self?.shareNamedMedia(file, from: source) }
-            cell.onSaveToPhotos = { [weak self] file in self?.saveNamedVideoToPhotos(file) }
             cell.onStudio = { [weak self] file, errand in self?.takeToStudio(file, for: errand) }
             cell.onRetry = { [weak self] file in
                 NamedMediaStore.shared.read(file, backend: self?.viewModel.backend, force: true)
             }
             cell.onResized = { [weak self] in self?.remeasureRow(row.id) }
-            cell.configure(file: file, backend: viewModel.backend, mine: row.role == .user)
+            cell.configure(
+                file: file, backend: viewModel.backend, profileID: viewModel.contextID, mine: row.role == .user)
             #if DEBUG
                 playForHarness(file, kind: .video)
             #endif
@@ -55,7 +54,7 @@ extension ChatViewController {
                 NamedMediaStore.shared.read(file, backend: self?.viewModel.backend, force: true)
             }
             cell.onResized = { [weak self] in self?.remeasureRow(row.id) }
-            cell.configure(file: file, backend: viewModel.backend)
+            cell.configure(file: file, backend: viewModel.backend, profileID: viewModel.contextID)
             #if DEBUG
                 playForHarness(file, kind: .audio)
             #endif
@@ -74,14 +73,14 @@ extension ChatViewController {
         let cell = collectionView.dequeueReusableCell(
             withReuseIdentifier: VideoStripCell.reuseID, for: indexPath) as! VideoStripCell
         cell.onPlay = { [weak self] file in self?.playNamedVideo(file) }
-        cell.onShare = { [weak self] file, source in self?.shareNamedMedia(file, from: source) }
-        cell.onSaveToPhotos = { [weak self] file in self?.saveNamedVideoToPhotos(file) }
         cell.onStudio = { [weak self] file, errand in self?.takeToStudio(file, for: errand) }
         cell.onRetry = { [weak self] file in
             NamedMediaStore.shared.read(file, backend: self?.viewModel.backend, force: true)
         }
         cell.onOpenAll = { [weak self] in self?.toggleRail(row.id) }
-        cell.configure(files: files, isOpen: railExpansion.isOpen(row.id), backend: viewModel.backend)
+        cell.configure(
+            files: files, isOpen: railExpansion.isOpen(row.id), backend: viewModel.backend,
+            profileID: viewModel.contextID)
         return cell
     }
 
@@ -119,7 +118,7 @@ extension ChatViewController {
     /// all things it already has. A song playing in the chat stops first.
     func playNamedVideo(_ file: FileReference) {
         guard case .ready(let ready)? = NamedMediaStore.shared.state(for: file) else { return }
-        NamedVideoTheatre.present(ready, file: file, from: self)
+        NamedVideoTheatre.present(ready, file: file, profileID: viewModel.contextID, from: self)
     }
 
     /// Takes a clip to the Studio: its last frame at once, or a screen to choose a frame on.
@@ -128,82 +127,5 @@ extension ChatViewController {
         StudioCourier.carry(
             clip: ready.source, named: MediaTileReading.name(of: file), for: errand, over: self
         ) { [weak self] in self?.presentToast($0) }
-    }
-
-    /// The clip into the photo library as the file the server has: fetched over its ticket when
-    /// it is not on the phone, saved, and said so. The save goes on after the person leaves the
-    /// app, for as long as the system lets it.
-    func saveNamedVideoToPhotos(_ file: FileReference) {
-        let hold = BackgroundTaskLockGuard(application: .shared)
-            .holdAwake(reason: "NamedMedia.saveToPhotos")
-        Task { [weak self] in
-            defer { hold?.release() }
-            guard let self else { return }
-            guard let local = await self.localCopy(of: file) else {
-                Theme.Haptics.error()
-                self.presentToast(String(localized: "Couldn't save to Photos"))
-                return
-            }
-            let outcome = await NamedMediaExport.saveVideoToPhotos(local)
-            try? FileManager.default.removeItem(at: local)
-            switch outcome {
-            case .saved:
-                Theme.Haptics.success()
-                self.presentToast(String(localized: "Saved to Photos"))
-            case .denied:
-                Theme.Haptics.warning()
-                self.presentToast(String(localized: "Allow photo access in Settings to save videos."))
-            case .failed:
-                Theme.Haptics.error()
-                self.presentToast(String(localized: "Couldn't save to Photos"))
-            }
-        }
-    }
-
-    /// The named file on the phone under its own name: copied when it already is, fetched over
-    /// its ticket when it is not.
-    private func localCopy(of file: FileReference) async -> URL? {
-        guard case .ready(let ready)? = NamedMediaStore.shared.state(for: file) else { return nil }
-        let name = NamedMediaStore.exportName(of: file, ready: ready)
-        if ready.source.isFileURL { return Self.staged(ready.source, as: name) }
-        do {
-            let (received, response) = try await URLSession.shared.download(from: ready.source)
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 200
-            guard status < 400 else { throw URLError(.fileDoesNotExist) }
-            return Self.staged(received, as: name, moving: true)
-        } catch {
-            MidgarLog.error("could not fetch \(name): \(error)", category: .ui)
-            NamedMediaStore.shared.forget(file)
-            return nil
-        }
-    }
-
-    /// The file itself to the share sheet, where Save Video, Files and every app that takes a video
-    /// already are. A ticket URL is fetched to a file first: a share sheet hands over files.
-    func shareNamedMedia(_ file: FileReference, from source: UIView) {
-        Task { [weak self] in
-            guard let self, let staged = await self.localCopy(of: file) else { return }
-            ClipExport.share(staged, from: self, source: source)
-        }
-    }
-
-    /// A copy of the file under its own name, so what lands in Files or a message is called what
-    /// the agent called it rather than after a cache key.
-    private static func staged(_ url: URL, as name: String, moving: Bool = false) -> URL? {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("named-media-share", isDirectory: true)
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let target = directory.appendingPathComponent(name)
-        try? FileManager.default.removeItem(at: target)
-        do {
-            if moving {
-                try FileManager.default.moveItem(at: url, to: target)
-            } else {
-                try FileManager.default.copyItem(at: url, to: target)
-            }
-            return target
-        } catch {
-            return nil
-        }
     }
 }

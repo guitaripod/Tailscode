@@ -196,6 +196,7 @@ extension FeatureArea {
                 [
                     Localized.text("You can look, not edit. To change something, ask the agent or use the terminal."),
                     Localized.text("Whose a change is comes from what the chats ran. A change made by hand belongs to nobody here."),
+                    Localized.text("A download on an iPhone or iPad goes on while the app is in the background. Swiping the app away in the app switcher pauses it until you open Tailscode again."),
                 ]
             )
         case .terminal:

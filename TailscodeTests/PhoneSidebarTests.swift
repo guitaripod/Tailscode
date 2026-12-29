@@ -84,7 +84,7 @@ struct PhoneSidebarTests {
 
     /// Every place and chat scope wears a colour of its own, so no two in one list share a hue.
     @Test func everyPlaceAndScopeWearsItsOwnColour() {
-        let places: [SidebarPlace] = [.home, .agents, .journal, .usage, .schedules, .delegate, .studio, .masters]
+        let places: [SidebarPlace] = [.home, .agents, .journal, .usage, .schedules, .delegate, .studio, .masters, .downloads]
         let placeTints = places.map(SidebarOutline.tint(of:))
         #expect(Set(placeTints).count == places.count)
         let scopes: [SidebarScope] = [.all, .live, .saved, .archived]

@@ -18,5 +18,6 @@ struct TailscodeWidgetBundle: WidgetBundle {
         LiveActivityWidget()
         BoardActivityWidget()
         StudioActivityWidget()
+        DownloadActivityWidget()
     }
 }

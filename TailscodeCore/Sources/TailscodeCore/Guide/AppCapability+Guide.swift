@@ -61,7 +61,7 @@ extension AppCapability {
             .machines
         case .updateCenter, .serverSelfUpdate, .serverAutoUpdate:
             .updates
-        case .fileBrowser, .gitState:
+        case .fileBrowser, .fileDownloads, .gitState:
             .files
         case .terminalPane, .splitFromTerminal:
             .terminal

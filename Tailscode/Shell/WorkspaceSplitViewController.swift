@@ -613,6 +613,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
         case is SchedulesViewController, is ScheduleDetailViewController: return .schedules
         case is JournalViewController: return .journal
         case is MastersViewController: return .masters
+        case is DownloadsViewController: return .downloads
         case is DelegateBoardViewController, is DelegateRunViewController: return .delegate
         default: return nil
         }

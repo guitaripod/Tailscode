@@ -26,11 +26,15 @@
         }
 
         /// `TAILSCODE_STAGE_VIDEOS=<folder>` appends one strip of the folder's clips, which the demo
-        /// world plays from this device's own disk.
+        /// world plays from this device's own disk. A folder with one clip or song stands it as its own tile.
         static func videos() -> ChatRow? {
             guard let folder = ProcessInfo.processInfo.environment["TAILSCODE_STAGE_VIDEOS"] else { return nil }
             let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [])
-                .filter { $0.hasSuffix(".mp4") }.sorted()
+                .filter { $0.hasSuffix(".mp4") || $0.hasSuffix(".m4a") }.sorted()
+            if names.count == 1, let name = names.first {
+                let file = ServerFile.reference(path: folder + "/" + name, mime: nil, revision: nil)
+                return ChatRow(id: "staged:video", messageID: "staged", role: .assistant, content: .file(file))
+            }
             guard names.count >= VideoStrip.fewest else { return nil }
             return ChatRow(
                 id: "staged:videos", messageID: "staged", role: .assistant,

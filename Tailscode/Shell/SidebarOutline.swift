@@ -29,6 +29,7 @@ enum SidebarOutline {
     ) -> [(Section, [Item])] {
         var places: [Item] = [
             .place(.agents), .place(.home), .place(.journal), .place(.usage), .place(.schedules), .place(.delegate), .place(.studio),
+            .place(.downloads),
         ]
         var result: [(Section, [Item])] = [(.places, places)]
         var chats: [Item] = [.scope(.all), .scope(.live), .scope(.saved)]
@@ -103,6 +104,7 @@ enum SidebarOutline {
         case .masters: return MasterWords.title
         case .delegate: return DelegateEntryPoint.title
         case .studio: return StudioEntryPoint.title
+        case .downloads: return Localized.text("Downloads")
         }
     }
 
@@ -124,6 +126,7 @@ enum SidebarOutline {
         case .masters: return MasterStyle.symbol
         case .delegate: return DelegateEntryPoint.symbol
         case .studio: return StudioEntryPoint.symbol
+        case .downloads: return "arrow.down.circle"
         }
     }
 
@@ -138,6 +141,7 @@ enum SidebarOutline {
         case .masters: .systemPurple
         case .delegate: .systemTeal
         case .studio: .systemPink
+        case .downloads: .systemYellow
         }
     }
 

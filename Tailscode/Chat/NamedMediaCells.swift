@@ -5,14 +5,13 @@ import UIKit
 
 /// A video an agent named by its path (`MediaMentions`): its first frame in a 16:9 frame at a
 /// picture's width, a play mark, its length, and its name under it. A press opens the system
-/// player; a long press shares the file. A file that could not be had is one quiet line instead.
+/// player, the pill in its corner keeps the file on this device, and a long press offers both. A file that
+/// could not be had is one quiet line instead.
 final class VideoTileCell: UICollectionViewCell {
     static let reuseID = "VideoTileCell"
 
     /// The press, and what the cell asks the chat to do with the file.
     var onPlay: ((FileReference) -> Void)?
-    var onShare: ((FileReference, UIView) -> Void)?
-    var onSaveToPhotos: ((FileReference) -> Void)?
     /// Takes the clip to the Studio, as it ends or by a frame of it.
     var onStudio: ((FileReference, StudioErrand) -> Void)?
     var onRetry: ((FileReference) -> Void)?
@@ -24,6 +23,8 @@ final class VideoTileCell: UICollectionViewCell {
     private let mark = UIImageView(image: UIImage(systemName: "play.fill"))
     private let markBackdrop = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
     private let length = PaddedLabel()
+    private let keep = DownloadPill(.onPicture)
+    private var profileID = ""
     private let caption = UILabel()
     private let line = UILabel()
     private let spinner = UIActivityIndicatorView(style: .medium)
@@ -62,7 +63,7 @@ final class VideoTileCell: UICollectionViewCell {
         line.isUserInteractionEnabled = true
         spinner.color = .white
         spinner.hidesWhenStopped = true
-        for view in [frameView, poster, mark, markBackdrop, length, caption, line, spinner] {
+        for view in [frameView, poster, mark, markBackdrop, length, keep, caption, line, spinner] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
         [frameView, caption, line].forEach(column.addArrangedSubview)
@@ -76,6 +77,7 @@ final class VideoTileCell: UICollectionViewCell {
         markBackdrop.contentView.addSubview(mark)
         frameView.addSubview(length)
         frameView.addSubview(spinner)
+        frameView.addSubview(keep)
         let width = frameView.widthAnchor.constraint(
             equalTo: contentView.widthAnchor, multiplier: CGFloat(ImagePreview.share(0.72, mine: false)))
         width.priority = UILayoutPriority(999)
@@ -102,6 +104,8 @@ final class VideoTileCell: UICollectionViewCell {
             mark.heightAnchor.constraint(equalToConstant: 22),
             length.trailingAnchor.constraint(equalTo: frameView.trailingAnchor, constant: -Theme.Spacing.s),
             length.bottomAnchor.constraint(equalTo: frameView.bottomAnchor, constant: -Theme.Spacing.s),
+            keep.trailingAnchor.constraint(equalTo: frameView.trailingAnchor, constant: -Theme.Spacing.s),
+            keep.topAnchor.constraint(equalTo: frameView.topAnchor, constant: Theme.Spacing.s),
             spinner.centerXAnchor.constraint(equalTo: frameView.centerXAnchor),
             spinner.centerYAnchor.constraint(equalTo: frameView.centerYAnchor),
         ])
@@ -130,8 +134,6 @@ final class VideoTileCell: UICollectionViewCell {
         failed = nil
         poster.image = nil
         onPlay = nil
-        onShare = nil
-        onSaveToPhotos = nil
         onStudio = nil
         onRetry = nil
         onResized = nil
@@ -157,8 +159,12 @@ final class VideoTileCell: UICollectionViewCell {
         column.alignment = mine ? .trailing : .leading
     }
 
-    func configure(file: FileReference, backend: (any CodingAgentBackend)?, mine: Bool = false) {
+    /// - Parameter profileID: the server the file is kept from.
+    func configure(
+        file: FileReference, backend: (any CodingAgentBackend)?, profileID: String, mine: Bool = false
+    ) {
         self.file = file
+        self.profileID = profileID
         stand(mine: mine)
         let key = NamedMediaStore.key(file)
         if let listening { NotificationCenter.default.removeObserver(listening) }
@@ -204,6 +210,7 @@ final class VideoTileCell: UICollectionViewCell {
             length.text = clock
             length.isHidden = clock == nil
             caption.text = MediaTileReading.caption(name: name, kind: .video, duration: ready.duration)
+            keep.show(DownloadSubject(file, on: profileID, ready: ready))
         default:
             if let still = NamedMediaStore.shared.still(for: file) {
                 poster.image = UIImage(cgImage: still)
@@ -213,9 +220,11 @@ final class VideoTileCell: UICollectionViewCell {
             }
             markBackdrop.isHidden = true
             length.isHidden = true
+            keep.show(nil)
             caption.text = MediaTileReading.caption(name: name, kind: .video, duration: nil)
         }
         frameView.accessibilityLabel = String(localized: "Play \(name)")
+        contentView.accessibilityElements = [frameView, keep, caption]
     }
 
     @objc private func play() {
@@ -237,12 +246,8 @@ extension VideoTileCell: UIContextMenuInteractionDelegate {
         guard case .ready(let ready)? = NamedMediaStore.shared.state(for: file) else { return nil }
         return NamedVideoMenu.configuration(
             for: file, ready: ready,
+            keep: DownloadDesk.menu(for: DownloadSubject(file, on: profileID, ready: ready)),
             play: { [weak self] in self?.onPlay?(file) },
-            save: { [weak self] in self?.onSaveToPhotos?(file) },
-            share: { [weak self] in
-                guard let self else { return }
-                self.onShare?(file, self.frameView)
-            },
             studio: { [weak self] errand in self?.onStudio?(file, errand) })
     }
 }
@@ -261,6 +266,8 @@ final class AudioLineCell: UICollectionViewCell {
     private let detail = UILabel()
     private let bar = UISlider()
     private let line = UILabel()
+    private let keep = DownloadPill(.inRow)
+    private var profileID = ""
     private var file: FileReference?
     private var failed: NamedMediaFailure?
     private var listening: NSObjectProtocol?
@@ -289,7 +296,7 @@ final class AudioLineCell: UICollectionViewCell {
         let words = UIStackView(arrangedSubviews: [title, detail, bar])
         words.axis = .vertical
         words.spacing = 3
-        for view in [card, button, words, line] { view.translatesAutoresizingMaskIntoConstraints = false }
+        for view in [card, button, words, line, keep] { view.translatesAutoresizingMaskIntoConstraints = false }
         let column = UIStackView(arrangedSubviews: [card, line])
         column.axis = .vertical
         column.alignment = .leading
@@ -297,6 +304,7 @@ final class AudioLineCell: UICollectionViewCell {
         contentView.addSubview(column)
         card.addSubview(button)
         card.addSubview(words)
+        card.addSubview(keep)
         let width = card.widthAnchor.constraint(
             equalTo: contentView.widthAnchor, multiplier: CGFloat(ImagePreview.share(0.72, mine: false)))
         width.priority = UILayoutPriority(999)
@@ -312,7 +320,9 @@ final class AudioLineCell: UICollectionViewCell {
             button.widthAnchor.constraint(equalToConstant: 44),
             button.heightAnchor.constraint(equalToConstant: 44),
             words.leadingAnchor.constraint(equalTo: button.trailingAnchor, constant: Theme.Spacing.s),
-            words.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -Theme.Spacing.m),
+            words.trailingAnchor.constraint(equalTo: keep.leadingAnchor, constant: -Theme.Spacing.s),
+            keep.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -Theme.Spacing.s),
+            keep.centerYAnchor.constraint(equalTo: card.centerYAnchor),
             words.topAnchor.constraint(equalTo: card.topAnchor, constant: Theme.Spacing.s),
             words.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -Theme.Spacing.s),
         ])
@@ -331,8 +341,9 @@ final class AudioLineCell: UICollectionViewCell {
         onResized = nil
     }
 
-    func configure(file: FileReference, backend: (any CodingAgentBackend)?) {
+    func configure(file: FileReference, backend: (any CodingAgentBackend)?, profileID: String) {
         self.file = file
+        self.profileID = profileID
         let key = NamedMediaStore.key(file)
         if let listening { NotificationCenter.default.removeObserver(listening) }
         listening = NotificationCenter.default.addObserver(
@@ -378,8 +389,10 @@ final class AudioLineCell: UICollectionViewCell {
             detail.text = String(localized: "Loading…")
             bar.value = 0
             bar.isEnabled = false
+            keep.show(nil)
             return
         }
+        keep.show(DownloadSubject(file, on: profileID, ready: ready))
         button.isEnabled = true
         bar.isEnabled = ready.duration != nil
         let position = playing ? store.position : nil
