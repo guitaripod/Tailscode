@@ -156,7 +156,7 @@ struct CloudQueueTests {
         #expect(bench.landings.first?.picture.ask?.prompt == "a red door", "the words stay the person's own")
     }
 
-    @Test("One the day had no room for waits until Cloud opens and holds up nobody")
+    @Test("One the day had no room for waits and holds up nobody")
     func postponed() async throws {
         let full = CloudRefusal(.full, until: Date().addingTimeInterval(0.6))
         let bench = CloudBench(PretendCloud(paints: [.refused(full)]))
@@ -170,9 +170,19 @@ struct CloudQueueTests {
         #expect(await bench.eventually { bench.landings.count == 1 })
         #expect(bench.landings.first?.job.id == second.id)
         #expect(bench.queue.postponed.map(\.id) == [first.id])
-        bench.queue.postpone(first.id, until: Date().addingTimeInterval(0.2))
-        #expect(await bench.eventually { bench.landings.count == 2 })
-        #expect(bench.landings.last?.job.id == first.id)
+    }
+
+    @Test("What waits for Cloud to open is painted when it does, and not before")
+    func opens() async throws {
+        let bench = CloudBench(PretendCloud(paints: [.refused(CloudRefusal(.full, until: Date()))]))
+        defer { bench.clear() }
+        let job = try #require(bench.ask("a red door").first)
+        #expect(await bench.eventually { bench.queue.job(job.id)?.refusal?.kind == .full })
+        let opening = Date().addingTimeInterval(0.3)
+        bench.queue.postpone(job.id, until: opening)
+        #expect(await bench.eventually { bench.landings.count == 1 })
+        let landing = try #require(bench.landings.first)
+        #expect(landing.job.id == job.id && landing.picture.madeAt >= opening)
     }
 
     @Test("What was postponed is told when Cloud opens, by a notice that needs nobody awake")
