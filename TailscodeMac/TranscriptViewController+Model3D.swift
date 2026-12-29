@@ -88,7 +88,7 @@ extension TranscriptViewController {
         modelRoom.stand(panel)
     }
 
-    func standing(became file: FileReference, held: Model3DShelf.Held) { modelRoom.panel?.relabel() }
+    func openModelStands() { modelRoom.panel?.relabel() }
 
     func putAwayModel() { modelRoom.clear() }
 

@@ -14,8 +14,8 @@ protocol Model3DHosting: AnyObject {
     func takeFromDraft(part: String)
     /// Stands the open model where the chat has room for it: beside the conversation, or over it.
     func stand(_ frame: Model3DFrameView, file: FileReference, held: Model3DShelf.Held)
-    /// Another version stands there now.
-    func standing(became file: FileReference, held: Model3DShelf.Held)
+    /// Another model stands open than the one its head was written for.
+    func openModelStands()
     func putAwayModel()
     /// The shelf learned something of the model with this key.
     func modelSettled(_ key: String)
@@ -103,6 +103,7 @@ final class Model3DDesk {
             guard let self else { return }
             self.draftMoved(self.host?.modelDraft ?? "")
             frame?.cameToLife()
+            if frame === self.open { self.host?.openModelStands() }
         }
         frame.onPart = { [weak self, weak frame] part in
             guard let self, let frame else { return }
@@ -148,9 +149,7 @@ final class Model3DDesk {
         guard let host, let held = Model3DShelf.shared.held(for: file) else { return }
         following = Model3DFollowing(file, among: host.modelFiles)
         if let open {
-            open.surface.become(file, held: held)
-            host.standing(became: file, held: held)
-            return
+            return become(file, held: held, in: open)
         }
         let frame = made(isLarge: true)
         frame.surface.show(file, held: held)
@@ -183,8 +182,16 @@ final class Model3DDesk {
             return Model3DShelf.shared.read(newer, backend: host.modelBackend)
         }
         following?.move(to: newer)
-        open.surface.become(newer, held: held)
-        host.standing(became: newer, held: held)
+        become(newer, held: held, in: open)
+    }
+
+    /// Another model stands where the open one stood. While the one before it is still on the screen the head
+    /// keeps its words, and reads them anew as the new one comes to life.
+    private func become(_ file: FileReference, held: Model3DShelf.Held, in open: Model3DFrameView) {
+        open.surface.become(file, held: held)
+        guard !open.surface.isLive else { return }
+        host?.openModelStands()
+        open.surface.wake()
     }
 
     /// The chat let go of its conversation.

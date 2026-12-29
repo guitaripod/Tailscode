@@ -112,7 +112,7 @@ extension ChatViewController {
         }
     }
 
-    func standing(became file: FileReference, held: Model3DShelf.Held) { openModel?.relabel() }
+    func openModelStands() { openModel?.relabel() }
 
     func putAwayModel() {
         guard let screen = openModel else { return }
