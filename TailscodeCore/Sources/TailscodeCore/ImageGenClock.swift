@@ -58,7 +58,8 @@ public struct ImageGenClock: Sendable, Equatable, Codable {
     /// other, or nil while there is nothing measured to say.
     public func line(_ ask: ImageGenAsk, on machine: ImageGenEndpoint, count: Int = 1) -> String? {
         measured(ask, on: machine).map {
-            Localized.text(
+            if machine.isCloud { return CloudWords.takes($0 * Double(max(1, count))) }
+            return Localized.text(
                 "about %@ on %@", ForgeClock.words($0 * Double(max(1, count))), machine.shortName)
         }
     }
@@ -82,6 +83,7 @@ public struct ImageGenClock: Sendable, Equatable, Codable {
     /// An edit is painted at the size of what it starts from, so the size asked for says nothing
     /// about it, and one with four pictures reads four pictures first.
     private static func key(_ ask: ImageGenAsk, _ machine: ImageGenEndpoint) -> String {
+        if let size = ask.cloud { return machine.displayHost + "|\(size.rawValue)|\(ask.references.count)" }
         let recipe = ask.recipe(seed: 0)
         let frame =
             ask.mode == .edit ? "edit\(ask.references.count)" : ask.size.rawValue

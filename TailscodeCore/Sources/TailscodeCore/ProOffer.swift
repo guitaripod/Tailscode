@@ -56,8 +56,12 @@ public enum ProOffer: Sendable {
     public static let activitySymbol = "bolt.badge.clock"
 
     /// What Pro gives, in the order the sheet lists it: steering first, Delegate last.
-    /// - Parameter liveActivities: whether this client has Live Activities to offer, which only the phone does.
-    public static func perks(liveActivities: Bool = false) -> [Perk] {
+    /// - Parameters:
+    ///   - liveActivities: whether this client has Live Activities to offer, which only the phone does.
+    ///   - cloudPictures: whether the cloud paints for this copy, without which nothing is promised of it.
+    public static func perks(
+        liveActivities: Bool = false, cloudPictures: Bool = CloudWords.isOffered
+    ) -> [Perk] {
         let servers = Perk(
             symbol: "server.rack",
             text: Localized.text(
@@ -68,7 +72,8 @@ public enum ProOffer: Sendable {
         let devices = Perk(
             symbol: "macbook.and.iphone",
             text: Localized.text("One purchase covers iPhone and Mac, on the same Apple Account"))
-        return [ProSteering.perk, servers] + (liveActivities ? [activities] : []) + [AvatarGate.perk, devices, DelegateProGate.perk]
+        return [ProSteering.perk, servers] + (liveActivities ? [activities] : []) 
+            + (cloudPictures ? [CloudPlans.perk] : []) + [AvatarGate.perk, devices, DelegateProGate.perk]
     }
 
     /// What Pro is in a few words, under its name on a settings row.

@@ -93,12 +93,14 @@ public struct ImageGenAsk: Sendable, Equatable, Codable {
     public var detail: ImageGenDetail
     public var cutout: Bool
     public var references: [ImageGenReference]
+    /// How large it is made in the cloud, on a picture asked of the cloud. Nil is a machine's.
+    public var cloud: CloudSize?
 
     public init(
         prompt: String, negative: String = "", engine: ImageGenEngine = .quality,
         aspect: ImageGenAspect = .square, size: ImageGenSize = .standard,
         detail: ImageGenDetail = .standard, cutout: Bool = false,
-        references: [ImageGenReference] = []
+        references: [ImageGenReference] = [], cloud: CloudSize? = nil
     ) {
         self.prompt = prompt
         self.negative = negative
@@ -108,6 +110,21 @@ public struct ImageGenAsk: Sendable, Equatable, Codable {
         self.detail = detail
         self.cutout = cutout
         self.references = references
+        self.cloud = cloud
+    }
+
+    /// The same picture asked of the cloud. What it reads no list of is said among the words when it leaves.
+    public func inCloud(_ size: CloudSize) -> ImageGenAsk {
+        var moved = self
+        moved.cloud = size
+        return moved
+    }
+
+    /// The same picture asked of a machine.
+    public var onMachine: ImageGenAsk {
+        var moved = self
+        moved.cloud = nil
+        return moved
     }
 
     /// Read rather than chosen: an ask that has a picture to work from is an edit.
@@ -154,7 +171,7 @@ public struct ImageGenAsk: Sendable, Equatable, Codable {
 /// One finished picture the slot is holding: where the file is, what made it, and what it
 /// cost in seconds — a fact, not a decoration.
 public struct ImageGenPicture: Sendable, Equatable, Codable {
-    public let path: String
+    public internal(set) var path: String
     public let prompt: String
     public let engine: ImageGenEngine
     public let mode: ImageGenMode
@@ -178,12 +195,14 @@ public struct ImageGenPicture: Sendable, Equatable, Codable {
     public var ask: ImageGenAsk?
     /// The address of the machine that painted it, which is the only one that keeps its file.
     public var machine: String?
+    /// What is known of one the cloud made. Its file is on this device and nowhere else.
+    public var cloud: CloudMade?
 
     public init(
         path: String, prompt: String, engine: ImageGenEngine, mode: ImageGenMode,
         aspect: ImageGenAspect, size: ImageGenSize = .standard, seconds: Double, seed: UInt64,
         steps: Int? = nil, madeAt: Date = Date(), remoteName: String? = nil, width: Int? = nil,
-        height: Int? = nil, ask: ImageGenAsk? = nil, machine: String? = nil
+        height: Int? = nil, ask: ImageGenAsk? = nil, machine: String? = nil, cloud: CloudMade? = nil
     ) {
         self.path = path
         self.prompt = prompt
@@ -200,6 +219,7 @@ public struct ImageGenPicture: Sendable, Equatable, Codable {
         self.height = height
         self.ask = ask
         self.machine = machine
+        self.cloud = cloud
     }
 
     public var name: String { (path as NSString).lastPathComponent }
@@ -261,7 +281,7 @@ public enum ImageGenExhibit: Sendable, Equatable, Identifiable {
     /// made here and its tile on the shelf are one identity from the moment the render lands.
     public var id: String {
         switch self {
-        case .made(let picture): return picture.kept?.id ?? picture.path
+        case .made(let picture): return picture.kept?.id ?? picture.cloud?.tile ?? picture.path
         case .kept(let item): return item.id
         }
     }
@@ -275,6 +295,12 @@ public enum ImageGenExhibit: Sendable, Equatable, Identifiable {
     }
 
     public var libraryID: String? { item?.id }
+
+    /// What is known of it where the cloud made it, which is also whether this device's file is the only one.
+    public var cloud: CloudMade? {
+        if case .made(let picture) = self { return picture.cloud }
+        return nil
+    }
 
     public var isKept: Bool {
         if case .kept = self { return true }

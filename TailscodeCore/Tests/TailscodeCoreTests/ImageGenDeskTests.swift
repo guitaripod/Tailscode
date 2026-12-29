@@ -329,7 +329,7 @@ private struct DeskBench {
             let item = ImageGenLibraryItem(filename: "x\(index).png")
             #expect(bench.desk.start(from: .kept(item)) == .added(index))
         }
-        #expect(bench.desk.start(from: .kept(ImageGenLibraryItem(filename: "y.png"))) == .full)
+        #expect(bench.desk.start(from: .kept(ImageGenLibraryItem(filename: "y.png"))) == .full(ImageGenSlot.referenceLimit))
     }
 
     @Test func aPictureMadeHereIsKnownByItsFilesNameToo() {
@@ -639,7 +639,7 @@ private struct DeskBench {
             #expect(desk.attach(ImageGenReference(path: "/tmp/\(number).png")) == .added(number))
         }
         let more = desk.attach(ImageGenReference(path: "/tmp/one too many.png"))
-        #expect(more == .full && more.notice != nil)
+        #expect(more == .full(ImageGenSlot.referenceLimit) && more.notice != nil)
         #expect(desk.attach(ImageGenReference(path: "/tmp/b.png")) == .held, "which is the truer thing to say")
         #expect(desk.slot.references.count == ImageGenSlot.referenceLimit)
     }
@@ -666,6 +666,19 @@ private struct DeskBench {
             return
         }
         #expect(failed.failure != nil && over != nil, "a failure leaves the picture before it in view")
+        guard case .making(let cloudy, _) = stage(.cloudPainting).1, case .showing(let landed) = stage(.cloudDone).1 else {
+            Issue.record("the cloud's picture is not on the stage")
+            return
+        }
+        #expect(cloudy.endpoint.isCloud && landed.cloud?.counted == 2)
+        for state in [ImageGenDemo.State.cloudRefused, .cloudClosed, .cloudFull, .cloudShort, .away] {
+            guard case .failed(let job, _) = stage(state).1 else {
+                Issue.record("\(state) is no failure")
+                continue
+            }
+            #expect((job.refusal != nil) == (state != .away))
+        }
+        #expect(stage(.cloudWaiting).0.desk.jobs.first?.isPostponed() == true)
         let several = stage(.several).0
         #expect(several.desk.out.count == 2 && several.made.count == 2)
     }

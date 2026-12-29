@@ -58,6 +58,10 @@ public enum ImageGenFiles {
 
     public static func directory(for engine: ImageGenEngine) -> URL { folder(engine.rawValue) }
 
+    /// Where pictures the cloud made are kept. The server's copy is deleted once the file is written here,
+    /// so nothing clears this folder but whoever made them.
+    static var cloud: URL { root.appendingPathComponent("cloud", isDirectory: true) }
+
     private static let handedIn = "references"
 
     static var references: URL { folder(handedIn) }

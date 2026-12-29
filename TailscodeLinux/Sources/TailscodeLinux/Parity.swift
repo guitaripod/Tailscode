@@ -329,6 +329,8 @@ enum ParityManifest {
         case .forgeSetup: return .implemented("ForgeSetupWindow")
         case .mediaReadiness: return .implemented("MediaChecklistFlow")
         case .firstPicture: return .implemented("FirstPicturePane")
+        case .cloudPictures:
+            return .notApplicable("cloud pictures are counted and sold through the App Store, which there is none of on Linux; its Studio paints on a computer of the person's own")
         case .autoResume: return .implemented("armResume")
         case .forgeHistory: return .implemented("presentClipMenu")
         case .videoLane: return .implemented("makeLaneRow")

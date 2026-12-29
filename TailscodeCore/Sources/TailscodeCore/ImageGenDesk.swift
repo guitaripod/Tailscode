@@ -85,15 +85,17 @@ public struct ImageGenDesk: Sendable, Equatable {
     public func job(_ id: String) -> ImageGenJob? { jobs.first { $0.id == id } }
 
     /// What is still on its way, the one being painted first.
-    public var out: [ImageGenJob] { jobs.filter(\.isOut) }
+    /// One that waits for Cloud to open is not: nothing is being done about it.
+    public var out: [ImageGenJob] { jobs.filter { $0.isOut && !$0.isPostponed() } }
 
-    public var isWaiting: Bool { jobs.contains(where: \.isOut) }
+    public var isWaiting: Bool { !out.isEmpty }
 
     /// The one job a stop with no other address means: the one on the stage, else the one being
     /// painted, else the next.
     public var stoppable: ImageGenJob? {
-        if let watched, watched.isOut { return watched }
-        return out.first(where: \.isPainting) ?? out.first
+        if let watched, watched.canStop { return watched }
+        let stoppable = out.filter(\.canStop)
+        return stoppable.first(where: \.isPainting) ?? stoppable.first
     }
 }
 
@@ -252,7 +254,8 @@ extension ImageGenDesk {
             return ImageGenEntryPoint.title
         case .making(let job, _):
             return Localized.text(
-                "%@ · %@", job.ask.engine.short, job.ask.prompt.ellipsized(to: 38))
+                "%@ · %@", job.endpoint.isCloud ? CloudWords.name : job.ask.engine.short,
+                job.ask.prompt.ellipsized(to: 38))
         case .failed(let job, _):
             return job.ask.prompt.ellipsized(to: 46)
         case .showing(.made(let picture)):
@@ -352,6 +355,8 @@ extension ImageGenDesk {
             detail: slot.detail)
         fresh.negative = slot.negative
         fresh.cutout = slot.cutout
+        fresh.cloud = slot.cloud
+        fresh.cloudModel = slot.cloudModel
         fresh.seed.held = slot.seed.held
         fresh.promptDraft = slot.promptDraft
         fresh.references = slot.references.compactMap(\.leavingMachine)
@@ -368,8 +373,9 @@ extension ImageGenDesk {
     public func ask(_ words: String) -> ImageGenAsk {
         ImageGenAsk(
             prompt: words.trimmingCharacters(in: .whitespacesAndNewlines),
-            negative: slot.negative, engine: slot.engine, aspect: slot.aspect, size: slot.size,
-            detail: slot.detail, cutout: slot.cutout, references: slot.references)
+            negative: slot.paintsInCloud ? "" : slot.negative, engine: slot.engine, aspect: slot.aspect,
+            size: slot.size, detail: slot.detail, cutout: slot.cutout && slot.cutoutApplies,
+            references: slot.references, cloud: slot.paintsInCloud ? slot.cloud : nil)
     }
 
     /// What a picture was asked for with, to be asked for again: its own words, shape, size and
@@ -434,6 +440,7 @@ extension ImageGenDesk {
         slot.detail = ask.detail
         slot.cutout = ask.cutout
         slot.references = ask.references
+        slot.cloud = ask.cloud
         refusal = nil
     }
 
@@ -443,7 +450,8 @@ extension ImageGenDesk {
         case replaced
         /// Added beside the others, as this one of them.
         case added(Int)
-        case full
+        /// It starts from as many as it can already.
+        case full(Int)
         /// It is on another machine and there is no copy of it here to send.
         case elsewhere
 
@@ -455,9 +463,8 @@ extension ImageGenDesk {
             case .held: return Localized.text("The next render starts from this already")
             case .added(let place):
                 return Localized.text("Added as %@", ImageGenWords.referenceSlot(place))
-            case .full:
-                return Localized.text(
-                    "A render can start from %@ pictures at most", "\(ImageGenSlot.referenceLimit)")
+            case .full(let most):
+                return Localized.text("A render can start from %@ pictures at most", "\(most)")
             case .elsewhere:
                 return Localized.text("This picture is on another machine, with no copy here to send")
             }
@@ -490,7 +497,7 @@ extension ImageGenDesk {
     @discardableResult
     public mutating func attach(_ reference: ImageGenReference) -> Start {
         guard !slot.holds(reference) else { return .held }
-        guard slot.attach(reference) else { return .full }
+        guard slot.attach(reference) else { return .full(slot.referenceLimit) }
         return slot.references.count == 1 ? .replaced : .added(slot.references.count)
     }
 
@@ -504,7 +511,8 @@ extension ImageGenDesk {
         refusal = nil
         if slot.references.count > 1, !hasPaintedFromHeld {
             let outcome = attach(reference)
-            if outcome != .full { clearStageUnlessWatching() }
+            if case .full = outcome { return outcome }
+            clearStageUnlessWatching()
             return outcome
         }
         let isHeld = slot.references.first?.isSame(as: reference) == true && slot.references.count == 1

@@ -13,7 +13,7 @@ public struct ImageGenOverview: Sendable, Equatable {
     public let due: Date?
 
     public init(_ jobs: [ImageGenJob]) {
-        let owed = jobs.filter(\.isOut)
+        let owed = jobs.filter { $0.isOut && !$0.isPostponed() }
         out = owed.count
         current = owed.first(where: \.isPainting) ?? owed.first
         due = Self.ending(of: owed)
@@ -37,12 +37,7 @@ public struct ImageGenOverview: Sendable, Equatable {
     /// How far along the current picture is: the sampler's own count where the machine is saying
     /// it, else the time it has had of the time one like it takes. Never full before it is.
     public func fraction(now: Date = Date()) -> Double? {
-        guard let current else { return nil }
-        if let bar = current.bar { return bar }
-        guard let started = current.startedAt, let expected = current.expected, expected > 0 else {
-            return nil
-        }
-        return min(0.95, max(0, now.timeIntervalSince(started) / expected))
+        current?.reached(now: now)
     }
 
     public var line: String { ImageGenJobWords.out(out) }
@@ -144,9 +139,12 @@ public struct ImageGenArrival: Sendable, Equatable {
                 ? Localized.text("All %@ are here", "\(here)")
                 : Localized.text("%@ of %@ are here", "\(here)", "\(batch.of)")
         } else {
-            body = Localized.text(
-                "Painted in %@ on %@", ForgeClock.words(landing.picture.seconds),
-                job.endpoint.shortName)
+            body =
+                job.endpoint.isCloud
+                ? CloudWords.arrived(landing.picture.seconds)
+                : Localized.text(
+                    "Painted in %@ on %@", ForgeClock.words(landing.picture.seconds),
+                    job.endpoint.shortName)
         }
     }
 
@@ -217,12 +215,8 @@ extension ImageGenPicture {
     /// The same picture where its file is now.
     func moved(to path: String) -> ImageGenPicture {
         guard path != self.path else { return self }
-        var moved = ImageGenPicture(
-            path: path, prompt: prompt, engine: engine, mode: mode, aspect: aspect, size: size,
-            seconds: seconds, seed: seed, steps: steps, madeAt: madeAt, remoteName: remoteName,
-            width: width, height: height)
-        moved.ask = ask
-        moved.machine = machine
+        var moved = self
+        moved.path = path
         return moved
     }
 }

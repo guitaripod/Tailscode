@@ -40,6 +40,7 @@ extension FirstPicture {
                 phase: .impossible, title: FirstPictureWords.impossibleTitle("system", "macbook"),
                 body: FirstPictureWords.impossible("system", name: "macbook", memoryMB: nil, locale: .current))
             face.button = Button(title: FirstPictureWords.lookAgain, act: .lookAgain)
+            face.obstacle = FirstPictureWords.obstacle("system", "macbook")
             return face
         case "nobody": return reading(nil, among: [], snapshot: nil)
         case "ready": return FirstPicture(phase: .ready, title: FirstPictureWords.ready, body: FirstPictureWords.readyBody)

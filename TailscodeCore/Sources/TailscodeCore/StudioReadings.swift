@@ -116,6 +116,17 @@ public struct StudioMachineReading: Sendable, Equatable {
         return StudioMachineReading(name: name, fact: fact, tone: tone, cannotPaint: cannot)
     }
 
+    /// The same pill while the next picture is made in the cloud: what is left is the one fact about it.
+    public static func cloud(_ standing: CloudStanding?, now: Date = Date()) -> StudioMachineReading {
+        guard let standing else {
+            return StudioMachineReading(name: CloudWords.name, fact: CloudWords.painters, tone: .quiet, cannotPaint: false)
+        }
+        let isShut = standing.closed?.isInForce(at: now) == true
+        return StudioMachineReading(
+            name: CloudWords.name, fact: CloudWords.left(standing), tone: isShut ? .attention : .live,
+            cannotPaint: isShut)
+    }
+
     /// The video forge's machine, from the renderer row the board already writes. A machine that lacks
     /// nothing is ready, as it is for a picture: which port it answers on is for its own page.
     public static func forge(_ board: ForgeBoard) -> StudioMachineReading? {

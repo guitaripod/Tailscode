@@ -157,7 +157,7 @@ import Testing
         var desk = ImageGenDesk(slot: ImageGenSlot(endpoint: ImageGenEndpoint(address: "http://box:8188")))
         let held = (0..<ImageGenSlot.referenceLimit).map { ImageGenReference(path: "/tmp/\($0).png") }
         held.forEach { desk.attach($0) }
-        #expect(desk.bring(ImageGenReference(path: "/tmp/new.png")) == .full)
+        #expect(desk.bring(ImageGenReference(path: "/tmp/new.png")) == .full(ImageGenSlot.referenceLimit))
         #expect(desk.slot.references == held)
     }
 }

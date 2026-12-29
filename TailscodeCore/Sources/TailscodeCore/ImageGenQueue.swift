@@ -108,6 +108,8 @@ public final class ImageGenQueue: @unchecked Sendable {
         /// How old a job may be before a machine that does not answer is given up on. It is given
         /// `waking` all the same, because one asked after a night's silence may only be asleep.
         public var lifetime = 86_400.0
+        /// How long until the cloud is asked again about a picture it is still painting.
+        public var cloud = 4.0
 
         public init() {}
     }
@@ -116,6 +118,9 @@ public final class ImageGenQueue: @unchecked Sendable {
     let readiness: MediaReadiness
     private let ledger: ImageGenLedger
     private let shelve: @Sendable (Data, ImageGenJob) -> String?
+    /// Where the cloud's pictures are kept, asked for when one lands: which folder that is may be said after
+    /// the queue is made.
+    private let clouds: @Sendable () -> CloudShelf
     private let lock = NSLock()
     private let pen = NSLock()
     private let mail = DispatchQueue(label: "tailscode.image-queue.mail", qos: .userInitiated)
@@ -149,6 +154,9 @@ public final class ImageGenQueue: @unchecked Sendable {
         var misses: [String: Int] = [:]
         var landing: Set<String> = []
         var hold: (@Sendable () -> @Sendable () -> Void)?
+        var painter: (any CloudPainter)?
+        /// What one of each size has been taking for everybody, until this device has timed its own.
+        var cloudTimes: [CloudSize: TimeInterval] = [:]
     }
 
     public init(
@@ -156,12 +164,14 @@ public final class ImageGenQueue: @unchecked Sendable {
         tempo: Tempo = Tempo(),
         shelve: @escaping @Sendable (Data, ImageGenJob) -> String? = {
             ImageGenFiles.write($0, engine: $1.ask.engine, mark: String($1.remoteID.prefix(6)))
-        }
+        },
+        clouds: @escaping @Sendable () -> CloudShelf = { .shared }
     ) {
         self.ledger = ledger
         self.readiness = readiness
         self.tempo = tempo
         self.shelve = shelve
+        self.clouds = clouds
     }
 
     func locked<Value>(_ body: (inout State) -> Value) -> Value {
@@ -266,8 +276,11 @@ extension ImageGenQueue {
         return locked { $0.jobs }
     }
 
-    /// Every picture still on its way, whoever asked.
-    public var out: [ImageGenJob] { everything.filter(\.isOut) }
+    /// Every picture still on its way, whoever asked. One that waits for Cloud to open is not.
+    public var out: [ImageGenJob] { everything.filter { $0.isOut && !$0.isPostponed() } }
+
+    /// Those that wait for Cloud to open.
+    public var postponed: [ImageGenJob] { everything.filter { $0.isPostponed() } }
 
     public func job(_ id: String) -> ImageGenJob? {
         load()
@@ -292,18 +305,20 @@ extension ImageGenQueue {
     @discardableResult
     public func ask(
         _ ask: ImageGenAsk, seeds: [UInt64], on endpoint: ImageGenEndpoint,
-        owner: String = ImageGenQueue.mainOwner, at moment: Date = Date()
+        owner: String = ImageGenQueue.mainOwner, notBefore: Date? = nil, at moment: Date = Date()
     ) -> [ImageGenJob] {
         load()
         let press = ImageGenJob.mint()
         let jobs = locked { state -> [ImageGenJob] in
-            let expected = state.clock.measured(ask, on: endpoint)
+            let expected = Self.expected(ask, on: endpoint, in: state)
             let jobs = seeds.enumerated().map { index, seed in
-                ImageGenJob(
+                var job = ImageGenJob(
                     endpoint: endpoint, ask: ask, seed: seed, askedAt: moment,
                     batch: seeds.count > 1
                         ? ImageGenBatch(id: press, index: index, of: seeds.count) : nil,
                     expected: expected, owner: owner)
+                job.notBefore = notBefore
+                return job
             }
             state.jobs += jobs
             for job in jobs { post(.moved(job), in: state) }
@@ -323,7 +338,7 @@ extension ImageGenQueue {
     public func stopAll(of owner: String? = nil) {
         remove(
             locked { state in
-                state.jobs.filter { $0.isOut && (owner == nil || $0.owner == owner) }.map(\.id)
+                state.jobs.filter { $0.canStop && (owner == nil || $0.owner == owner) }.map(\.id)
             })
     }
 
@@ -388,14 +403,16 @@ extension ImageGenQueue {
             guard let index = state.jobs.firstIndex(where: { $0.id == id }), !state.jobs[index].isOut
             else { return nil }
             var job = state.jobs[index]
-            if job.attempted, !job.confirmed {
+            if job.attempted, !job.confirmed || job.endpoint.isCloud {
                 job.phase = .sending
                 job.askedAt = moment
                 job.progress = nil
+                job.refusal = nil
+                job.startedAt = nil
             } else {
                 job = job.again(at: moment)
             }
-            job.expected = state.clock.measured(job.ask, on: job.endpoint)
+            job.expected = Self.expected(job.ask, on: job.endpoint, in: state)
             state.settled.remove(state.jobs[index].remoteID)
             state.jobs[index] = job
             state.misses[id] = nil
@@ -430,7 +447,7 @@ extension ImageGenQueue {
         for machine in machines {
             bell(machine.address).ring()
             send(on: machine)
-            watch(machine)
+            if !machine.isCloud { watch(machine) }
         }
     }
 
@@ -499,6 +516,25 @@ extension ImageGenQueue {
         return changed
     }
 
+    /// Puts a job in the place of the one it was, whatever name either has, and writes it down.
+    func replace(_ job: ImageGenJob, _ edit: (inout ImageGenJob, State) -> Void) -> Bool {
+        let isThere = locked { state -> Bool in
+            guard
+                let index = state.jobs.firstIndex(where: { $0.id == job.id && $0.remoteID == job.remoteID })
+            else { return false }
+            var fresh = state.jobs[index]
+            edit(&fresh, state)
+            state.jobs[index] = fresh
+            state.settled.remove(job.remoteID)
+            state.misses[job.id] = nil
+            state.collectors.removeValue(forKey: job.id)?.task?.cancel()
+            post(.moved(fresh), in: state)
+            return true
+        }
+        if isThere { save() }
+        return isThere
+    }
+
     func fail(_ job: ImageGenJob, _ reason: String) {
         change(job) {
             $0.phase = .failed(reason)
@@ -508,11 +544,18 @@ extension ImageGenQueue {
         hangUp(job.id)
     }
 
+    /// What one like it has been taking here, else what the cloud says one of its size takes.
+    static func expected(_ ask: ImageGenAsk, on endpoint: ImageGenEndpoint, in state: State) -> TimeInterval? {
+        state.clock.measured(ask, on: endpoint) ?? ask.cloud.flatMap { state.cloudTimes[$0] }
+    }
+
     /// The end of a job: its picture is written here, its cost is learned, and everybody hears of it
     /// once. Bytes can arrive by two roads at the same moment, and only the first is taken. One that
     /// was stopped while its file was being written is not wanted any more, and neither is the file.
     @discardableResult
-    func land(_ job: ImageGenJob, data: Data, item: ImageGenLibraryItem, seconds: Double?) -> Bool {
+    func land(
+        _ job: ImageGenJob, data: Data, item: ImageGenLibraryItem?, seconds: Double?, by cloud: CloudPainted? = nil
+    ) -> Bool {
         let taken = locked { state -> ImageGenJob? in
             guard
                 let held = state.jobs.first(where: {
@@ -523,18 +566,28 @@ extension ImageGenQueue {
         }
         guard let taken else { return false }
         defer { locked { _ = $0.landing.remove(job.remoteID) } }
-        guard let path = shelve(data, taken) else {
-            fail(taken, ImageGenJobWords.noRoom(machine: taken.endpoint.shortName))
+        let path = cloud == nil ? shelve(data, taken) : clouds().write(data, prefix: taken.prefix)
+        guard let path else {
+            if cloud == nil {
+                fail(taken, ImageGenJobWords.noRoom(machine: taken.endpoint.shortName))
+            } else {
+                refuse(taken, CloudRefusal(.room))
+            }
             return false
         }
-        let frame = PNGHead.dimensions(data)
+        let frame = PictureHead.dimensions(data)
         let recipe = taken.recipe
         let took = seconds ?? Date().timeIntervalSince(taken.startedAt ?? taken.askedAt)
         let picture = ImageGenPicture(
             path: path, prompt: taken.ask.prompt, engine: taken.ask.engine, mode: taken.ask.mode,
             aspect: taken.ask.aspect, size: taken.ask.size, seconds: took, seed: taken.seed,
-            steps: recipe.steps, remoteName: item.id, width: frame?.width, height: frame?.height,
-            ask: taken.ask.placed(as: taken.placed), machine: taken.endpoint.address)
+            steps: cloud == nil ? recipe.steps : nil, remoteName: item?.id, width: frame?.width,
+            height: frame?.height, ask: taken.ask.placed(as: taken.placed), machine: taken.endpoint.address,
+            cloud: cloud.map {
+                CloudMade(
+                    tile: taken.expectedItem.id, maker: $0.maker, model: $0.model, size: $0.size, counted: $0.counted)
+            })
+        if cloud != nil { clouds().keep(picture) }
         let ended = locked { state -> (wanted: Bool, clock: ImageGenClock?) in
             guard state.jobs.contains(where: { $0.id == taken.id && $0.remoteID == taken.remoteID })
             else { return (false, nil) }
@@ -560,7 +613,11 @@ extension ImageGenQueue {
             return (true, seconds == nil ? nil : state.clock)
         }
         guard ended.wanted else {
-            try? FileManager.default.removeItem(atPath: path)
+            if cloud == nil {
+                try? FileManager.default.removeItem(atPath: path)
+            } else {
+                clouds().delete(picture)
+            }
             return false
         }
         save()

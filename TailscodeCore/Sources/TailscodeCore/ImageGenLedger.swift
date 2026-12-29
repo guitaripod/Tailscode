@@ -11,6 +11,9 @@ public struct ImageGenLedger: Sendable {
         case draft
         case clock
         case hidden
+        /// What the cloud made: its pictures are on this device and nowhere else, and so is what they
+        /// were made from.
+        case cloud
     }
 
     public let folder: URL

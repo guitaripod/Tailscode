@@ -29,6 +29,10 @@ public struct FirstPicture: Sendable, Equatable {
         case addServer
         /// Opens the server's own screen, where it is updated.
         case openServer(String)
+        /// Has the picture painted in the cloud, now.
+        case cloud
+        /// Shows what it takes to make them on a computer, to somebody the cloud was shown first.
+        case computer
     }
 
     public struct Button: Sendable, Equatable {
@@ -49,6 +53,14 @@ public struct FirstPicture: Sendable, Equatable {
     public var body: String
     public var facts: [Fact] = []
     public var button: Button?
+    /// The other way to a picture, under the first and quieter than it.
+    public var second: Button?
+    /// One line under the title of the second.
+    public var secondNote: String?
+    /// The way back to a computer, on a page the cloud leads. It stands where the way to one's own ComfyUI does.
+    public var aside: Button?
+    /// Why the computer never will, in a few words, for a page the cloud leads.
+    var obstacle: String?
     /// The small print under the button, and while the computer works one thing worth knowing by the time it is done.
     public var note: String?
     /// How far the install has come, 0 to 1, while one runs or after one stopped.
@@ -118,9 +130,11 @@ extension FirstPicture {
         _ chosen: PictureCandidate?, among all: [PictureCandidate], snapshot: SetupSnapshot?, locale: Locale = .current
     ) -> FirstPicture {
         guard let chosen else {
-            return FirstPicture(
+            var face = FirstPicture(
                 phase: .impossible, title: FirstPictureWords.title, body: FirstPictureWords.noServer,
                 button: Button(title: FirstPictureWords.addServer, act: .addServer))
+            face.obstacle = FirstPictureWords.unlimited
+            return face
         }
         var face = reading(chosen, snapshot: snapshot, locale: locale)
         face.home = chosen.home.id
@@ -218,11 +232,13 @@ extension FirstPicture {
     }
 
     static func impossible(_ reason: String, offer: PictureOffer, on name: String, locale: Locale) -> FirstPicture {
-        FirstPicture(
+        var face = FirstPicture(
             phase: .impossible, title: FirstPictureWords.impossibleTitle(reason, name),
             body: FirstPictureWords.impossible(
                 reason, name: name, memoryMB: offer.memoryMB, system: offer.system, locale: locale),
             button: Button(title: FirstPictureWords.lookAgain, act: .lookAgain))
+        face.obstacle = FirstPictureWords.obstacle(reason, name)
+        return face
     }
 }
 
@@ -256,6 +272,27 @@ public enum FirstPictureWords {
     /// Said once, as the first picture lands.
     public static var firstLanded: String { Localized.text("Your first picture. Now change it with a few words.") }
     static var network: String { Localized.text("What you make stays on your network") }
+
+    static var cloudTitle: String { Localized.text("Make your first picture") }
+    static var cloudBody: String { Localized.text("Say what it is, and it is painted here.") }
+    static var cloudNow: String { Localized.text("Make a Picture Now") }
+    static var cloudInstead: String { Localized.text("Make One in the Cloud Now") }
+    /// While a computer is still being set up, for the picture that waits for it.
+    static var cloudMeanwhile: String { Localized.text("Paint It Now, in the Cloud") }
+    public static var useComputer: String { Localized.text("Use a computer of your own") }
+    static var unlimited: String { Localized.text("A Linux PC with an NVIDIA card makes them without limit") }
+
+    /// Why a computer never will, as one of three facts. Nil for a reason that somebody can do something about,
+    /// which keeps its own page.
+    static func obstacle(_ reason: String, _ name: String) -> String? {
+        switch reason {
+        case "system": return Localized.text("%@ can't: it takes Linux and an NVIDIA card", name)
+        case "card": return Localized.text("%@ can't: it has no NVIDIA card", name)
+        case "smallCard": return Localized.text("%@ can't: its graphics card is too small", name)
+        case "services": return Localized.text("%@ can't: it has no systemd", name)
+        default: return nil
+        }
+    }
 
     /// What the download is and what it takes on a line people know the speed of: `23 GB download,
     /// about 33 minutes at 100 Mbit/s`.

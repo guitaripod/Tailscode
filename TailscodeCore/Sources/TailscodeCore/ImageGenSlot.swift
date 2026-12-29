@@ -33,7 +33,7 @@ public struct ImageGenEndpoint: Sendable, Equatable, Codable {
 
     public var port: Int { components?.port ?? Self.defaultPort }
 
-    public var displayHost: String { "\(host):\(port)" }
+    public var displayHost: String { isCloud ? "cloud" : "\(host):\(port)" }
 
     public var forgeEndpoint: ForgeEndpoint { ForgeEndpoint(host: host, port: port) }
 
@@ -60,6 +60,7 @@ public struct ImageGenEndpoint: Sendable, Equatable, Codable {
     /// The machine, not the address — a MagicDNS name is a hostname plus a tailnet plus a TLD,
     /// and the first label is what the tailnet calls the box.
     public var shortName: String {
+        if isCloud { return CloudWords.name }
         if host.hasSuffix(".ts.net") || host.hasSuffix(".tailscale.net"),
             let first = host.split(separator: ".").first
         {
@@ -268,6 +269,11 @@ public struct ImageGenSlot: Sendable, Equatable {
     public var seed: ImageGenSeed
     /// Whether the picture comes back on transparency rather than on a background.
     public var cutout: Bool
+    /// How large the next picture is made in the cloud, or nil for one made on the machine. It holds only
+    /// while the cloud has something to paint with (``paintsInCloud``).
+    public var cloud: CloudSize?
+    /// What the cloud paints with, as its catalog last said.
+    public var cloudModel: CloudCatalog.Model?
     /// The pictures the next render works from, in the order the words address them. Empty is a
     /// painting from words; one or more is an edit, and nobody is ever asked which.
     public var references: [ImageGenReference]
@@ -308,6 +314,29 @@ public struct ImageGenSlot: Sendable, Equatable {
     /// the model was trained up to sixteen; beyond that the graph would be lying.
     public static let referenceLimit = 16
 
+    /// The same for wherever the next one is painted.
+    public var referenceLimit: Int {
+        guard paintsInCloud, let cloudModel else { return Self.referenceLimit }
+        return min(Self.referenceLimit, cloudModel.references)
+    }
+
+    /// Whether the next picture is made in the cloud.
+    public var paintsInCloud: Bool { cloud != nil && cloudModel != nil }
+
+    /// What the next picture counts as, where it is counted at all.
+    public var cloudCount: Int? {
+        guard let cloud, let cloudModel else { return nil }
+        return cloudModel.counts(cloud)
+    }
+
+    /// The shapes on offer.
+    public var aspects: [ImageGenAspect] {
+        guard paintsInCloud, let aspects = cloudModel?.aspects, !aspects.isEmpty else {
+            return ImageGenAspect.allCases
+        }
+        return aspects
+    }
+
     /// Read rather than chosen: a render that has a picture to work from is an edit, and one
     /// that does not is a generate. Nobody is ever asked which.
     public var mode: ImageGenMode { references.isEmpty ? .generate : .edit }
@@ -322,18 +351,25 @@ public struct ImageGenSlot: Sendable, Equatable {
     public func applies(_ field: ImageGenField) -> Bool {
         switch field {
         case .engine: return true
-        case .aspect, .size: return aspectApplies
-        case .detail: return engine == .quality
+        case .aspect: return aspectApplies
+        case .size: return aspectApplies || paintsInCloud
+        case .detail: return engine == .quality && !paintsInCloud
         }
     }
 
     /// Whether painting on transparency is on the table: the Qwen engines share a VAE that keeps
     /// an alpha channel, and the fast engine's does not.
-    public var cutoutApplies: Bool { engine != .fast }
+    public var cutoutApplies: Bool {
+        guard paintsInCloud, let cloud else { return engine != .fast }
+        return cloudModel?.size(cloud)?.takesCutout == true
+    }
 
     /// Whether an avoid list would be read. Guidance rises to make it count, which the fast and
     /// turbo engines' distilled steps cannot afford.
-    public var negativeApplies: Bool { engine == .quality }
+    public var negativeApplies: Bool { engine == .quality && !paintsInCloud }
+
+    /// Whether a number can be held, so that a changed word changes only that. The cloud takes none.
+    public var seedApplies: Bool { !paintsInCloud }
 
     /// What the prompt helper is told beside the brief. `aspectChosen` says whether the shape
     /// was picked by hand this session — a chosen shape is kept, an inherited one is the helper's
@@ -363,7 +399,7 @@ public struct ImageGenSlot: Sendable, Equatable {
     /// Whether the machine, as last seen, can run the engine chosen. Nil when nobody has looked:
     /// a machine nobody has asked is not refused, it is tried.
     public func engineAvailable(given sighting: ImageGenSighting?) -> Bool? {
-        guard let sighting, sighting.reachable else { return nil }
+        guard !paintsInCloud, let sighting, sighting.reachable else { return nil }
         return sighting.available(engine)
     }
 
@@ -371,30 +407,61 @@ public struct ImageGenSlot: Sendable, Equatable {
     /// from three separate readings a client keeps in step by hand.
     public func value(of field: ImageGenField) -> String {
         switch field {
-        case .engine: return engine.short
+        case .engine: return paintsInCloud ? CloudWords.name : engine.short
         case .aspect: return aspect.short
-        case .size: return size.short
+        case .size: return paintsInCloud ? cloud?.name ?? size.short : size.short
         case .detail: return detail.short
         }
     }
 
     /// Walks one decision to its next value. Three short lists, so a press is the whole gesture.
+    ///
+    /// Walking the engines leaves the cloud and never enters it: a picture only leaves the network from a
+    /// row that says so.
     public mutating func advance(_ field: ImageGenField) {
         switch field {
-        case .engine: engine = Self.next(engine)
-        case .aspect: aspect = Self.next(aspect)
-        case .size: size = Self.next(size)
+        case .engine:
+            if paintsInCloud { cloud = nil } else { engine = Self.next(engine) }
+        case .aspect: aspect = Self.next(aspect, among: aspects)
+        case .size:
+            if paintsInCloud, let cloud, let sizes = cloudModel?.sizes.map(\.size) {
+                self.cloud = Self.next(cloud, among: sizes)
+            } else {
+                size = Self.next(size)
+            }
         case .detail: detail = Self.next(detail)
         }
     }
 
     private static func next<Value: CaseIterable & Equatable>(_ value: Value) -> Value {
-        let all = Array(Value.allCases)
-        guard let index = all.firstIndex(of: value) else { return value }
+        next(value, among: Array(Value.allCases))
+    }
+
+    private static func next<Value: Equatable>(_ value: Value, among all: [Value]) -> Value {
+        guard let index = all.firstIndex(of: value) else { return all.first ?? value }
         return all[(index + 1) % all.count]
     }
 
-    public mutating func setEngine(_ engine: ImageGenEngine) { self.engine = engine }
+    /// Chooses one of the machine's engines, which is also how the cloud is left.
+    public mutating func setEngine(_ engine: ImageGenEngine) {
+        self.engine = engine
+        cloud = nil
+    }
+
+    /// Chooses the cloud. A shape or a size it does not have gives way to one it does.
+    public mutating func setCloud(_ size: CloudSize, model: CloudCatalog.Model) {
+        cloudModel = model
+        cloud = model.size(size) == nil ? model.sizes.first?.size ?? size : size
+        if let nearest = nearestAspect { aspect = nearest }
+        if !cutoutApplies { cutout = false }
+    }
+
+    private var nearestAspect: ImageGenAspect? {
+        guard !aspects.contains(aspect), let shape = aspect.cloudShape(among: aspects.map(\.ratioLabel)) else {
+            return nil
+        }
+        return aspects.first { $0.ratioLabel == shape }
+    }
     public mutating func setAspect(_ aspect: ImageGenAspect) { self.aspect = aspect }
     public mutating func setSize(_ size: ImageGenSize) { self.size = size }
     public mutating func setDetail(_ detail: ImageGenDetail) { self.detail = detail }
@@ -405,7 +472,7 @@ public struct ImageGenSlot: Sendable, Equatable {
     /// whether it did. The same picture twice is one picture: a slot that already has it moves nothing.
     @discardableResult
     public mutating func attach(_ reference: ImageGenReference) -> Bool {
-        guard references.count < Self.referenceLimit, !holds(reference) else { return false }
+        guard references.count < referenceLimit, !holds(reference) else { return false }
         references.append(reference)
         return true
     }

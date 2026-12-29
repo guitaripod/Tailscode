@@ -18,6 +18,18 @@ public enum ImageGenDemo {
         case refused
         case hidden
         case rewrite
+        case cloud
+        case cloudPainting = "cloud-painting"
+        case cloudDone = "cloud-done"
+        case cloudRefused = "cloud-refused"
+        case cloudUnclear = "cloud-unclear"
+        case cloudClosed = "cloud-closed"
+        case cloudShut = "cloud-shut"
+        case cloudFull = "cloud-full"
+        case cloudShort = "cloud-short"
+        case cloudWaiting = "cloud-waiting"
+        /// The computer is away and Cloud is offered for the one picture.
+        case away
     }
 
     public struct Scene: Sendable {
@@ -120,6 +132,18 @@ public enum ImageGenDemo {
                 aspect: .landscape, phase: .landed,
                 helper: ImageGenHelper(
                     address: "http://arch.ts.net:8081", model: "qwen38", label: "Qwen 3.8 27B"))
+        case .cloud: scene.chooseCloud()
+        case .cloudPainting: scene.paintInCloud(now: now)
+        case .cloudDone: scene.landFromCloud(now: now, file: file)
+        case .cloudRefused: scene.refuseInCloud(CloudRefusal(.words, reason: "sexual"), now: now)
+        case .cloudUnclear: scene.refuseInCloud(CloudRefusal(.unclear), now: now)
+        case .cloudClosed:
+            scene.refuseInCloud(CloudRefusal(.closed, reason: "sexual", until: now.addingTimeInterval(9 * 3_600)), now: now)
+        case .cloudShut: scene.refuseInCloud(CloudRefusal(.closed, reason: "sexual"), now: now)
+        case .cloudFull: scene.refuseInCloud(CloudRefusal(.full, until: now.addingTimeInterval(5 * 3_600)), now: now)
+        case .cloudShort: scene.refuseInCloud(CloudRefusal(.short, left: 1), now: now)
+        case .cloudWaiting: scene.postponeInCloud(until: now.addingTimeInterval(5 * 3_600), now: now)
+        case .away: scene.loseMachine(now: now)
         }
         return scene
     }

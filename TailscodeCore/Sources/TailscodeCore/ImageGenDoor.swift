@@ -16,6 +16,9 @@ public enum ImageGenStore {
     static let helperKey = "tailscode.image.helper"
     static let detailKey = "tailscode.image.detail"
     static let healthKey = "tailscode.image.health"
+    static let cloudKey = "tailscode.image.cloud"
+    static let cloudCatalogKey = "tailscode.image.cloud.catalog"
+    static let cloudStandingKey = "tailscode.image.cloud.standing"
     public static let didChange = Notification.Name("tailscode.image.didChange")
 
     /// The address this device was told to make pictures on, which is not the same question as
@@ -96,6 +99,41 @@ public enum ImageGenStore {
         guard let data = try? JSONEncoder().encode(sighting) else { return }
         defaults.set(data, forKey: healthKey)
         StoreNotice.post(didChange)
+    }
+
+    /// How large the next cloud picture is made, or nil while pictures are made on a computer. Whether the
+    /// cloud is offered at all is its catalog's to say, so this is only what the person last chose.
+    public static func cloud() -> CloudSize? {
+        defaults.string(forKey: cloudKey).flatMap(CloudSize.init(rawValue:))
+    }
+
+    /// Filed as an empty word and never as nothing: what is taken out of the defaults comes back on Linux.
+    public static func remember(cloud size: CloudSize?) {
+        guard cloud() != size else { return }
+        defaults.set(size?.rawValue ?? "", forKey: cloudKey)
+        StoreNotice.post(didChange)
+    }
+
+    /// What the cloud could paint when it was last asked, so that a Studio opened with no network is the
+    /// Studio that was closed. Nothing is offered on it for long: the server's next answer stands.
+    public static func cloudCatalog() -> CloudCatalog { read(cloudCatalogKey) ?? .none }
+
+    public static func remember(cloudCatalog catalog: CloudCatalog) { write(catalog, cloudCatalogKey) }
+
+    public static func cloudStanding() -> CloudStanding? { read(cloudStandingKey) }
+
+    public static func remember(cloudStanding standing: CloudStanding?) {
+        guard let standing else { return defaults.set(Data(), forKey: cloudStandingKey) }
+        write(standing, cloudStandingKey)
+    }
+
+    private static func read<Value: Decodable>(_ key: String) -> Value? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
+    }
+
+    private static func write<Value: Encodable>(_ value: Value, _ key: String) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        defaults.set(data, forKey: key)
     }
 
     public static func forget() {

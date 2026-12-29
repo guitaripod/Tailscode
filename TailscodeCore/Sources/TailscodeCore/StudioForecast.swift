@@ -15,6 +15,8 @@ public struct StudioForecast: Sendable, Equatable, Codable {
         case ready
         /// The machine had not taken all of it when the app was stopped, and nobody goes on asking.
         case unanswered
+        /// Cloud opens again, and what waits for that is asked for by whoever opens the app.
+        case opens
     }
 
     /// The name of the notice it stands in for, so a landing that is heard after all takes its place.
@@ -48,12 +50,22 @@ extension StudioForecast {
         _ pictures: [ImageGenJob], clip: ForgeJob? = nil, on renderer: ForgeEndpoint? = nil,
         clock: ImageGenClock = ImageGenClock(), left: Date, now: Date = Date()
     ) -> [StudioForecast] {
-        var works = pictures.filter(\.isOut).map { Work($0, clock: clock, now: now) }
+        let waiting = pictures.filter { $0.isPostponed(at: now) }
+        var works = pictures.filter { $0.isOut && !$0.isPostponed(at: now) }
+            .map { Work($0, clock: clock, now: now) }
         if let clip, clip.isBusy { works.append(Work(clip, on: renderer)) }
         let endings = endings(of: works, now: now)
         var presses: [String] = []
         for work in works where !presses.contains(work.press) { presses.append(work.press) }
-        return presses.compactMap { press in
+        let opening = waiting.compactMap { job in
+            job.notBefore.map {
+                StudioForecast(
+                    id: ImageGenArrival.id(of: job), title: ImageGenArrival.title(job), body: CloudWords.opened,
+                    news: .opens, isClip: false, at: $0)
+            }
+        }
+        var told = Set<String>()
+        let plans = presses.compactMap { press -> StudioForecast? in
             let mine = works.indices.filter { works[$0].press == press }
             guard let first = mine.first.map({ works[$0] }) else { return nil }
             let heard = mine.map { works[$0].asked }.reduce(left, max).addingTimeInterval(awake)
@@ -74,6 +86,7 @@ extension StudioForecast {
                     ? StudioCardWords.overdue : StudioCardWords.unanswered(machine: first.machineName),
                 news: news, isClip: first.isClip, at: at)
         }
+        return (plans + opening).filter { told.insert($0.id).inserted }
     }
 
     /// How much later than expected it is said. The longer it takes, the further off a guess can be, and
@@ -123,7 +136,7 @@ extension StudioForecast {
             machine = job.endpoint.displayHost
             machineName = job.endpoint.shortName
             isClip = false
-            isTaken = job.confirmed
+            isTaken = job.confirmed || (job.endpoint.isCloud && job.attempted)
             asked = job.askedAt
             began = job.startedAt
             ahead = job.ahead ?? 0

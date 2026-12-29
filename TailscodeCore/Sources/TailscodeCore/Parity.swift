@@ -335,6 +335,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case forgeSetup
     case mediaReadiness
     case firstPicture
+    case cloudPictures
     case forgeHistory
     case videoLane
     case videoPromptHelper

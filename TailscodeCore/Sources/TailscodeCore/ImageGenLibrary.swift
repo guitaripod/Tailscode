@@ -375,6 +375,44 @@ public struct ComfyRecipe: Sendable, Equatable, Hashable, Codable {
     }
 }
 
+/// The frame of a picture read off its first bytes, for the formats a machine and the cloud write.
+public enum PictureHead {
+    public static func dimensions(_ data: Data) -> (width: Int, height: Int)? {
+        PNGHead.dimensions(data) ?? jpeg(data)
+    }
+
+    /// What a file of these bytes is called after the dot.
+    public static func suffix(_ data: Data) -> String { isJPEG(data) ? "jpg" : "png" }
+
+    private static func isJPEG(_ data: Data) -> Bool {
+        data.count > 3 && [UInt8](data.prefix(3)) == [0xFF, 0xD8, 0xFF]
+    }
+
+    /// Walks the segments to the one that begins the picture. Everything before it says its own length.
+    private static func jpeg(_ data: Data) -> (width: Int, height: Int)? {
+        guard isJPEG(data) else { return nil }
+        return data.withUnsafeBytes { bytes in
+            var at = 2
+            while at + 9 < bytes.count {
+                guard bytes[at] == 0xFF else { return nil }
+                let marker = bytes[at + 1]
+                if marker == 0xFF {
+                    at += 1
+                    continue
+                }
+                let isFrame = (0xC0...0xCF).contains(marker) && ![0xC4, 0xC8, 0xCC].contains(marker)
+                if isFrame {
+                    let height = Int(bytes[at + 5]) << 8 | Int(bytes[at + 6])
+                    let width = Int(bytes[at + 7]) << 8 | Int(bytes[at + 8])
+                    return width > 0 && height > 0 ? (width, height) : nil
+                }
+                at += 2 + (Int(bytes[at + 2]) << 8 | Int(bytes[at + 3]))
+            }
+            return nil
+        }
+    }
+}
+
 /// The head of a PNG, read without decoding it: the signature, the dimensions in IHDR, and the
 /// text chunks that come before the picture data — which is where ComfyUI puts the graph. A range
 /// of the first sixty-four kilobytes is enough for every file the machine writes, so what would be

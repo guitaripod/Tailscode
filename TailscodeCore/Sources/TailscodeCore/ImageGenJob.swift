@@ -46,8 +46,8 @@ public struct ImageGenJob: Sendable, Equatable, Codable, Identifiable {
     /// The name its socket is opened under. The machine keeps one socket for each and addresses a
     /// job's frames to whoever queued it, so every attempt has its own.
     public internal(set) var clientID: String
-    public let endpoint: ImageGenEndpoint
-    public let ask: ImageGenAsk
+    public internal(set) var endpoint: ImageGenEndpoint
+    public internal(set) var ask: ImageGenAsk
     public let seed: UInt64
     public internal(set) var askedAt: Date
     /// The start of the name the machine writes the picture under.
@@ -70,6 +70,10 @@ public struct ImageGenJob: Sendable, Equatable, Codable, Identifiable {
     public internal(set) var progress: ImageGenProgress?
     /// Since when the machine has not answered about it.
     public internal(set) var silentSince: Date?
+    /// Why the cloud did not make it, on a job that failed there.
+    public internal(set) var refusal: CloudRefusal?
+    /// Not asked for before this, because somebody chose to wait until Cloud opens.
+    public internal(set) var notBefore: Date?
 
     public init(
         id: String = ImageGenJob.mint(), endpoint: ImageGenEndpoint, ask: ImageGenAsk, seed: UInt64,
@@ -94,11 +98,13 @@ public struct ImageGenJob: Sendable, Equatable, Codable, Identifiable {
         self.owner = owner
         self.progress = nil
         self.silentSince = nil
+        self.refusal = nil
+        self.notBefore = nil
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, remoteID, clientID, endpoint, ask, seed, askedAt, prefix, placed, attempted
-        case confirmed, phase, startedAt, batch, expected, owner
+        case confirmed, phase, startedAt, batch, expected, owner, refusal, notBefore
     }
 
     /// A job's name in the only form the machine takes one in: a lowercase UUID.
@@ -136,6 +142,8 @@ public struct ImageGenJob: Sendable, Equatable, Codable, Identifiable {
         fresh.startedAt = nil
         fresh.progress = nil
         fresh.silentSince = nil
+        fresh.refusal = nil
+        fresh.notBefore = nil
         return fresh
     }
 
@@ -164,8 +172,16 @@ public struct ImageGenJob: Sendable, Equatable, Codable, Identifiable {
     func differsOnFile(from other: ImageGenJob) -> Bool {
         remoteID != other.remoteID || attempted != other.attempted || confirmed != other.confirmed
             || placed != other.placed || startedAt != other.startedAt || owner != other.owner
-            || batch != other.batch || failure != other.failure
+            || batch != other.batch || failure != other.failure || refusal != other.refusal
+            || notBefore != other.notBefore || endpoint != other.endpoint || ask != other.ask
     }
+
+    /// Whether it waits for a moment that has not come, with nothing being done about it until then.
+    public func isPostponed(at now: Date = Date()) -> Bool { isOut && notBefore.map { $0 > now } ?? false }
+
+    /// Whether taking it back still saves anything. The cloud finishes what it has begun and counts it, so
+    /// from there on it lands.
+    public var canStop: Bool { isOut && !(endpoint.isCloud && attempted) }
 }
 
 extension ImageGenJob {
@@ -182,6 +198,7 @@ extension ImageGenJob {
                 return ImageGenJobWords.silent(machine: endpoint.shortName, seconds: quiet)
             }
         }
+        if endpoint.isCloud, let line = cloudLine(now: now) { return line }
         switch phase {
         case .sending:
             if let progress { return progress.line }
@@ -199,6 +216,28 @@ extension ImageGenJob {
         }
     }
 
+    /// The cloud has no steps to tell of, so the wait there is told in the time that is left of it.
+    private func cloudLine(now: Date) -> String? {
+        if let notBefore, isPostponed(at: now) { return CloudWords.opens(at: notBefore, now: now) }
+        guard phase == .painting else { return nil }
+        return CloudWords.painting
+    }
+
+    /// How long it should still take, going by others like it. Nil once that has passed: nobody knows then.
+    public func remaining(now: Date = Date()) -> TimeInterval? {
+        guard phase == .painting, let startedAt, let expected else { return nil }
+        let left = expected - now.timeIntervalSince(startedAt)
+        return left >= 1 ? left : nil
+    }
+
+    /// How far along it is: the steps where the machine counts them, else the time it has had of the time
+    /// one like it takes, which is never all of it before it is here.
+    public func reached(now: Date = Date()) -> Double? {
+        if let bar { return bar }
+        guard phase == .painting, let startedAt, let expected, expected > 0 else { return nil }
+        return min(0.95, max(0, now.timeIntervalSince(startedAt) / expected))
+    }
+
     /// Seconds since the part of the wait it is in began: since the machine started on it, or since
     /// it was asked for while it stands in line.
     public func elapsed(now: Date = Date()) -> Int {
@@ -207,7 +246,11 @@ extension ImageGenJob {
 
     /// The line with its clock, for a stage and a tile alike.
     public func waitingLine(now: Date = Date()) -> String {
-        guard isOut else { return line(now: now) }
+        guard isOut, !isPostponed(at: now) else { return line(now: now) }
+        if endpoint.isCloud, phase == .painting, silentSince == nil {
+            guard let left = remaining(now: now) else { return line(now: now) }
+            return Localized.text("%@ · %@", line(now: now), CloudWords.aboutLeft(left))
+        }
         return Localized.text("%@ · %@s", line(now: now), "\(elapsed(now: now))")
     }
 

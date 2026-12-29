@@ -174,6 +174,7 @@ public enum StudioCardWords {
     public static var overdue: String { Localized.text("Should be ready. Tap to see it.") }
     /// Said of something the machine had not taken when the app was stopped.
     public static func unanswered(machine: String) -> String {
-        Localized.text("%@ has not picked this up yet. Tap to try again.", machine)
+        machine == CloudWords.name
+            ? CloudWords.waitsForApp : Localized.text("%@ has not picked this up yet. Tap to try again.", machine)
     }
 }

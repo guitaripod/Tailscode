@@ -72,8 +72,13 @@ public enum StudioShelf {
     /// it is about to join and nothing moves when it does. A session picture the machine has
     /// already listed is the machine's tile wearing the session's own copy; one it has not listed
     /// yet is newer than anything it knows.
+    ///
+    /// What the cloud made stands among the machine's by when each was asked for, which is in the name of
+    /// both.
+    ///
+    /// - Parameter cloud: what this device keeps of the cloud's, whenever it was made.
     public static func merge(
-        desk: ImageGenDesk, machine: [ImageGenLibraryItem]
+        desk: ImageGenDesk, machine: [ImageGenLibraryItem], cloud: [ImageGenPicture] = []
     ) -> [StudioShelfEntry] {
         let hidden = desk.hidden.ids(on: desk.slot.endpoint)
         let showsHidden = desk.showsHidden && !hidden.isEmpty
@@ -95,12 +100,45 @@ public enum StudioShelf {
             madeHere[id] = picture
         }
         let listed = Set(machine.map(\.id))
-        for picture in desk.slot.pictures {
+        for picture in desk.slot.pictures where picture.cloud == nil {
             let id = ImageGenExhibit.made(picture).id
             if !listed.contains(id) { add(id, .session(picture)) }
         }
-        for item in machine { add(item.id, .machine(item, madeHere: madeHere[item.id])) }
+        var clouds = Self.newestFirst(desk.slot.pictures.filter { $0.cloud != nil } + cloud)[...]
+        for item in machine {
+            if let moment = askedAt(item.filename) {
+                while let next = clouds.first, next.at >= moment {
+                    add(next.id, .session(next.picture))
+                    clouds.removeFirst()
+                }
+            }
+            add(item.id, .machine(item, madeHere: madeHere[item.id]))
+        }
+        for rest in clouds { add(rest.id, .session(rest.picture)) }
         return entries
+    }
+
+    private struct Placed {
+        let id: String
+        /// The day and second it was asked for, as names are written with it.
+        let at: String
+        let picture: ImageGenPicture
+    }
+
+    private static func newestFirst(_ pictures: [ImageGenPicture]) -> [Placed] {
+        pictures.map { picture in
+            let id = ImageGenExhibit.made(picture).id
+            return Placed(id: id, at: askedAt(id) ?? "", picture: picture)
+        }.sorted { ($0.at, $0.id) > ($1.at, $1.id) }
+    }
+
+    /// The moment in a name this app gave a picture. Two of them compare as their moments do.
+    private static func askedAt(_ name: String) -> String? {
+        let parts = name.split(separator: "/").last?.split(whereSeparator: { "_-".contains($0) }) ?? []
+        guard parts.count > 2, parts[0] == "tailscode", parts[1].count == 8, parts[2].count == 6,
+            (parts[1] + parts[2]).allSatisfy(\.isNumber)
+        else { return nil }
+        return String(parts[1] + parts[2])
     }
 
     /// The tile the stage is showing: the render being watched, or the picture on it.

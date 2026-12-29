@@ -62,7 +62,7 @@ public actor FirstPictureDesk {
             snapshot = begun
             publish()
         case .lookAgain: await survey(afresh: true)
-        case .addServer, .openServer: break
+        case .addServer, .openServer, .cloud, .computer: break
         }
     }
 

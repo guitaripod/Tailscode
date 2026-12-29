@@ -4,6 +4,10 @@ import Foundation
 /// Core's so a Mac, a phone and a GTK pane cannot each round the seconds differently.
 public enum ImageGenFacts {
     public static func line(for picture: ImageGenPicture) -> String {
+        if let made = picture.cloud {
+            let known = picture.width != nil && picture.height != nil
+            return CloudWords.facts(made, dimensions: known ? picture.dimensions : nil)
+        }
         let seconds =
             picture.seconds < 10
             ? String(format: "%.1f s", picture.seconds)
@@ -61,7 +65,8 @@ public enum ImageGenFacts {
     /// A name to offer the desktop's save dialog: the words, made into a filename, so a folder of
     /// these reads as what they are rather than as a row of timestamps.
     public static func fileName(for picture: ImageGenPicture) -> String {
-        "\(stem(of: picture.prompt) ?? "image").png"
+        let format = (picture.path as NSString).pathExtension.lowercased()
+        return "\(stem(of: picture.prompt) ?? "image").\(format.isEmpty ? "png" : format)"
     }
 
     /// The same for a picture the machine keeps, in the format it keeps it in. One that carries no

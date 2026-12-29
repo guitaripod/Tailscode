@@ -20,6 +20,7 @@ extension ImageGenQueue {
     }
 
     private func sendAll(on endpoint: ImageGenEndpoint, _ token: UUID) async {
+        guard !endpoint.isCloud else { return await paintAll(token) }
         while !Task.isCancelled {
             let next = locked { state -> ImageGenJob? in
                 guard state.senders[endpoint.address]?.token == token else { return nil }
@@ -116,7 +117,10 @@ extension ImageGenQueue {
         var left = jobs
         var tries = 0
         while let job = left.last {
-            if await client(for: job.endpoint).cancel(job.remoteID) {
+            let hasHeard =
+                job.endpoint.isCloud
+                ? await letGo(job.remoteID) : await client(for: job.endpoint).cancel(job.remoteID)
+            if hasHeard {
                 left.removeLast()
                 continue
             }

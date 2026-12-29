@@ -101,6 +101,12 @@ public enum ProPlans: Sendable {
 
     public static func onceTitle(price: String) -> String { Localized.text("Pay once · %@", price) }
 
+    /// What one payment brings beside Pro, while the cloud paints for this copy. Nil where it does not, and the
+    /// button says all there is.
+    public static func onceCaption(cloudPictures: Bool = CloudWords.isOffered) -> String? {
+        cloudPictures ? Localized.text("Yours for good, with %@ cloud pictures.", "\(CloudPlans.once)") : nil
+    }
+
     public static func earlyTitle(price: String) -> String { Localized.text("Early price · %@ once", price) }
 
     /// Why this copy sees the early price, and until when.

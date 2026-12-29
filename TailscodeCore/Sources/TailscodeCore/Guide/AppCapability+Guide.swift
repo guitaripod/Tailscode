@@ -86,7 +86,7 @@ extension AppCapability {
             .carMode
         case .livePreview, .previewLenses, .previewTouch:
             .livePreview
-        case .firstPicture, .imageGenSlot, .imageLane, .imageLibrary, .studioGallery, .imagePromptHelper, .imageLivePreview, .imageQueue,
+        case .firstPicture, .cloudPictures, .imageGenSlot, .imageLane, .imageLibrary, .studioGallery, .imagePromptHelper, .imageLivePreview, .imageQueue,
             .imageNotices, .renderOutside, .photoMarkup, .studioSheet, .studioErrands, .videoForge, .forgeEntry,
             .forgeSetup, .mediaReadiness, .forgeHistory, .videoLane,
             .videoPromptHelper, .videoLivePreview, .videoFirstFrame, .videoSound, .videoEstimate, .videoLight:

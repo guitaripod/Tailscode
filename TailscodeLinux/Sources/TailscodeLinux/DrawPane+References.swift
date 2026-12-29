@@ -70,7 +70,7 @@ extension DrawPane {
     /// and the order they picked is the order the words address them in.
     func offerReference() {
         guard slot.references.count < ImageGenSlot.referenceLimit else {
-            return say(ImageGenDesk.Start.full.notice ?? "")
+            return say(ImageGenDesk.Start.full(ImageGenSlot.referenceLimit).notice ?? "")
         }
         Gtk.openFiles(parent: hostWindow) { [weak self] paths in
             guard !paths.isEmpty else { return }
