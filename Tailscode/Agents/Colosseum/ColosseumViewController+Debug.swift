@@ -33,7 +33,7 @@
         /// `TAILSCODE_COLOSSEUM_DO` plays a script once it stands, a verb and a second each:
         /// `3:hold=0.5;5:drop;6:leave`. `hold` has the globe in a hand that far open, `drop` lets it
         /// go, `turn=landscape` turns the device, `room=raid` is in the raid whichever room was left last
-        /// (`room` alone goes to the other one), `dim`, `style`, `peek`, `open`, `leave`, `approve` and
+        /// (`room` alone goes to the next one), `dim`, `style`, `peek`, `open`, `leave`, `approve` and
         /// `deny` do what their buttons do, and `picture` writes the world to Documents.
         func stageIfAsked() {
             ColosseumBench.startIfAsked(

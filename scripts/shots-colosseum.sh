@@ -5,6 +5,7 @@
 #   scripts/shots-colosseum.sh                 three moments of the demo's war on both devices, plus
 #                                              the Duo's closed, book and laptop poses
 #   scripts/shots-colosseum.sh --moments "0 26"   other seconds into the war
+#   scripts/shots-colosseum.sh --room hunt     another of its rooms: hunt, raid or board
 #   scripts/shots-colosseum.sh --no-build      reuse the build of the last run
 #   scripts/shots-colosseum.sh --keep          leave the throwaway simulators and the tree
 #
@@ -23,6 +24,7 @@ REMOTE_BASE="scratch/$ROOT"
 OUT=${SHOTS_OUT:-$TREE/ios-shots}
 MOMENTS="4 14 26"
 ACTS="peek style hold=0.5 dim"
+ROOM=board
 BUILD=yes
 KEEP=no
 BUNDLE=com.guitaripod.tailscode
@@ -36,6 +38,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
     --moments) MOMENTS=$2; shift ;;
     --acts) ACTS=$2; shift ;;
+    --room) ROOM=$2; shift ;;
     --no-build) BUILD=no ;;
     --keep) KEEP=yes ;;
     --out) OUT=$2; shift ;;
@@ -108,7 +111,7 @@ done
 launch() {
     local udid=$1 moment=$2 act=${3:-}
     xcrun simctl terminate "$udid" "$BUNDLE" >/dev/null 2>&1
-    SIMCTL_CHILD_TAILSCODE_COLOSSEUM_AT="$moment" SIMCTL_CHILD_TAILSCODE_COLOSSEUM_DO="${act:+3:$act}" \
+    SIMCTL_CHILD_TAILSCODE_COLOSSEUM_AT="$moment" SIMCTL_CHILD_TAILSCODE_COLOSSEUM_DO="1:room=$ROOM${act:+;3:$act}" \
         SIMCTL_CHILD_TAILSCODE_HIDE_DEMO_BADGE=1 \
         xcrun simctl launch "$udid" "$BUNDLE" --demo --agents >/dev/null
     sleep "$SETTLE"

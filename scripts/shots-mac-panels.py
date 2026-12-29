@@ -124,7 +124,7 @@ MASTERS = [
     {"name": "fl-cast", "session": "demo-c1", "args": ["--open", "icons:worn:local"], "delay": 18, "open_delay": 5,
      "hide_main": True, "scale": 1.3, "surface": "140,44,1000,770"},
     {"name": "fl-raid", "session": "demo-c1", "args": ["--open", "colosseum"], "delay": 24, "open_delay": 4,
-     "drive": "9000:colosseum=room", "hide_main": True, "scale": 1.0, "surface": "16,38,1248,786"},
+     "drive": "9000:colosseum=room:raid", "hide_main": True, "scale": 1.0, "surface": "16,38,1248,786"},
 ]
 
 
@@ -338,7 +338,7 @@ def seed_defaults(scale=1.0, reals=None, strings=None):
     run(["plutil", "-create", "xml1", path])
     run(["/usr/libexec/PlistBuddy", "-c", "Add :tailscode.appearance string dark", path])
     run(["/usr/libexec/PlistBuddy", "-c", "Add :tailscode.theme.welcomed bool true", path])
-    run(["plutil", "-replace", "agentsWatchStyle", "-string", '{"room":"board"}', path])
+    run(["plutil", "-replace", "agentsWatchStyle", "-string", '{"room":"board","rooms":3}', path])
     run(["/usr/libexec/PlistBuddy", "-c", "Add :tailscode.agentNews.seen array", path])
     run(["/usr/libexec/PlistBuddy", "-c", "Add :tailscode.agentNews.seen:0 string demo-claude·goose", path])
     values = dict(reals or {})
