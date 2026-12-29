@@ -29,10 +29,84 @@ extension DemoWorld {
                 askedBy: PeerAskedBy(
                     machine: "studio", sessionID: swarmSessionID, title: swarmTitle, model: swarmLead, run: "astra#1")),
             AgentSession(
-                id: swarmPastID, agentType: .claudeCode, title: "Dictation drops the last word",
+                id: swarmPastID, agentType: .claudeCode, title: swarmPastTitle,
                 directory: "/Users/demo/dev/pulse-server", createdAt: ago(3_000), updatedAt: ago(60),
                 model: "claude-sonnet-5", reasoningEffort: "medium", lastWords: "The flag is gone and the last word is back."),
+            AgentSession(
+                id: swarmRestingID, agentType: .claudeCode, title: swarmRestingTitle,
+                directory: "/Users/demo/dev/pulse-server", createdAt: ago(9_000), updatedAt: ago(8_400),
+                model: "claude-opus-4-8", reasoningEffort: "high",
+                lastWords: "Two peers are on it. I pick this up when they report."),
+            swarmPeer("neon#1", "Check the tile cache change", began: 690, active: true, model: "neon"),
+            swarmPeer("flint#1", "What breaks in the save format", began: 300, settled: 280, model: "flint-v1.1-free"),
+            swarmPeer("haiku#1", "Summarise the save format", began: 5, active: true, model: "claude-haiku-4-5"),
+            swarmPeer(
+                "haiku#1", "Who else reads the buffer", under: swarmPastID, began: 1_880, settled: 1_850,
+                model: "claude-haiku-4-5"),
+            swarmPeer(
+                "fable#1", "Write the save format migration", under: swarmRestingID, began: 8_500, active: true,
+                model: "claude-fable-5"),
         ]
+    }
+
+    /// The peers' chats the second machine holds.
+    static var swarmHomelabSessions: [AgentSession] {
+        guard swarmDemoEnabled else { return [] }
+        return [
+            swarmPeer("qwen-1#1", "Add a tile cache keyed by content hash", began: 1_190, active: true, model: "qwen3.6-coder"),
+            swarmPeer("qwen-2#1", "Try a memory-mapped tile table", began: 1_190, active: true, model: "qwen3.6-coder"),
+            swarmPeer("deepseek#1", "Read the save format's history", began: 300, settled: 240, model: "deepseek-v4"),
+            swarmPeer(
+                "opus#1", "Find what drops the last word", under: swarmPastID, began: 2_885, settled: 2_757,
+                model: "claude-opus-4-8"),
+            swarmPeer(
+                "opus#2", "Is the model at fault?", under: swarmPastID, began: 2_885, settled: 2_794,
+                model: "claude-opus-4-8"),
+            swarmPeer(
+                "qwen-1#1", "Convert the old fixtures", under: swarmRestingID, began: 8_500, active: true,
+                model: "qwen3.6-coder"),
+        ]
+    }
+
+    private static func swarmPeer(
+        _ run: String, _ title: String, under lead: String = swarmSessionID, began: TimeInterval,
+        settled: TimeInterval? = nil, active: Bool = false, model: String
+    ) -> AgentSession {
+        let leadTitles = [swarmPastID: swarmPastTitle, swarmRestingID: swarmRestingTitle]
+        return AgentSession(
+            id: swarmPeerID(run, under: lead), agentType: .claudeCode, title: title,
+            directory: "/Users/demo/dev/pulse-server", createdAt: ago(began), updatedAt: ago(settled ?? 10),
+            isActive: active, model: model,
+            askedBy: PeerAskedBy(
+                machine: "studio", sessionID: lead, title: leadTitles[lead] ?? swarmTitle, model: swarmLead, run: run))
+    }
+
+    /// The chat a run is held in, by its lead: `demo-swarm-qwen-1-1`.
+    private static func swarmPeerID(_ run: String, under lead: String = swarmSessionID) -> String {
+        lead + "-" + run.replacingOccurrences(of: "#", with: "-")
+    }
+
+    /// A lead at rest whose peers still work: what lifts a chat on Home that would sit in Recents.
+    static let swarmRestingID = "demo-swarm-resting"
+    static let swarmRestingTitle = "Move the save files to the new format"
+    static let swarmPastTitle = "Dictation drops the last word"
+
+    static var swarmRestingRuns: [SubagentSummary] {
+        summaries([
+            PeerRun(
+                run: "fable#1", handle: "fable", name: "Fable", role: .work, model: "claude-fable-5", machine: "studio",
+                server: "demo-claude", sessionID: swarmPeerID("fable#1", under: swarmRestingID), state: .working,
+                startedAt: ago(8_500)),
+            PeerRun(
+                run: "qwen-1#1", handle: "qwen-1", name: "Qwen 1", role: .work, model: "omp/llama-swap/qwen3.6-coder",
+                machine: "homelab", server: "demo-opencode", local: true, sessionID: swarmPeerID("qwen-1#1", under: swarmRestingID),
+                state: .working, startedAt: ago(8_500)),
+        ])
+    }
+
+    static var swarmDemoRuns: [String: [SubagentSummary]] {
+        guard swarmDemoEnabled else { return [:] }
+        return [swarmSessionID: swarmRuns, swarmPastID: swarmPastRuns, swarmRestingID: swarmRestingRuns]
     }
 
     static var swarmScripts: [String: [MockScriptStep]] {
@@ -144,13 +218,13 @@ extension DemoWorld {
         func opus(_ run: String, _ seconds: TimeInterval, _ headline: String) -> PeerRun {
             PeerRun(
                 run: run, handle: "opus", name: "Opus", role: .work, model: "claude-opus-4-8", machine: "homelab",
-                server: "demo-opencode", state: .done, headline: headline, spendUSD: 0.32, startedAt: ago(2_885),
-                settledAt: ago(2_885 - seconds))
+                server: "demo-opencode", sessionID: swarmPeerID(run, under: swarmPastID), state: .done,
+                headline: headline, spendUSD: 0.32, startedAt: ago(2_885), settledAt: ago(2_885 - seconds))
         }
         let haiku = PeerRun(
             run: "haiku#1", handle: "haiku", name: "Haiku", role: .ask, model: "claude-haiku-4-5", machine: "studio",
-            server: "demo-claude", state: .done, headline: "The level meter is the only other reader.", spendUSD: 0.01,
-            startedAt: ago(1_880), settledAt: ago(1_850))
+            server: "demo-claude", sessionID: swarmPeerID("haiku#1", under: swarmPastID), state: .done,
+            headline: "The level meter is the only other reader.", spendUSD: 0.01, startedAt: ago(1_880), settledAt: ago(1_850))
         return summaries([
             opus("opus#1", 128, "The recorder is what drops it: `-vsync` is passed twice and the last buffer is never flushed."),
             opus("opus#2", 91, "The words are whole until the recorder, so the model is not at fault."), haiku,
@@ -176,16 +250,19 @@ extension DemoWorld {
                 startedAt: lead, settledAt: ago(700)),
             PeerRun(
                 run: "qwen-1#1", handle: "qwen-1", name: "Qwen 1", role: .work, model: "omp/llama-swap/qwen3.6-coder",
-                machine: "homelab", server: "demo-opencode", local: true, state: .working, step: "Running LevelLoaderTests",
+                machine: "homelab", server: "demo-opencode", local: true, sessionID: swarmPeerID("qwen-1#1"),
+                state: .working, step: "Running LevelLoaderTests",
                 startedAt: lead),
             PeerRun(
                 run: "qwen-2#1", handle: "qwen-2", name: "Qwen 2", role: .work, model: "omp/llama-swap/qwen3.6-coder",
-                machine: "homelab", server: "demo-opencode", local: true, state: .waitsForPerson,
+                machine: "homelab", server: "demo-opencode", local: true, sessionID: swarmPeerID("qwen-2#1"),
+                state: .waitsForPerson,
                 asks: [PeerAsk(id: "c7ask", title: "rm -rf .build/tile-cache && swift test --filter TileTable", tool: "Bash")],
                 startedAt: lead),
             PeerRun(
                 run: "neon#1", handle: "neon", name: "Neon", role: .check, model: "opencode/opencode/neon", machine: "studio",
-                server: "demo-claude", state: .checking, step: "Reading the tile cache change", checking: "qwen-1#1",
+                server: "demo-claude", sessionID: swarmPeerID("neon#1"),
+                state: .checking, step: "Reading the tile cache change", checking: "qwen-1#1",
                 spendUSD: 0.02, startedAt: ago(690)),
             PeerRun(
                 run: "pi-flash#1", handle: "pi-flash", name: "Pi Flash", role: .ask, model: "omp/llama-swap/optimus-crime",
@@ -193,15 +270,17 @@ extension DemoWorld {
                 awaySince: ago(130)),
             PeerRun(
                 run: "flint#1", handle: "flint", name: "Flint", role: .ask, model: "opencode/opencode/flint-v1.1-free",
-                machine: "studio", server: "demo-claude", state: .failed,
+                machine: "studio", server: "demo-claude", sessionID: swarmPeerID("flint#1"), state: .failed,
                 failure: "402 Insufficient Balance: top up the provider to go on.", startedAt: later, settledAt: ago(280)),
             PeerRun(
                 run: "deepseek#1", handle: "deepseek", name: "DeepSeek", role: .ask, model: "omp/deepseek/v4",
-                machine: "homelab", server: "demo-opencode", state: .stopped, spendUSD: 0.01, startedAt: later,
+                machine: "homelab", server: "demo-opencode", sessionID: swarmPeerID("deepseek#1"),
+                state: .stopped, spendUSD: 0.01, startedAt: later,
                 settledAt: ago(240)),
             PeerRun(
                 run: "haiku#1", handle: "haiku", name: "Haiku", role: .ask, model: "claude-haiku-4-5", machine: "studio",
-                server: "demo-claude", state: .starting, startedAt: ago(5)),
+                server: "demo-claude", sessionID: swarmPeerID("haiku#1"),
+                state: .starting, startedAt: ago(5)),
             PeerRun(
                 run: "neon#2", handle: "neon", name: "Neon", role: .check, model: "opencode/opencode/neon", machine: "studio",
                 server: "demo-claude", state: .waitingForChange, startedAt: later),
