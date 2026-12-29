@@ -94,7 +94,12 @@ extension ChatPane {
         }
         gtk_overlay_add_overlay(op(overlay), jumpButton)
         installMessageHover(on: overlay)
-        gtk_box_append(ptr(root), overlay)
+        let paned = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL)!
+        gtk_paned_set_start_child(op(paned), overlay)
+        gtk_paned_set_shrink_start_child(op(paned), 0)
+        gtk_widget_set_vexpand(paned, 1)
+        transcriptPaned = paned
+        gtk_box_append(ptr(root), paned)
 
         if let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller)) {
             Gtk.connect(UnsafeMutableRawPointer(adjustment), "changed") { [weak self] in
@@ -182,6 +187,7 @@ extension ChatPane {
             self?.peerBoxEdited()
             self?.refreshUltracodeAura()
             self?.recordDraft()
+            self?.models3D.draftMoved(self?.composerText() ?? "")
             self?.predictionBoxChanged()
             self?.answerWordsMoved()
         }
@@ -640,6 +646,7 @@ extension ChatPane {
         context.requestImage = { [weak self] reference, key in
             Gtk.onMain { [weak self] in self?.fetchImage(reference, key: key) }
         }
+        context.model3D = { [weak self] file, key in self?.models3D.card(file, key: key) }
         context.openFeed = { [weak self] turn in
             Gtk.onMain { [weak self] in self?.presentFeed(turn: turn) }
         }

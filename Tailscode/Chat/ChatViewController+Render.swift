@@ -249,6 +249,7 @@ extension ChatViewController {
         noteOpened(state)
         keepRead(state)
         callController.conversationChanged()
+        modelDesk.transcriptMoved()
         refreshPrediction()
     }
 

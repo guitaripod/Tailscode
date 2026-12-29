@@ -62,7 +62,10 @@ extension TranscriptRow {
             if !mine, MediaMisses.isMissed(reference) {
                 return NamedMediaRowView.missing(reference)
             }
-            if !mine, let kind = MediaKind.of(reference), kind != .picture {
+            if !mine, MediaKind.of(reference) == .model {
+                return Model3DRowView.make(reference, key: key, context: context)
+            }
+            if !mine, let kind = MediaKind.of(reference), kind.isPlayed {
                 return NamedMediaRowView.make(reference, kind: kind, key: key, context: context)
             }
             let view = ImageRowView.make(reference, mine: mine, key: key, context: context)

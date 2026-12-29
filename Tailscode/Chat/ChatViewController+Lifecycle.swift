@@ -52,6 +52,21 @@ extension ChatViewController {
         return top !== self
     }
 
+    /// What a chat gives up as it goes out of sight, short of the window only changing its columns: the
+    /// terminal's reveal always, the call and the sound when another chat covers it, and the
+    /// conversation itself when the reader has gone back out of it.
+    func letGoOfWhatWasLeft() {
+        terminalReveal.uninstall()
+        if isCoveredByAnotherChat {
+            callController.chatLeft()
+            NamedMediaStore.shared.stop()
+        }
+        if isMovingFromParent || isBeingDismissed || navigationController?.isBeingDismissed == true {
+            NamedMediaStore.shared.stop()
+            releaseConversation()
+        }
+    }
+
     /// The reader has left this conversation: it stops being bound, stops streaming unless a turn
     /// is still out or a send is held for the connection — whose clock and words live in the view
     /// model, and would go with it — and drops an enhancement in flight. A chat that leaves the screen says so
@@ -59,6 +74,7 @@ extension ChatViewController {
     /// appears or disappears, so whoever drops it has to say so here.
     func releaseConversation() {
         callController.chatLeft()
+        modelDesk.leave()
         viewModel.isBound = false
         if !viewModel.isBusy, viewModel.pending.waiting.isEmpty { viewModel.stop() }
         enhancement.cancel()

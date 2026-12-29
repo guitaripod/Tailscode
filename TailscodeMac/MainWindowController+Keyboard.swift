@@ -39,12 +39,14 @@ extension MainWindowController {
     }
 
     /// Esc: the marks first, then the find bar, then whatever has the keyboard gives it back to the app,
-    /// and last the words that narrow the chat list, once they are not being typed any more.
+    /// then a model open in the pane goes, and last the words that narrow the chat list, once they are not being typed any more.
     func leaveInsert() {
         if sidebar.clearMarks() { return }
         let pane = transcript
         guard !pane.isFinding else { return pane.setFindShown(false) }
-        if keyContext() == .normal, vimWithTheKeyboard == nil, sidebar.clearFilterWords() { return }
+        if keyContext() == .normal, vimWithTheKeyboard == nil {
+            if pane.closeModel() || sidebar.clearFilterWords() { return }
+        }
         pane.composer.dismissCompletion()
         focused = .transcript
         pane.leaveComposer()

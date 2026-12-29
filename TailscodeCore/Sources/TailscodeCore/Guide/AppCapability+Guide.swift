@@ -18,8 +18,8 @@ extension AppCapability {
             .newChatArrival:
             .chats
         case .markdownRendering, .tableRendering, .transcriptLinks, .syntaxHighlighting, .streamingGrowth,
-            .streamCascade, .toolRows, .toolDiffs, .compactActivity, .imageParts, .mediaByPath, .imageViewer,
-            .pictureFlight, .pictureActions, .latestPictures, .pictureFeed, .pictureStory, .viewerFilmstrip, .webPictures,
+            .streamCascade, .toolRows, .toolDiffs, .compactActivity, .imageParts, .mediaByPath, .models3D,
+            .imageViewer, .pictureFlight, .pictureActions, .latestPictures, .pictureFeed, .pictureStory, .viewerFilmstrip, .webPictures,
             .promptFold, .subagentCards, .workflowCard, .taskBoard, .compactionSeam, .chapters, .failureSurface,
             .answerlessTurn, .interruptedTurn, .transcriptNotes, .providerRetry, .conversationRevert,
             .authBanner, .followBottom, .readingRoom, .transcriptFind, .userEcho, .freshCanvas, .linkEmbeds,

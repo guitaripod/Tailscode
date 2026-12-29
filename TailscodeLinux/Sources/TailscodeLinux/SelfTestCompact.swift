@@ -70,6 +70,7 @@ extension SelfTest {
         try checkRailWidgets(expect)
         try checkTextureCache(expect)
         try checkLonePicture(expect)
+        try checkModel3DCard(expect)
         try checkDecodeGate(expect)
         return checks
     }

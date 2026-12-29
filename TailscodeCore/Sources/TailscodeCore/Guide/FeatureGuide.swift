@@ -71,6 +71,7 @@ extension FeatureArea {
                 [
                     Localized.text("It shows what the agent reported. Tailscode does not check that it is right."),
                     Localized.text("A file is fetched from the machine when you open it, so one that was deleted there no longer opens."),
+                    Localized.text("A 3D model is made ready by Blender on the machine that holds it. Without Blender there, only a file this device reads by itself is shown."),
                 ]
             )
         case .approvals:

@@ -85,6 +85,9 @@ final class TranscriptContext: @unchecked Sendable {
     /// A video or a song an agent named: the row's reference, its key, and whether a failed read
     /// is to be tried again (`MediaDeck`).
     var requestMedia: (@Sendable (FileReference, String, Bool) -> Void)?
+    /// The card of a 3D model an agent made, by the row's reference and key. The pane builds it,
+    /// because the live one outlives the row it stands in.
+    var model3D: ((FileReference, String) -> UnsafeMutablePointer<GtkWidget>?)?
     /// A press on a video's tile or a song's button: the clip plays where it stands and a song
     /// toggles, both in place.
     var playMedia: (@Sendable (FileReference, String) -> Void)?

@@ -11,7 +11,7 @@ final class FlippedClipView: NSClipView {
 
 /// Forwards drag-destination events to the transcript so the tiling host can treat every pane as
 /// a place a chat can land.
-final class DropForwardingView: NSView {
+class DropForwardingView: NSView {
     weak var owner: TranscriptViewController?
 
     override func viewDidChangeEffectiveAppearance() {

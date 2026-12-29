@@ -36,6 +36,7 @@ targetTemplates:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Model3D
       - path: Shared/Intents
       - path: Shared/Power
       - path: Shared/Pad
@@ -171,6 +172,7 @@ targets:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Model3D
       - path: Shared/Intents
       - path: Shared/Power
       - path: Shared/Pad

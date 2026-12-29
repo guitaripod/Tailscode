@@ -15,7 +15,7 @@ extension ChatPane {
     /// pauses or moves where it is. A file not yet read, or read and failed, is read again.
     func playMedia(_ reference: FileReference, key: String, at fraction: Double? = nil) {
         let deck = MediaDeck.shared
-        guard let kind = MediaKind.of(reference), kind != .picture else { return }
+        guard let kind = MediaKind.of(reference), kind.isPlayed else { return }
         guard case .ready(let ready)? = deck.state(key, url: reference.url) else {
             deck.read(reference, key: key, backend: backend, server: mediaServer, force: true)
             return
@@ -28,7 +28,7 @@ extension ChatPane {
                 playhead: reference.url ?? key, owner: ObjectIdentifier(self))
         case .audio:
             deck.toggleAudio(key, name: name, owner: ObjectIdentifier(self), at: fraction)
-        case .picture:
+        case .picture, .model:
             break
         }
     }

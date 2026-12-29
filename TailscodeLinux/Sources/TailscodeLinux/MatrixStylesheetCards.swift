@@ -233,6 +233,23 @@ extension MatrixStylesheet {
         .image-part { border: 1px solid \(rule); }
         .media-frame { background-color: alpha(currentColor, 0.06); }
         .media-opener { padding: 0; }
+        .model-frame {
+            border: 1px solid \(rule); border-radius: 10px;
+            background-image: radial-gradient(circle at 50% 38%, alpha(currentColor, 0.13), alpha(currentColor, 0.035) 72%);
+        }
+        .model-frame.large { border: none; border-radius: 0; }
+        .model-still { transition: opacity 160ms ease-in; }
+        .model-still.under { opacity: 0; }
+        .model-live { opacity: 0; transition: opacity 160ms ease-out; }
+        .model-live.shown { opacity: 1; }
+        .model-chip {
+            color: white; \(t(.chip)) padding: 3px 9px; border-radius: 7px;
+            background-color: alpha(black, 0.62);
+        }
+        .model-chip.part { font-family: monospace; }
+        .model-button { \(t(.panelLabel)) min-width: 30px; min-height: 26px; padding: 0 4px; }
+        .model-head { padding: 8px 8px 8px 14px; border-bottom: 1px solid \(rule); }
+        .model-title { \(t(.cardBody)) font-weight: 600; }
         .media-length {
             color: white; \(t(.chip)) padding: 1px 6px; border-radius: 4px;
             background-color: alpha(black, 0.6);

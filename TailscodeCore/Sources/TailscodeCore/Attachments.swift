@@ -139,7 +139,8 @@ public enum AttachmentIntake {
             return MediaKind.of(path: "a." + ext)?.mime ?? "application/octet-stream"
         case "": return "application/octet-stream"
         default:
-            guard let media = MediaKind.of(path: "." + ext), media.kind == .video else { return "text/plain" }
+            guard let media = MediaKind.of(path: "." + ext), media.kind == .video || media.kind == .model
+            else { return "text/plain" }
             return media.mime
         }
     }

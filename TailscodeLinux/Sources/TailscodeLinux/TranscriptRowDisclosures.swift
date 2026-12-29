@@ -94,7 +94,8 @@ extension TranscriptRow {
             if MediaMisses.isMissed(reference) {
                 return Gtk.label(MediaTileReading.missing(name), css: "media-missing", selectable: false)
             }
-            if let kind = MediaKind.of(reference), kind == .video || (!mine && kind != .picture) {
+            if !mine, MediaKind.of(reference) == .model, let card = context.model3D?(reference, key) { return card }
+            if let kind = MediaKind.of(reference), kind == .video || (!mine && kind == .audio) {
                 return MediaTile.make(reference, kind: kind, key: key, context: context)
             }
             return Gtk.label("📎 \(name)", css: "attachment")

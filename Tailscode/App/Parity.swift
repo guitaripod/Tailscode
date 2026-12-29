@@ -73,6 +73,7 @@ enum ParityManifest {
         case .compactActivity: return .implemented("ActivityGroupCell")
         case .imageParts: return .implemented("ImageBubbleCell")
         case .mediaByPath: return .implemented("VideoTileCell")
+        case .models3D: return .implemented("Model3DCell")
         case .imageViewer: return .implemented("ImageViewerViewController")
         case .latestPictures: return .implemented("TurnPictures.read")
         case .pictureFeed: return .implemented("PictureFeedViewController")

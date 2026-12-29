@@ -92,11 +92,18 @@ enum NamedMediaRowView {
         _ failure: NamedMediaFailure, name: String, reference: FileReference,
         context: TranscriptContext
     ) -> NSView {
-        let line = RowKit.label(
-            MediaTileReading.words(failure, name: name), font: MacTheme.Ramp.font(.panelFootnote),
-            color: MacTheme.Color.tertiaryLabel)
-        guard failure.isRetryable else { return line }
         let request = context.requestMedia
+        return line(
+            MediaTileReading.words(failure, name: name),
+            retry: failure.isRetryable ? { request?(reference, true) } : nil)
+    }
+
+    /// What a file that is not on the screen stands as: its name and why, and a press that tries again
+    /// where another try may help.
+    static func line(_ words: String, retry: (() -> Void)?) -> NSView {
+        let line = RowKit.label(
+            words, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.tertiaryLabel)
+        guard let retry else { return line }
         let press = ClipStage(cornerRadius: 0, fill: .clear)
         line.translatesAutoresizingMaskIntoConstraints = false
         press.addSubview(line)
@@ -106,7 +113,7 @@ enum NamedMediaRowView {
             line.topAnchor.constraint(equalTo: press.topAnchor),
             line.bottomAnchor.constraint(equalTo: press.bottomAnchor),
         ])
-        press.onPress = { request?(reference, true) }
+        press.onPress = retry
         press.setAccessibilityRole(.button)
         press.setAccessibilityLabel(line.stringValue)
         return press

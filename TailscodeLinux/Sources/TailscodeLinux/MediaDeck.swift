@@ -163,7 +163,7 @@ final class MediaDeck: @unchecked Sendable {
         if let known = states[key], known.url == url {
             guard force, case .failed = known.state else { return }
         }
-        guard let backend, let kind = MediaKind.of(reference), kind != .picture else { return }
+        guard let backend, let kind = MediaKind.of(reference), kind.isPlayed else { return }
         if playingKey == key { stopAudio() }
         if inline?.key == key { stopInline() }
         states[key] = (url, .reading)

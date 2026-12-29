@@ -434,6 +434,22 @@ final class PromptEditor: @unchecked Sendable {
         tellVim()
     }
 
+    /// Takes a run of characters out of the box, leaving the rest and the caret where they were.
+    func delete(_ span: Range<Int>) {
+        let buffer = gtk_text_view_get_buffer(ptr(textView))
+        var start = GtkTextIter()
+        var end = GtkTextIter()
+        gtk_text_buffer_get_iter_at_offset(buffer, &start, gint(span.lowerBound))
+        gtk_text_buffer_get_iter_at_offset(buffer, &end, gint(span.upperBound))
+        editing {
+            gtk_text_buffer_begin_user_action(buffer)
+            gtk_text_buffer_delete(buffer, &start, &end)
+            gtk_text_buffer_end_user_action(buffer)
+        }
+        tellVim()
+        focus()
+    }
+
     func selection() -> String? {
         let buffer = gtk_text_view_get_buffer(ptr(textView))
         var start = GtkTextIter()

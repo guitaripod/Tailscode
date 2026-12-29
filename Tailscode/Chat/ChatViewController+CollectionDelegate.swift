@@ -408,14 +408,14 @@ extension ChatViewController: UIGestureRecognizerDelegate {
 
     /// A tap on the transcript puts the keyboard away — except the tap that asked for it. A card
     /// with a field in it is part of the transcript, and a finger landing in that field means to
-    /// type, not to dismiss.
+    /// type, not to dismiss. One on a 3D model names a part of it in the box.
     func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch
     ) -> Bool {
         guard gestureRecognizer === transcriptDismissTap else { return true }
         var view = touch.view
         while let candidate = view {
-            if Self.takesTyping(candidate) { return false }
+            if Self.takesTyping(candidate) || candidate is Model3DFrameView { return false }
             view = candidate.superview
         }
         return true

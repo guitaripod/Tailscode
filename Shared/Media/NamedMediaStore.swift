@@ -102,7 +102,7 @@ final class NamedMediaStore {
         if let known = states[key] {
             guard force, case .failed = known else { return }
         }
-        guard let backend, let kind = MediaKind.of(file), kind != .picture else { return }
+        guard let backend, let kind = MediaKind.of(file), kind.isPlayed else { return }
         states[key] = .reading
         if force { announce(key) }
         Task { [weak self] in

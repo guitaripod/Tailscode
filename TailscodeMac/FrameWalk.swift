@@ -129,6 +129,10 @@
             case "system":
                 ThemeSelection.setThemeID(ThemeSelection.systemID)
                 return "THEME system"
+            case "light", "dark":
+                UserDefaults.standard.register(defaults: [ThemeSelection.appearanceKey: name])
+                MacTheme.Chrome.apply()
+                return "THEME \(name)"
             default:
                 ThemeSelection.setThemeID(name)
                 return "THEME \(name)"

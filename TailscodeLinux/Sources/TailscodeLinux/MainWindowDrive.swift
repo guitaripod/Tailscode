@@ -503,6 +503,8 @@ extension MainWindow {
                 FileHandle.standardOutput.write(
                     Data("TERMFOCUS \(self.terminal.ownsFocus(in: window))\n".utf8))
             }
+        case "model3d":
+            self.activePane.driveModel3D(argument)
         case "bandagents":
             self.activePane.bandState.openMenu(id: "agents")
         case "pad", "padkind", "padstate":

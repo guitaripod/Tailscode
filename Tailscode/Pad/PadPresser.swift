@@ -137,6 +137,10 @@ enum PadPresser {
     /// Turns a slider, a switch of several choices or anything else that goes up and down one step.
     @discardableResult
     static func turn(_ thing: PadThing, _ way: PadDirection) -> Bool {
+        if case .press(let press) = thing.kind, let view = press.view {
+            way == .right ? view.accessibilityIncrement() : view.accessibilityDecrement()
+            return true
+        }
         guard case .control(let control) = thing.kind else { return false }
         switch control {
         case let segments as UISegmentedControl: return turn(segments, way, wraps: false)

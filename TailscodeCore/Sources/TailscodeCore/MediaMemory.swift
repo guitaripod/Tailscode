@@ -116,6 +116,6 @@ public enum MediaLoop {
 /// (``AgentChatsGate``).
 public enum TailscodeClientFeatures {
     public static func declare() {
-        ClientFeatures.declare([ClientFeatures.mediaByPath, ClientFeatures.permissions])
+        ClientFeatures.declare([ClientFeatures.mediaByPath, ClientFeatures.modelsByPath, ClientFeatures.permissions])
     }
 }

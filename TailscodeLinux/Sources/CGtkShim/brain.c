@@ -526,6 +526,11 @@ static void aspect_measure(
     *natural_baseline = -1;
 }
 
+static GtkSizeRequestMode aspect_request_mode(GtkWidget *widget) {
+    (void)widget;
+    return GTK_SIZE_REQUEST_HEIGHT_FOR_WIDTH;
+}
+
 static void aspect_allocate(GtkWidget *widget, int width, int height, int baseline) {
     (void)baseline;
     TailscodeAspect *self = TAILSCODE_ASPECT(widget);
@@ -547,6 +552,7 @@ static void aspect_dispose(GObject *object) {
 
 static void tailscode_aspect_class_init(TailscodeAspectClass *klass) {
     GtkWidgetClass *widget_class = GTK_WIDGET_CLASS(klass);
+    widget_class->get_request_mode = aspect_request_mode;
     widget_class->measure = aspect_measure;
     widget_class->size_allocate = aspect_allocate;
     G_OBJECT_CLASS(klass)->dispose = aspect_dispose;

@@ -93,6 +93,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case compactActivity
     case imageParts
     case mediaByPath
+    case models3D
     case imageViewer
     case pictureFlight
     case pictureActions

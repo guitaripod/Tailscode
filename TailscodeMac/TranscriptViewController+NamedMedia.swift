@@ -159,7 +159,7 @@ extension TranscriptViewController {
         }
     }
 
-    private static func freeName(_ name: String, in folder: URL) -> URL {
+    static func freeName(_ name: String, in folder: URL) -> URL {
         let first = folder.appendingPathComponent(name)
         guard FileManager.default.fileExists(atPath: first.path) else { return first }
         let stem = (name as NSString).deletingPathExtension

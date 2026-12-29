@@ -1075,3 +1075,5 @@ void tailscode_preferences_page_insert_placing(
 #include "padsdl.h"
 #include "runner.h"
 #include "launcher.h"
+#include "modelstage.h"
+#include "modelhands.h"

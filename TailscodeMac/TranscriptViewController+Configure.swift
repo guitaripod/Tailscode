@@ -92,7 +92,11 @@ extension TranscriptViewController {
         composer.maySteer = { [weak self] words, action in
             self?.maySteer(sending: words, message: self?.composer.plainMessage, action) ?? false
         }
-        composer.onWordsChanged = { [weak self] in self?.refreshAnswerCard() }
+        composer.onWordsChanged = { [weak self] in
+            guard let self else { return }
+            self.refreshAnswerCard()
+            self.modelDesk.draftMoved(self.composer.currentText)
+        }
         composer.peerUncommitted = { [weak self] in self?.git?.snapshot.changedTotal ?? 0 }
         composer.onRunCommand = { [weak self] command, arguments, model, effort in
             guard let self, let conversation = self.conversation,
@@ -348,6 +352,7 @@ extension TranscriptViewController {
             self?.noteImageWanted(reference, key: key)
         }
         wireNamedMedia()
+        wireModels()
         context.isImageRefused = { [weak self] key in
             self?.refusedImages.contains(key) ?? false
         }

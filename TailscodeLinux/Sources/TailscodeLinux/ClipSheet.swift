@@ -609,7 +609,7 @@ final class ClipSheet: @unchecked Sendable {
     }
 
     /// The file's own name in Downloads, numbered when one of that name is already there.
-    private static func freeName(_ name: String) -> String {
+    static func freeName(_ name: String) -> String {
         let downloads = DesktopGuard.downloads
         guard FileManager.default.fileExists(atPath: downloads.appendingPathComponent(name).path) else {
             return name

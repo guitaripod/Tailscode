@@ -262,6 +262,10 @@ final class ChatPane: @unchecked Sendable {
     var lastFullCount = 0
 
     let context = TranscriptContext()
+    /// The 3D models its transcript shows and the one open beside it.
+    lazy var models3D = Model3DDesk(self)
+    /// The transcript, with whatever is open beside it.
+    var transcriptPaned: UnsafeMutablePointer<GtkWidget>?
     /// The turns drawn as heads: which one is open, which list their rows, the widgets alive.
     let brains = BrainHost()
     var liveDemoTicket = 0

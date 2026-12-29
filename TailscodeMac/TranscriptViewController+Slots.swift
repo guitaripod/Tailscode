@@ -11,7 +11,7 @@ extension TranscriptViewController {
         identityGlass?.isHidden = !visible
         identityStrip?.isHidden = !visible
         refreshIdentity()
-        if changed { view.needsLayout = true }
+        if changed { chatSide.needsLayout = true }
     }
 
     /// What the tiling adds to the pane's name: a pin when the person asked to keep it live, and
@@ -102,12 +102,12 @@ extension TranscriptViewController {
             if video == nil {
                 let slot = VideoSlotView(target: target)
                 slot.translatesAutoresizingMaskIntoConstraints = false
-                view.addSubview(slot, positioned: .below, relativeTo: identityGlass)
+                chatSide.addSubview(slot, positioned: .below, relativeTo: identityGlass)
                 NSLayoutConstraint.activate([
-                    slot.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                    slot.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-                    slot.topAnchor.constraint(equalTo: view.topAnchor),
-                    slot.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+                    slot.leadingAnchor.constraint(equalTo: chatSide.leadingAnchor),
+                    slot.trailingAnchor.constraint(equalTo: chatSide.trailingAnchor),
+                    slot.topAnchor.constraint(equalTo: chatSide.topAnchor),
+                    slot.bottomAnchor.constraint(equalTo: chatSide.bottomAnchor),
                 ])
                 video = slot
                 slot.onChange = { [weak self] in
@@ -131,12 +131,12 @@ extension TranscriptViewController {
         if page == nil {
             let slot = WebSlotView(target: target)
             slot.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(slot, positioned: .below, relativeTo: identityGlass)
+            chatSide.addSubview(slot, positioned: .below, relativeTo: identityGlass)
             NSLayoutConstraint.activate([
-                slot.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                slot.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-                slot.topAnchor.constraint(equalTo: view.topAnchor),
-                slot.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+                slot.leadingAnchor.constraint(equalTo: chatSide.leadingAnchor),
+                slot.trailingAnchor.constraint(equalTo: chatSide.trailingAnchor),
+                slot.topAnchor.constraint(equalTo: chatSide.topAnchor),
+                slot.bottomAnchor.constraint(equalTo: chatSide.bottomAnchor),
             ])
             page = slot
             slot.onChange = { [weak self] in
@@ -162,12 +162,12 @@ extension TranscriptViewController {
         if draw == nil {
             let slot = DrawSlotView(endpoint: endpoint, pane: place ?? paneID)
             slot.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(slot, positioned: .below, relativeTo: identityGlass)
+            chatSide.addSubview(slot, positioned: .below, relativeTo: identityGlass)
             NSLayoutConstraint.activate([
-                slot.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                slot.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-                slot.topAnchor.constraint(equalTo: view.topAnchor),
-                slot.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+                slot.leadingAnchor.constraint(equalTo: chatSide.leadingAnchor),
+                slot.trailingAnchor.constraint(equalTo: chatSide.trailingAnchor),
+                slot.topAnchor.constraint(equalTo: chatSide.topAnchor),
+                slot.bottomAnchor.constraint(equalTo: chatSide.bottomAnchor),
             ])
             draw = slot
             slot.onChange = { [weak self] in
@@ -196,12 +196,12 @@ extension TranscriptViewController {
             let slot = PreviewSlotView(
                 target: target, fixedHost: fixedHost, runs: runs, secrets: secrets)
             slot.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(slot, positioned: .below, relativeTo: identityGlass)
+            chatSide.addSubview(slot, positioned: .below, relativeTo: identityGlass)
             NSLayoutConstraint.activate([
-                slot.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                slot.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-                slot.topAnchor.constraint(equalTo: view.topAnchor),
-                slot.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+                slot.leadingAnchor.constraint(equalTo: chatSide.leadingAnchor),
+                slot.trailingAnchor.constraint(equalTo: chatSide.trailingAnchor),
+                slot.topAnchor.constraint(equalTo: chatSide.topAnchor),
+                slot.bottomAnchor.constraint(equalTo: chatSide.bottomAnchor),
             ])
             preview = slot
             slot.onChange = { [weak self] in
@@ -212,7 +212,7 @@ extension TranscriptViewController {
             slot.onOpened = { [weak self] in self?.slotOpened() }
             setChatFurnitureVisible(false)
             if isParked { slot.park() }
-            view.needsLayout = true
+            chatSide.needsLayout = true
         } else if let target {
             preview?.point(at: target)
         } else {
@@ -286,10 +286,11 @@ extension TranscriptViewController {
             return
         }
         guard furnitureHidden.isEmpty else { return }
+        modelDesk.leave()
         calls.leave(because: "something else took the pane")
         hoverBar.dismiss()
         railController.dismiss()
-        furnitureHidden = view.subviews.filter { subview in
+        furnitureHidden = chatSide.subviews.filter { subview in
             subview !== identityGlass && subview !== page && subview !== draw
                 && subview !== preview && !subview.isHidden && !isVideoSlot(subview)
         }

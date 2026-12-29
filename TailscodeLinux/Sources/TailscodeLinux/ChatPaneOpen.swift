@@ -61,6 +61,7 @@ extension ChatPane {
         trail.visit(ChatTarget(contextID: entry.profileID, sessionID: entry.session.id))
         host?.stopWatching(SessionPinStore.key(entry.profileID, entry.session.id))
         MediaDeck.shared.release(owner: ObjectIdentifier(self))
+        models3D.leave()
         let previousEntry = self.entry
         let previousPresence = presence
         if let previousEntry, previousPresence.isInFlight {
@@ -431,6 +432,7 @@ extension ChatPane {
         if let missesObserver { NotificationCenter.default.removeObserver(missesObserver) }
         missesObserver = nil
         MediaDeck.shared.release(owner: ObjectIdentifier(self))
+        models3D.leave()
         dictation.shutdown()
         stashDraft()
         letGoUnserved()

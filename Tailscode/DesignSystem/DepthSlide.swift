@@ -491,13 +491,13 @@ extension DepthSlide: UIGestureRecognizerDelegate {
     }
 
     /// Whether something under the finger on the page keeps a sideways drag for itself: a slider, a
-    /// switch, or a strip that scrolls sideways and still has room to scroll the way the swipe back
+    /// switch, a 3D model, or a strip that scrolls sideways and still has room to scroll the way the swipe back
     /// goes.
     private static func keepsSwipeBack(_ view: UIView, on surface: UIView) -> Bool {
         let backward = -trailingToLeading(for: surface)
         var current: UIView? = view
         while let candidate = current, candidate !== surface {
-            if candidate is UISlider || candidate is UISwitch { return true }
+            if candidate is UISlider || candidate is UISwitch || candidate is Model3DFrameView { return true }
             if let strip = candidate as? UIScrollView, strip.isScrollEnabled {
                 let inset = strip.adjustedContentInset
                 let across = strip.contentSize.width + inset.left + inset.right > strip.bounds.width + 0.5

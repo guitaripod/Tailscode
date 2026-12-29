@@ -241,6 +241,8 @@
                 say(StudioDrive.viewer())
             case "media":
                 say(main?.transcript.inlineVideo(argument) ?? "MEDIA no window")
+            case "model3d":
+                say(main?.transcript.driveModel(argument) ?? "MODEL3D no window")
             case "viewerclose":
                 (MediaViewer.shared.surface?.toolbar.trailing.last as? NSButton)?.performClick(nil)
             case "viewerscrim":

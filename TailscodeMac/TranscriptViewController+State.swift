@@ -84,6 +84,7 @@ extension TranscriptViewController {
             confirmed.removeAll { $0.key.hasPrefix("echo:") }
         }
         lastFullRows = confirmed
+        modelDesk.transcriptMoved()
         if let entry {
             rememberRows(confirmed, for: SessionPinStore.key(entry.profileID, entry.session.id))
         }

@@ -101,6 +101,13 @@ final class TranscriptContext {
     var studioMedia: ((FileReference, StudioErrand, Double?) -> Void)?
     /// A hand on a song's bar: the fraction of its length to play from.
     var seekMedia: ((FileReference, Double) -> Void)?
+    /// A 3D model an agent named, to be read (`Model3DShelf`); `true` reads a failed one again.
+    var requestModel: ((FileReference, Bool) -> Void)?
+    /// The frame the row of this key shows its model in: the live one keeps standing while its row is
+    /// built again.
+    var modelFrame: ((FileReference, Model3DShelf.Held, String) -> Model3DFrameView?)?
+    /// What a drag of a model's file carries.
+    var modelDrag: ((FileReference) -> (any NSPasteboardWriting)?)?
     /// Whether a picture's bytes arrived and would not decode, so its row settles as a filename.
     var isImageRefused: ((String) -> Bool)?
     var requestSubagent: ((ToolCall) -> Void)?

@@ -6,6 +6,11 @@ public enum MediaKind: String, Sendable, CaseIterable {
     case picture
     case video
     case audio
+    /// A 3D model, which a client shows as something to turn (`Model3DReading`).
+    case model
+
+    /// Whether a player opens it, rather than an eye or a hand.
+    public var isPlayed: Bool { self == .video || self == .audio }
 
     /// The kind and type a path's extension names, or nil for anything that is not media.
     public static func of(path: String) -> (kind: MediaKind, mime: String)? {
@@ -21,6 +26,7 @@ public enum MediaKind: String, Sendable, CaseIterable {
         if mime.hasPrefix("image/") { return .picture }
         if mime.hasPrefix("video/") { return .video }
         if mime.hasPrefix("audio/") { return .audio }
+        if mime.hasPrefix("model/") { return .model }
         return (file.filename ?? file.path).flatMap { of(path: $0)?.kind }
     }
 
@@ -49,6 +55,11 @@ public enum MediaKind: String, Sendable, CaseIterable {
         "wav": (.audio, "audio/wav"), "flac": (.audio, "audio/flac"), "ogg": (.audio, "audio/ogg"),
         "oga": (.audio, "audio/ogg"), "opus": (.audio, "audio/ogg"), "aif": (.audio, "audio/aiff"),
         "aiff": (.audio, "audio/aiff"), "caf": (.audio, "audio/x-caf"),
+        "blend": (.model, "model/x-blend"), "usdz": (.model, "model/vnd.usdz+zip"),
+        "usd": (.model, "model/vnd.usd"), "usda": (.model, "model/vnd.usd"),
+        "usdc": (.model, "model/vnd.usd"), "glb": (.model, "model/gltf-binary"),
+        "gltf": (.model, "model/gltf+json"), "fbx": (.model, "model/x-fbx"),
+        "obj": (.model, "model/obj"), "stl": (.model, "model/stl"), "ply": (.model, "model/x-ply"),
     ]
 }
 
@@ -132,8 +143,12 @@ public enum MediaMentions {
                 let names = scans.handedPictures.scan(of: messages[index], at: index, toolPictureNames)
                 if !names.isEmpty { handed.formUnion(names) }
             }
+            let folded = Model3DSiblings.folded(
+                order.compactMap { path in
+                    turnPlacements[path].flatMap { $0.kind == .model ? (path, $0.isMade) : nil }
+                })
             for path in order {
-                guard let placement = turnPlacements[path] else { continue }
+                guard let placement = turnPlacements[path], !folded.contains(path) else { continue }
                 if !placement.isMade, placement.kind == .picture,
                     handed.contains(ServerFileName.of(path))
                 {

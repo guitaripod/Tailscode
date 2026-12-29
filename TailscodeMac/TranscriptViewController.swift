@@ -112,7 +112,7 @@ final class TranscriptViewController: NSViewController {
         didSet {
             guard padRoom != oldValue else { return }
             composerFoot?.constant = -MacTheme.Spacing.m - padRoom
-            view.needsLayout = true
+            chatSide.needsLayout = true
         }
     }
     var jumpGlass: NSView?
@@ -324,6 +324,11 @@ final class TranscriptViewController: NSViewController {
     var namedMediaShapes: [String: String] = [:]
     var namedMediaObserver: NSObjectProtocol?
     var missesObserver: NSObjectProtocol?
+    /// The 3D models of this chat, and the one that is open.
+    private(set) lazy var modelDesk = Model3DDesk(self)
+    /// The chat's half of the pane, which is all of it while no model is open.
+    let chatSide = ChatSideView()
+    private(set) lazy var modelRoom = Model3DRoomView(chat: chatSide)
     /// The song this pane started, which stops when the pane shows another chat or closes.
     var namedSong: String?
     /// Pictures a row has asked for and the transcript has not yet judged worth fetching: held here
@@ -372,15 +377,17 @@ final class TranscriptViewController: NSViewController {
     var agentStreamSessionID: String?
 
     override func loadView() {
-        let container = DropForwardingView()
-        container.owner = self
+        let container = chatSide
         container.wantsLayer = true
-        container.layer?.backgroundColor = MacTheme.Color.canvas.cgColor
+        container.onLayout = { [weak self] in self?.layChrome() }
+        let room = modelRoom
+        room.owner = self
+        room.layer?.backgroundColor = MacTheme.Color.canvas.cgColor
 
         configureCanvas()
         configureScroll()
         container.addSubview(scrollView)
-        sky.install(under: container)
+        sky.install(under: room)
 
         emptyLabel.stringValue = Localized.text("Pick a conversation")
         emptyLabel.font = MacTheme.Ramp.font(.panelLabel)
@@ -518,7 +525,7 @@ final class TranscriptViewController: NSViewController {
         identityBesideFind = identity.trailingAnchor.constraint(
             lessThanOrEqualTo: findBar.leadingAnchor, constant: -MacTheme.Spacing.m)
         identityBesideFind?.isActive = !findBar.isHidden
-        view = container
+        view = room
         wireContext()
         beginLifetime()
     }
@@ -561,10 +568,9 @@ final class TranscriptViewController: NSViewController {
 
     /// The scroll view owns its insets so content can run underneath the floating glass: the top
     /// inset tracks the toolbar and the identity strip, the bottom one tracks the composer capsule.
-    override func viewDidLayout() {
-        super.viewDidLayout()
+    private func layChrome() {
         let bottom = (composerGlass?.frame.height ?? 0) + MacTheme.Spacing.m + MacTheme.Spacing.l + padRoom
-        let safe = view.safeAreaInsets.top + MacTheme.Spacing.s
+        let safe = chatSide.safeAreaInsets.top + MacTheme.Spacing.s
         let strip: CGFloat =
             identityGlass.map { $0.isHidden ? 0 : $0.fittingSize.height + MacTheme.Spacing.s } ?? 0
         let foot = strip > 0 ? safe + strip : 0

@@ -231,6 +231,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
         DraftStore.record(keptComposerDraft, for: draftScope)
         predictionBoxChanged()
         updateComposerPalette(for: text)
+        modelDesk.draftMoved(text)
         guard !isApplyingEnhancedPrompt else { return }
         enhancement.updateInput(text)
         enhanceOverlay?.requestDismiss()

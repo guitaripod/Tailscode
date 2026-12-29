@@ -45,6 +45,10 @@ final class ChatViewController: UIViewController {
     var rowsByID: [String: ChatRow] = [:]
     /// The conversation the rows were last built from, for what is asked of its pictures.
     var pictureSource: (messages: [ChatMessage], turnOpen: Bool)?
+    /// The 3D models of this chat, and the one that is open: over the chat, or beside it in a panel.
+    lazy var modelDesk = Model3DDesk(self)
+    weak var openModel: Model3DViewController?
+    var modelPanel: Model3DViewController?
     /// The feed of what the model saw, while it is up, and the line of the transcript it last read.
     weak var pictureFeed: PictureFeedViewController?
     var pictureFeedLine: PictureFeedLine?
@@ -794,17 +798,7 @@ final class ChatViewController: UIViewController {
         if !setAsideUnread { SessionSeenStore.markSeen(viewModel.session.id) }
         viewModel.stopSubagentTracking()
         callController.screenGone()
-        if !isChangingColumns { terminalReveal.uninstall() }
-        if !isChangingColumns, isCoveredByAnotherChat {
-            callController.chatLeft()
-            NamedMediaStore.shared.stop()
-        }
-        if !isChangingColumns,
-            isMovingFromParent || isBeingDismissed || navigationController?.isBeingDismissed == true
-        {
-            NamedMediaStore.shared.stop()
-            releaseConversation()
-        }
+        if !isChangingColumns { letGoOfWhatWasLeft() }
     }
 
     override func viewDidLayoutSubviews() {

@@ -173,6 +173,7 @@ struct PadFinder {
         switch kind {
         case .control(let control):
             return control is UISlider || control is UISegmentedControl || control.accessibilityTraits.contains(.adjustable)
+        case .press(let press): return press.view?.accessibilityTraits.contains(.adjustable) == true
         case .text(let text): return text.isFirstResponder && text.hasText
         default: return false
         }

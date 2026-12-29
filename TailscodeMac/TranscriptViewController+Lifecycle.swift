@@ -14,6 +14,7 @@ extension TranscriptViewController {
         beginOpenJourney()
         onStopWatch?(TileRuntime.key(entry))
         stopNamedSong()
+        modelDesk.leave()
         keepPage(of: self.entry)
         handToWatchIfInFlight()
         detachLive()
@@ -182,6 +183,7 @@ extension TranscriptViewController {
     /// away, and the chat it belongs to can be opened again anywhere.
     func shutdownPane() {
         stopNamedSong()
+        modelDesk.leave()
         if let namedMediaObserver { NotificationCenter.default.removeObserver(namedMediaObserver) }
         namedMediaObserver = nil
         if let missesObserver { NotificationCenter.default.removeObserver(missesObserver) }

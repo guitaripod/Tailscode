@@ -85,6 +85,7 @@ enum ParityManifest {
         case .compactActivity: return .implemented("ToolRowView.makeRun")
         case .imageParts: return .implemented("ImageStore")
         case .mediaByPath: return .implemented("InlineVideoStage")
+        case .models3D: return .implemented("Model3DRowView")
         case .imageViewer: return .implemented("MediaViewer")
         case .pictureFlight: return .implemented("FlightPictureView")
         case .pictureActions: return .implemented("PictureDesk.menu")

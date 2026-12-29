@@ -64,6 +64,7 @@ extension ChatPane {
         refreshUltracodeAura()
         let rows = fullRows(from: rows, state: state)
         lastFullRows = rows
+        models3D.transcriptMoved(rows)
         noteDoubledRows(rows)
         let turnOpen = pending.turnIsOpen(running: state.status == .running)
         let turnEnded = context.turnOpen && !turnOpen
