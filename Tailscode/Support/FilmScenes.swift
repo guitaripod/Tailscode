@@ -13,7 +13,7 @@ import UserNotifications
     /// `allow` answers one that asks before its last step, `voice` speaks one and `show` sends one with a picture, `diff`
     /// reads a change,
     /// `terminal` uses a shell, `models` looks through them, `usage` reads the limits, `board` goes over every machine, and
-    /// `ask` and `night` run turns on the Lock Screen. A scene is set first and then waits for a file named `roll` in
+    /// `ask` and `night` run turns on the Lock Screen, and `guests` has two models talk to each other (`FilmGuests`). A scene is set first and then waits for a file named `roll` in
     /// `TAILSCODE_CUE_DIR`, so a recording holds nothing else, and leaves `cut` there when it is over. On the way it leaves
     /// a file for each moment a film is cut by, with the time it came, and `TAILSCODE_FILM_END` names the one it need not
     /// go past. `MIDGAR_FILM_SLOW` slows all of it that is filmed, the scripted answers too. For a photograph `TAILSCODE_FILM_STILL` names
@@ -72,6 +72,7 @@ import UserNotifications
             case "approve": await approve()
             case "ask": await ask()
             case "night": await night()
+            case "guests": await guests()
             default: MidgarLog.info("film: no scene \(scene)", category: .ui)
             }
             mark("cut")
@@ -194,11 +195,69 @@ import UserNotifications
             return nil
         }
 
-        private func open(_ talk: FilmTalk) -> ChatViewController? {
+        /// Two models over one question: Opus is called into a chat that a model of one's own runs, they settle it between
+        /// them, and then Opus is asked once more, picked from the list an `@` opens.
+        private func guests() async {
+            let talk = FilmGuests()
+            guard let chat = open(talk.backend, talk.session, on: "studio") else { return }
+            await wait(2.5)
+            await roll()
+            talk.callIn()
+            await talk.say(.guest, "No. It reads the whole photo before it draws anything.\n\n@gemma-4 does a small one freeze too?", after: .read)
+            talk.handOver(from: .guest)
+            await moment("answered")
+            await talk.say(.own, "It does. I was wrong about the size.\n\n@opus who fixes it, you or me?", after: .measure)
+            talk.handOver(from: .own)
+            await moment("admitted")
+            await talk.say(.guest, "@gemma-4 you do. Load it in the background, and I'll check your work.")
+            talk.handOver(from: .guest)
+            await talk.say(.own, "Done. It loads in the background now.\n\n@opus how does it look?", after: .fix)
+            talk.handOver(from: .own)
+            await moment("fixed")
+            await talk.say(.guest, "Good. It opens at once, and the tests pass.", after: .test)
+            talk.rest()
+            await moment("settled")
+            await wait(0.8)
+            await mention("opus", then: FilmGuests.again, in: chat)
+            await moment("called")
+            await talk.say(.guest, "Very. It was wrong once, and it said so itself.\n\n@gemma-4 good work.")
+            talk.handOver(from: .guest)
+            await talk.say(.own, "Thanks. Bring me the next one.")
+            talk.rest()
+            await wait(2)
+        }
+
+        /// Types an `@` and the start of a name, takes the model it finds, and sends `words` to it.
+        private func mention(_ name: String, then words: String, in chat: ChatViewController) async {
+            let box = chat.composer.textView
+            box.becomeFirstResponder()
+            await wait(0.6)
+            for letter in "@" + name.prefix(2) {
+                box.insertText(String(letter))
+                await wait(letter == "@" ? 0.7 : 0.12)
+            }
+            await wait(0.5)
+            guard let found = chat.peerCandidates.first(where: { $0.pickable && $0.chip.name == "Opus" }) else {
+                MidgarLog.info("film: no model called \(name)", category: .ui)
+                return
+            }
+            chat.acceptPeer(found)
+            await wait(0.3)
+            for letter in words {
+                box.insertText(String(letter))
+                await wait(0.03)
+            }
+            await wait(0.6)
+            chat.composer.triggerSend()
+            chat.tourDismissKeyboard()
+        }
+
+        private func open(_ talk: FilmTalk) -> ChatViewController? { open(talk.backend, talk.session, on: talk.machine) }
+
+        private func open(_ backend: any CodingAgentBackend, _ session: AgentSession, on machine: String) -> ChatViewController? {
             guard let stack else { return nil }
             let chat = ChatViewController(
-                viewModel: ChatViewModel(
-                    backend: talk.backend, session: talk.session, contextID: DemoWorld.claudeProfile.id, serverName: talk.machine))
+                viewModel: ChatViewModel(backend: backend, session: session, contextID: DemoWorld.claudeProfile.id, serverName: machine))
             ChatNavigator.shared.push(chat, on: stack, animated: false)
             return chat
         }

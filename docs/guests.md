@@ -32,6 +32,7 @@ One model speaks at a time. `Floor` in the server keeps whose turn it is:
 - **The mark in the face's corner says what it is doing** (`VoiceAct`): thinking, reading, searching, editing, running, answering, a raised hand while it waits for the person. Once it is done the mark says what the turn came to: it answered, looked something up, changed files, or asked back.
 - **A model that answers another one** has that one's face beside its own, joined by a thread. A light runs along it while the model speaks. It is still afterwards, and with Reduce Motion on.
 - **A press on a guest's line** puts its chip into the box, so the next words go to it.
+- **What the models say to each other never folds.** A short line of an agent's gives way to its next one (`CleanUpdates`), but only within one model's turn: the run ends where the floor passes on.
 - **A guest has no card**, except while it waits for the person or its machine is away: the approval and the reason have to be somewhere (`PeerSeat.carded`).
 
 ## 5. Wire contracts (each is added to, never renamed)
@@ -51,3 +52,5 @@ An older client shows a guest's words as answers of the chat, without the name. 
 ## 6. Seeing it without a server
 
 `TAILSCODE_DEMO_GUESTS=1` puts the chat "Why does the upscaler stall?" into the demo world (`demo-guests`), and any message that opens with a model there is answered by it.
+
+`TAILSCODE_FILM=guests` (a debug build of the iPhone app) plays a whole talk by itself, for a camera: Gemma is wrong, Opus is called in, they settle it, and Opus is picked from the `@` list and asked once more (`FilmGuests`).
