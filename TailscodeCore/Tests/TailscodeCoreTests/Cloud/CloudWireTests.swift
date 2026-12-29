@@ -38,7 +38,7 @@ struct CloudWireTests {
             (403, "cloud_closed", .closed), (429, "cloud_full", .full), (429, "picture_limit", .limit),
             (402, "insufficient_credits", .short), (403, "consent_needed", .consent), (403, "device_unknown", .device),
             (503, "guard_unavailable", .check), (503, "provider_unavailable", .down), (410, "picture_gone", .gone),
-            (409, "key_reused", .other), (400, "invalid_request", .wrong), (413, "too_large", .wrong),
+            (409, "key_reused", .other), (451, "unavailable_in_region", .away), (400, "invalid_request", .wrong), (413, "too_large", .wrong),
         ])
     func codes(status: Int, code: String, kind: CloudRefusal.Kind) {
         let answer = answer(status, #"{"error":{"message":"m","code":"\#(code)","until":"2026-12-30T00:00:00Z","balance":3}}"#)

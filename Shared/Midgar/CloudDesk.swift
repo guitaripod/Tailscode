@@ -77,7 +77,7 @@ extension CloudDesk {
             http: configuration, identity: services.identity, purchasing: services.store)
         listen()
         guard !isPosed else { return }
-        catalog = isHere ? ImageGenStore.cloudCatalog() : .none
+        catalog = ImageGenStore.cloudCatalog()
         standing = ImageGenStore.cloudStanding()
         ImageGenQueue.shared.paint(with: client, catalog: catalog)
         if catalog.isOffered { tell() }
@@ -90,14 +90,9 @@ extension CloudDesk {
         String(pack.rawValue.dropFirst("com.guitaripod.tailscode.".count))
     }
 
-    /// Whether the companies that paint serve the country this device is in.
-    private var isHere: Bool { MidgarModelRegion.shared.modelsAvailable }
-
     private func listen() {
-        for name in [ProAccess.didChange, MidgarModelRegion.didChangeNotification] {
-            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainThread.call { self?.look(force: true) }
-            }
+        NotificationCenter.default.addObserver(forName: ProAccess.didChange, object: nil, queue: .main) { [weak self] _ in
+            MainThread.call { self?.look(force: true) }
         }
         ImageGenQueue.shared.watch { event in
             DispatchQueue.main.async { MainThread.call { CloudDesk.shared.hear(event) } }
@@ -155,8 +150,8 @@ extension CloudDesk {
     private func take(_ catalog: Result<CloudCatalog, any Error>, _ standing: Result<CloudStanding, any Error>) {
         guard !isPosed else { return }
         if case .success(let fresh) = catalog {
-            ImageGenStore.remember(cloudCatalog: isHere ? fresh : .none)
-            self.catalog = isHere ? fresh : .none
+            ImageGenStore.remember(cloudCatalog: fresh)
+            self.catalog = fresh
         }
         switch standing {
         case .success(let fresh):

@@ -100,7 +100,7 @@ One page of the app's own (`CloudBalanceViewController`, `CloudBalanceSheet` on 
 | | |
 | --- | --- |
 | Linux, the direct Mac build | They sell nothing and hold no Midgar ID, so Cloud is never offered: `.gap` and `.varies` in the manifests with that reason |
-| Countries where `MidgarModelRegion` says no | Not offered, and nothing says so |
+| Countries Google, OpenAI or Anthropic do not serve (mainland China, Hong Kong, Macau, Russia, Belarus, Iran and seven more: `services/intelligence/src/region.rs`) | The server's catalog is empty there and every picture is refused with 451, so Cloud, the packs and Pro's twenty are named nowhere. The app itself is not sold in mainland China |
 | The demo world | Cloud paints a staged picture, sends nothing and counts nothing, and is there only where this copy would be offered the real one |
 | The model catalog comes back empty | Cloud is gone from every copy at once, without a release. Balances stay visible |
 
