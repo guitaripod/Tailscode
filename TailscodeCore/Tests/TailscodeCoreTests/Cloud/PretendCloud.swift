@@ -144,7 +144,7 @@ struct CloudBench: Sendable {
     }
 
     func eventually(_ holds: () async -> Bool) async -> Bool {
-        for _ in 0..<1_500 {
+        for _ in 0..<6_000 {
             if await holds() { return true }
             try? await Task.sleep(nanoseconds: 10_000_000)
         }

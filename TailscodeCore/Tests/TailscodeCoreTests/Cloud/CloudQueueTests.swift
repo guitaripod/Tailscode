@@ -105,12 +105,24 @@ struct CloudQueueTests {
         #expect(await bench.cloud.calls[before] == .collect(job.remoteID))
     }
 
-    @Test("Without a network it gives up sooner, and can be stopped, because nothing left the device")
-    func unreached() async throws {
-        let bench = CloudBench(PretendCloud(paints: [CloudAnswer](repeating: .unreached, count: 400)), givesUpAfter: 1.5)
+    @Test("Without a network it can be stopped, because nothing left the device")
+    func unreachedCanStop() async throws {
+        let bench = CloudBench(PretendCloud(paints: [CloudAnswer](repeating: .unreached, count: 4_000)), givesUpAfter: 600)
         defer { bench.clear() }
         let job = try #require(bench.ask("a red door").first)
         #expect(await bench.eventually { bench.queue.job(job.id)?.silentSince != nil && bench.queue.job(job.id)?.canStop == true })
+        #expect(await bench.eventually {
+            bench.queue.stop(job.id)
+            return bench.queue.out.isEmpty
+        })
+        #expect(bench.landings.isEmpty)
+    }
+
+    @Test("Without a network it gives up sooner")
+    func unreached() async throws {
+        let bench = CloudBench(PretendCloud(paints: [CloudAnswer](repeating: .unreached, count: 400)))
+        defer { bench.clear() }
+        let job = try #require(bench.ask("a red door").first)
         #expect(await bench.eventually { bench.queue.job(job.id)?.refusal?.kind == .silent })
         #expect(bench.queue.job(job.id)?.attempted == false)
         #expect(await !bench.cloud.calls.contains(.collect(job.remoteID)))
@@ -151,12 +163,14 @@ struct CloudQueueTests {
         defer { bench.clear() }
         let first = try #require(bench.ask("a red door").first)
         #expect(await bench.eventually { bench.queue.job(first.id)?.refusal == full })
-        bench.queue.postpone(first.id, until: Date().addingTimeInterval(0.6))
+        bench.queue.postpone(first.id, until: Date().addingTimeInterval(3_600))
         #expect(bench.queue.out.isEmpty && bench.queue.postponed.count == 1)
         #expect(ImageGenOverview(bench.queue.everything).isIdle, "nothing outside the app says it is at work")
         let second = try #require(bench.ask("a blue door").first)
         #expect(await bench.eventually { bench.landings.count == 1 })
         #expect(bench.landings.first?.job.id == second.id)
+        #expect(bench.queue.postponed.map(\.id) == [first.id])
+        bench.queue.postpone(first.id, until: Date().addingTimeInterval(0.2))
         #expect(await bench.eventually { bench.landings.count == 2 })
         #expect(bench.landings.last?.job.id == first.id)
     }
