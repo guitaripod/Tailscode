@@ -5,6 +5,7 @@
   "ask": "Make me a little robot in Blender.",
   "made": "Here it is.",
   "change": "`Head` needs cat ears.",
+  "build": "Model the robot and light it",
   "step": "Put cat ears on the head",
   "remade": "Now it has cat ears."
 }

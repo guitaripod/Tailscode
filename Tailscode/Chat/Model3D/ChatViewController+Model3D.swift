@@ -191,12 +191,21 @@ extension ChatViewController {
             }
         }
 
-        /// One step on the last model this device can draw.
-        func driveModel(_ step: String) {
-            guard let file = modelFiles.last(where: { Model3DShelf.shared.held(for: $0) != nil }) else { return }
+        /// The last model of the chat this device can draw.
+        private var drivenFile: FileReference? { modelFiles.last { Model3DShelf.shared.held(for: $0) != nil } }
+
+        /// The view that shows it: the open one, or else its card.
+        var drivenModel: Model3DSurface? {
+            guard let file = drivenFile else { return nil }
             let shown = collectionView.visibleCells.compactMap { ($0 as? Model3DCell)?.model }
                 .first { $0.surface.file.map(Model3DShelf.key) == Model3DShelf.key(file) }
-            let surface = (modelDesk.open ?? shown)?.surface
+            return (modelDesk.open ?? shown)?.surface
+        }
+
+        /// One step on the last model this device can draw.
+        func driveModel(_ step: String) {
+            guard let file = drivenFile else { return }
+            let surface = drivenModel
             switch step.split(separator: ":").first.map(String.init) {
             case "open": modelDesk.open(file)
             case "live": surface?.wake()

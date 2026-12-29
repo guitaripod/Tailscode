@@ -19,7 +19,8 @@ import TailscodeCore
             let ask: String
             let made: String
             let change: String
-            /// What the agent does before it answers again.
+            /// What the agent does before it answers, and before it answers again.
+            let build: String?
             let step: String
             let remade: String
         }
@@ -32,13 +33,14 @@ import TailscodeCore
         let session: AgentSession
         let backend: MockBackend
 
-        init?() {
+        /// `isMade` says whether it was asked for and made before the chat is opened.
+        init?(isMade: Bool = true) {
             guard let story = Self.read(Story.self, "story"), let first = Self.view("first"), let remade = Self.view(Self.again) else { return nil }
             self.story = story
             session = AgentSession(
                 id: "film-model", agentType: .claudeCode, title: story.title, directory: (story.file as NSString).deletingLastPathComponent,
                 createdAt: Date(), updatedAt: Date(), model: "claude-opus-5", reasoningEffort: "high")
-            let past = [Self.words("asked", .user, story.ask, at: -90), Self.words("made", .assistant, Self.showing(story.made, story.file), at: -60)]
+            let past = isMade ? [Self.words("asked", .user, story.ask, at: -90), Self.words("made", .assistant, Self.showing(story.made, story.file), at: -60)] : []
             backend = MockBackend(
                 agentType: .claudeCode,
                 scripts: [
@@ -65,22 +67,34 @@ import TailscodeCore
         }
 
         /// The change was asked for by a hand: the agent is seen at work on it for a moment, and answers.
-        func work() async {
-            await pause(0.5)
-            backend.say(.messageUpserted(working(.running), replaceParts: true), in: session.id)
-            await pause(1.6)
-            backend.say(.messageUpserted(working(.completed), replaceParts: true), in: session.id)
-            await pause(0.3)
+        func work(for seconds: Double = 1.6) async {
+            await work("change", story.step, for: seconds)
             remake()
         }
 
-        private func working(_ status: ToolStatus) -> ChatMessage {
-            let command = "blender -b \((story.file as NSString).lastPathComponent) -P change.py"
+        /// It was asked for by a hand, and is made while one looks on.
+        func make(for seconds: Double) async {
+            await work("make", story.build ?? story.step, for: seconds)
+            backend.say(
+                .messageUpserted(Self.words("made", .assistant, Self.showing(story.made, story.file), at: 0), replaceParts: true), in: session.id)
+            backend.say(.status(.idle), in: session.id)
+        }
+
+        private func work(_ script: String, _ step: String, for seconds: Double) async {
+            await pause(0.5)
+            backend.say(.messageUpserted(working(script, step, .running), replaceParts: true), in: session.id)
+            await pause(seconds)
+            backend.say(.messageUpserted(working(script, step, .completed), replaceParts: true), in: session.id)
+            await pause(0.3)
+        }
+
+        private func working(_ script: String, _ step: String, _ status: ToolStatus) -> ChatMessage {
+            let command = "blender -b \((story.file as NSString).lastPathComponent) -P \(script).py"
             let call = ToolCall(
-                id: "work", name: "Bash", status: status, input: .object(["command": .string(command), "description": .string(story.step)]),
-                output: status == .completed ? "Saved" : nil, title: story.step)
+                id: script, name: "Bash", status: status, input: .object(["command": .string(command), "description": .string(step)]),
+                output: status == .completed ? "Saved" : nil, title: step)
             return ChatMessage(
-                id: "working", role: .assistant, agentType: .claudeCode, parts: [MessagePart(id: "call", kind: .tool(call))], createdAt: Date(),
+                id: "working-\(script)", role: .assistant, agentType: .claudeCode, parts: [MessagePart(id: "call-\(script)", kind: .tool(call))], createdAt: Date(),
                 completedAt: status == .completed ? Date() : nil, isStreaming: status != .completed)
         }
 

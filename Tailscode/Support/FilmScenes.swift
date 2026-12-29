@@ -14,7 +14,7 @@ import UserNotifications
     /// reads a change,
     /// `terminal` uses a shell, `models` looks through them, `usage` reads the limits, `board` goes over every machine, and
     /// `ask` and `night` run turns on the Lock Screen, `guests` has two models talk to each other (`FilmGuests`), and `model`
-    /// turns, names and changes a 3D model in the chat (`FilmModel`). A scene is set first and then waits for a file named `roll` in
+    /// turns, names and changes a 3D model in the chat (`FilmModel`), and `robot` has one made there and turns it by hand. A scene is set first and then waits for a file named `roll` in
     /// `TAILSCODE_CUE_DIR`, so a recording holds nothing else, and leaves `cut` there when it is over. On the way it leaves
     /// a file for each moment a film is cut by, with the time it came, and `TAILSCODE_FILM_END` names the one it need not
     /// go past. `MIDGAR_FILM_SLOW` slows all of it that is filmed, the scripted answers too. For a photograph `TAILSCODE_FILM_STILL` names
@@ -75,6 +75,7 @@ import UserNotifications
             case "night": await night()
             case "guests": await guests()
             case "model": await model()
+            case "robot": await robot()
             default: MidgarLog.info("film: no scene \(scene)", category: .ui)
             }
             mark("cut")
@@ -245,6 +246,108 @@ import UserNotifications
             guard !steps.contains("remake") else { return }
             while chat.viewModel.state.messages.last?.role != .user { try? await Task.sleep(for: .milliseconds(50)) }
             await film.work()
+        }
+
+        /// Something asked for and made in Blender, turned where it stands in the chat, a part of it touched and asked to be
+        /// changed, then opened, where it moves and is turned once all the way round. Between `rest` and `round` nothing but
+        /// that turn happens and it ends where it began, so the landing page lets a visitor's own hand run it.
+        private func robot() async {
+            guard let film = FilmModel(isMade: false), let chat = open(film.backend, film.session, on: "studio") else { return }
+            await wait(2.5)
+            chat.tourSetDraft("")
+            await roll()
+            await wait(0.3)
+            await chat.tourType(film.story.ask, perCharacter: 0.024 * MidgarFilmPace.factor)
+            await wait(0.3)
+            send(from: chat)
+            await moment("sent")
+            await film.make(for: 1.1)
+            let first = await live(in: chat)
+            await moment("made")
+            await wait(0.5)
+            await turn(first, by: 0.46, down: -0.03, seconds: 1.1)
+            await turn(first, by: -0.3, down: 0.02, seconds: 0.8)
+            await wait(0.2)
+            chat.driveModel("press:\(film.story.part)")
+            await moment("touched")
+            await wait(0.7)
+            for letter in film.story.change.dropFirst(chat.composer.rawText.count) {
+                chat.composer.insertText(String(letter))
+                await wait(0.026)
+            }
+            await wait(0.4)
+            let before = first?.file.map(Model3DShelf.key)
+            send(from: chat)
+            await moment("asked")
+            await film.work(for: 0.9)
+            _ = await live(in: chat, after: before)
+            await moment("again")
+            await wait(1)
+            chat.driveModel("open")
+            await moment("opened")
+            await wait(0.6)
+            let large = await live(in: chat)
+            await step(nearer: large, by: 1.36, seconds: 0.8)
+            await playThrough(large)
+            await moment("rest")
+            await wait(0.3)
+            await turn(large, by: 2, down: 0, seconds: 4.4)
+            await moment("round")
+            await wait(0.6)
+        }
+
+        /// The model the chat shows last, once it is drawn live, and once it is another one than `earlier`.
+        private func live(in chat: ChatViewController, after earlier: String? = nil) async -> Model3DSurface? {
+            for _ in 0..<600 {
+                if let surface = chat.drivenModel, surface.file.map(Model3DShelf.key) != earlier {
+                    if surface.isLive { return surface }
+                    surface.wake()
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            return nil
+        }
+
+        /// Walks round the model as one finger does, by parts of the view's shorter side.
+        private func turn(_ surface: Model3DSurface?, by across: Double, down: Double, seconds: Double) async {
+            guard let surface else { return }
+            let span = Double(min(surface.bounds.width, surface.bounds.height))
+            await move(surface, seconds: seconds) { surface.drag(by: CGSize(width: across * span * $0, height: down * span * $0)) }
+        }
+
+        /// Brings the model nearer as two fingers do.
+        private func step(nearer surface: Model3DSurface?, by factor: Double, seconds: Double) async {
+            guard let surface else { return }
+            await move(surface, seconds: seconds) { surface.pinch(by: pow(factor, $0)) }
+        }
+
+        /// Moves the model by one share of the way after another on the screen's own clock, slowly at both ends, and lets it
+        /// go once it stands.
+        private func move(_ surface: Model3DSurface, seconds: Double, by step: (Double) -> Void) async {
+            let began = CACurrentMediaTime()
+            let whole = MidgarFilmPace.stretched(seconds)
+            var gone = 0.0
+            while gone < 1 {
+                await Self.nextFrame()
+                let part = min(1, (CACurrentMediaTime() - began) / whole)
+                let now = 0.5 - cos(part * .pi) / 2
+                step(now - gone)
+                gone = now
+            }
+            await wait(0.1)
+            surface.letGo()
+        }
+
+        /// Plays the model's own movement once, from its beginning to its end, and leaves it standing.
+        private func playThrough(_ surface: Model3DSurface?) async {
+            guard let surface, surface.canPlay else { return }
+            surface.play(true)
+            var before = surface.moment
+            while surface.moment >= before {
+                before = surface.moment
+                await Self.nextFrame()
+            }
+            surface.play(false)
         }
 
         /// Types an `@` and the start of Opus' name, takes it from the list, and types `words` after it.
