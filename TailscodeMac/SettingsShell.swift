@@ -151,6 +151,13 @@ final class SettingsShell: NSSplitViewController, NSTableViewDataSource, NSTable
     }
 }
 
+extension SettingsShell: KeyRows {
+    /// A page answers a press, and the breath between two groups does not.
+    func answersPress(onRow row: Int, of list: NSView) -> Bool {
+        rows.indices.contains(row) && rows[row] != nil
+    }
+}
+
 /// The bar's one item and its own delegate, since a window holds its toolbar and nothing holds a delegate.
 private final class SettingsToolbar: NSToolbar, NSToolbarDelegate {
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.sidebarTrackingSeparator] }
