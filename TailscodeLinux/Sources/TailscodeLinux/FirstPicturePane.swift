@@ -482,6 +482,7 @@ final class FirstPicturePane: @unchecked Sendable {
         switch act {
         case .setUp, .lookAgain: Task { await Self.desk.act(act) }
         case .addServer, .openServer: onServers?()
+        case .cloud, .computer: break
         }
     }
 
