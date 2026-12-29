@@ -22,7 +22,7 @@ import TailscodeCore
         }
 
         static let ask = "The app freezes when I open a photo. Why?"
-        static let call = "@opus is that right?"
+        static let call = "Gemma says my photos are too big. Right?"
         static let again = "was Gemma any good?"
 
         private static let folder = "/Users/demo/dev/albums"
@@ -59,17 +59,11 @@ import TailscodeCore
         /// What was asked first, and what the chat's own model made of it.
         private static var past: [MockScriptStep] {
             [
-                asked("asked", ask, at: Date().addingTimeInterval(-60), of: nil),
+                asked("asked", ask, at: Date().addingTimeInterval(-60)),
                 message("first", .own, streaming: false, parts: [
                     MessagePart(id: "words", kind: .text("Your photos are too big. Make them all smaller and it will stop."))
                 ]),
             ].map { MockScriptStep(.messageUpserted($0, replaceParts: true), delay: .zero) } + [MockScriptStep(.status(.idle), delay: .zero)]
-        }
-
-        /// The message that calls Opus in, as it lands in the chat.
-        func callIn() {
-            backend.say(.messageUpserted(Self.asked("called", Self.call, at: Date(), of: [Self.guest]), replaceParts: true), in: session.id)
-            backend.say(.status(.running), in: session.id)
         }
 
         /// One turn as it streams: what is done first, then the words at a pace that can be read along.
@@ -89,9 +83,10 @@ import TailscodeCore
             backend.say(.partUpserted(messageID: id, MessagePart(id: "words", kind: .text(""))), in: session.id)
             for word in words.split(separator: " ", omittingEmptySubsequences: false) {
                 backend.say(.partTextDelta(messageID: id, partID: "words", delta: "\(word) "), in: session.id)
-                await pause(0.065)
+                await pause(word.contains("\n") ? 0.5 : 0.075)
             }
             backend.say(.messageUpserted(Self.message(id, voice, streaming: false, parts: []), replaceParts: false), in: session.id)
+            await pause(0.4)
         }
 
         /// The word goes from `voice` to the other one.
@@ -121,10 +116,9 @@ import TailscodeCore
             try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(seconds)))
         }
 
-        private static func asked(_ id: String, _ words: String, at date: Date, of guests: [ChatSpeaker]?) -> ChatMessage {
+        private static func asked(_ id: String, _ words: String, at date: Date) -> ChatMessage {
             ChatMessage(
-                id: id, role: .user, agentType: .claudeCode, parts: [MessagePart(id: "words", kind: .text(words))], createdAt: date,
-                addressed: guests)
+                id: id, role: .user, agentType: .claudeCode, parts: [MessagePart(id: "words", kind: .text(words))], createdAt: date)
         }
 
         private static func message(_ id: String, _ voice: Voice, streaming: Bool, parts: [MessagePart]) -> ChatMessage {
