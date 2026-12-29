@@ -52,7 +52,7 @@ final class StudioStartSlot: UIButton {
         config.imagePlacement = .top
         config.imagePadding = 3
         config.titleLineBreakMode = .byTruncatingTail
-        config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 3, bottom: 4, trailing: 3)
+        config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 6, bottom: 4, trailing: 6)
         if let picture {
             config.background.image = picture
             config.background.imageContentMode = .scaleAspectFill
