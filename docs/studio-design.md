@@ -221,6 +221,8 @@ Pictures made are the person's and stay. Everything that can be fetched again is
 
 ## Before there is a machine
 
+What this page becomes with cloud pictures, and the Studio with it, is designed in `docs/cloud-pictures.md` and not built.
+
 The Studio with no renderer is one page (`FirstPicture`), over everything else: the picture, a title, a
 sentence, four facts and one button. Nothing about engines, nodes, ports or model files is on it.
 

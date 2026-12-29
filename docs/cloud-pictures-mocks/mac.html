@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Cloud pictures on the Mac</title><link rel="stylesheet" href="kit.css">
+<style>
+.mb{width:1640px;padding:44px 40px 52px}
+.mb h2{font-size:30px;letter-spacing:-.01em}.mb>p{font-size:20px;color:var(--ink2);margin:6px 0 22px;line-height:1.4}
+.win{position:relative;width:1560px;border-radius:18px;background:#101318;box-shadow:0 0 0 1px #343a44,0 30px 80px rgba(0,0,0,.6);overflow:hidden}
+.lights{position:absolute;left:22px;top:22px;display:flex;gap:9px}.lights i{width:14px;height:14px;border-radius:50%;background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.k{height:38px;padding:0 16px;border-radius:19px;background:rgba(255,255,255,.1);display:inline-flex;align-items:center;gap:8px;font-size:17px;font-weight:550;white-space:nowrap}
+.k em{font-style:normal;color:var(--ink2);font-weight:450}
+.k.on{background:rgba(52,120,246,.32);box-shadow:inset 0 0 0 1.5px rgba(110,160,255,.75)}
+.cm{position:absolute;border-radius:16px;background:#2b2e36;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),0 20px 60px rgba(0,0,0,.6);padding:8px;font-size:18px}
+.cm div{padding:8px 16px;border-radius:9px;white-space:nowrap}.cm div.on{background:var(--accent)}.cm hr{border:0;height:1px;background:rgba(255,255,255,.13);margin:6px 14px}
+</style>
+<svg width="0" height="0" style="position:absolute">
+<symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18.5h10a4.2 4.2 0 0 0 .6-8.36A6 6 0 0 0 6.1 11.2 3.7 3.7 0 0 0 7 18.5Z"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12.500 10 17.500 19.500 7"/></symbol>
+</svg>
+<div class="mb" id="m">
+<h2>9. From a picture in a chat</h2><p>Edit in Studio is there already, on every picture an agent shows. With Cloud it leads somewhere on every Mac, not only beside an NVIDIA card.</p>
+<div class="win" style="height:430px"><div style="position:absolute;left:70px;top:34px;width:1420px;font-size:20px;line-height:1.5"><p>The header is in place. This is what the landing page shows now:</p><img src="assets/cabin.jpg" style="width:500px;height:333px;border-radius:16px;margin-top:16px;display:block"></div>
+<div class="cm" style="left:430px;top:142px;width:290px"><div>Copy</div><div>Save…</div><div>Open Full Size</div><hr><div class="on">Edit in Studio</div><div>Animate in Studio</div></div>
+<div style="position:absolute;left:800px;top:150px;width:650px;font-size:21px;line-height:1.5;color:var(--ink2)">Bringing a picture sends nothing and counts nothing. Only Generate does, and an agent can never press it.</div></div>
+
+<div style="height:44px"></div><h2>10. The Studio on the Mac, with Cloud chosen</h2><p>One new row in the model menu. Size and shape stay. Steps, seed and detail go, because a cloud model has none.</p>
+<div class="win" style="height:930px"><div class="lights"><i></i><i></i><i></i></div>
+<div style="position:absolute;left:120px;top:12px;display:flex;border-radius:12px;background:rgba(255,255,255,.09);padding:3px;font-size:17px"><b style="padding:5px 18px;background:rgba(255,255,255,.16);border-radius:9px;font-weight:600">Image</b><span style="padding:5px 18px;color:var(--ink2)">Video</span></div>
+<div class="k" style="position:absolute;left:50%;transform:translateX(-50%);top:12px"><svg width="21" height="21" style="color:#7fb0ff"><use href="#cloud"/></svg>Cloud <em>· 34 left</em></div><div class="k" style="position:absolute;right:22px;top:12px">Done</div>
+<img src="assets/cabin.jpg" style="position:absolute;left:250px;top:76px;width:918px;height:610px;border-radius:18px">
+<div style="position:absolute;right:22px;top:76px;width:118px;display:grid;gap:12px"><img src="assets/t2.jpg" style="width:118px;height:118px;border-radius:14px;box-shadow:0 0 0 3px #5b9bff"><img src="assets/t3.jpg" style="width:118px;height:118px;border-radius:14px"><img src="assets/t4.jpg" style="width:118px;height:118px;border-radius:14px"><img src="assets/t6.jpg" style="width:118px;height:118px;border-radius:14px"><img src="assets/t5.jpg" style="width:118px;height:118px;border-radius:14px"></div>
+<div style="position:absolute;left:22px;right:162px;bottom:22px;height:184px;border-radius:28px;background:#1b2027;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);padding:18px">
+<div style="display:flex;gap:14px;height:88px"><img src="assets/t2.jpg" style="width:88px;height:88px;border-radius:15px"><div style="flex:1;border-radius:16px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1.5px #5b9bff;padding:14px 18px;font-size:20px">The same cabin at sunrise, smoke from the chimney</div><div style="width:190px;border-radius:18px;background:var(--accent);display:grid;place-content:center;text-align:center;font-size:20px;font-weight:650">Generate<span style="font-size:16px;font-weight:500;opacity:.9">uses 2 of 34</span></div></div>
+<div style="display:flex;gap:10px;margin-top:18px"><div class="k on"><svg width="19" height="19"><use href="#cloud"/></svg>Cloud</div><div class="k"><em>Shape</em> 3:2</div><div class="k"><em>Size</em> 2K</div><div class="k"><em>How many</em> 1</div></div></div>
+<div class="menu" style="left:40px;bottom:216px;width:372px;border-radius:18px"><div class="h">On studio-pc, unlimited</div><div class="i"><span></span><p>Quality<small>25 steps, about 11 s</small></p></div><div class="i"><span></span><p>Turbo<small>8 steps, about 4 s</small></p></div><div class="i"><span></span><p>Fast<small>4 steps, about 2 s</small></p></div><div class="sep"></div><div class="h">Leaves your network</div><div class="i"><svg width="21" height="21"><use href="#check"/></svg><p>Cloud<small>Google or OpenAI · 34 left</small></p></div></div>
+</div></div></html>
