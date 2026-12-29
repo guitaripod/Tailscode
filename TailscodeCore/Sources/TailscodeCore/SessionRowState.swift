@@ -242,7 +242,7 @@ public struct SessionRowModel: Equatable, Sendable {
         self.pinned = pinned
         self.title =
             entry.session.hasPlaceholderTitle
-            ? Localized.text("New conversation") : entry.session.title
+            ? Localized.text("New conversation") : AgentPlain.oneLine(entry.session.title)
         self.project = entry.session.projectLabel
         self.projectMark = project == nil ? nil : ProjectMark.of(entry)
         self.serverName = entry.profileName
@@ -263,11 +263,11 @@ public struct SessionRowModel: Equatable, Sendable {
         let snippet: String?
         switch presence {
         case .running(let step) where step?.isEmpty == false:
-            snippet = step
+            snippet = step.map(AgentPlain.caption)
         default:
             snippet =
                 entry.session.isWorking
-                ? entry.session.agentTask
+                ? entry.session.agentTask.map(AgentPlain.caption)
                 : Self.backgroundSnippet(entry.session.backgroundWork, state: state)
         }
         self.snippet = snippet
@@ -314,7 +314,7 @@ public struct SessionRowModel: Equatable, Sendable {
     /// server said neither.
     public static func backgroundWords(_ work: BackgroundWork) -> String? {
         let running: String? = work.since.map { Localized.text("for %@", Elapsed.age(of: $0)) }
-        let words: [String] = [work.task, running].compactMap { $0 }
+        let words: [String] = [work.task.map(AgentPlain.caption), running].compactMap { $0 }
         return words.isEmpty ? nil : words.joined(separator: " · ")
     }
 

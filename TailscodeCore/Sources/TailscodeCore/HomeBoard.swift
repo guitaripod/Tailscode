@@ -476,13 +476,15 @@ public struct ChatRowNews: Hashable, Sendable {
         case said
     }
 
+    /// Both are one line whatever they were made from: how many lines a row may take is the row's to
+    /// say, and GTK counts that limit anew after every line break.
     public let lead: String
     public let object: String?
     public let voice: Voice
 
     public init(lead: String, object: String? = nil, voice: Voice) {
-        self.lead = lead
-        self.object = object
+        self.lead = AgentPlain.oneLine(lead)
+        self.object = object.map(AgentPlain.oneLine)
         self.voice = voice
     }
 

@@ -354,7 +354,7 @@ public struct AgentBoard: Sendable, Equatable {
             id: key(source), profileID: source.entry.profileID, sessionID: session.id,
             title: title(source), machine: source.entry.profileName,
             chip: chip(source), tone: .live, motion: .working,
-            line: session.agentTask, startedAt: nil, beat: nil, children: [],
+            line: session.agentTask.map(AgentPlain.caption), startedAt: nil, beat: nil, children: [],
             listedAgents: session.activeAgents ?? 0, isWatched: false,
             isAway: source.reachable == false, unread: source.unread, word: nil,
             lastActivity: session.updatedAt)
@@ -377,7 +377,7 @@ public struct AgentBoard: Sendable, Equatable {
         }
         guard let work, work.tasks > 0 else { return nil }
         let line =
-            work.task
+            work.task.map(AgentPlain.caption)
             ?? (work.tasks == 1
                 ? Localized.text("one task running")
                 : Localized.text("%d tasks running", work.tasks))

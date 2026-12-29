@@ -56,10 +56,7 @@ public enum BackgroundTurnReading {
     }
 
     private static func title(for work: BackgroundWork) -> String {
-        let label = work.task?
-            .split(separator: "\n", omittingEmptySubsequences: true)
-            .first.map(String.init)?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let label = work.task.map(AgentPlain.caption)?.trimmingCharacters(in: .whitespaces) ?? ""
         if !label.isEmpty {
             return label.count > titleLimit ? String(label.prefix(titleLimit - 1)) + "…" : label
         }

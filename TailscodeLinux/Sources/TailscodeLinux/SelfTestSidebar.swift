@@ -128,6 +128,7 @@ extension SelfTest {
         }
         try expect(!shown(SidebarRow.Words.projectMark), "a folder the person chose wears no sign")
         try checkWorkedOutProject(vocabulary: vocabulary, expect: expect)
+        try checkCaptionHeight(vocabulary: vocabulary, expect: expect)
         return checks
     }
 
@@ -170,5 +171,33 @@ extension SelfTest {
             unreachable: false, unread: false, saved: false)
         SidebarRow.nameProject(row, was: face(unplaced), is: face(model))
         try expect(gtk_widget_has_css_class(name, "row-project-arrived") != 0, "a name that is new fades in")
+    }
+
+    /// A row is as tall under a script of many lines as under a word: the label counts its line limit
+    /// anew after every line break, so one script made its row as tall as itself.
+    private static func checkCaptionHeight(
+        vocabulary: ChatListVocabulary, expect: (Bool, String) throws -> Void
+    ) throws {
+        guard let model = ChatListFixture.models().first(where: { $0.entry.session.id == ChatListFixture.openSessionID })
+        else { return try expect(false, "the fixture holds a working chat") }
+        let script = "cd ~/app\npython3 - <<'E'\nimport json\nfor a in b:\n    pass\nE\nls"
+        func height(_ news: ChatRowNews) -> Int32 {
+            let row = SidebarRow.make(
+                model, focused: false, vocabulary: vocabulary, news: news, preset: .standard, onOpen: {},
+                onMenu: { _, _, _ in })
+            let window = gtk_window_new()!
+            gtk_window_set_child(ptr(window), row)
+            defer { gtk_window_destroy(ptr(window)) }
+            var least: Int32 = 0
+            gtk_widget_measure(row, GTK_ORIENTATION_VERTICAL, 340, &least, nil, nil, nil)
+            return least
+        }
+        let one = height(ChatRowNews(lead: "Working", voice: .working))
+        try expect(
+            height(ChatRowNews(lead: script, voice: .working)) == one, "a script makes a working row no taller")
+        let asked = height(ChatRowNews(lead: "Wants to run", object: String(repeating: "word ", count: 40), voice: .asking))
+        try expect(
+            height(ChatRowNews(lead: "Wants to run", object: script + script + script, voice: .asking)) <= asked,
+            "a script waiting to run takes two lines at most")
     }
 }
