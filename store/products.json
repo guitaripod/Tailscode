@@ -347,6 +347,222 @@
         }
       },
       "reviewScreenshot": "shots/review/pro-plans.png"
+    },
+    {
+      "productId": "com.guitaripod.tailscode.pictures.10",
+      "type": "CONSUMABLE",
+      "referenceName": "10 Cloud Pictures",
+      "familySharable": false,
+      "price": {
+        "territory": "USA",
+        "amount": "2.99"
+      },
+      "localizations": {
+        "da": {
+          "name": "10 skybilleder",
+          "description": "Til Studio. De udløber aldrig."
+        },
+        "de-DE": {
+          "name": "10 Cloud-Bilder",
+          "description": "Für das Studio. Sie verfallen nie."
+        },
+        "en-US": {
+          "name": "10 Cloud Pictures",
+          "description": "For the Studio. They never expire."
+        },
+        "es-ES": {
+          "name": "10 imágenes en la nube",
+          "description": "Para el Studio. No caducan nunca."
+        },
+        "fi": {
+          "name": "10 pilvikuvaa",
+          "description": "Studioon. Eivät vanhene koskaan."
+        },
+        "fr-FR": {
+          "name": "10 images cloud",
+          "description": "Pour le Studio. Elles n’expirent jamais."
+        },
+        "it": {
+          "name": "10 immagini cloud",
+          "description": "Per lo Studio. Non scadono mai."
+        },
+        "ja": {
+          "name": "クラウド画像 10枚",
+          "description": "スタジオで使えます。期限はありません。"
+        },
+        "ko": {
+          "name": "클라우드 이미지 10장",
+          "description": "스튜디오에서 사용합니다. 만료되지 않습니다."
+        },
+        "no": {
+          "name": "10 skybilder",
+          "description": "Til Studio. De utløper aldri."
+        },
+        "pl": {
+          "name": "10 obrazów w chmurze",
+          "description": "Do Studia. Nigdy nie wygasają."
+        },
+        "pt-BR": {
+          "name": "10 imagens na nuvem",
+          "description": "Para o Studio. Nunca expiram."
+        },
+        "sv": {
+          "name": "10 molnbilder",
+          "description": "För Studion. De går aldrig ut."
+        },
+        "zh-Hans": {
+          "name": "10 张云端图片",
+          "description": "用于 Studio，永不过期。"
+        },
+        "zh-Hant": {
+          "name": "10 張雲端圖片",
+          "description": "用於 Studio，永不過期。"
+        }
+      }
+    },
+    {
+      "productId": "com.guitaripod.tailscode.pictures.40",
+      "type": "CONSUMABLE",
+      "referenceName": "40 Cloud Pictures",
+      "familySharable": false,
+      "price": {
+        "territory": "USA",
+        "amount": "9.99"
+      },
+      "localizations": {
+        "da": {
+          "name": "40 skybilleder",
+          "description": "Til Studio. De udløber aldrig."
+        },
+        "de-DE": {
+          "name": "40 Cloud-Bilder",
+          "description": "Für das Studio. Sie verfallen nie."
+        },
+        "en-US": {
+          "name": "40 Cloud Pictures",
+          "description": "For the Studio. They never expire."
+        },
+        "es-ES": {
+          "name": "40 imágenes en la nube",
+          "description": "Para el Studio. No caducan nunca."
+        },
+        "fi": {
+          "name": "40 pilvikuvaa",
+          "description": "Studioon. Eivät vanhene koskaan."
+        },
+        "fr-FR": {
+          "name": "40 images cloud",
+          "description": "Pour le Studio. Elles n’expirent jamais."
+        },
+        "it": {
+          "name": "40 immagini cloud",
+          "description": "Per lo Studio. Non scadono mai."
+        },
+        "ja": {
+          "name": "クラウド画像 40枚",
+          "description": "スタジオで使えます。期限はありません。"
+        },
+        "ko": {
+          "name": "클라우드 이미지 40장",
+          "description": "스튜디오에서 사용합니다. 만료되지 않습니다."
+        },
+        "no": {
+          "name": "40 skybilder",
+          "description": "Til Studio. De utløper aldri."
+        },
+        "pl": {
+          "name": "40 obrazów w chmurze",
+          "description": "Do Studia. Nigdy nie wygasają."
+        },
+        "pt-BR": {
+          "name": "40 imagens na nuvem",
+          "description": "Para o Studio. Nunca expiram."
+        },
+        "sv": {
+          "name": "40 molnbilder",
+          "description": "För Studion. De går aldrig ut."
+        },
+        "zh-Hans": {
+          "name": "40 张云端图片",
+          "description": "用于 Studio，永不过期。"
+        },
+        "zh-Hant": {
+          "name": "40 張雲端圖片",
+          "description": "用於 Studio，永不過期。"
+        }
+      }
+    },
+    {
+      "productId": "com.guitaripod.tailscode.pictures.120",
+      "type": "CONSUMABLE",
+      "referenceName": "120 Cloud Pictures",
+      "familySharable": false,
+      "price": {
+        "territory": "USA",
+        "amount": "24.99"
+      },
+      "localizations": {
+        "da": {
+          "name": "120 skybilleder",
+          "description": "Til Studio. De udløber aldrig."
+        },
+        "de-DE": {
+          "name": "120 Cloud-Bilder",
+          "description": "Für das Studio. Sie verfallen nie."
+        },
+        "en-US": {
+          "name": "120 Cloud Pictures",
+          "description": "For the Studio. They never expire."
+        },
+        "es-ES": {
+          "name": "120 imágenes en la nube",
+          "description": "Para el Studio. No caducan nunca."
+        },
+        "fi": {
+          "name": "120 pilvikuvaa",
+          "description": "Studioon. Eivät vanhene koskaan."
+        },
+        "fr-FR": {
+          "name": "120 images cloud",
+          "description": "Pour le Studio. Elles n’expirent jamais."
+        },
+        "it": {
+          "name": "120 immagini cloud",
+          "description": "Per lo Studio. Non scadono mai."
+        },
+        "ja": {
+          "name": "クラウド画像 120枚",
+          "description": "スタジオで使えます。期限はありません。"
+        },
+        "ko": {
+          "name": "클라우드 이미지 120장",
+          "description": "스튜디오에서 사용합니다. 만료되지 않습니다."
+        },
+        "no": {
+          "name": "120 skybilder",
+          "description": "Til Studio. De utløper aldri."
+        },
+        "pl": {
+          "name": "120 obrazów w chmurze",
+          "description": "Do Studia. Nigdy nie wygasają."
+        },
+        "pt-BR": {
+          "name": "120 imagens na nuvem",
+          "description": "Para o Studio. Nunca expiram."
+        },
+        "sv": {
+          "name": "120 molnbilder",
+          "description": "För Studion. De går aldrig ut."
+        },
+        "zh-Hans": {
+          "name": "120 张云端图片",
+          "description": "用于 Studio，永不过期。"
+        },
+        "zh-Hant": {
+          "name": "120 張雲端圖片",
+          "description": "用於 Studio，永不過期。"
+        }
+      }
     }
   ]
 }

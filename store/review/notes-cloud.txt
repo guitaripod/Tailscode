@@ -1,0 +1,23 @@
+CLOUD PICTURES (new in this version; Guideline 1.2)
+
+What it is: the Studio makes pictures. Until now only on a computer of the person's own. Now it also offers Cloud, for whoever has no computer that can. It is an extra beside the app's main purpose, a remote for coding agents.
+
+HOW TO REACH IT WITHOUT A SERVER: sidebar, Studio (on a Mac: Window, Studio). With no computer connected the page says "Make your first picture". Tap Make a Picture Now, type a few words, tap Generate. A sheet asks before anything is sent; tap Agree and Paint. The first five pictures are free, so nothing has to be bought. This works outside the demo; the demo paints a staged picture and sends nothing.
+
+A FILTER AGAINST OBJECTIONABLE MATERIAL: enforced on my server, so a changed copy of the app cannot get around it. The words and every attached photo are checked before anything is made, the model's own filters run at their strict settings while it is made, and the finished picture is checked before the app gets it. If a check cannot be made, no picture is made. Nudity, sexual content, undressing people, anything sexual with a minor, gore, hatred and self-harm are refused for everybody.
+
+REPORTING: every cloud picture has Report This Picture in its menu (the ... button, or a long press on its tile). It reaches me at once and I answer in the app under Settings, Report a Bug.
+
+BLOCKING ABUSIVE USERS: three clear refusals in a day close Cloud until the next day, ten in 30 days close it until I have looked, and sexual content with a minor closes it for good on that device. There is no feed and no sharing between users: nobody sees a picture but the person who made it.
+
+CONTACT: Report a Bug in Settings, marcus@midgarcorp.cc, and https://midgarcorp.cc/tailscode/cloud, which says what may not be made.
+
+CONSENT TO THIRD-PARTY AI (5.1.2(i)): the sheet before the first picture names what is sent (the words and attached photos of that one picture), to whom (OpenAI, which checks it, and Google, which paints it, or OpenAI when Google is down), that neither trains on it and how long each keeps a record. Not Now keeps the words and sends nothing. Settings, Cloud Pictures takes the agreement back.
+
+PURCHASES: three consumables on the Cloud pictures page (Studio, Cloud, then the number of pictures left; or Settings, Cloud Pictures):
+1. 10 Cloud Pictures (com.guitaripod.tailscode.pictures.10)
+2. 40 Cloud Pictures (com.guitaripod.tailscode.pictures.40)
+3. 120 Cloud Pictures (com.guitaripod.tailscode.pictures.120)
+They never expire and work without a subscription. Tailscode Pro by the month or year also brings 20 cloud pictures a month, and Pro bought once brings 50, which the Pro sheet says. A larger picture counts as 2 (2K) or 4 (4K), which the Generate button says before it is pressed. A picture that failed or was refused is never counted.
+
+AGE RATING: raised to 16+ with this version, because the app can now change a photo of a person (2.3.6).
