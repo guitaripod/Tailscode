@@ -888818,37 +888818,37 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vejo o que você pediu e por que foi recusado, e respondo em Relatar um bug."
+            "value": "Vejo o que você pediu e por que foi recusado, e respondo em Reportar um bug."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "我会看到你的请求内容以及被拒绝的原因，并在“报告错误”下回复。"
+            "value": "我会看到你的请求内容以及被拒绝的原因，并在“反馈问题”下回复。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "我會看到你的請求內容和被拒絕的原因，並在「回報錯誤」下回覆。"
+            "value": "我會看到你的請求內容和被拒絕的原因，並在「回報問題」下回覆。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jag ser vad du bad om och varför det avvisades, och svarar under Rapportera en bugg."
+            "value": "Jag ser vad du bad om och varför det avvisades, och svarar under Rapportera ett fel."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeg ser, hvad du bad om, og hvorfor det blev afvist, og svarer under Rapportér en fejl."
+            "value": "Jeg ser, hvad du bad om, og hvorfor det blev afvist, og svarer under Meld en fejl."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeg ser hva du ba om og hvorfor det ble avvist, og svarer under Rapporter en feil."
+            "value": "Jeg ser hva du ba om og hvorfor det ble avvist, og svarer under Meld en feil."
           }
         },
         "fi": {
@@ -893767,37 +893767,37 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enviado. Respondo em Relatar um bug."
+            "value": "Enviado. Respondo em Reportar um bug."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已发送。我会在“报告错误”下回复。"
+            "value": "已发送。我会在“反馈问题”下回复。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已傳送。我會在「回報錯誤」下回覆。"
+            "value": "已傳送。我會在「回報問題」下回覆。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skickat. Jag svarar på den under Rapportera en bugg."
+            "value": "Skickat. Jag svarar på den under Rapportera ett fel."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sendt. Jeg svarer under Rapportér en fejl."
+            "value": "Sendt. Jeg svarer under Meld en fejl."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sendt. Jeg svarer under Rapporter en feil."
+            "value": "Sendt. Jeg svarer under Meld en feil."
           }
         },
         "fi": {
@@ -894373,37 +894373,37 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A App Store cobrou o pagamento, mas não foi possível verificar. Escreva para mim com Relatar um bug e eu resolvo."
+            "value": "A App Store cobrou o pagamento, mas não foi possível verificar. Escreva para mim com Reportar um bug e eu resolvo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "App Store 已收款，但无法核实。请通过“报告错误”告诉我，我来处理。"
+            "value": "App Store 已收款，但无法核实。请通过“反馈问题”告诉我，我来处理。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "App Store 已收款，但無法核實。請透過「回報錯誤」告訴我，我來處理。"
+            "value": "App Store 已收款，但無法核實。請透過「回報問題」告訴我，我來處理。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "App Store tog betalningen, men den kunde inte kontrolleras. Skriv till mig via Rapportera en bugg, så löser jag det."
+            "value": "App Store tog betalningen, men den kunde inte kontrolleras. Skriv till mig via Rapportera ett fel, så löser jag det."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "App Store tog betalingen, men den kunne ikke kontrolleres. Skriv til mig under Rapportér en fejl, så ordner jeg det."
+            "value": "App Store tog betalingen, men den kunne ikke kontrolleres. Skriv til mig under Meld en fejl, så ordner jeg det."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "App Store tok betalingen, men den kunne ikke sjekkes. Skriv til meg under Rapporter en feil, så ordner jeg det."
+            "value": "App Store tok betalingen, men den kunne ikke sjekkes. Skriv til meg under Meld en feil, så ordner jeg det."
           }
         },
         "fi": {
