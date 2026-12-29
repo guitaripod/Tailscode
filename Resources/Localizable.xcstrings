@@ -251919,7 +251919,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses bearbeiten"
+            "value": "Bearbeiten"
           }
         },
         "en": {
@@ -251937,13 +251937,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modifier celle-ci"
+            "value": "Modifier"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modifica questa"
+            "value": "Modifica"
           }
         },
         "ja": {
@@ -251985,7 +251985,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rediger dette"
+            "value": "Rediger"
           }
         },
         "fi": {
@@ -252003,13 +252003,13 @@
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rediger dette"
+            "value": "Rediger"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Redigera det här"
+            "value": "Redigera"
           }
         }
       }
@@ -900795,49 +900795,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Max gratis testen"
+            "value": "Max gratis"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Probar Max gratis"
+            "value": "Max gratis"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Essayer Max"
+            "value": "Max gratuit"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prova Max gratis"
+            "value": "Max gratis"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Max を無料で試す"
+            "value": "Max を無料で"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Max 무료 체험"
+            "value": "Max 무료"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wypróbuj Max"
+            "value": "Max za darmo"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Testar Max grátis"
+            "value": "Max grátis"
           }
         },
         "zh-Hans": {
@@ -900855,31 +900855,31 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Testa Max gratis"
+            "value": "Max gratis"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prøv Max gratis"
+            "value": "Max gratis"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prøv Max gratis"
+            "value": "Max gratis"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kokeile Maxia"
+            "value": "Max ilmaiseksi"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prófa Max frítt"
+            "value": "Max frítt"
           }
         }
       }

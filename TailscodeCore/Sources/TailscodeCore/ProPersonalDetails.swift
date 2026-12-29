@@ -99,9 +99,10 @@ public enum ProPersonalDetails: Sendable {
     /// running session did not get is nearer to the person than the tailnet they have not met yet. A sheet opened by that
     /// very refusal asks for the same with `activityFirst`, whatever the server count.
     public static func perks(
-        _ facts: Facts, liveActivities: Bool = false, activityFirst: Bool = false
+        _ facts: Facts, liveActivities: Bool = false, activityFirst: Bool = false,
+        cloudPictures: Bool = CloudWords.isOffered
     ) -> [ProOffer.Perk] {
-        let general = ProOffer.perks(liveActivities: liveActivities)
+        let general = ProOffer.perks(liveActivities: liveActivities, cloudPictures: cloudPictures)
         var ordered = general
         if liveActivities, activityFirst || facts.connected.count == 1,
             let activity = general.first(where: { $0.symbol == ProOffer.activitySymbol })

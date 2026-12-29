@@ -29,6 +29,7 @@ struct CloudMaxTests {
     @Test("It is offered under an ordinary picture, takes none of the five and is there once")
     func offered() async throws {
         let studio = studio()
+        defer { CloudDesk.shared.followDemo() }
         let ordinary = try await picture(studio) { studio.submit(prompt: "a harbour") }
         #expect(ordinary.cloud?.size == .oneK && CloudDesk.shared.left == 4)
         #expect(studio.offersFreeMax(of: ordinary) && studio.maxTitle(of: ordinary) == CloudWords.tryMax)
@@ -45,6 +46,7 @@ struct CloudMaxTests {
     @Test("Chosen among the sizes it is free, and the next picture is an ordinary one again")
     func chosen() async throws {
         let studio = studio()
+        defer { CloudDesk.shared.followDemo() }
         studio.choose(cloud: .max)
         #expect(studio.cost()?.uses == 0 && studio.cost(count: 2)?.uses == 5)
         let best = try await picture(studio) {
@@ -60,6 +62,7 @@ struct CloudMaxTests {
     @Test("While the free one is on its way the next one says that it takes five")
     func onItsWay() async throws {
         let studio = studio()
+        defer { CloudDesk.shared.followDemo() }
         studio.choose(cloud: .max)
         let best = try await picture(studio) {
             studio.submit(prompt: "a harbour")

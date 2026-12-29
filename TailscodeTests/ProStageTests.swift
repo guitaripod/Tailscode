@@ -124,7 +124,7 @@ struct ProStageTests {
     }
 
     @Test func everyPerkTheSheetListsHasACardNamedAfterIt() {
-        let perks = ProPersonalDetails.perks(ProPersonalDetails.Facts(), liveActivities: true)
+        let perks = ProPersonalDetails.perks(ProPersonalDetails.Facts(), liveActivities: true, cloudPictures: false)
         #expect(perks.map { ProStage.Benefit(perkSymbol: $0.symbol) } == [.steering, .servers, .activities, .avatars, .devices, .delegate])
         let withCloud = ProOffer.perks(liveActivities: true, cloudPictures: true)
         #expect(withCloud.compactMap { ProStage.Benefit(perkSymbol: $0.symbol) } == ProStage.Benefit.allCases)
