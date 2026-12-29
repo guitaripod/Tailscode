@@ -188,8 +188,11 @@ public struct SessionRowModel: Equatable, Sendable {
     public let unread: Bool
     public let saved: Bool
     public let pinned: Bool
-    /// The directory the conversation belongs to, which is what a person calls it.
+    /// The project the conversation belongs to, which is what a person calls it: the folder it was
+    /// given, or the one its server found it worked in.
     public let project: String?
+    /// What is drawn before the project's name.
+    public let projectMark: ProjectMark?
     /// The machine it lives on, and the agent answering there, kept apart so a list can drop
     /// either one when it distinguishes nothing.
     public let serverName: String
@@ -240,7 +243,8 @@ public struct SessionRowModel: Equatable, Sendable {
         self.title =
             entry.session.hasPlaceholderTitle
             ? Localized.text("New conversation") : entry.session.title
-        self.project = entry.session.directory.flatMap(Self.projectName)
+        self.project = entry.session.projectLabel
+        self.projectMark = project == nil ? nil : ProjectMark.of(entry)
         self.serverName = entry.profileName
         self.backendName = ServerLabel.agent(of: entry.session, on: entry.backendType)
         self.backendShortName = ServerLabel.compactAgent(of: entry.session, on: entry.backendType)
@@ -399,9 +403,9 @@ public struct SessionRowModel: Equatable, Sendable {
         return folderName(path)
     }
 
-    /// Where omp-bridge, the server Oh My Pi's chats were had through before Tailscode's own, ran
-    /// every chat that named no folder.
-    static let serverWorkingFolders = ["/.omp-bridge/workdir"]
+    /// Where omp-bridge, the server Oh My Pi's chats were had through before Tailscode's own, and
+    /// tailscode-server run every chat that named no folder.
+    static let serverWorkingFolders = ["/.omp-bridge/workdir", "/agentapi-workdir"]
 
     /// The last component of a folder path, read off the string: building a file URL for it cost
     /// more than the rest of a row together, and Home builds every row of the fleet on each refresh.
@@ -438,7 +442,7 @@ public protocol HomeRow: Sendable, Equatable {
 extension HomeRow {
     public var modelRun: ChatListVocabulary.ModelRun? { .recorded(entry.session) }
 
-    public var project: String? { entry.session.directory.flatMap(SessionRowModel.projectName) }
+    public var project: String? { entry.session.projectLabel }
 
     /// A pull request the chat opened is still open, which files it under IN REVIEW once it is
     /// neither waiting, working nor pinned.

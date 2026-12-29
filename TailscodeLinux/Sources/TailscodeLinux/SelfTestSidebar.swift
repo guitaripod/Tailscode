@@ -126,6 +126,7 @@ extension SelfTest {
         for part in parts {
             try expect(shown(part), "\(part) comes back at full width")
         }
+        try expect(!shown(SidebarRow.Words.projectMark), "a folder the person chose wears no sign")
         return checks
     }
 }

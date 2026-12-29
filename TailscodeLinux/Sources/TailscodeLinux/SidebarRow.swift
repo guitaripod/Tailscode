@@ -403,7 +403,7 @@ enum SidebarRow {
         let plan = SessionRowPlan(
             preset: full.preset, marks: full.marks, master: full.master, news: nil, project: full.project,
             server: full.server, agent: full.agent, chip: full.chip, chipSpoken: full.chipSpoken,
-            moved: full.moved == nil ? nil : "", figure: "")
+            moved: full.moved == nil ? nil : "", figure: "", projectMark: full.projectMark)
         let count = model.entry.session.activeAgents ?? 0
         return Face(
             state: model.state, column: model.columnMark, crest: AgentCrest.read(model.entry), title: model.title, emphasis: model.emphasis,
@@ -424,6 +424,7 @@ enum SidebarRow {
         static let title = "row-title-words"
         static let master = "row-master-mark"
         static let project = "row-project-words"
+        static let projectMark = "row-project-mark"
         static let origin = "row-origin-words"
         static let chip = "row-model-words"
         static let agents = "row-agents-chip"
@@ -491,6 +492,7 @@ enum SidebarRow {
         }
         let master = plan.master ? Gtk.descendant(of: holder, named: Words.master) : nil
         let project = Gtk.descendant(of: holder, named: Words.project)
+        let projectMark = Gtk.descendant(of: holder, named: Words.projectMark)
         let origin = Gtk.descendant(of: holder, named: Words.origin)
         let moved = Gtk.descendant(of: holder, named: Words.moved)
         let chip = Gtk.descendant(of: holder, named: Words.chip)
@@ -498,6 +500,7 @@ enum SidebarRow {
         for (_, widget) in marks { gtk_widget_set_visible(widget, 1) }
         if let master { gtk_widget_set_visible(master, 1) }
         if let project { gtk_widget_set_visible(project, 1) }
+        if let projectMark { gtk_widget_set_visible(projectMark, 1) }
         if let moved { gtk_widget_set_visible(moved, 1) }
 
         let chrome = natural(holder) - natural(column)
@@ -505,7 +508,7 @@ enum SidebarRow {
         var markWidth: [ChatRowInk.TitleMark: Double] = [:]
         for (mark, widget) in marks { markWidth[mark] = natural(widget) + gap }
         let masterWidth = master.map { natural($0) + gap } ?? 0
-        let projectWidth = project.map(natural) ?? 0
+        let projectWidth = (project.map(natural) ?? 0) + (projectMark.map { natural($0) + gap } ?? 0)
         let movedWidth = moved.map(natural) ?? 0
         let agentsWidth = agents.map { natural($0) + gap } ?? 0
         let measure = SessionRowPlan.Measure(
@@ -531,7 +534,9 @@ enum SidebarRow {
 
         for (mark, widget) in marks { gtk_widget_set_visible(widget, fitted.title.marks.contains(mark) ? 1 : 0) }
         if let master { gtk_widget_set_visible(master, fitted.title.master ? 1 : 0) }
-        if let project { gtk_widget_set_visible(project, fitted.meta.project == nil ? 0 : 1) }
+        for widget in [projectMark, project].compactMap({ $0 }) {
+            gtk_widget_set_visible(widget, fitted.meta.project == nil ? 0 : 1)
+        }
         if let origin {
             let words = fitted.meta.origin
             gtk_label_set_text(op(origin), words.map { fitted.meta.project == nil ? $0 : "· \($0)" } ?? "")
@@ -739,6 +744,11 @@ enum SidebarRow {
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         let meta = plan.metaLadder[0]
         if let project = meta.project {
+            if let mark = plan.projectMark.flatMap(ProjectMarkWidget.make) {
+                gtk_widget_set_name(mark, Words.projectMark)
+                if model.emphasis == .receded { Gtk.addClass(mark, "row-project-icon-read") }
+                gtk_box_append(ptr(line), mark)
+            }
             let label = Gtk.label(project, css: "row-project", selectable: false)
             gtk_widget_set_name(label, Words.project)
             gtk_box_append(ptr(line), label)

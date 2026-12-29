@@ -51,6 +51,8 @@ public struct SessionRowPlan: Hashable, Sendable {
     public let master: Bool
     public let news: ChatRowNews?
     public let project: String?
+    /// What is drawn before the project's name, wherever the name is.
+    public let projectMark: ProjectMark?
     public let server: String?
     public let agent: String?
     /// The model, nil when the listing's vocabulary already says it or the preset leaves it out.
@@ -80,7 +82,8 @@ public struct SessionRowPlan: Hashable, Sendable {
     public init(
         preset: ChatRowPreset, marks: [ChatRowInk.TitleMark], master: Bool, news: ChatRowNews?,
         project: String?, server: String?, agent: String?, chip: ModelChip?,
-        chipSpoken: String? = nil, moved: String? = nil, figure: String, pullRequest: PullRequestFace? = nil
+        chipSpoken: String? = nil, moved: String? = nil, figure: String, pullRequest: PullRequestFace? = nil,
+        projectMark: ProjectMark? = nil
     ) {
         self.preset = preset
         self.marks = marks
@@ -88,6 +91,7 @@ public struct SessionRowPlan: Hashable, Sendable {
         self.master = master
         self.news = news
         self.project = project
+        self.projectMark = project == nil ? nil : projectMark
         self.server = server
         self.agent = agent
         self.chip = chip
@@ -112,7 +116,8 @@ public struct SessionRowPlan: Hashable, Sendable {
             master: !compact && row.entry.session.expertID?.isEmpty == false, news: news,
             project: facets.project, server: server, agent: agent,
             chip: fullChip.map { rowChip($0, agent: agent) }, chipSpoken: fullChip?.name,
-            moved: facets.moved, figure: facets.figure, pullRequest: PullRequestFace(row.entry.session))
+            moved: facets.moved, figure: facets.figure, pullRequest: PullRequestFace(row.entry.session),
+            projectMark: row.projectMark)
     }
 
     /// A row never prints the brand twice across its two weights: an agent called DeepSeek beside

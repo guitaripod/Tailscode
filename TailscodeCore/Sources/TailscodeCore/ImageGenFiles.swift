@@ -181,6 +181,7 @@ public enum ImageGenUpkeep {
         ImageGenLibraryCache.prune(now: now)
         NeuralGistShelf.standard.prune(now: now)
         JournalShelf.standard.prune(now: now)
+        ProjectIconDesk.shared.prune(now: now)
     }
 }
 

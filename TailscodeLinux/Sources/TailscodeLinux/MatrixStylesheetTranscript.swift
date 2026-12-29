@@ -49,6 +49,12 @@ extension MatrixStylesheet {
         .row-detail { \(t(.rowDetail)) opacity: 0.55; }
         .row-model { \(t(.rowMeta)) }
         .row-project { \(t(.rowMeta)) opacity: 0.9; color: \(text); }
+        .row-project-icon {
+            border-radius: 3px; margin-right: -1px;
+            outline: 1px solid alpha(#808080, 0.35); outline-offset: -1px;
+        }
+        .row-project-icon-read { opacity: 0.6; }
+        .row-project-traced { \(t(.rowStamp)) opacity: 0.55; color: \(text); }
         .row-age { \(t(.rowStamp)) opacity: 0.7; color: \(text); }
         .row-focused .row-project, .row-focused .row-age { opacity: 1; }
         .row-note { color: \(accent); \(t(.rowNote)) opacity: 0.55; }

@@ -50,6 +50,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SessionMarkSync.shared.configure { profileID in
             await MainActor.run { ServerDirectory.shared.backend(forProfileID: profileID) }
         }
+        ProjectIconDesk.shared.configure { profileID in
+            await MainActor.run { ServerDirectory.shared.backend(forProfileID: profileID) }
+        }
         MarkLookSync.shared.configure {
             await MainActor.run {
                 let directory = ServerDirectory.shared

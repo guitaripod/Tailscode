@@ -61,6 +61,9 @@ public enum ChatListFixture {
         }
     }
 
+    /// The picture a project here would have, for a check that puts one in the icons' folder.
+    static func iconID(of project: String) -> String { "fixture" + project.filter(\.isLetter) }
+
     public static func models(now: Date = Date()) -> [SessionRowModel] {
         let minute: TimeInterval = 60
         let hour: TimeInterval = 3600
@@ -69,12 +72,14 @@ public enum ChatListFixture {
             _ id: String, _ title: String, project: String, on machine: String, model: String,
             effort: String, ago: TimeInterval, worked: TimeInterval?, since: TimeInterval? = nil,
             said: String? = nil, carrying: BackgroundWork? = nil,
-            pull: (number: Int, checks: PullRequest.Checks?, review: PullRequest.Review?)? = nil
+            pull: (number: Int, checks: PullRequest.Checks?, review: PullRequest.Review?)? = nil,
+            found: WorkedPlace? = nil
         ) -> SessionEntry {
             SessionEntry(
                 profileID: machine, profileName: machine, host: machine, backendType: .claudeCode,
                 session: AgentSession(
-                    id: id, agentType: .claudeCode, title: title, directory: "/Users/demo/dev/\(project)",
+                    id: id, agentType: .claudeCode, title: title,
+                    directory: found == nil ? "/Users/demo/dev/\(project)" : nil,
                     createdAt: now.addingTimeInterval(-ago - 20 * minute),
                     updatedAt: now.addingTimeInterval(-ago), model: model, reasoningEffort: effort,
                     backgroundWork: carrying, lastWords: said,
@@ -85,6 +90,7 @@ public enum ChatListFixture {
                                 number: $0.number, state: .open, checks: $0.checks, review: $0.review)
                         ]
                     },
+                    workedIn: found, projectIcon: found == nil ? iconID(of: project) : nil,
                     workedSeconds: worked, turnStartedAt: since.map { now.addingTimeInterval(-$0) }))
         }
         func row(
@@ -158,7 +164,8 @@ public enum ChatListFixture {
             row(
                 entry(
                     "fx-away", "What is eating my GPU memory?", project: "demo", on: "workshop",
-                    model: "claude-sonnet-5", effort: "high", ago: 3 * hour, worked: 14 * minute),
+                    model: "claude-sonnet-5", effort: "high", ago: 3 * hour, worked: 14 * minute,
+                    found: WorkedPlace(path: "/Users/demo/dev/gpu-notes", name: "gpu-notes", others: 1)),
                 unreachable: true),
             row(
                 entry(

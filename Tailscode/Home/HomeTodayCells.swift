@@ -325,7 +325,8 @@ final class AskCardCell: ContentCardCell {
             leadLabel.text = nil
             commandSurface.isHidden = true
         }
-        metaLabel.attributedText = ChatRowFacts.metaText(facts.plan.metaLadder[0], chipTrails: false)
+        metaLabel.attributedText = ChatRowFacts.metaText(
+            facts.plan.metaLadder[0], mark: facts.plan.projectMark, chipTrails: false)
         accessibilityElements = [titleLabel, leadLabel, commandLabel, openButton]
         openButton.accessibilityLabel = String(localized: "Open \(facts.title)")
     }

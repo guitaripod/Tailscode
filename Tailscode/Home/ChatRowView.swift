@@ -150,10 +150,12 @@ struct ChatRowFacts: Equatable {
     /// The last line's words at one length of the ladder: the project a step up from the machine
     /// and the agent, and the model after them in its own tint.
     ///
+    /// - Parameter mark: the icon or the sign drawn before the project's name.
     /// - Parameter figure: the time worked said among the words, at the sizes where it gives up its
     ///   column.
-    static func metaText(
-        _ meta: SessionRowPlan.Meta, figure: String? = nil, chipTrails: Bool = true, strength: Double = 1
+    @MainActor static func metaText(
+        _ meta: SessionRowPlan.Meta, mark: ProjectMark? = nil, figure: String? = nil, chipTrails: Bool = true,
+        strength: Double = 1
     ) -> NSAttributedString {
         var pieces: [(text: String, color: UIColor)] = []
         if let project = meta.project { pieces.append((project, Theme.Color.secondaryLabel)) }
@@ -165,7 +167,8 @@ struct ChatRowFacts: Equatable {
         }
         return ModelChipText.line(
             chip: chip, pieces: pieces, size: Theme.Ramp.font(.panelFootnote).pointSize,
-            chipTrails: chipTrails, strength: strength)
+            chipTrails: chipTrails, strength: strength,
+            mark: meta.project == nil ? nil : mark.flatMap { ProjectMarkText.run($0, strength: strength) })
     }
 }
 
@@ -493,7 +496,21 @@ final class ChatRowContentView: UIView, UIContentView {
         metaLabel.numberOfLines = large ? 0 : 1
         figureLabel.text = facts.figure
         fittedFor = nil
-        fit(width: bounds.width)
+        if let before, before.plan.project == nil, facts.plan.project != nil, before.title == facts.title {
+            nameProject()
+        } else {
+            fit(width: bounds.width)
+        }
+    }
+
+    /// The project a chat turned out to be about fades in once, when it is first known.
+    private func nameProject() {
+        guard window != nil, !UIAccessibility.isReduceMotionEnabled else { return fit(width: bounds.width) }
+        UIView.transition(
+            with: metaLabel, duration: 0.24, options: [.transitionCrossDissolve, .allowUserInteraction]
+        ) {
+            self.fit(width: self.bounds.width)
+        }
     }
 
     /// Says the longest version of the title's marks and of the last line that fits the row's
@@ -509,7 +526,8 @@ final class ChatRowContentView: UIView, UIContentView {
         var spelled: [SessionRowPlan.Meta: NSAttributedString] = [:]
         func spell(_ meta: SessionRowPlan.Meta) -> NSAttributedString {
             if let known = spelled[meta] { return known }
-            let words = ChatRowFacts.metaText(meta, figure: large ? facts.inlineFigure : nil, strength: strength)
+            let words = ChatRowFacts.metaText(
+                meta, mark: facts.plan.projectMark, figure: large ? facts.inlineFigure : nil, strength: strength)
             spelled[meta] = words
             return words
         }

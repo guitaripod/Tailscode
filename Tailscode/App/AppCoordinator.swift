@@ -111,6 +111,13 @@ final class AppCoordinator: NSObject {
                     .flatMap { controller.makeBackend(for: $0) }
             }
         }
+        ProjectIconDesk.shared.configure { profileID in
+            await MainActor.run {
+                let controller = ConnectionController.shared
+                return controller.profiles.first { $0.id == profileID }
+                    .flatMap { controller.makeBackend(for: $0) }
+            }
+        }
         MarkLookSync.shared.configure {
             await MainActor.run {
                 let controller = ConnectionController.shared

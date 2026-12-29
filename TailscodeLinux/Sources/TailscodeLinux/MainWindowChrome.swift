@@ -269,6 +269,11 @@ extension MainWindow {
         usageBox.wears("app.usage")
         Gtk.onRelease(usageBox) { [weak self] in self?.presentUsage() }
         NotificationCenter.default.addObserver(
+            forName: ProjectIconDesk.didChange, object: nil, queue: nil
+        ) { [weak self] _ in
+            Gtk.onMain { [weak self] in self?.renderSidebar() }
+        }
+        NotificationCenter.default.addObserver(
             forName: ModelNaming.didChange, object: nil, queue: nil
         ) { [weak self] _ in
             Gtk.onMain { [weak self] in self?.renderSidebar() }

@@ -362,7 +362,7 @@ final class SidebarSessionCell: NSView {
         detail.font = MacTheme.Ramp.font(.panelFootnote)
         let strength = ChatRowInk.chipOpacity(model.emphasis)
         metaLadder = plan.metaLadder
-        detailFits = metaLadder.map { Self.detailLine($0, strength: strength) }
+        detailFits = metaLadder.map { Self.detailLine($0, mark: plan.projectMark, strength: strength) }
         detail.attributedStringValue = detailFits.first ?? NSAttributedString()
         age.stringValue = plan.figure
         age.toolTip = model.time.spoken
@@ -620,10 +620,15 @@ final class SidebarSessionCell: NSView {
     }
 
     /// One saying of the last line: the project, the machine and the agent, then the model.
-    static func detailLine(_ meta: SessionRowPlan.Meta, strength: Double) -> NSAttributedString {
-        let whole = detailText(SessionRowFacets(project: meta.project, server: meta.server, agent: meta.agent, moved: meta.moved, figure: ""))
+    static func detailLine(
+        _ meta: SessionRowPlan.Meta, mark: ProjectMark? = nil, strength: Double
+    ) -> NSAttributedString {
+        let whole = NSMutableAttributedString(attributedString: detailText(SessionRowFacets(project: meta.project, server: meta.server, agent: meta.agent, moved: meta.moved, figure: "")))
         let gap = NSAttributedString(string: "  ", attributes: [.font: MacTheme.Ramp.font(.panelFootnote)])
         let text = NSMutableAttributedString()
+        if meta.project != nil, let mark = mark.flatMap({ ProjectMarkText.run($0, strength: strength) }) {
+            whole.insert(mark, at: 0)
+        }
         let chip = meta.chip.map { chipText($0, strength: strength, effort: meta.saysEffort) }
         for part in [whole, chip].compactMap({ $0 }) where part.length > 0 {
             if text.length > 0 { text.append(gap) }

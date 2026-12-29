@@ -47,11 +47,12 @@ enum ModelChipText {
     /// quietest weight so they never outrank a fact. An empty piece vanishes rather than
     /// leaving a stranded dot; no chip is just the facts.
     ///
+    /// - Parameter mark: drawn right before the first fact.
     /// - Parameter chipTrails: put the chip after the facts instead of before them. A chat row
     ///   leads with the project a person knows the chat by, and the model follows.
     static func line(
         chip: ModelChip?, pieces: [(text: String, color: UIColor)], size: CGFloat,
-        chipTrails: Bool = false, strength: Double = 1
+        chipTrails: Bool = false, strength: Double = 1, mark: NSAttributedString? = nil
     ) -> NSAttributedString {
         let font = Theme.Ramp.font(.panelFootnote).withSize(size)
         let line = NSMutableAttributedString()
@@ -64,6 +65,7 @@ enum ModelChipText {
                 line.append(runs(for: chip, size: size, strength: strength))
             }
         }
+        var mark = mark
         for piece in pieces where !piece.text.isEmpty {
             if line.length > 0 {
                 line.append(
@@ -71,6 +73,8 @@ enum ModelChipText {
                         string: " · ",
                         attributes: [.font: font, .foregroundColor: Theme.Color.tertiaryLabel]))
             }
+            if let leading = mark { line.append(leading) }
+            mark = nil
             line.append(
                 NSAttributedString(
                     string: piece.text,
