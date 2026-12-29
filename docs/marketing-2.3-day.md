@@ -84,3 +84,11 @@ What it cost to find out:
 The row in bold is what pictures can change, since they have no part in how often the app is shown. **It has to double:** 9 on the iPhone and the iPad and 1.9 on the Mac, which at these impressions is twenty first downloads a day where there were ten.
 
 Read it 28 days after the version with this set is live, and not before: a week of this traffic says nothing. If the page views rise and the downloads do not, the first three panels promise something the rest do not show. If neither moves, the header, the search picture and the icon are what a person sees first, and they are next.
+
+## 4. The next set
+
+The first version after 2.3 has Blender models in the chat, and **panel 8 becomes theirs**: "Made in Blender. Live in the chat.", at 20:10 under the same evening sky, on all four devices. The limits step aside for it. The landing page made the same change on 2026-12-29: its evening film is the robot of `marketing/film-robot`, drawn by the app's own Metal renderer, and the limits moved to its shelf.
+
+- The screen on the iPhone, the iPad and the Duo is the scene `robot` of `FilmScenes`, stopped at the answer with the finished robot. The robot is what is lifted out of it. The Mac's own `FilmScenes` has no such scene yet and needs one.
+- The small line says that the agent makes it on your computer and the app draws it in native Metal.
+- Not before 2.3 is through. While it waits, master has to be able to go back to App Review as 2.3 with the set that is on it, and 2.3 has no models in the chat.
