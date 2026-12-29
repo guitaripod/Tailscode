@@ -208,7 +208,7 @@ final class StudioRoom {
     private func recede(_ share: CGFloat) {
         stage.alpha = 1 - 0.5 * share
         isUnderGallery = share == 1
-        for part in [stage, verbs] { part.accessibilityElementsHidden = share == 1 }
+        for part in [stage, verbs] { part.accessibilityElementsHidden = share == 1 || isUnderPage }
     }
 
     /// Nothing is drawn for nobody.
