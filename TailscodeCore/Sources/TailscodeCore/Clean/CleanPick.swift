@@ -36,10 +36,10 @@ enum CleanPick {
         let leadWords = units[leadUnit].words
         let limit = Self.leadLimit(level, ceiling: ceiling)
         if leadWords > limit, !(keeps.contains(.errors) && CleanFacts.isAboutErrors(units[leadUnit].text)) {
-            let text = Self.unlabelled(units[leadUnit].text, level: level)
+            let text = CleanText.clause(Self.unlabelled(units[leadUnit].text, level: level), words: limit)
             units[leadUnit] = Unit(
-                block: lead, order: units[leadUnit].order, text: CleanText.clause(text, words: limit),
-                words: min(leadWords, limit), score: units[leadUnit].score, must: true, compact: false)
+                block: lead, order: units[leadUnit].order, text: text,
+                words: CleanText.words(text), score: units[leadUnit].score, must: true, compact: false)
         }
         var chosen = Self.choose(units, level: level, ceiling: ceiling, verdict: leadWords <= verdictWords)
         var blocks = Self.write(units.filter { chosen.contains($0.order) }, prose: prose, level: level)
@@ -56,11 +56,10 @@ enum CleanPick {
         return blocks
     }
 
-    /// The longest lead kept whole: past it the lead is cut at a clause.
+    /// The longest lead kept whole: past it the lead ends where a clause does.
     private static func leadLimit(_ level: CleanLevel, ceiling: Int) -> Int {
         switch level {
-        case .grunt: ceiling
-        case .telegram: ceiling * 2
+        case .grunt, .telegram: ceiling * 2
         default: ceiling * 3 / 2
         }
     }

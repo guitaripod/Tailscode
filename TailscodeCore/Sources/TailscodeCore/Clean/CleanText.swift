@@ -380,11 +380,6 @@ public enum CleanText {
         return false
     }
 
-    /// Small words a clipped line never ends on: an article or a joint with nothing after it.
-    private static let danglers: Set<String> = [
-        "a", "an", "the", "of", "to", "and", "or", "but", "in", "on", "for", "with", "as", "at", "by", "is", "are", "that",
-    ]
-
     /// The clauses of a long sentence that hold these numbers, word for word, as a sentence of their
     /// own: clauses side by side stay joined, one too short to say anything takes the clause before
     /// it, and the sentence comes back whole when that is most of it.
@@ -453,38 +448,45 @@ public enum CleanText {
         return out
     }
 
-    /// The sentence held to `limit` words: whole when it fits, otherwise cut at the last clause
-    /// boundary (a comma, semicolon, colon or dash) that leaves at least half of `limit`, and only
-    /// failing that at a word (`clip`).
+    /// The words that join a clause able to stand without what follows it.
+    private static let joints: Set<String> = [
+        "because", "but", "so", "although", "though", "since", "whereas", "while", "which",
+    ]
+
+    /// What follows an "and" that begins a clause of its own rather than the last thing in a list.
+    private static let subjects: Set<String> = [
+        "i", "it", "it's", "you", "we", "they", "that", "this", "there", "nothing", "everything",
+    ]
+
+    /// The sentence held to about `limit` words and always read as a whole one: as it stands when
+    /// it fits, otherwise ended with a full stop at the last place within `limit` where a clause
+    /// closes (a semicolon, a colon, or a comma before a joining word). One with no such place
+    /// stays whole, because a sentence broken off says less than a long one.
     public static func clause(_ text: String, words limit: Int) -> String {
-        let parts = text.split(separator: " ", omittingEmptySubsequences: true)
+        let parts = text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         guard parts.count > limit else { return text }
-        let floor = max(3, limit / 2)
-        for end in stride(from: limit, through: floor, by: -1) {
-            let last = parts[end - 1]
-            let breaks = last.hasSuffix(",") || last.hasSuffix(";") || last.hasSuffix(":")
-                || (end < parts.count && ["—", "–", "-"].contains(String(parts[end])))
-            guard breaks else { continue }
+        let shortest = 5
+        for end in stride(from: limit, through: shortest, by: -1) where closesClause(parts, at: end) {
             let kept = parts.prefix(end).joined(separator: " ")
-            guard kept.filter({ $0 == "(" }).count == kept.filter({ $0 == ")" }).count else { continue }
-            return clip(kept + " x", words: end)
+            if isBalanced(kept) { return standingAlone(kept) }
         }
-        return clip(text, words: limit)
+        return text
     }
 
-    /// The first `limit` words of a sentence, cut at a word, never inside an open parenthesis or on a dangling article, and closed with an ellipsis.
-    public static func clip(_ text: String, words limit: Int) -> String {
-        let parts = text.split(separator: " ", omittingEmptySubsequences: true)
-        guard parts.count > limit else { return text }
-        var kept = Array(parts.prefix(limit))
-        if let open = kept.lastIndex(where: { $0.contains("(") }), !kept[open...].contains(where: { $0.contains(")") }), open > 0 {
-            kept.removeSubrange(open...)
-        }
-        while kept.count > 1, let last = kept.last, danglers.contains(last.lowercased()) { kept.removeLast() }
-        var cut = kept.joined(separator: " ")
-        while let last = cut.last, ",;:-–(".contains(last) { cut.removeLast() }
-        let opens = cut.components(separatedBy: "**").count - 1
-        if opens % 2 == 1 { cut += "**" }
-        return cut + "\u{2026}"
+    /// Whether a clause closes with the word before `end`.
+    private static func closesClause(_ parts: [String], at end: Int) -> Bool {
+        let last = parts[end - 1]
+        if last.hasSuffix(";") || last.hasSuffix(":") { return true }
+        guard last.hasSuffix(","), end < parts.count else { return false }
+        let next = parts[end].lowercased()
+        if next == "and", end + 1 < parts.count { return subjects.contains(parts[end + 1].lowercased()) }
+        return joints.contains(next)
+    }
+
+    /// Whether every bracket, quote and code span opened in the words is closed in them.
+    private static func isBalanced(_ text: String) -> Bool {
+        func count(_ character: Character) -> Int { text.count { $0 == character } }
+        return count("(") == count(")") && count("[") == count("]") && count("\u{201C}") == count("\u{201D}")
+            && count("`").isMultiple(of: 2) && count("\"").isMultiple(of: 2)
     }
 }

@@ -811,14 +811,36 @@ private let reply = CleanFixtures.reply
     }
 }
 
-@Suite struct CleanClipTests {
-    @Test("a clip never ends inside an open parenthesis or on a dangling article")
-    func cleanCut() {
-        let line = "Fixed and merged so far: the sidebar's This Week pictures now open on a tap (and the rest of it follows later)"
-        let cut = CleanText.clip(line, words: 16)
-        #expect(cut == "Fixed and merged so far: the sidebar's This Week pictures now open on a tap\u{2026}")
-        #expect(CleanText.clip("one two three the four", words: 4) == "one two three\u{2026}")
-        #expect(CleanText.clip("short line", words: 16) == "short line")
+@Suite struct CleanClauseTests {
+    @Test("Grunt keeps a first sentence whole instead of breaking it off", arguments: [
+        (
+            "The notice is gone from the shared code, iPhone and iPad, Mac and Linux, and the change is committed but not pushed. The affected tests and all three app builds are running now. Once they pass, I'll push, install it on this machine and clean up.",
+            "The notice is gone from the shared code, iPhone and iPad, Mac and Linux, and the change is committed but not pushed."
+        ),
+        (
+            "You're right, it was redundant: the notice is gone from iPhone, iPad, Mac and Linux, because the pill already shows the level.\n\n- **Behaviour:** a level picked mid-turn still reaches the running turn. If the turn can't take it, it goes with your next message.\n- **Linux:** installed and restarted on this machine.\n- **Checks:** all the app builds and the affected tests passed.",
+            "It was redundant: the notice is gone from iPhone, iPad, Mac and Linux, because the pill already shows the level."
+        ),
+    ])
+    func gruntReadsWhole(reply: String, expected: String) {
+        var recipe = CleanRecipe.standard
+        recipe.keeps = []
+        #expect(CleanDesk.rules(reply, level: .grunt, recipe: recipe).text == expected)
+    }
+
+    @Test("a sentence past the limit ends where a clause does, and stays whole where none closes")
+    func endsAtAClause() {
+        #expect(CleanText.clause("short line", words: 16) == "short line")
+        #expect(
+            CleanText.clause("The sync keeps its place now, because the cursor is saved on every page.", words: 9)
+                == "The sync keeps its place now.")
+        #expect(
+            CleanText.clause("The sync keeps its place, and it retries on its own after a drop.", words: 9)
+                == "The sync keeps its place.")
+        let list = "It now covers the phone, the tablet, and the desktop on every one of the three systems."
+        #expect(CleanText.clause(list, words: 9) == list)
+        let aside = "It covers every phone (the small one, because it was asked for) and all of the tablets."
+        #expect(CleanText.clause(aside, words: 9) == aside)
     }
 }
 

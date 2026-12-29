@@ -567,7 +567,7 @@ public struct CleanReading: Sendable {
 /// which symbol it wears, where a press on it is addressed, and what that press does. Every client
 /// draws the mark from here, so a reply reads the same and toggles the same on each.
 public enum CleanMark {
-    static let scheme = "tailscode-clean"
+    public static let scheme = "tailscode-clean"
 
     /// Expand while the reply is tidied, compress once it is open whole.
     public static func symbol(_ bar: CleanBar) -> String { symbol(unfolded: bar.unfolded) }
