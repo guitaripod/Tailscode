@@ -177,7 +177,7 @@ Measured on 2026-12-29 with `scripts/picture-times.mjs`, twelve real pictures of
 | All, bought ones too | 1 at a time, 30 an hour, 120 a day | $50 |
 
 - The free ones stop first and the bought ones last, so somebody who farms cannot take away what somebody else has paid for. An alert goes out at half of each. A full day says *Cloud is full for today* and when it opens; a picture can wait for that.
-- **A second wall outside my code.** Tailscode gets its own Google project and its own OpenAI project, each with a cap of $300 a month set there. If mako miscounts, they stop it, and their trouble with Tailscode's key does not stop PixiePocket's. Google's cap may run ten minutes late.
+- **A second wall outside my code.** Tailscode gets its own Google project and its own OpenAI key, each with a cap of $300 a month set there. If mako miscounts, they stop it, and Tailscode running into its cap does not stop PixiePocket. Google caps a project and OpenAI a single key, so OpenAI needs no project of its own. Google's cap may run ten minutes late.
 - One request: at most four pictures, six attached, 4,000 characters, the sizes and tiers this tenant sells. Anything else is refused before it is read further.
 - An idempotency key belongs to one Midgar ID and one request. The same key with other words is refused.
 
@@ -248,7 +248,7 @@ Unchanged: 4.39.0 has all that is needed.
 
 With the first version after 2.3 that is ready. Nothing here is done by the app's own release.
 
-1. **The second wall** (Marcus): a Google project and an OpenAI project for Tailscode alone, each with a cap of $300 a month, their keys as mako's secrets `GEMINI_API_KEY_TAILSCODE` and `OPENAI_API_KEY_TAILSCODE`. Without them Tailscode paints with the keys PixiePocket uses.
+1. **The second wall** (Marcus): a Google project for Tailscode alone with a monthly spend cap of $300 (AI Studio, Spend), and an OpenAI key for Tailscode alone with a hard limit of $300 on the key (an alert stops nothing), as mako's secrets `GEMINI_API_KEY_TAILSCODE` and `OPENAI_API_KEY_TAILSCODE`. Without them Tailscode paints with the keys PixiePocket uses. Google also caps the whole billing account by its tier, $250 a month in Tier 1, and then pauses every project on it: be in Tier 2 or above first, or Tailscode can stop PixiePocket all the same.
 2. **The products** (Marcus, at a terminal): `midgar products tailscode --apply`, then the review picture of each pack.
 3. **The version**: age 16+ (`matureOrSuggestiveThemes`), `asc web privacy apply` and `publish` with `store/app-privacy.json`, the review notes with `store/review/notes-cloud.txt` in them (App Store Connect takes 4,000 characters, and 2.3's own are nearly that, so theirs are cut to what is still asked), the three packs submitted with it.
 4. **The review itself needs the cloud open**, or the reviewer finds nothing of what the notes describe: `midgar cloud on tailscode` as the version goes in, and `cloudPicturesAreOut` true in the site. The versions already out know nothing of the cloud, so nobody else sees it.
