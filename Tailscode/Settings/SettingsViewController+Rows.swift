@@ -538,6 +538,13 @@ extension SettingsViewController {
             content.secondaryText = !PadPreferences.current.isOn ? String(localized: "Off") : PadHub.shared.pad.map(\.kind.title)
             content.image = tile(SettingsTile("gamecontroller.fill", .indigo))
             cell.accessories = [disclosure(item)]
+        case .colosseum:
+            let room = ColosseumStyleStore.current.room
+            content = quiet(.valueCell())
+            content.text = ColosseumRoom.board.title
+            content.secondaryText = room.title
+            content.image = tile(SettingsTile(AgentsPresenter.symbol(of: room), .cyan))
+            cell.accessories = [disclosure(item)]
         case .appearance:
             content = quiet(.valueCell())
             content.text = String(localized: "Theme")

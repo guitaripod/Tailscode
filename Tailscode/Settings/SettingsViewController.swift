@@ -171,6 +171,8 @@ final class SettingsViewController: UIViewController {
                 stageAvatars(screen)
             case "controller":
                 show(ControllerViewController(), animated: false)
+            case "colosseum":
+                show(ColosseumStyleViewController(), animated: false)
             case "clean":
                 show(CleanSettingsViewController(), animated: false)
             case "cloudPictures":
@@ -227,6 +229,8 @@ final class SettingsViewController: UIViewController {
         center.addObserver(
             self, selector: #selector(moneyChanged), name: MoneySetting.didChange, object: nil)
         center.addObserver(
+            self, selector: #selector(colosseumChanged), name: ColosseumStyleStore.didChange, object: nil)
+        center.addObserver(
             self, selector: #selector(updatesChanged), name: CloudDesk.didChange, object: nil)
         center.addObserver(
             self, selector: #selector(bugBoardChanged), name: MidgarBugBoard.didChange, object: nil)
@@ -246,6 +250,8 @@ final class SettingsViewController: UIViewController {
     @objc private func iconsChanged() { reconfigure([.icons]) }
 
     @objc private func powerChanged() { reconfigure([.power]) }
+
+    @objc private func colosseumChanged() { reconfigure([.colosseum]) }
 
     /// A rule changed somewhere else — a chat muted from its menu while this page is open — and
     /// the page that lists them says so at once.

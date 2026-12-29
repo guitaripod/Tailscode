@@ -59,7 +59,7 @@ A tiger drawn by hand or built out of a mesh looked like a toy next to the chara
 
 ### From one room to the next
 
-The rooms go round: hunt, raid, board. The room is kept in `ColosseumStyle.room`; a choice made before there was a hunt is not one against it, so the hunt is what opens until somebody chooses again.
+The rooms go round: hunt, raid, board, by the button in the corner, and Settings has the same choice under Colosseum, Scene (`ColosseumSetting.room`). The room is kept in `ColosseumStyle.room`; a choice made before there was a hunt is not one against it, so the hunt is what opens until somebody chooses again.
 
 ## 4. Mocks, and what looking at them changed
 

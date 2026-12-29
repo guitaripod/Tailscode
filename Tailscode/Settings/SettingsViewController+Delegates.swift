@@ -171,6 +171,9 @@ extension SettingsViewController: UICollectionViewDelegate {
         case .controller:
             Theme.Haptics.tap()
             show(ControllerViewController(), selecting: item)
+        case .colosseum:
+            Theme.Haptics.tap()
+            show(ColosseumStyleViewController(), selecting: item)
         case .clean:
             Theme.Haptics.tap()
             show(CleanSettingsViewController(), selecting: item)

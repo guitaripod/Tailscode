@@ -334,6 +334,8 @@ extension SelfTest {
         let view = try check.open()
         SettingsColosseum.choose(2, of: .fight)
         try check.expect(Preferences.colosseumStyle.fight == .still && view.style.fight == .still, "one that is made is kept, and shown at once")
+        SettingsColosseum.choose(2, of: .room)
+        try check.expect(Preferences.colosseumStyle.room == .board && view.style.room == .board, "and so is the scene")
         Preferences.setColosseumStyle(nil)
         try check.leave()
     }

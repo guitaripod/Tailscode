@@ -37,6 +37,7 @@ extension SelfTest {
                 picture(MacShot.png(of: content, over: .windowBackgroundColor), named: "\(name)-\(Int(size.width))")
             }
         }
+        try checkColosseumRows(preferences, in: content, expect)
         window.close()
         for width in [CGFloat(480), 680, 1300] {
             let page = yourModelAnswered(at: width)
@@ -46,6 +47,30 @@ extension SelfTest {
         }
         checks += try checkScreenGrab()
         return checks
+    }
+
+    /// The page about how the app looks has a row for everything there is to choose about the Colosseum, and a choice
+    /// made there is the one that is kept.
+    private static func checkColosseumRows(
+        _ preferences: PreferencesWindow, in content: NSView, _ expect: (Bool, String) throws -> Void
+    ) throws {
+        let kept = UserDefaults.standard.string(forKey: ColosseumStyleStore.key)
+        defer { UserDefaults.standard.set(kept, forKey: ColosseumStyleStore.key) }
+        preferences.select(pageNamed: "appearance")
+        settle(content)
+        func control(_ setting: ColosseumSetting, in view: NSView) -> NSControl? {
+            if let control = view as? NSControl, control.accessibilityIdentifier() == "settings.colosseum." + setting.id { return control }
+            return view.subviews.lazy.compactMap { control(setting, in: $0) }.first
+        }
+        for setting in ColosseumSetting.allCases {
+            try expect(control(setting, in: content) != nil, "\(setting.title) has its row on the page about looks")
+        }
+        guard let scene = control(.room, in: content) as? NSPopUpButton else { throw SelfTestFailure("settings: the scene is a list") }
+        for room in [ColosseumRoom.board, .raid, .hunt] {
+            scene.selectItem(withTitle: room.title)
+            scene.sendAction(scene.action, to: scene.target)
+            try expect(ColosseumStyleStore.current.room == room, "the \(room) chosen in Settings is what the Colosseum opens on")
+        }
     }
 
     /// The list of pages. It stands on glass, which no picture of the window holds, so it is drawn alone.

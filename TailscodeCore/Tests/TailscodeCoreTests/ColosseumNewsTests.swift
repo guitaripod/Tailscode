@@ -110,6 +110,8 @@ import Testing
             #expect(setting.choosing(99, in: .standard) == .standard)
         }
         #expect(ColosseumSetting.Group.allCases.flatMap(\.settings) == ColosseumSetting.allCases)
+        #expect(ColosseumSetting.room.choices.count == ColosseumRoom.allCases.count)
+        #expect(ColosseumRoom.allCases.allSatisfy { ColosseumSetting.room.value(in: ColosseumStyle(room: $0)) == $0.title })
     }
 
     @Test func aFingerCarriesTheGlobeAndLetsGoOfItWithoutAStep() {

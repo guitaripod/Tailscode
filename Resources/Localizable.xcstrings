@@ -901388,6 +901388,309 @@
           }
         }
       }
+    },
+    "Scene": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scene"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szene"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escena"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scène"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scena"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シーン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "장면"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scena"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cena"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "场景"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場景"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scen"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scene"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scene"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näyttämö"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svið"
+          }
+        }
+      }
+    },
+    "A tiger cub, a boss, or an island for each agent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tiger cub, a boss, or an island for each agent"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Tigerjunges, ein Boss oder eine Insel für jeden Agenten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cachorro de tigre, un jefe o una isla para cada agente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un bébé tigre, un boss ou une île pour chaque agent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cucciolo di tigre, un boss o un’isola per ogni agente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "子虎、ボス、またはエージェントごとの島"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새끼 호랑이, 보스, 또는 에이전트마다 섬 하나"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tygrysek, szef albo wyspa dla każdego agenta"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um filhote de tigre, um chefe ou uma ilha para cada agente"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一只小老虎、一个首领，或每个智能体一座岛"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一隻小老虎、一個首領，或每個代理一座島"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tigerunge, en boss eller en ö för varje agent"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tigerunge, en boss eller en ø til hver agent"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tigerunge, en sjef eller en øy til hver agent"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiikerinpentu, pomo tai saari jokaiselle agentille"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tígrishvolpur, yfirmaður eða eyja fyrir hvern agent"
+          }
+        }
+      }
+    },
+    "colosseum hunt tiger raid boss island arena agents window scene sky fight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tiger raid boss island arena agents window scene sky fight"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tiger raid boss insel arena agenten fenster szene himmel kampf jagd kolosseum"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tigre raid jefe isla arena agentes ventana escena cielo pelea caza coliseo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tigre raid boss île arène agents fenêtre scène ciel combat chasse colisée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tigre raid boss isola arena agenti finestra scena cielo combattimento caccia colosseo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt raid 虎 狩り レイド ボス 島 闘技場 エージェント ウインドウ シーン 空 戦闘 コロッセオ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt raid 호랑이 사냥 레이드 보스 섬 경기장 에이전트 창 장면 하늘 전투 콜로세움"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tygrys raid rajd szef wyspa arena agenci okno scena niebo walka polowanie koloseum"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tigre raid chefe ilha arena agentes janela cena céu luta caçada coliseu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt raid 老虎 狩猎 团队副本 首领 岛 竞技场 智能体 窗口 场景 天空 战斗 斗兽场"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt raid 老虎 狩獵 團隊副本 首領 島 競技場 代理 視窗 場景 天空 戰鬥 競技場"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tiger raid boss ö arena agenter fönster scen himmel strid jakt"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tiger raid boss ø arena agenter vindue scene himmel kamp jagt"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tiger raid sjef øy arena agenter vindu scene himmel kamp jakt"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tiikeri raid pomo saari areena agentit ikkuna näyttämö taivas taistelu jahti"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "colosseum hunt tígur raid yfirmaður eyja leikvangur agentar gluggi svið himinn bardagi veiði"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

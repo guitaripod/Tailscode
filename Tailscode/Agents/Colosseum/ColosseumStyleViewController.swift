@@ -33,9 +33,18 @@ final class ColosseumStyleViewController: UIViewController {
 
     private var list: UICollectionView!
     private var rows: UICollectionViewDiffableDataSource<Part, Row>!
+    private let isSheet: Bool
+
+    /// - Parameter isSheet: over the Colosseum and closed by its own button, or a page of Settings that goes back.
+    init(isSheet: Bool = false) {
+        self.isSheet = isSheet
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     static func present(from presenter: UIViewController) {
-        let navigation = UINavigationController(rootViewController: ColosseumStyleViewController())
+        let navigation = UINavigationController(rootViewController: ColosseumStyleViewController(isSheet: true))
         navigation.overrideUserInterfaceStyle = .dark
         if presenter.traitCollection.userInterfaceIdiom == .phone {
             navigation.modalPresentationStyle = .pageSheet
@@ -49,10 +58,12 @@ final class ColosseumStyleViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Style")
+        title = isSheet ? String(localized: "Style") : ColosseumRoom.board.title
         view.backgroundColor = Theme.Color.groupedBackground
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+        if isSheet {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(
+                systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+        }
         explain(.colosseum)
         let layout = UICollectionViewCompositionalLayout.readableList { index in
             var list = UICollectionLayoutListConfiguration.themed(.insetGrouped)

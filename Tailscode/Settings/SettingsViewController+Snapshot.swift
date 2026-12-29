@@ -87,7 +87,7 @@ extension SettingsViewController {
             (.midgar, MidgarBugBoard.model == nil ? [.midgar] : [.midgar, .bugBoardCard]),
             (.alerts, alerts),
             (.network, [.page(.connections), .page(.tailnet), .softwareUpdate]),
-            (.experience, [.page(.notifications), .page(.chat), .composerBar, .clean, .yourModel, .page(.appearance), .icons, .power, .haptics, .controller]),
+            (.experience, [.page(.notifications), .page(.chat), .composerBar, .clean, .yourModel, .page(.appearance), .icons, .colosseum, .power, .haptics, .controller]),
             (.accounts, CloudDesk.shared.isOffered ? [.usage, .cloudPictures] : [.usage]),
             (.pro, [.pro]),
             (.support, [.guide, .page(.diagnostics), .page(.about)]),
@@ -289,6 +289,9 @@ extension SettingsViewController {
         case .controller:
             return PadWords.title + " " + PadWords.switchTitle + " "
                 + Localized.text("controller gamepad game pad joystick kishi backbone xbox playstation dualsense nintendo buttons remap rumble")
+        case .colosseum:
+            return ([ColosseumRoom.board.title] + ColosseumSetting.allCases.map(\.title)).joined(separator: " ") + " "
+                + Localized.text("colosseum hunt tiger raid boss island arena agents window scene sky fight")
         case .clean:
             return CleanSetting.title + " " + CleanSetting.current.name(of: CleanSetting.current.level) + " "
                 + Localized.text("clean short shorter brief summary yap verbose wordy reading tldr words concise terse")

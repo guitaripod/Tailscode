@@ -380,6 +380,9 @@ extension PreferencesWindow {
                 action: #selector(chatDensityChanged)))
 
         gap(column)
+        addColosseum(to: column)
+
+        gap(column)
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Usage meters")))
         column.addArrangedSubview(QuotaUnitRows(onChange: { [weak self] in self?.onTranscriptChanged() }))
         column.addArrangedSubview(

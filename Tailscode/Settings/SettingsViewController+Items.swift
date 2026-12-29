@@ -273,6 +273,7 @@ extension SettingsViewController {
         case haptics
         case power
         case controller
+        case colosseum
         case yourModel
         case cloudPictures
         case clean

@@ -3,7 +3,7 @@ import Foundation
 /// One thing a person can choose about the Colosseum, said and changed the same way by every client:
 /// a switch, or one of a few choices.
 public enum ColosseumSetting: String, CaseIterable, Sendable, Identifiable {
-    case fight, sky, night, dim, keepAwake, clock, hour, stands, approvals
+    case room, fight, sky, night, dim, keepAwake, clock, hour, stands, approvals
 
     public enum Group: Int, CaseIterable, Sendable {
         case world, screen, words, approvals
@@ -24,7 +24,7 @@ public enum ColosseumSetting: String, CaseIterable, Sendable, Identifiable {
 
     public var group: Group {
         switch self {
-        case .fight, .sky: return .world
+        case .room, .fight, .sky: return .world
         case .night, .dim, .keepAwake: return .screen
         case .clock, .hour, .stands: return .words
         case .approvals: return .approvals
@@ -33,6 +33,7 @@ public enum ColosseumSetting: String, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
+        case .room: return Localized.text("Scene")
         case .fight: return Localized.text("The fight")
         case .sky: return Localized.text("Sky")
         case .night: return Localized.text("Night light")
@@ -46,11 +47,18 @@ public enum ColosseumSetting: String, CaseIterable, Sendable, Identifiable {
     }
 
     /// What more there is to say about it, under its title.
-    public var note: String? { self == .fight ? Localized.text("Reduce Motion always keeps it still") : nil }
+    public var note: String? {
+        switch self {
+        case .room: return Localized.text("A tiger cub, a boss, or an island for each agent")
+        case .fight: return Localized.text("Reduce Motion always keeps it still")
+        default: return nil
+        }
+    }
 
     /// What there is to choose from, or nothing for a switch.
     public var choices: [String] {
         switch self {
+        case .room: return Self.rooms.map(\.title)
         case .fight: return [Localized.text("Lively"), Localized.text("Gentle"), Localized.text("Still")]
         case .sky:
             return [Localized.text("By the hour"), Localized.text("Dawn"), Localized.text("Day"), Localized.text("Dusk"), Localized.text("Night")]
@@ -76,6 +84,9 @@ public enum ColosseumSetting: String, CaseIterable, Sendable, Identifiable {
         return names.indices.contains(index) ? names[index] : ""
     }
 
+    /// The rooms in the order they go round.
+    private static let rooms: [ColosseumRoom] = [.hunt, .raid, .board]
+
     private struct Options {
         let chosen: (ColosseumStyle) -> Int
         let choosing: (Int, ColosseumStyle) -> ColosseumStyle
@@ -93,6 +104,7 @@ public enum ColosseumSetting: String, CaseIterable, Sendable, Identifiable {
 
     private var options: Options {
         switch self {
+        case .room: return Options(\.room, Self.rooms)
         case .fight: return Options(\.fight, [.lively, .gentle, .still])
         case .sky: return Options(\.sky, [.hour, .dawn, .day, .dusk, .night])
         case .night: return Options(\.night, [.off, .scheduled, .always])
