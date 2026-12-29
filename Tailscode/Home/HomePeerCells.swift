@@ -75,30 +75,34 @@ extension HomeItem {
     }
 }
 
-/// A line under a lead's card: the peer's mark where the lead's words begin, its title, and at the
-/// end what the mark cannot say. It is as short as its words and its least height allow, and one line
-/// at every size but the accessibility ones, where the end moves under the title and both wrap.
+/// A line under a lead's card: the peer's orb where the lead's words begin, its title, and at the end
+/// its state in a word, with its machine before it while the title has room to be whole. It is as
+/// short as its words and its least height allow, and one line at every size but the accessibility
+/// ones, where the end moves under the title and both wrap.
 @MainActor
 final class HomePeerLineView: UIView, UIContentView {
     var configuration: any UIContentConfiguration {
         didSet { apply() }
     }
 
-    private let badge = ActivityBadgeView(pointSize: markSize)
+    private let orbs = PeerOrbsView()
     private let titleLabel = UILabel()
-    private let trailingLabel = UILabel()
-    private let chevron = UIImageView()
+    private let machineLabel = UILabel()
+    private let stateLabel = UILabel()
+    private let ending = UIStackView()
     private let words = UIStackView()
+    private let chevron = UIImageView()
     private var applied: HomePeerLineConfiguration.Line?
+    private var orbSide = HomePeerLineView.side
     private var leastHeight: NSLayoutConstraint?
     private var lead: NSLayoutConstraint?
     private var wordsEnd: NSLayoutConstraint?
-    private var markWidth: NSLayoutConstraint?
-    private var markCenter: NSLayoutConstraint?
-    private var endingWidth: NSLayoutConstraint?
+    private var wordsTop: NSLayoutConstraint?
+    private var orbsWidth: NSLayoutConstraint?
+    private var orbsCenter: NSLayoutConstraint?
 
-    private static let least: CGFloat = 32
-    private static let markSize: CGFloat = 10
+    private static let least: CGFloat = 28
+    private static let side: CGFloat = 17
     private static let chevronWidth: CGFloat = 16
 
     init(configuration: HomePeerLineConfiguration) {
@@ -120,63 +124,63 @@ final class HomePeerLineView: UIView, UIContentView {
     private func build() {
         isAccessibilityElement = true
         accessibilityTraits = .button
-        badge.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         titleLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        trailingLabel.lineBreakMode = .byTruncatingTail
-        trailingLabel.setContentHuggingPriority(.required, for: .horizontal)
-        trailingLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        [machineLabel, stateLabel].forEach {
+            $0.setContentHuggingPriority(.required, for: .horizontal)
+            $0.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+            ending.addArrangedSubview($0)
+        }
+        machineLabel.textColor = Theme.Color.tertiaryLabel
+        ending.spacing = Theme.Spacing.s
+        ending.alignment = .firstBaseline
         chevron.tintColor = Theme.Color.tertiaryLabel
         chevron.contentMode = .center
-        chevron.translatesAutoresizingMaskIntoConstraints = false
-        [titleLabel, trailingLabel].forEach(words.addArrangedSubview)
-        words.translatesAutoresizingMaskIntoConstraints = false
-        [badge, words, chevron].forEach(addSubview)
+        [titleLabel, ending].forEach(words.addArrangedSubview)
+        [orbs, words, chevron].forEach {
+            $0.translatesAutoresizingMaskIntoConstraints = false
+            addSubview($0)
+        }
 
-        let lead = badge.leadingAnchor.constraint(equalTo: leadingAnchor)
+        let lead = orbs.leadingAnchor.constraint(equalTo: leadingAnchor)
         let least = heightAnchor.constraint(greaterThanOrEqualToConstant: Self.least)
         let wordsEnd = words.trailingAnchor.constraint(equalTo: trailingAnchor)
+        let wordsTop = words.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: Theme.Spacing.xs)
+        let orbsWidth = orbs.widthAnchor.constraint(equalToConstant: Self.side)
+        let orbsCenter = orbs.centerYAnchor.constraint(equalTo: titleLabel.firstBaselineAnchor)
         self.lead = lead
         self.wordsEnd = wordsEnd
-        let markWidth = badge.widthAnchor.constraint(equalToConstant: Self.markSize + 6)
-        let markCenter = badge.centerYAnchor.constraint(equalTo: titleLabel.firstBaselineAnchor)
-        let endingWidth = trailingLabel.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.45)
-            .withPriority(.defaultHigh + 1)
-        self.markWidth = markWidth
-        self.markCenter = markCenter
-        self.endingWidth = endingWidth
+        self.wordsTop = wordsTop
+        self.orbsWidth = orbsWidth
+        self.orbsCenter = orbsCenter
         leastHeight = least
         NSLayoutConstraint.activate([
-            lead, least, heightAnchor.constraint(equalToConstant: 0).withPriority(.defaultLow),
-            markWidth, markCenter,
-            words.leadingAnchor.constraint(equalTo: badge.trailingAnchor, constant: Theme.Spacing.xs + 2),
-            words.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: Theme.Spacing.xs),
+            lead, least, wordsEnd, wordsTop, orbsWidth, orbsCenter,
+            heightAnchor.constraint(equalToConstant: 0).withPriority(.defaultLow),
+            words.leadingAnchor.constraint(equalTo: orbs.trailingAnchor, constant: Theme.Spacing.s),
             words.centerYAnchor.constraint(equalTo: centerYAnchor),
-            wordsEnd,
             chevron.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.m),
             chevron.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }
 
-    /// The type size moved: the mark stands where the lead's own words begin at that size, the line
-    /// grows with its words, and at the accessibility sizes the end takes a line of its own.
+    /// The type size moved: the orb stands where the lead's own words begin at that size, the line
+    /// grows with its words, and at the accessibility sizes the end takes a line of its own and the
+    /// first line stands low enough for the flame over it.
     private func fitType() {
         let large = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        let metrics = UIFontMetrics(forTextStyle: .footnote)
         lead?.constant = ChatRowContentView.textInset(for: traitCollection)
-        leastHeight?.constant = UIFontMetrics(forTextStyle: .footnote)
-            .scaledValue(for: Self.least, compatibleWith: traitCollection)
-        let mark = UIFontMetrics(forTextStyle: .footnote)
-            .scaledValue(for: Self.markSize, compatibleWith: traitCollection)
-        badge.resize(to: mark)
-        markWidth?.constant = mark + 6
-        endingWidth?.isActive = !large
+        leastHeight?.constant = metrics.scaledValue(for: Self.least, compatibleWith: traitCollection)
+        orbSide = metrics.scaledValue(for: Self.side, compatibleWith: traitCollection).rounded()
+        wordsTop?.constant = large ? orbSide * 0.4 : Theme.Spacing.xs
         words.axis = large ? .vertical : .horizontal
         words.alignment = large ? .leading : .firstBaseline
         words.spacing = large ? 0 : Theme.Spacing.s
         titleLabel.numberOfLines = large ? 3 : 1
-        trailingLabel.numberOfLines = large ? 2 : 1
-        trailingLabel.font = Theme.Ramp.font(.panelFootnote)
+        machineLabel.font = Theme.Ramp.font(.panelFootnote)
+        stateLabel.font = Theme.Ramp.font(.panelFootnote)
     }
 
     private func apply() {
@@ -186,27 +190,37 @@ final class HomePeerLineView: UIView, UIContentView {
         case .peer(let facts): draw(facts)
         case .foot(let foot): draw(foot)
         }
-        markCenter?.constant = -titleLabel.font.capHeight / 2
+        orbsCenter?.constant = -titleLabel.font.capHeight / 2
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let crowded = !hasRoomForMachine
+        if machineLabel.isHidden != crowded { machineLabel.isHidden = crowded }
+    }
+
+    /// Whether the machine's name fits without costing the title a letter. It is read out either way.
+    private var hasRoomForMachine: Bool {
+        guard machineLabel.text != nil else { return false }
+        let gap = Theme.Spacing.s
+        let end = machineLabel.intrinsicContentSize.width + gap + stateLabel.intrinsicContentSize.width
+        let title = words.axis == .vertical ? 0 : titleLabel.intrinsicContentSize.width + gap
+        return title + end <= words.bounds.width
     }
 
     private func draw(_ facts: HomePeerLine) {
-        badge.show(facts.icon, spoken: nil)
+        let standing = facts.orb.standing
+        let isOver = standing == .done || standing == .offline
+        orbs.show([facts.orb], side: orbSide)
+        orbsWidth?.constant = orbSide
         titleLabel.font = Theme.Ramp.font(.panelDetail)
-        titleLabel.textColor =
-            facts.standing == .done || facts.standing == .offline ? Theme.Color.secondaryLabel : Theme.Color.label
+        titleLabel.textColor = isOver ? Theme.Color.secondaryLabel : Theme.Color.label
         titleLabel.text = facts.title
-        let ending = NSMutableAttributedString()
-        if let note = facts.note {
-            ending.append(NSAttributedString(string: note, attributes: [.foregroundColor: facts.icon.tone.color]))
-        }
-        if let machine = facts.machine {
-            ending.append(
-                NSAttributedString(
-                    string: (facts.note == nil ? "" : " · ") + machine,
-                    attributes: [.foregroundColor: Theme.Color.tertiaryLabel]))
-        }
-        trailingLabel.attributedText = ending
-        trailingLabel.isHidden = ending.length == 0
+        machineLabel.text = facts.machine
+        stateLabel.text = facts.note
+        stateLabel.textColor = standing.tone.color
+        ending.isHidden = false
         chevron.image = nil
         wordsEnd?.constant = -Theme.Spacing.m
         accessibilityLabel = facts.spoken
@@ -214,12 +228,15 @@ final class HomePeerLineView: UIView, UIContentView {
     }
 
     private func draw(_ foot: PeerFoot) {
-        badge.show(ActivityIcon(symbol: "person.2", glyph: "", tone: .quiet, motion: .still), spoken: nil)
+        let stand = foot.open ? [] : foot.orbs
+        orbs.show(stand, side: orbSide)
+        orbsWidth?.constant = PeerOrbsView.width(of: stand.count, side: orbSide)
         titleLabel.font = Theme.Ramp.font(.panelFootnote)
         titleLabel.textColor = Theme.Color.secondaryLabel
-        titleLabel.text = foot.title
-        trailingLabel.attributedText = nil
-        trailingLabel.isHidden = true
+        titleLabel.text = foot.title.replacingOccurrences(of: " · ", with: "\u{00A0}· ")
+        machineLabel.text = nil
+        stateLabel.text = nil
+        ending.isHidden = true
         chevron.image = UIImage(
             systemName: foot.open ? "chevron.up" : "chevron.down",
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold))

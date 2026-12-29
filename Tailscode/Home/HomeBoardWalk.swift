@@ -184,12 +184,12 @@ struct HomeBoardWalk: Sendable {
         let now = Date()
         let leadTitle = SessionListViewController.displayTitle(lead.session.title)
         return HomePeerGroup(
-            lines: lines.shown.map { seed in
+            lines: zip(lines.shown, lines.orbs).map { seed, orb in
                 let row = SessionRowModel(seed: seed, observedAt: dress.observedAt[seed.entry.profileID], now: now)
                 return HomePeerCard(
                     row: row,
                     facts: HomePeerLine(
-                        peer: seed, title: SessionListViewController.displayTitle(row.title), lead: lead,
+                        peer: seed, orb: orb, title: SessionListViewController.displayTitle(row.title), lead: lead,
                         leadTitle: leadTitle),
                     band: band)
             },

@@ -77,7 +77,7 @@ struct HomePeersTests {
         let lines = try #require(PeerLines(peers))
         #expect(ids(lines.shown) == ["ask", "work-1", "work-2"])
         #expect(lines.foot?.counts == [.working: 2, .done: 2])
-        #expect(lines.foot?.title == "4 more · 2 working · 2 done")
+        #expect(lines.foot?.title == "2 working · 2 done")
         #expect(lines.foot?.spoken == "4 peers, 2 working, 2 done")
     }
 
@@ -119,6 +119,20 @@ struct HomePeersTests {
         #expect(read.foot?.title == "3 peers · 1 failed · 2 done")
     }
 
+    @Test("A peer keeps its stars whatever its state does to the order, and the eighth begins again at one")
+    func starsHold() throws {
+        func stars(_ working: Int) throws -> [String: Int] {
+            let peers = (0..<9).map { peer("p\($0)", $0 == working ? .running(nil) : .unobserved, ago: Double(900 - $0)) }
+            let lines = try #require(PeerLines(peers, open: true))
+            #expect(lines.shown.count == lines.orbs.count)
+            #expect(lines.orbs.first?.standing == .working)
+            return Dictionary(uniqueKeysWithValues: zip(ids(lines.shown), lines.orbs.map(\.star)))
+        }
+        let first = try stars(0)
+        #expect(first == (try stars(8)))
+        #expect(first["p0"] == 1 && first["p6"] == 7 && first["p7"] == 1 && first["p8"] == 2)
+    }
+
     @Test("Pressed, the foot draws them all and offers the way back")
     func opened() throws {
         let peers = [peer("a", ago: 900), peer("b", ago: 800), peer("w", .running(nil))]
@@ -127,17 +141,19 @@ struct HomePeersTests {
         #expect(lines.foot?.title == "Show fewer")
     }
 
-    @Test("A line names its machine only when it is not its lead's, and its state in words when it needs them")
+    @Test("A line says its state in a word, and its machine only when that is not its lead's")
     func lineWords() {
         let lead = entry("lead")
         func facts(_ row: SessionRowModel) -> HomePeerLine {
-            HomePeerLine(peer: row, title: row.title, lead: lead, leadTitle: "Mushroom game")
+            HomePeerLine(
+                peer: row, orb: PeerOrb(star: 1, standing: PeerStanding(row.state)), title: row.title, lead: lead, leadTitle: "Mushroom game")
         }
-        #expect(facts(peer("a", .running(nil))).trailing == "")
-        #expect(facts(peer("a", .running(nil), on: "arch")).trailing == "arch")
-        #expect(facts(peer("a", .awaitingApproval, on: "arch")).trailing == "waits for you · arch")
-        #expect(facts(peer("a", .failed)).trailing == "failed")
-        #expect(facts(peer("a")).icon.symbol == "checkmark")
+        #expect(facts(peer("a", .running(nil))).machine == nil)
+        #expect(facts(peer("a", .running(nil), on: "arch")).machine == "arch")
+        #expect(facts(peer("a", .running(nil))).note == "working")
+        #expect(facts(peer("a", .awaitingApproval)).note == "waits for you")
+        #expect(facts(peer("a", .failed)).note == "failed")
+        #expect(facts(peer("a")).note == "done")
         #expect(facts(peer("a", on: "arch")).spoken == "chat a, Done, on arch, Peer of Mushroom game")
     }
 
