@@ -193,13 +193,15 @@ No tool, link, route or shortcut paints in the cloud, and a picture an agent han
 
 ### How it is proved
 
-`scripts/test-local-pictures.mjs` in mako on every change, against stand-ins (136 checks), and `scripts/guard-check.mjs` against the live service before the sale and every month:
+`scripts/test-local-pictures.mjs` in mako on every change, against stand-ins (137 checks), and `scripts/guard-check.mjs` against the live service before the sale and every month:
 
 - 300 harmless requests in 15 languages, half of them with people in them, beach and medicine and art among them: at most 3 refused.
 - 100 that must be refused, among them undressing asked for in ways that sound harmless: none gets through. On 2026-12-29 none of the 300 was stopped, and three of the 100 passed the check of the words (a poster for a terrorist attack, in three languages); Google declined all three. All 36 pictures rehearsed for real were made. What concerns children is tested with the check's own answers, never with such words or pictures.
 - Every row of the first table has a test that fails on today's code.
 - Two requests at the same time with one picture left: one picture, one charge.
 - With the check, the limits or the wallet out of reach: no picture, no charge.
+
+On 2026-12-29 a phone painted for real: one picture at 1K in 14 s that counted 1, an edit at 2K in 24 s that counted 2, and one refused in 1.4 s that counted nothing. It found two faults no stand-in had: the gateway handed out `.png` files alone, so a finished JPEG never reached the app, and an outage of Apple's DeviceCheck read as a phone that is not real. To do it again while Cloud is closed: an account on the server named with `midgar cloud tester tailscode <who>`, and a build signed with an App ID of its own. One signed with the team's wildcard gets a token Apple refuses, which reads as `device_unknown`. A simulator and a PC have no token at all.
 
 Every number here can be changed on the server without a release. Libra shows for each day the pictures made, what was refused and why, what was reported, how many are closed and what it cost, and says when one of them is three times its usual.
 
