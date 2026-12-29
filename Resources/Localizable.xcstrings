@@ -766251,107 +766251,6 @@
         }
       }
     },
-    "Every agent at war with the others, each blow the work it is doing. Kept on this machine.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every agent at war with the others, each blow the work it is doing. Kept on this machine."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeder Agent kämpft gegen die anderen, jeder Schlag ist die Arbeit, die er gerade erledigt. Wird auf diesem Rechner gespeichert."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada agente en guerra con los demás, cada golpe es el trabajo que está haciendo. Se guarda en esta máquina."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chaque agent en guerre contre les autres, chaque coup est le travail qu’il accomplit. Conservé sur cette machine."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni agente in guerra con gli altri, ogni colpo è il lavoro che sta svolgendo. Conservato su questa macchina."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "すべてのエージェントが互いに戦い、一撃ごとに実際の作業が現れます。このマシン上に保存されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "모든 에이전트가 서로 싸우며, 모든 일격은 에이전트가 하고 있는 실제 작업입니다. 이 기기에 보관됩니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Każdy agent walczy z innymi, a każdy cios to praca, którą właśnie wykonuje. Zapisywane na tym komputerze."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada agente em guerra com os outros, cada golpe é o trabalho que ele está fazendo. Fica nesta máquina."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每个智能体都与其他智能体交战，每一击都是它正在做的工作。保存在这台机器上。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每個代理都與其他代理交戰，每一擊都是它正在做的工作。保存在這台機器上。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Varje agent i krig med de andra, varje slag är arbetet den utför. Sparas på den här datorn."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hver agent i krig med de andre, hvert slag er det arbejde, den udfører. Gemmes på denne computer."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hver agent i krig med de andre, hvert slag er arbeidet den gjør. Lagres på denne maskinen."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jokainen agentti taistelee muita vastaan, ja jokainen isku on työ, jota se tekee. Tallennetaan tälle koneelle."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hver agent í stríði við hina, hvert högg er sú vinna sem hann vinnur. Geymt á þessari tölvu."
-          }
-        }
-      }
-    },
     "Every chat on one card, the way the Colosseum lists them: who needs you, what is working, what just finished. iOS shows only five Live Activities at a time across every app and starts no more once they stand, so a card per chat soon runs out of room; the board takes one place for each server.": {
       "extractionState": "manual",
       "localizations": {
@@ -901688,6 +901587,107 @@
           "stringUnit": {
             "state": "translated",
             "value": "colosseum hunt tígur raid yfirmaður eyja leikvangur agentar gluggi svið himinn bardagi veiði"
+          }
+        }
+      }
+    },
+    "Your agents in a fight, where each blow they land is work they did. Kept on this machine.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your agents in a fight, where each blow they land is work they did. Kept on this machine."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Agenten im Kampf: Jeder Schlag, den sie landen, ist Arbeit, die sie erledigt haben. Wird auf diesem Rechner gespeichert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus agentes en combate, donde cada golpe que dan es trabajo que han hecho. Se guarda en esta máquina."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos agents au combat, où chaque coup qu’ils portent est un travail accompli. Conservé sur cette machine."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tuoi agenti in lotta, dove ogni colpo che mettono a segno è lavoro svolto. Conservato su questa macchina."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントたちの戦いです。決めた一撃は、どれも実際にこなした作業です。このマシン上に保存されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트들의 싸움입니다. 에이전트가 가하는 모든 일격은 실제로 해낸 작업입니다. 이 기기에 보관됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoi agenci w walce, w której każdy zadany przez nich cios to wykonana praca. Zapisywane na tym komputerze."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seus agentes em combate, em que cada golpe que eles acertam é trabalho feito. Fica nesta máquina."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的智能体正在战斗，它们打出的每一击都是已完成的工作。保存在这台机器上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的代理正在戰鬥，它們打出的每一擊都是已完成的工作。保存在這台機器上。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina agenter i strid, där varje slag de får in är arbete de har gjort. Sparas på den här datorn."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dine agenter i kamp, hvor hvert slag, de rammer med, er arbejde, de har udført. Gemmes på denne computer."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentene dine i kamp, der hvert slag de treffer med, er arbeid de har gjort. Lagres på denne maskinen."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenttisi taistelussa, jossa jokainen niiden isku on tehtyä työtä. Tallennetaan tälle koneelle."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentarnir þínir í bardaga þar sem hvert högg sem þeir ná er vinna sem þeir hafa unnið. Geymt á þessari tölvu."
           }
         }
       }
