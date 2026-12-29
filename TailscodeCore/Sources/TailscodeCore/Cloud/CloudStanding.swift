@@ -138,6 +138,8 @@ public enum CloudGate {
         case refuse(CloudRefusal)
     }
 
+    /// What leaves the network is asked last, so that saying yes to it always paints.
+    ///
     /// - Parameter count: what the whole press counts as.
     public static func answer(for count: Int, standing: CloudStanding, now: Date = Date()) -> Answer {
         if !standing.open { return .refuse(CloudRefusal(.away)) }
@@ -145,9 +147,8 @@ public enum CloudGate {
             return .refuse(CloudRefusal(.closed, reason: closed.reason, until: closed.until))
         }
         if CloudConsent.isBeyond(standing) { return .refuse(CloudRefusal(.outdated)) }
-        if !standing.hasAgreed { return .ask }
         if standing.left < count { return .short(needs: count, left: standing.left) }
         if let until = standing.fullUntil, until > now { return .refuse(CloudRefusal(.full, until: until)) }
-        return .paint
+        return standing.hasAgreed ? .paint : .ask
     }
 }

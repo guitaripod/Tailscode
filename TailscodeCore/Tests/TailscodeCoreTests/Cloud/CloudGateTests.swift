@@ -21,8 +21,8 @@ struct CloudGateTests {
         #expect(CloudGate.answer(for: 1, standing: standing(), now: now) == .paint)
         #expect(CloudGate.answer(for: 1, standing: standing(consent: 0), now: now) == .ask)
         #expect(CloudGate.answer(for: 2, standing: standing(balance: 1), now: now) == .short(needs: 2, left: 1))
-        #expect(CloudGate.answer(for: 9, standing: standing(balance: 0, consent: 0), now: now) == .ask,
-            "somebody who has not agreed is asked that first")
+        #expect(CloudGate.answer(for: 9, standing: standing(balance: 0, consent: 0), now: now) == .short(needs: 9, left: 0),
+            "saying yes to what leaves the network always paints, so what is missing is said before it")
         #expect(
             CloudGate.answer(for: 1, standing: standing(consent: 0, closed: closing), now: now)
                 == .refuse(CloudRefusal(.closed, reason: "sexual", until: closing.until)))
