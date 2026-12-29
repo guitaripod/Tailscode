@@ -85,6 +85,7 @@ final class StudioRoom {
         view.addLayoutGuide(clearing)
         view.keyboardTopGuide.stopsAtSafeArea = false
         dock.ride(view.keyboardTopAnchor)
+        FloatingVideoRoom.keep(above: clearing.bottomAnchor, in: screen)
         let least = opening.heightAnchor.constraint(greaterThanOrEqualToConstant: 96)
         least.priority = UILayoutPriority(750)
         let across = verbs.widthAnchor.constraint(equalTo: opening.widthAnchor, constant: -2 * Theme.Spacing.m)

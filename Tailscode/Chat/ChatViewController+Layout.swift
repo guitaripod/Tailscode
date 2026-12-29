@@ -242,6 +242,7 @@ extension ChatViewController {
             composerAccessories.bottomAnchor.constraint(
                 equalTo: composer.topAnchor, constant: -Theme.Spacing.xs)
         ])
+        FloatingVideoRoom.keep(above: composerAccessories.topAnchor, in: self)
         rails.append(
             ReadableRail(
                 host: view,

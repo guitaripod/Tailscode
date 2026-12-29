@@ -175,6 +175,7 @@ extension HomeViewController {
                 equalTo: composerBar.topAnchor, constant: -Theme.Spacing.xs),
         ])
         rails.append(ReadableRail(accessories, in: view))
+        FloatingVideoRoom.keep(above: accessories.topAnchor, in: self)
         attachmentStrip.onRemove = { [weak self] id in
             guard let self else { return }
             for gone in self.attachments where gone.id == id { UploadLauncher.drop(gone, on: self.composerBackend) }

@@ -70,6 +70,7 @@ final class TerminalViewController: UIViewController {
             terminal.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             terminal.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor),
         ])
+        FloatingVideoRoom.keep(above: terminal.bottomAnchor, in: self)
         recolour()
         terminal.session = session
         session.onChange { [weak self] in
