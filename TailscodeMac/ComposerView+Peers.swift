@@ -52,7 +52,8 @@ extension ComposerView {
         return found
     }
 
-    /// Makes the list again away from the main thread and redraws an `@` still open.
+    /// Makes the list again away from the main thread and redraws an `@` still open, the one that had
+    /// nothing to offer until now among them.
     func warmPeerCandidates() {
         let catalogs = peerCatalogs()
         let lead = activeSelection
@@ -69,7 +70,7 @@ extension ComposerView {
             let changed = self.heldPeerCandidates != found || self.heldLinkableChats != chats
             self.heldPeerCandidates = found
             self.heldLinkableChats = chats
-            if changed, self.mentionRange != nil { self.updateMention() }
+            if changed, self.peerMentionStart != nil { self.updateMention() }
         }
     }
 
