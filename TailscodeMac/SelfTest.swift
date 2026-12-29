@@ -37,7 +37,7 @@ enum SelfTest {
         let openChild = BrainOpenChecks.Child()
         let agentsChild = AgentsChecks.Child()
         #if DEBUG
-            let keysChild = KeyChecks.Child()
+            let keysChildren = KeyChecks.begin()
         #endif
 
         do {
@@ -881,9 +881,10 @@ enum SelfTest {
         }
 
         #if DEBUG
-            let keys = keysChild.verdict()
-            report("keys: " + (keys.failure ?? keys.notes))
-            failures += keys.failure == nil ? 0 : 1
+            for keys in keysChildren.map({ $0.verdict() }) {
+                report("keys: " + (keys.failure ?? keys.notes))
+                failures += keys.failure == nil ? 0 : 1
+            }
         #endif
 
         report(failures == 0 ? "SELFTEST_OK" : "SELFTEST_FAILED")

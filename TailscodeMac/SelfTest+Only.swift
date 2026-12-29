@@ -73,9 +73,10 @@ extension SelfTest {
                 report("quick ask dictation: \(try await checkQuickAskDictation()) claims hold")
             #if DEBUG
                 case "keys":
-                    let keys = KeyChecks.Child().verdict()
-                    if let failure = keys.failure { throw SelfTestFailure("keys: " + failure) }
-                    report("keys: " + keys.notes)
+                    for keys in KeyChecks.begin().map({ $0.verdict() }) {
+                        if let failure = keys.failure { throw SelfTestFailure("keys: " + failure) }
+                        report("keys: " + keys.notes)
+                    }
             #endif
             case "raidsound": report("raid sound: \(try await checkRaidSound()) claims hold")
             case "transform": report("transformation: \(try await checkTransformation()) claims hold")

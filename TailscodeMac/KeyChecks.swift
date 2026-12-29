@@ -59,8 +59,11 @@
             ("keys", { main in try await theKeysDoWhatTheySay(main); return "" }),
             ("vim", { main in try await vimWorksTheBox(main); return "" }),
             ("windows", everyWindowIsWorkedByKey),
-            ("localchats", chatsWithNoServerAreAnswered),
+            (partOfItsOwn, chatsWithNoServerAreAnswered),
         ]
+
+        /// The part that has to begin with an app nobody has touched, so it runs in a child of its own.
+        private static let partOfItsOwn = "localchats"
 
         /// One part alone, for a hand looking into it.
         private static let only = ProcessInfo.processInfo.environment["TAILSCODE_KEYS_ONLY"]
@@ -79,7 +82,7 @@
                 main.sidebar.visible.count > 5 && main.transcript.entry != nil
             }
             var reports: [String] = []
-            for (part, check) in parts where only == nil || only == part {
+            for (part, check) in parts where only.map({ $0 == part }) ?? (part != partOfItsOwn) {
                 step(part)
                 let before = claims
                 let note = try await check(main)
@@ -211,6 +214,9 @@
             watch.map { CFRunLoopAddObserver(CFRunLoopGetMain(), $0, .commonModes) }
         }
 
+        /// Everything there is to hold, begun at once in two children, or the one part that was asked for.
+        static func begin() -> [Child] { only == nil ? [Child(), Child(partOfItsOwn)] : [Child()] }
+
         /// The self test's side: begun at once, so that it runs beside everything else.
         final class Child {
             private let process = Process()
@@ -218,14 +224,14 @@
             private let home = FileManager.default.temporaryDirectory.appendingPathComponent("tailscode-keys-\(UUID().uuidString)")
             private var startFailure: String?
 
-            init() {
+            fileprivate init(_ part: String? = nil) {
                 guard let executable = Bundle.main.executablePath else {
                     startFailure = "no executable path"
                     return
                 }
                 process.executableURL = URL(fileURLWithPath: executable)
                 process.arguments = ["--bench", KeyChecks.spec]
-                process.environment = Self.world(in: home)
+                process.environment = Self.world(in: home).merging(part.map { ["TAILSCODE_KEYS_ONLY": $0] } ?? [:]) { $1 }
                 process.standardOutput = pipe
                 process.standardError = FileHandle.nullDevice
                 process.standardInput = FileHandle.nullDevice

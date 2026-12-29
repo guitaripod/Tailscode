@@ -11,7 +11,8 @@
         /// From a Mac that has chats and no server to an answer that went out by itself, every press a key: the
         /// chats are offered, one press lists them, what it takes to answer stands over the box with the words
         /// left in it, and the same chat sends them once the server is there. An answer left waiting in a chat the
-        /// pane has moved on from goes out as well. It comes last, because it leaves the demo.
+        /// pane has moved on from goes out as well. It runs in a child of its own, because it leaves the demo and
+        /// starts from an app nobody has used.
         ///
         /// The chats are invented, the check itself says when a server is here, and a stand-in answers for it:
         /// the one this Mac may really run is never asked for anything.
