@@ -224,15 +224,16 @@ final class StudioMachinePill: UIControl {
     private let glass = Theme.Glass.view()
     private let dot = UIView()
     private let badge = ActivityBadgeView(pointSize: 9)
+    private let mark = UIImageView()
     private let label = UILabel()
     private var isRefused = false
-    private var told: (reading: StudioMachineReading?, working: Bool)?
+    private var told: (reading: StudioMachineReading?, working: Bool, symbol: String?)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         repaintsLayers()
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (pill: Self, _) in
-            pill.told.map { pill.apply($0.reading, working: $0.working) }
+            pill.told.map { pill.apply($0.reading, working: $0.working, symbol: $0.symbol) }
         }
         layer.cornerCurve = .continuous
         glass.isUserInteractionEnabled = false
@@ -291,8 +292,17 @@ final class StudioMachinePill: UIControl {
         holder.translatesAutoresizingMaskIntoConstraints = false
         holder.addSubview(dot)
         holder.addSubview(badge)
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        mark.tintColor = Theme.Color.accent
+        mark.contentMode = .center
+        holder.addSubview(mark)
+        let wide = holder.widthAnchor.constraint(equalToConstant: 12)
+        wide.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            holder.widthAnchor.constraint(equalToConstant: 12),
+            wide,
+            mark.leadingAnchor.constraint(equalTo: holder.leadingAnchor),
+            mark.trailingAnchor.constraint(equalTo: holder.trailingAnchor),
+            mark.centerYAnchor.constraint(equalTo: holder.centerYAnchor),
             holder.heightAnchor.constraint(equalToConstant: 12),
             dot.widthAnchor.constraint(equalToConstant: 8),
             dot.heightAnchor.constraint(equalToConstant: 8),
@@ -304,18 +314,22 @@ final class StudioMachinePill: UIControl {
         return holder
     }
 
-    func apply(_ reading: StudioMachineReading?, working: Bool) {
-        told = (reading, working)
+    /// - Parameter symbol: what stands for one that is no computer, in the place of the computer's light.
+    func apply(_ reading: StudioMachineReading?, working: Bool, symbol: String? = nil) {
+        told = (reading, working, symbol)
         isHidden = reading == nil
         guard let reading else { return }
         let tone = reading.cannotPaint ? ActivityTone.danger : reading.tone
         dot.backgroundColor = tone.color
-        dot.isHidden = working
+        let font = Theme.Font.capped(.footnote, maximum: 17)
+        let isMarked = symbol != nil && !working
+        mark.image = isMarked
+            ? symbol.flatMap { UIImage(systemName: $0, withConfiguration: UIImage.SymbolConfiguration(font: font)) } : nil
+        dot.isHidden = working || isMarked
         badge.activity = working ? .working : nil
         isRefused = reading.cannotPaint
         let stacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         label.numberOfLines = stacked ? 2 : 1
-        let font = Theme.Font.capped(.footnote, maximum: 17)
         let boldFont = UIFont.systemFont(ofSize: font.pointSize, weight: .semibold)
         let text = NSMutableAttributedString(
             string: reading.name,
@@ -330,7 +344,7 @@ final class StudioMachinePill: UIControl {
                 ]))
         label.attributedText = text
         accessibilityLabel = reading.spoken
-        accessibilityHint = ImageGenMachineWords.title
+        accessibilityHint = symbol == nil ? ImageGenMachineWords.title : CloudWords.balanceTitle
         setNeedsLayout()
     }
 }

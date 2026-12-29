@@ -18,9 +18,9 @@ extension ImageStudioViewController {
     /// picture is hidden, which can be undone.
     func removeFromStage() {
         if let job = desk.watched {
-            if job.isOut { studio.stop(job) } else { studio.putAway(job) }
+            if !job.isOut { studio.putAway(job) } else if job.canStop { studio.stop(job) }
         } else if let exhibit = stood {
-            hide(exhibit)
+            exhibit.cloud == nil ? hide(exhibit) : askToDelete(exhibit)
         }
     }
 

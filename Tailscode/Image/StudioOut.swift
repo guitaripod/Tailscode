@@ -6,10 +6,11 @@ import TailscodeCore
 /// same machine.
 @MainActor
 enum StudioOut {
-    /// The names the machine itself has for them. One it has not taken yet is in no line there.
+    /// The names the machine itself has for them. One it has not taken yet is in no line there, and one the cloud
+    /// paints is on no machine of theirs.
     static func jobs() -> [ForgeEndpoint: [String]] {
         var jobs: [ForgeEndpoint: [String]] = [:]
-        for job in ImageGenQueue.shared.out where job.confirmed {
+        for job in ImageGenQueue.shared.out where job.confirmed && !job.endpoint.isCloud {
             jobs[job.endpoint.forgeEndpoint, default: []].append(job.remoteID)
         }
         if !ForgeRunner.shared.isStaged, let clip = ForgeStore.pending(), clip.confirmed {

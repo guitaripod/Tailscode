@@ -199,6 +199,7 @@ final class FirstPictureView: UIView {
     private let ownLine = FirstPictureLine()
     private var startersHeight: NSLayoutConstraint!
     private let button = PrimaryButton(title: "")
+    private let second = SecondaryButton(title: "")
     private let machines = UIButton(type: .system)
     private let note = UILabel()
     private let quiet = UIButton(type: .system)
@@ -255,7 +256,7 @@ final class FirstPictureView: UIView {
             }, for: .touchUpInside)
         machines.showsMenuAsPrimaryAction = true
         machines.contentHorizontalAlignment = .leading
-        [title, body, machines, facts, bar, measure, starters, button, note, quietRow].forEach(words.addArrangedSubview)
+        [title, body, machines, facts, bar, measure, starters, button, second, note, quietRow].forEach(words.addArrangedSubview)
         words.setCustomSpacing(Theme.Spacing.m, after: body)
         words.setCustomSpacing(Theme.Spacing.m, after: machines)
         words.setCustomSpacing(Theme.Spacing.l, after: facts)
@@ -267,11 +268,23 @@ final class FirstPictureView: UIView {
                 Theme.Haptics.tap()
                 self?.onAct?(act)
             }, for: .touchUpInside)
+        second.addAction(
+            UIAction { [weak self] _ in
+                guard let act = self?.face?.second?.act else { return }
+                Theme.Haptics.tap()
+                self?.onAct?(act)
+            }, for: .touchUpInside)
         quiet.addAction(
             UIAction { [weak self] _ in
                 guard let self else { return }
                 Theme.Haptics.tap()
-                if self.face?.canStop == true { self.onStop?(self.quiet) } else { self.onOwn?() }
+                if self.face?.canStop == true {
+                    self.onStop?(self.quiet)
+                } else if let aside = self.face?.aside {
+                    self.onAct?(aside.act)
+                } else {
+                    self.onOwn?()
+                }
             }, for: .touchUpInside)
     }
 
@@ -314,9 +327,28 @@ final class FirstPictureView: UIView {
         writeStarters(face)
         button.isHidden = face.button == nil
         face.button.map { button.setTitle($0.title) }
+        writeSecond(face)
         set(note, face.note, .panelFootnote, Theme.Color.secondaryLabel)
         writeQuiet(face)
         setNeedsLayout()
+    }
+
+    /// The other way to a picture, with what it costs inside the button.
+    private func writeSecond(_ face: FirstPicture) {
+        second.isHidden = face.second == nil
+        guard let other = face.second else { return }
+        second.setTitle(other.title)
+        second.configuration?.subtitle = face.secondNote
+        second.configuration?.titleAlignment = .center
+        second.configuration?.titlePadding = 2
+        second.configuration?.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var next = attributes
+            next.font = Theme.Ramp.font(.panelFootnote)
+            next.foregroundColor = Theme.Color.secondaryLabel
+            return next
+        }
+        second.accessibilityLabel = other.title
+        second.accessibilityValue = face.secondNote
     }
 
     private static var titleFont: UIFont {
@@ -418,7 +450,8 @@ final class FirstPictureView: UIView {
         let isWorking = face.phase == .working
         quietRow.isHidden = face.phase == .ready || face.phase == .looking
         quiet.isHidden = isWorking && !face.canStop
-        quiet.configuration = Self.quietLook(isWorking ? FirstPictureWords.stop : FirstPictureWords.ownRenderer)
+        quiet.configuration = Self.quietLook(
+            isWorking ? FirstPictureWords.stop : face.aside?.title ?? FirstPictureWords.ownRenderer)
         explain.configuration = Self.quietLook(FirstPictureWords.howItWorks)
     }
 

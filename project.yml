@@ -70,11 +70,15 @@ targetTemplates:
       - package: MidgarKit
         product: MidgarCommerce
       - package: MidgarKit
+        product: MidgarCredits
+      - package: MidgarKit
         product: MidgarUI
       - package: MidgarKit
         product: MidgarPortal
       - package: MidgarKit
         product: MidgarStage
+      - package: MidgarKit
+        product: MidgarBoard
       - package: MidgarKit
         product: MidgarBoardUI
     info:
@@ -218,11 +222,15 @@ targets:
       - package: MidgarKit
         product: MidgarCommerce
       - package: MidgarKit
+        product: MidgarCredits
+      - package: MidgarKit
         product: MidgarUI
       - package: MidgarKit
         product: MidgarPortal
       - package: MidgarKit
         product: MidgarStage
+      - package: MidgarKit
+        product: MidgarBoard
       - package: MidgarKit
         product: MidgarBoardUI
       - package: MidgarKit

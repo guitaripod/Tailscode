@@ -391,12 +391,14 @@ final class HomeImageChips: UIStackView {
     /// where it was, and this is reapplied on every change the studio announces. The aspect chip
     /// stands down while a reference is held, because an edit takes its size from the picture; the
     /// reference chip opens the same sources and the same replace-or-remove the studio's does.
-    func update(slot: ImageGenSlot, sighting: ImageGenSighting?, referenceMenu: UIMenu) {
+    func update(studio: ImageStudio, referenceMenu: UIMenu) {
+        let slot = studio.slot, sighting = studio.sighting
         let identity = QuickAskLane.imageChips.map { "\($0.rawValue)=\(slot.value(of: $0))" }
             .joined(separator: "|")
             + "|\(slot.references.map(\.chip).joined(separator: ","))"
             + "|\(slot.aspectApplies)|\(sighting?.readyEngines.map(\.rawValue).joined() ?? "?")"
-            + "|\(referenceMenu.children.count)"
+            + "|\(referenceMenu.children.count)|\(studio.offersCloud)|\(slot.paintsInCloud)|\(studio.hasMachine)"
+            + "|\(CloudDesk.shared.standing.map(CloudWords.left) ?? "")"
         guard identity != applied else { return }
         applied = identity
         arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -410,10 +412,17 @@ final class HomeImageChips: UIStackView {
                 continue
             }
             let unavailable = field == .engine && slot.engineAvailable(given: sighting) == false
+            let isCloud = field == .engine && slot.paintsInCloud
             let chip = ChatChip.choice(
-                symbol: unavailable ? "exclamationmark.triangle" : field.symbol, title: slot.value(of: field),
-                tone: unavailable ? .attention : .quiet)
+                symbol: isCloud ? CloudWords.symbol : unavailable ? "exclamationmark.triangle" : field.symbol,
+                title: slot.value(of: field), tone: unavailable ? .attention : .quiet)
             chip.accessibilityLabel = "\(field.label), \(slot.value(of: field))"
+            if let menu = cloudMenu(field, of: studio) {
+                chip.menu = menu
+                chip.showsMenuAsPrimaryAction = true
+                addArrangedSubview(chip)
+                continue
+            }
             chip.addAction(
                 UIAction { [weak self] _ in self?.onWalk?(field) }, for: .touchUpInside)
             switch field {
@@ -454,5 +463,15 @@ final class HomeImageChips: UIStackView {
         open.addAction(UIAction { [weak self] _ in self?.onOpen?() }, for: .touchUpInside)
         open.accessibilityLabel = ImageGenSurface.title
         addArrangedSubview(open)
+    }
+
+    /// The list a press opens where the cloud is one of the choices, or has sizes of its own.
+    private func cloudMenu(_ field: ImageGenField, of studio: ImageStudio) -> UIMenu? {
+        switch field {
+        case .engine where studio.offersCloud || studio.slot.paintsInCloud:
+            return ImageChip.painterMenu(for: studio) { [weak self] in self?.onOpen?() }
+        case .size where studio.slot.paintsInCloud: return ImageChip.cloudSizeMenu(for: studio)
+        default: return nil
+        }
     }
 }

@@ -319,7 +319,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     /// renderer is known and three when none is, and the switch never offers a door that opens on
     /// nothing.
     static var offeredLanes: [QuickAskLane] {
-        QuickAskLane.offered(imaging: ImageGenDoor.current().isOpen)
+        QuickAskLane.offered(imaging: ImageStudio.paints)
     }
 
     private func laneTapped() {
@@ -602,7 +602,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     private func updateSendButton() {
         let hasText = holdsWords || dictation.holdsWords || carriesAttachments
         let live = hasText || isSending
-        let locked = hasText && SteerGate.showsLock
+        let locked = hasText && isLocked
         let look = SendLook(lane: lane, holdsWords: hasText, isLocked: locked, isSending: isSending)
         guard look != sendLook else { return }
         sendLook = look
@@ -617,6 +617,11 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         sendWork.show(isSending, on: sendButton)
         sendButton.isEnabled = hasText && !isSending
         sendButton.accessibilityLabel = locked ? SendFace.locked.spoken : lane.sendLabel
+    }
+
+    /// Whether a send from this lane needs Pro. A picture the cloud paints is counted and never asks for it.
+    private var isLocked: Bool {
+        SteerGate.showsLock && !(lane == .image && ImageStudio.awake?.slot.paintsInCloud == true)
     }
 
     /// The send control, where the Pro sheet grows from when a send needs Pro.
@@ -643,7 +648,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
 
     @objc private func steeringChanged() {
         if !dictation.isOpen { placeholder.text = shownPlaceholder }
-        textView.accessibilityHint = SteerGate.showsLock ? ProSteering.lockedHint : nil
+        textView.accessibilityHint = isLocked ? ProSteering.lockedHint : nil
         updateSendButton()
     }
 

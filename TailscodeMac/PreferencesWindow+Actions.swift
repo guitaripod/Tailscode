@@ -31,6 +31,9 @@ extension PreferencesWindow {
     @objc func openPro() { actions.openPro() }
 
 
+    /// What is left in the cloud, with the packs and the way to take the agreement back.
+    @objc func openCloudPictures() { CloudBalanceSheet.present(over: window) }
+
     @objc func openUsageCounts() {
         guard let window else { return }
         UsageCountsSheet.present(on: window)

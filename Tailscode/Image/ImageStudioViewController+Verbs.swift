@@ -60,13 +60,15 @@ extension ImageStudioViewController {
 
     /// What a render can be asked while it is out.
     private func renderVerbs(_ job: ImageGenJob) -> [StudioVerb] {
-        var offered = [
-            StudioVerb(title: ImageGenWords.stopTitle, hint: nil, symbol: "stop.circle") { [weak self] in
-                Theme.Haptics.tap()
-                self?.studio.stop(job)
-            }
-        ]
-        let out = desk.out.count
+        var offered: [StudioVerb] = []
+        if job.canStop {
+            offered.append(
+                StudioVerb(title: ImageGenWords.stopTitle, hint: nil, symbol: "stop.circle") { [weak self] in
+                    Theme.Haptics.tap()
+                    self?.studio.stop(job)
+                })
+        }
+        let out = desk.out.filter(\.canStop).count
         if out > 1 {
             offered.append(
                 StudioVerb(
@@ -94,16 +96,19 @@ extension ImageStudioViewController {
             UIMenu(options: .displayInline, children: words ? rows([.several, .recall], on: exhibit) : []),
             UIMenu(options: .displayInline, children: goingOn(from: exhibit)),
             UIMenu(options: .displayInline, children: rows([.open], on: exhibit) + copyRows(exhibit)),
-            UIMenu(
-                options: .displayInline,
-                children: rows([desk.isHidden(exhibit) ? .unhide : .hide], on: exhibit) + shelfRows()),
+            UIMenu(options: .displayInline, children: leavingRows(exhibit) + shelfRows()),
         ]
+    }
+
+    /// The ways off the shelf.
+    private func leavingRows(_ exhibit: ImageGenExhibit) -> [UIMenuElement] {
+        exhibit.cloud == nil ? rows([desk.isHidden(exhibit) ? .unhide : .hide], on: exhibit) : cloudRows(for: exhibit)
     }
 
     func rows(_ actions: [ImageGenAction], on exhibit: ImageGenExhibit) -> [UIMenuElement] {
         actions.map { action in
             UIAction(
-                title: action.phoneTitle, image: UIImage(systemName: action.symbol),
+                title: studio.title(of: action, on: exhibit) ?? action.phoneTitle, image: UIImage(systemName: action.symbol),
                 attributes: action.isDestructive ? .destructive : []
             ) { [weak self] _ in self?.perform(action, on: exhibit) }
         }
@@ -208,7 +213,7 @@ extension ImageStudioViewController: UIContextMenuInteractionDelegate {
                 section(run([.again, .several, .recall])),
                 section(run([.reference]) + goingOn(from: exhibit)),
                 section(copyRows(exhibit)),
-                section(run([.hide, .unhide]) + (onStage ? shelfRows() : [])),
+                section(leavingRows(exhibit) + (onStage ? shelfRows() : [])),
             ])
     }
 
@@ -222,11 +227,13 @@ extension ImageStudioViewController: UIContextMenuInteractionDelegate {
                         image: UIImage(systemName: ImageGenAction.stage.symbol)
                     ) { [weak self] _ in self?.studio.watch(job) })
             }
-            rows.append(
-                UIAction(title: ImageGenWords.stopTitle, image: UIImage(systemName: "stop.circle")) {
-                    [weak self] _ in self?.studio.stop(job)
-                })
-            if desk.out.count > 1 {
+            if job.canStop {
+                rows.append(
+                    UIAction(title: ImageGenWords.stopTitle, image: UIImage(systemName: "stop.circle")) {
+                        [weak self] _ in self?.studio.stop(job)
+                    })
+            }
+            if desk.out.filter(\.canStop).count > 1 {
                 rows.append(
                     UIAction(title: ImageGenJobWords.stopAll, image: UIImage(systemName: "stop.fill")) {
                         [weak self] _ in self?.studio.stopAll()

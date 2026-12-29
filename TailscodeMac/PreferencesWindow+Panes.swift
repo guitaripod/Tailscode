@@ -296,6 +296,14 @@ extension PreferencesWindow {
                         ? ProPlans.rowDetail(ProAccess.shared.standing) ?? ProOffer.ownedDetail
                         : ProAccess.shared.proWeekDaysUsed.map(ProWeek.progressText(used:)) ?? ProOffer.summary,
                     button: pro))
+            if CloudDesk.shared.isOffered {
+                let cloud = NSButton(
+                    title: Localized.text("Open…"), target: self, action: #selector(openCloudPictures))
+                column.addArrangedSubview(
+                    buttonRow(
+                        title: CloudWords.balanceTitle,
+                        subtitle: CloudDesk.shared.standing.map(CloudWords.left) ?? CloudWords.paintedBy, button: cloud))
+            }
             let usage = NSButton(
                 title: Localized.text("Open…"), target: self, action: #selector(openUsageCounts))
             column.addArrangedSubview(

@@ -41,12 +41,13 @@ final class TailscodeMidgar {
         services = Self.reachesMidgarServices ? Self.makeServices() : nil
     }
 
-    /// What the store handles: the plans (`ProPlans`), each of which grants `pro`, and the tips an earlier version sold,
+    /// What the store handles: the plans (`ProPlans`), each of which grants `pro`, the packs of cloud pictures
+    /// (`CloudPlans`), which grant nothing and are counted by the server, and the tips an earlier version sold,
     /// which nothing offers any more and which are still finished and reported to the ledger, granting nothing.
     nonisolated static func storeConfiguration(directory: URL? = nil) -> MidgarStoreConfiguration {
         MidgarStoreConfiguration(
             appID: appID,
-            productIDs: ProPlans.productIDs + ProOffer.retiredTipIDs,
+            productIDs: ProPlans.productIDs + CloudPlans.packIDs + ProOffer.retiredTipIDs,
             entitlementsByProduct: Dictionary(uniqueKeysWithValues: ProPlans.productIDs.map { ($0, entitlement) }),
             mode: .purchases,
             directory: directory
@@ -94,6 +95,7 @@ final class TailscodeMidgar {
             client: services.account, privacyPolicy: URL(string: "https://midgarcorp.cc/tailscode/privacy")
         ) { await store.purchaseSummary }
         MidgarSignals.configure(configuration: MidgarHTTPConfiguration(appID: Self.appID))
+        CloudDesk.shared.start(services)
         Task {
             do {
                 _ = try await identity.midgarId

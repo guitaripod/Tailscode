@@ -60,14 +60,22 @@ protocol StudioBriefing: StudioWriting {
     var severalCounts: [Int] { get }
     var noticeHandler: ((String, StudioOffer?) -> Void)? { get set }
     var library: ImageLibrary { get }
+    /// Reads the shelf of whatever keeps the pictures again, where there is one to ask.
+    func refreshLibrary()
     var startHold: StudioStartHold? { get }
     var startEmptyTitle: String { get }
     var startEmptyHint: String { get }
 
     /// What a press should cost, or where the work happens while nobody knows.
     var estimateLine: String { get }
+    /// The same beside a button that says itself what the press takes.
+    var footLine: String { get }
     /// What asking for that many at once should cost. Nil while nobody knows.
     func estimate(count: Int) -> String?
+    /// What a press takes of what is counted, for the button itself. Nil where nothing is.
+    var goCost: StudioGoButton.Cost? { get }
+    /// Whether what was asked for is still being looked at before it goes.
+    var isAsking: Bool { get }
     func rememberDraft(_ words: String)
     func submit(prompt: String, count: Int)
     func stop()
@@ -84,7 +92,20 @@ protocol StudioBriefing: StudioWriting {
     func unwatchLibrary(_ owner: AnyObject)
 }
 
+extension StudioBriefing {
+    var goCost: StudioGoButton.Cost? { nil }
+    var isAsking: Bool { false }
+    var footLine: String { estimateLine }
+    func refreshLibrary() { library.refresh() }
+}
+
 extension ImageStudio: StudioBriefing {
+    var goCost: StudioGoButton.Cost? {
+        cost().map { StudioGoButton.Cost(short: CloudWords.uses($0.uses), long: CloudWords.uses($0.uses, of: $0.left)) }
+    }
+
+    var footLine: String { cloudEstimate ?? estimateLine }
+
     /// The box asks for what will be done with what is held.
     var wordsPlaceholder: String {
         switch slot.references.count {

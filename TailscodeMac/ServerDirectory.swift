@@ -252,11 +252,13 @@ final class ServerDirectory {
 
     func enterDemoMode() {
         DemoMode.enter()
+        CloudDesk.shared.followDemo()
         reload()
     }
 
     func leaveDemoMode() {
         DemoMode.leave()
+        CloudDesk.shared.followDemo()
         reload()
     }
 

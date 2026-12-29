@@ -236,10 +236,7 @@ extension StudioStageView {
         let fades = landed != nil && arrival == nil && window != nil && gate.isOpen && StudioTheme.motionAllowed
         if landed != nil, arrival == nil, let exhibit = desk.exhibit { announce(studio.caption(of: exhibit).words) }
         if state != before {
-            switch state {
-            case .failed(let reason), .refused(let reason): announce(reason)
-            default: break
-            }
+            if let trouble { announce([trouble.title, trouble.detail].joined(separator: " ")) }
         }
         drawState(arriving: fades || arrival != nil)
         needsLayout = true
@@ -428,17 +425,24 @@ extension StudioStageView {
     }
 
     private func drawTrouble() {
+        let trouble = self.trouble
+        trouble.map(failure.show)
+        failure.isHidden = trouble == nil
+    }
+
+    /// What went wrong and what can be done about it, as the studio tells it to every client. The words of a
+    /// picture the machine failed at stand under the stage already, so the card leaves them out.
+    private var trouble: StudioTrouble? {
         switch state {
-        case .failed(let reason):
-            failure.show(reason: reason, remedies: StudioRemedy.failed)
-        case .refused(let reason):
-            failure.show(
-                reason: reason, note: StudioWords.nothingSent,
-                remedies: StudioRemedy.refused(
-                    engine: studio.refused?.ask.engine ?? studio.slot.engine, sighting: studio.sighting))
-        default: break
+        case .failed:
+            guard case .failed(let job, _) = studio.desk.stage else { return nil }
+            let told = studio.trouble(with: job)
+            guard told.detail == job.ask.prompt else { return told }
+            return StudioTrouble(
+                symbol: told.symbol, tone: told.tone, title: told.title, detail: "", remedies: told.remedies)
+        case .refused(let reason): return studio.troubleSending(reason)
+        default: return nil
         }
-        failure.isHidden = !state.isTrouble
     }
 
     private var spokenState: String {
@@ -455,7 +459,7 @@ extension StudioStageView {
     }
 
     private func updateProgress() {
-        let fraction = job?.bar
+        let fraction = job?.reached()
         track.isHidden = fraction == nil
         fill.isHidden = fraction == nil
         if let fraction { layoutProgress(fraction) }
@@ -477,7 +481,8 @@ extension StudioStageView {
     private var captionParts: [String] {
         switch state {
         case .empty:
-            return held == nil ? [ImageGenWords.emptyBody] : backdropParts
+            guard held == nil else { return backdropParts }
+            return [studio.slot.paintsInCloud ? CloudWords.emptyBody : ImageGenWords.emptyBody]
         case .drafting:
             return [studio.slot.references.first.map(ImageGenWords.referenceHint) ?? studio.slot.hint]
         case .waiting, .painting, .finishing:
@@ -496,19 +501,21 @@ extension StudioStageView {
     private var waitNote: String? {
         let out = studio.desk.out.count
         if out > 1 { return ImageGenJobWords.out(out) }
+        if job?.endpoint.isCloud == true { return CloudWords.closeNote }
         return sketchLayer.contents == nil ? studio.desk.underNote : nil
     }
 
     /// Why a picture is still the shelf's small copy of itself.
     private func arrivalNote(for exhibit: ImageGenExhibit) -> String? {
         guard studio.bitmap(for: exhibit) == nil else { return nil }
-        return studio.isUnreadable(exhibit)
-            ? ImageGenJobWords.notAnswering(machine: studio.endpoint.shortName) : ImageGenJobWords.collecting
+        guard studio.isUnreadable(exhibit) else { return ImageGenJobWords.collecting }
+        return exhibit.cloud == nil
+            ? ImageGenJobWords.notAnswering(machine: studio.endpoint.shortName) : CloudWords.gone
     }
 
     private var backdropParts: [String] {
         guard let newest = studio.newest else { return [] }
-        var parts = [StudioWords.heldFromShelf(machine: studio.endpoint.shortName)]
+        var parts = newest.cloud == nil ? [StudioWords.heldFromShelf(machine: studio.endpoint.shortName)] : []
         let words = studio.caption(of: newest).words
         if !words.isEmpty { parts.append(words.ellipsized(to: 48)) }
         if let date = studio.facts(of: newest)?.modifiedAt { parts.append(ImageGenLibraryWords.ago(date)) }
@@ -520,7 +527,9 @@ extension StudioStageView {
         let change = state.isWorking ? nil : studio.desk.exhibit.flatMap(studio.firstChange(of:))
         switch state {
         case .empty, .drafting: verbs = []
-        case .waiting, .painting, .finishing: verbs = StudioVerbs.working(out: studio.desk.out.count)
+        case .waiting, .painting, .finishing:
+            verbs = StudioVerbs.working(
+                canStop: job?.canStop != false, out: studio.desk.out.filter(\.canStop).count)
         case .done, .failed, .refused:
             verbs = studio.desk.exhibit.map { StudioVerbs.faces(hasWords: studio.hasWords($0), change: change) } ?? []
         }
@@ -651,7 +660,7 @@ extension StudioStageView {
                 y: pictureRect.maxY - StudioTheme.capsuleLift - size.height, width: size.width,
                 height: size.height)
         }
-        layoutProgress(job?.bar ?? 0)
+        layoutProgress(job?.reached() ?? 0)
     }
 
     private func layoutCaption() {

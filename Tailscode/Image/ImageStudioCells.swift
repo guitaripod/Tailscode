@@ -158,7 +158,7 @@ enum ImageChip {
                 return UIAction(
                     title: engine.short, subtitle: subtitle,
                     image: missing > 0 ? UIImage(systemName: "exclamationmark.triangle") : nil,
-                    state: engine == slot.engine ? .on : .off
+                    state: engine == slot.engine && !slot.paintsInCloud ? .on : .off
                 ) { _ in onEngine(engine) }
             })
     }
@@ -168,10 +168,10 @@ enum ImageChip {
         let size = slot.size
         return UIMenu(
             title: ImageGenField.aspect.label,
-            children: ImageGenAspect.allCases.map { aspect in
+            children: slot.aspects.map { aspect in
                 UIAction(
                     title: "\(aspect.glyph)  \(aspect.short) · \(aspect.ratioLabel)",
-                    subtitle: aspect.label(size),
+                    subtitle: slot.paintsInCloud ? nil : aspect.label(size),
                     state: aspect == slot.aspect ? .on : .off
                 ) { _ in onAspect(aspect) }
             })

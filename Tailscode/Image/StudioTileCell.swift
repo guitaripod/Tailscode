@@ -43,6 +43,7 @@ final class StudioTileCell: UICollectionViewCell {
     private static let dotSide: CGFloat = 11
     private static let emptyMark = mark("photo")
     private static let failedMark = mark("exclamationmark.triangle")
+    private static let restingMark = mark("clock")
 
     private static func mark(_ name: String) -> UIImage? {
         UIImage(
@@ -166,17 +167,19 @@ final class StudioTileCell: UICollectionViewCell {
     private func wear(_ face: StudioTileFace?) {
         let failed = face?.isFailed == true
         let waiting = face != nil && !failed && face?.sketch == nil
-        badge.isHidden = !waiting
-        badge.activity = waiting ? .working : nil
+        badge.isHidden = !waiting || face?.rests == true
+        badge.activity = badge.isHidden ? nil : .working
         step.isHidden = face?.badge == nil
         if let words = face?.badge {
             step.attributedText = NSAttributedString(string: words, attributes: StudioBadge.attributes)
         }
         track.isHidden = face?.fraction == nil
         fill.isHidden = track.isHidden
-        placeholder.isHidden = waiting
-        placeholder.tintColor = failed ? Theme.Color.danger : Theme.Color.tertiaryLabel
-        placeholder.image = failed ? Self.failedMark : Self.emptyMark
+        placeholder.isHidden = !badge.isHidden
+        let refused = face?.isRefused == true ? face?.symbol : nil
+        placeholder.tintColor = failed && refused == nil ? Theme.Color.danger : Theme.Color.tertiaryLabel
+        placeholder.image =
+            failed ? refused.flatMap(Self.mark) ?? Self.failedMark : face?.rests == true ? Self.restingMark : Self.emptyMark
         guard let face else { return }
         drawnID = nil
         if let sketch = face.sketch {
@@ -256,7 +259,7 @@ extension StudioTileCell.Content {
             let now = studio.desk.job(job.id) ?? job
             words = now.ask.prompt
             face = StudioTileFace(now, sketch: studio.sketch(of: now))
-            line = now.line()
+            line = now.endpoint.isCloud ? now.waitingLine() : now.line()
         } else if let exhibit = entry.exhibit {
             words = studio.caption(of: exhibit).words
         }

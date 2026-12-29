@@ -124,6 +124,60 @@ extension StudioCheck {
             "every chip is read aloud as its decision and then its value")
     }
 
+    /// A picture made in the cloud: what of the dock speaks of it, what can still be done while one is out,
+    /// and how one that did not come reads.
+    static func cloud(_ expect: (Bool, String) -> Void) {
+        func scene(_ state: ImageGenDemo.State) -> ImageGenDemo.Scene {
+            ImageGenDemo.scene(state) { "/nonexistent/\($0).png" }
+        }
+        let slot = scene(.cloud).desk.slot
+        let chips = StudioChips.read(slot: slot, engineBlocked: false)
+        let painter = chips.first { $0.kind == .field(.engine) }
+        expect(
+            painter?.leavesNetwork == true && painter?.symbol == CloudWords.symbol,
+            "while the cloud paints, the chip that says who paints is the one that is lit")
+        expect(
+            painter?.spoken.hasSuffix(CloudWords.leaves) == true,
+            "and it is read aloud with what that means for the words")
+        expect(
+            chips.map(\.kind) == [.field(.engine), .field(.aspect), .field(.size)]
+                + (slot.cutoutApplies ? [.cutout] : []) + [.reference],
+            "the cloud is offered no detail, no avoid list and no seed, which it would ignore")
+        expect(
+            !StudioChips.read(slot: ImageGenSlot(endpoint: ImageGenEndpoint(host: "arch")), engineBlocked: false)
+                .contains(where: \.leavesNetwork),
+            "and nothing on a computer of one's own says it leaves the network")
+        expect(
+            StudioVerbs.working(canStop: false, out: 1).map(\.id) == ["more"],
+            "one the cloud has cannot be taken back, so no Stop is offered for it")
+
+        let refused = scene(.cloudRefused).desk.watched.map { StudioTileFace($0, sketch: nil) }
+        expect(
+            refused?.isRefused == true && refused?.symbol != "exclamationmark.triangle.fill",
+            "a picture a rule stopped wears that rule's mark and not the warning of a fault")
+        let failed = scene(.failed).desk.watched.map { StudioTileFace($0, sketch: nil) }
+        expect(failed?.isRefused == false, "and a real failure keeps the warning")
+        let resting = scene(.cloudWaiting).desk.watched.map { StudioTileFace($0, sketch: nil) }
+        expect(resting?.rests == true && resting?.isFailed == false, "one that waits for tomorrow only waits")
+        expect(
+            StudioRemedy.inCloud(uses: 1, left: 5).detail == CloudWords.thisOneDetail(1, left: 5)
+                && StudioRemedy.failed.allSatisfy { $0.detail == nil },
+            "the one way on that takes a picture says so before it is pressed")
+        press(expect)
+    }
+
+    /// Generate says what a press takes, as much of it as the button has room for.
+    private static func press(_ expect: (Bool, String) -> Void) {
+        let button = StudioGoButton()
+        let bare = button.intrinsicContentSize
+        button.cost = StudioGoButton.Cost(short: CloudWords.uses(2), long: CloudWords.uses(2, of: 34))
+        expect(
+            button.intrinsicContentSize.height == bare.height,
+            "the line under Generate does not move the dock")
+        button.cost = nil
+        expect(button.intrinsicContentSize == bare, "and leaves nothing behind when a computer paints again")
+    }
+
     static func folding(_ expect: (Bool, String) -> Void) {
         func arrange(
             _ width: Double, _ height: Double, dock: Double = 140, isBare: Bool = false

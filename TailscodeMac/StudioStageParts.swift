@@ -136,15 +136,16 @@ final class StudioFailureCard: StudioRaisedView {
     var onRemedy: ((StudioRemedy) -> Void)?
     private let icon = NSImageView()
     private let sentence = StudioTheme.label(.cardBody, color: MacTheme.Color.label, lines: 6)
-    private let note = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel, lines: 2)
+    private let note = StudioTheme.label(.panelDetail, color: MacTheme.Color.secondaryLabel, lines: 6)
     private var remedies: [StudioRemedy] = []
     private var buttons: [NSButton] = []
+    private var symbol = StudioFailureCard.plainSymbol
+    private var tone = StudioTrouble.Tone.failure
     private var fitted: (words: String, width: CGFloat, size: NSSize)?
     private var wrapped: [String: (width: CGFloat, size: NSSize)] = [:]
 
     init() {
         super.init(radius: StudioTheme.stageRadius)
-        icon.image = StudioTheme.symbol("exclamationmark.triangle.fill", size: 18, weight: .semibold)
         icon.imageScaling = .scaleProportionallyDown
         for view in [icon, sentence, note] { addSubview(view) }
         setAccessibilityRole(.group)
@@ -166,9 +167,14 @@ final class StudioFailureCard: StudioRaisedView {
     }
 
     private func restyle() {
-        icon.contentTintColor = MacTheme.Color.danger
-        sentence.font = MacTheme.Ramp.font(.cardBody)
-        note.font = MacTheme.Ramp.font(.panelFootnote)
+        icon.image = StudioTheme.symbol(symbol, size: 18, weight: .semibold)
+        switch tone {
+        case .failure: icon.contentTintColor = MacTheme.Color.danger
+        case .notice: icon.contentTintColor = MacTheme.Color.accent
+        case .waiting: icon.contentTintColor = MacTheme.Color.warning
+        }
+        sentence.font = MacTheme.Ramp.font(note.isHidden ? .cardBody : .rowTitleStrong)
+        note.font = MacTheme.Ramp.font(.panelDetail)
         buttons.first?.bezelColor = MacTheme.Color.accent
         fitted = nil
         wrapped = [:]
@@ -176,25 +182,45 @@ final class StudioFailureCard: StudioRaisedView {
 
     /// News arrives several times a second while other renders go on, and a button rebuilt under the
     /// pointer loses the press, so the buttons are only made again when there are different ones.
-    func show(reason: String, note words: String? = nil, remedies next: [StudioRemedy]) {
-        sentence.stringValue = reason
-        note.stringValue = words ?? ""
-        note.isHidden = words == nil
-        setAccessibilityLabel([reason, words].compactMap { $0 }.joined(separator: " "))
+    func show(_ trouble: StudioTrouble) {
+        sentence.stringValue = trouble.title
+        note.stringValue = trouble.detail
+        note.isHidden = trouble.detail.isEmpty
+        setAccessibilityLabel([trouble.title, trouble.detail].filter { !$0.isEmpty }.joined(separator: " "))
         needsLayout = true
+        let next = trouble.remedies
+        let isTitled = sentence.font == MacTheme.Ramp.font(.rowTitleStrong)
+        if trouble.tone != tone || (trouble.symbol ?? Self.plainSymbol) != symbol || isTitled == note.isHidden {
+            tone = trouble.tone
+            symbol = trouble.symbol ?? Self.plainSymbol
+            restyle()
+        }
         guard next != remedies else { return }
         remedies = next
         for button in buttons { button.removeFromSuperview() }
         buttons = next.enumerated().map { index, remedy in
-            let button = RowKit.ActionButton(title: remedy.title) { [weak self] in self?.onRemedy?(remedy) }
-            button.bezelStyle = .rounded
-            button.controlSize = .regular
-            button.keyEquivalent = ""
-            if index == 0 { button.bezelColor = MacTheme.Color.accent }
+            let button = make(remedy, isLeading: index == 0)
             addSubview(button)
             return button
         }
         fitted = nil
+    }
+
+    private static let plainSymbol = "exclamationmark.triangle.fill"
+
+    private func make(_ remedy: StudioRemedy, isLeading: Bool) -> NSButton {
+        if let detail = remedy.detail {
+            let button = DetailButton()
+            button.say(remedy.title, detail: detail, isLeading: isLeading)
+            button.onPress = { [weak self] in self?.onRemedy?(remedy) }
+            return button
+        }
+        let button = RowKit.ActionButton(title: remedy.title) { [weak self] in self?.onRemedy?(remedy) }
+        button.bezelStyle = .rounded
+        button.controlSize = .regular
+        button.keyEquivalent = ""
+        if isLeading { button.bezelColor = MacTheme.Color.accent }
+        return button
     }
 
     private static let pad: CGFloat = 20
@@ -224,8 +250,7 @@ final class StudioFailureCard: StudioRaisedView {
     /// has any reason to lay the text out twice.
     private func size(of label: NSTextField, in width: CGFloat) -> NSSize {
         if let held = wrapped[label.stringValue], held.width == width { return held.size }
-        let box = label.attributedStringValue.boundingRect(
-            with: NSSize(width: width, height: 600), options: [.usesLineFragmentOrigin, .usesFontLeading])
+        let box = label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: width, height: 600)) ?? .zero
         let size = NSSize(width: ceil(box.width), height: ceil(box.height))
         wrapped[label.stringValue] = (width, size)
         return size
@@ -234,10 +259,15 @@ final class StudioFailureCard: StudioRaisedView {
     /// The buttons side by side, or under one another where the card is too narrow for that.
     private func buttonRows(in width: CGFloat) -> (stacked: Bool, width: CGFloat, height: CGFloat) {
         let widths = buttons.map(\.fittingSize.width)
+        let heights = buttons.map(height(of:))
         let across = widths.reduce(0, +) + Self.gap * CGFloat(max(0, widths.count - 1))
-        guard across > width else { return (false, across, Self.buttonHeight) }
-        let count = CGFloat(buttons.count)
-        return (true, widths.max() ?? 0, count * Self.buttonHeight + (count - 1) * 6)
+        guard across > width else { return (false, across, heights.max() ?? Self.buttonHeight) }
+        return (true, widths.max() ?? 0, heights.reduce(0, +) + CGFloat(max(0, buttons.count - 1)) * 6)
+    }
+
+    /// One that says what it costs is taller than the rest, which stand at the middle of its row.
+    private func height(of button: NSButton) -> CGFloat {
+        button is DetailButton ? button.intrinsicContentSize.height : Self.buttonHeight
     }
 
     override func layout() {
@@ -253,12 +283,14 @@ final class StudioFailureCard: StudioRaisedView {
             y += height + 4
         }
         y += 14
-        let stacked = buttonRows(in: room).stacked
+        let rows = buttonRows(in: room)
         var x = Self.textX
         for button in buttons {
-            let width = button.fittingSize.width
-            button.frame = NSRect(x: x, y: y, width: width, height: Self.buttonHeight)
-            if stacked { y += Self.buttonHeight + 6 } else { x += width + Self.gap }
+            let width = min(room, button.fittingSize.width)
+            let height = height(of: button)
+            let drop = rows.stacked ? 0 : (rows.height - height) / 2
+            button.frame = NSRect(x: x, y: y + drop, width: width, height: height)
+            if rows.stacked { y += height + 6 } else { x += width + Self.gap }
         }
     }
 }

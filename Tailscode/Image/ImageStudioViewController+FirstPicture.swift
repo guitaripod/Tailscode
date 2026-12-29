@@ -20,10 +20,10 @@ enum FirstPictureGate {
 
 /// The Studio before there is anything to paint with.
 extension ImageStudioViewController {
-    /// Puts the first setup over the Studio while there is no machine to ask, and takes it away once there
-    /// is one.
+    /// Puts the first setup over the Studio while there is nothing to paint with, and takes it away once there
+    /// is a machine or the cloud was chosen.
     func arrangeFirstPicture() {
-        let isNeeded = isPosed || (!studio.door.isOpen && !studio.isStaged)
+        let isNeeded = isPosed || (!studio.door.isOpen && !slot.paintsInCloud && !studio.isStaged)
         guard isNeeded != (firstPicture != nil) else { return }
         isNeeded ? raiseFirstPicture() : putFirstPictureAway()
     }
@@ -46,12 +46,17 @@ extension ImageStudioViewController {
         page.onAsk = { [weak self] ask in self?.keep(ask) }
         page.asked = FirstPictureAsk.standing(in: slot.promptDraft)
         page.show(.looking)
+        meanwhile?.cancelAll()
+        meanwhile = nil
         page.pin(to: view)
         firstPicture = page
         view.endEditing(true)
         coverStudio(true)
         #if DEBUG
-            if let staged = FirstPictureStage.named { return page.show(staged.read(by: reader(of: staged))) }
+            if let staged = FirstPictureStage.named {
+                heardFace = staged
+                return page.show(staged.read(by: reader(of: staged)))
+            }
         #endif
         Task { [weak self] in self?.isToldOfReady = await NotificationManager.authorizationStatus() == .authorized }
         FirstPictureGate.desk.follow(lifetime: firstPictureLife) { [weak self] face in
@@ -85,7 +90,10 @@ extension ImageStudioViewController {
 
     private func heard(_ face: FirstPicture) {
         guard let page = firstPicture else { return }
-        guard face.phase == .ready, let endpoint = face.endpoint else { return page.show(face.read(by: reader(of: face))) }
+        guard face.phase == .ready, let endpoint = face.endpoint else {
+            heardFace = face
+            return page.show(face.read(by: reader(of: face)))
+        }
         firstPictureLife.cancelAll()
         if let half = page.takeUnfinished() {
             keep(nil)
@@ -99,17 +107,73 @@ extension ImageStudioViewController {
         MidgarLog.info("first picture: the machine is ready", category: .ui)
         Task {
             try? await Task.sleep(for: .seconds(1.6))
-            ForgeRunner.shared.use(ForgeRenderer(endpoint: endpoint))
-            studio.adoptDoor()
-            studio.recheckMachine()
+            adopt(endpoint)
             if ask != nil, !SteerGate.showsLock { render(1) }
         }
+    }
+
+    private func adopt(_ endpoint: ForgeEndpoint) {
+        ForgeRunner.shared.use(ForgeRenderer(endpoint: endpoint))
+        studio.adoptDoor()
+        studio.recheckMachine()
     }
 
     private func reader(of face: FirstPicture) -> FirstPicture.Reader {
         .here(
             isTold: isToldOfReady && face.home.map(PushRegistrar.covers(profileID:)) == true,
-            asks: FirstPictureAsk.standing(in: slot.promptDraft))
+            asks: FirstPictureAsk.standing(in: slot.promptDraft), wantsComputer: wantsComputer)
+    }
+
+    /// Draws the page again as it now stands: the cloud was heard of, or it was asked for without it.
+    func readFirstPictureAgain() {
+        guard let face = heardFace else { return }
+        firstPicture?.show(face.read(by: reader(of: face)))
+    }
+
+    /// Makes the first picture in the cloud. What was asked for goes there now; without that the box waits for
+    /// words with the pen in it.
+    private func paintFirstInCloud() {
+        let ask = FirstPictureAsk.standing(in: slot.promptDraft)
+        let isSettingUp = heardFace?.phase == .working
+        wantsComputer = false
+        FirstPictureSteps.begin()
+        studio.choose(cloud: .oneK)
+        if isSettingUp { followComputer() }
+        guard ask == nil else { return render(1) }
+        promptView.becomeFirstResponder()
+    }
+
+    /// Looks once for a computer that became ready while the cloud painted, and stays with one that is at it.
+    func lookForComputer() {
+        guard slot.paintsInCloud, !studio.door.isOpen, meanwhile == nil else { return }
+        followComputer()
+    }
+
+    /// A computer somebody has been setting up is what they wanted: once it is ready the next picture is its own.
+    private func followComputer() {
+        let life = PaneLifetime()
+        meanwhile = life
+        FirstPictureGate.desk.follow(lifetime: life) { [weak self] face in
+            DispatchQueue.main.async { [weak self] in
+                MainThread.call { self?.heardMeanwhile(face) }
+            }
+        }
+    }
+
+    private func heardMeanwhile(_ face: FirstPicture) {
+        guard let meanwhile else { return }
+        switch face.phase {
+        case .looking, .working: return
+        case .ready:
+            guard let endpoint = face.endpoint else { return }
+            MidgarLog.info("first picture: the computer is ready, and paints from now on", category: .ui)
+            adopt(endpoint)
+            studio.leaveCloud()
+            notice(FirstPictureWords.computerPaints(endpoint.shortName))
+        case .offer, .trouble, .impossible: break
+        }
+        meanwhile.cancelAll()
+        self.meanwhile = nil
     }
 
     /// Asks to send notifications as a wait begins that somebody will walk away from, if they never were asked.
@@ -152,6 +216,10 @@ extension ImageStudioViewController {
             Task { await FirstPictureGate.desk.act(act) }
             offerToTell()
         case .lookAgain: Task { await FirstPictureGate.desk.act(act) }
+        case .cloud: paintFirstInCloud()
+        case .computer:
+            wantsComputer = true
+            readFirstPictureAgain()
         case .addServer: addServer()
         case .openServer(let id):
             guard let profile = ConnectionController.shared.profiles.first(where: { $0.id == id }) else { return }
@@ -182,6 +250,7 @@ extension ImageStudioViewController {
         FirstPictureSteps.ask(ask)
         studio.rememberDraft(ask?.words ?? "")
         takeWords()
+        readFirstPictureAgain()
     }
 }
 

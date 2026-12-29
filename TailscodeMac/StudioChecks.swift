@@ -17,6 +17,7 @@ enum StudioCheck {
         stage(expect)
         verbs(expect)
         chips(expect)
+        cloud(expect)
         folding(expect)
         keys(expect)
         clipShelf(expect)

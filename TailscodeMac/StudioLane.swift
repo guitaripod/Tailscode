@@ -26,6 +26,8 @@ struct StudioMachineFact: Equatable, Sendable {
     let tone: ActivityTone?
     let canPaint: Bool
     let isWorking: Bool
+    /// Drawn in the place of the dot by what is not a machine and has no status of one.
+    var symbol: String?
 
     var spoken: String { "\(name), \(line)" }
 }

@@ -9,6 +9,8 @@ import UIKit
 final class StudioStageColumn: UIView, MediaStageFurniture {
     /// What an empty stage can be started from. Told before the stage is told that it is empty.
     var starters: [StudioStarter] = []
+    /// What went wrong, where there is more to say of it than one line. Told before the stage is told that it failed.
+    var trouble: StudioTrouble?
     var onStarter: ((Int) -> Void)?
     var onRemedy: ((Int) -> Void)?
 
@@ -23,6 +25,7 @@ final class StudioStageColumn: UIView, MediaStageFurniture {
         case over
     }
 
+    private let mark = UIImageView()
     private let title = UILabel()
     private let line = UILabel()
     private let grid = StudioStarterGrid()
@@ -30,6 +33,7 @@ final class StudioStageColumn: UIView, MediaStageFurniture {
     private let others = UIStackView()
     private var stand = Stand.mouth
     private var offered: [String] = []
+    private var offeredDetails: [String?] = []
     private var hasStarters = false
 
     private static let gap = Theme.Spacing.m
@@ -49,6 +53,10 @@ final class StudioStageColumn: UIView, MediaStageFurniture {
             addSubview(label)
         }
         title.accessibilityTraits = .header
+        mark.contentMode = .center
+        mark.isAccessibilityElement = false
+        mark.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 30, weight: .regular)
+        addSubview(mark)
         grid.onPick = { [weak self] index in self?.onStarter?(index) }
         remedy.addAction(UIAction { [weak self] _ in self?.onRemedy?(0) }, for: .touchUpInside)
         others.axis = .horizontal
@@ -61,24 +69,30 @@ final class StudioStageColumn: UIView, MediaStageFurniture {
 
     /// Takes in what is said and offered now. A stage that stopped with a picture on it says so under the picture.
     func apply(_ state: MediaStageState, look: MediaStageLook) {
-        let isEmpty = state.face == .empty, hasFailed = state.face == .failed
+        let isEmpty = state.face == .empty, hasFailed = state.face == .failed || trouble != nil
         isHidden = !(isEmpty || hasFailed || state.face == .stopped && state.picture == nil)
         guard !isHidden else { return }
-        switch state.face {
-        case .failed: stand = state.picture == nil ? .foot : .over
-        case .empty: stand = state.isFramed ? .frame : .mouth
-        default: stand = .mouth
-        }
+        stand = hasFailed ? state.picture == nil ? .foot : .over : isEmpty && state.isFramed ? .frame : .mouth
+        let told = hasFailed ? trouble : nil
+        wear(told)
+        let isLoud = hasFailed && told?.tone != .notice && told?.symbol == nil
         write(isEmpty ? state.emptyTitle : state.sentence, in: title, as: .cardTitle,
-            color: isEmpty || stand == .over ? look.label : hasFailed ? look.danger : look.warning)
+            color: isEmpty || stand == .over || told?.symbol != nil ? look.label : isLoud ? look.danger : look.warning)
         write(isEmpty ? state.emptyBody : state.caption, in: line, as: .panelFootnote,
             color: stand == .over ? look.label : look.quiet)
-        line.numberOfLines = isEmpty ? 0 : 2
+        line.numberOfLines = isEmpty || told?.symbol != nil ? 0 : 2
         line.lineBreakMode = .byTruncatingTail
         hasStarters = isEmpty && !starters.isEmpty
         if hasStarters { grid.show(starters) }
-        offer(state.remedies)
+        offer(state.remedies, details: told?.remedies.map(\.detail) ?? [])
         setNeedsLayout()
+    }
+
+    /// The mark over the words, for what has one: a hand for a rule, a clock for a wait.
+    private func wear(_ told: StudioTrouble?) {
+        mark.image = told?.symbol.flatMap { UIImage(systemName: $0) }
+        mark.tintColor = told?.tone == .notice ? Theme.Color.accent : Theme.Color.warning
+        mark.isHidden = mark.image == nil
     }
 
     /// Writes a line so that its last word never stands alone under the others.
@@ -97,9 +111,11 @@ final class StudioStageColumn: UIView, MediaStageFurniture {
         grid.restyle()
     }
 
-    private func offer(_ words: [String]) {
-        guard words != offered else { return }
+    private func offer(_ words: [String], details: [String?]) {
+        guard words != offered || details != offeredDetails else { return }
         offered = words
+        offeredDetails = details
+        others.axis = details.contains { $0 != nil } ? .vertical : .horizontal
         if let first = words.first {
             var config = Theme.Glass.buttonConfiguration(prominent: true)
             config.cornerStyle = .capsule
@@ -119,8 +135,18 @@ final class StudioStageColumn: UIView, MediaStageFurniture {
             var name = AttributedString(words)
             name.font = Theme.Ramp.font(.sectionLabel)
             config.attributedTitle = name
+            let detail = details.indices.contains(index) ? details[index] : nil
+            if let detail {
+                var line = AttributedString(detail)
+                line.font = Theme.Ramp.font(.panelFootnote)
+                line.foregroundColor = Theme.Color.secondaryLabel
+                config.attributedSubtitle = line
+                config.titleAlignment = .center
+                config.titlePadding = 2
+            }
             let button = UIButton(configuration: config)
             button.accessibilityLabel = words
+            button.accessibilityValue = detail
             button.addAction(UIAction { [weak self] _ in self?.onRemedy?(index) }, for: .touchUpInside)
             others.addArrangedSubview(button)
         }
@@ -246,12 +272,20 @@ final class StudioStageColumn: UIView, MediaStageFurniture {
     private func textHeight(within width: CGFloat) -> CGFloat {
         let room = CGSize(width: max(width, 1), height: .greatestFiniteMagnitude)
         let parts = [title, line].filter { !$0.isHidden }.map { ceil($0.sizeThatFits(room).height) }
-        return parts.reduce(0, +) + CGFloat(max(parts.count - 1, 0)) * Theme.Spacing.xs
+        return parts.reduce(0, +) + CGFloat(max(parts.count - 1, 0)) * Theme.Spacing.xs + markHeight
     }
+
+    private var markHeight: CGFloat { mark.isHidden ? 0 : Self.markSide + Self.gap }
+
+    private static let markSide: CGFloat = 36
 
     private func centre(in room: CGRect, width: CGFloat) {
         if stand == .frame, textHeight(within: width) > room.height * Self.framed { line.isHidden = true }
         var top = room.midY - textHeight(within: width) / 2
+        if !mark.isHidden {
+            mark.frame = CGRect(x: room.midX - Self.markSide / 2, y: top, width: Self.markSide, height: Self.markSide)
+            top += markHeight
+        }
         for label in [title, line] where !label.isHidden {
             let height = ceil(
                 label.sizeThatFits(CGSize(width: max(width, 1), height: .greatestFiniteMagnitude)).height)

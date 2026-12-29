@@ -173,6 +173,8 @@ final class SettingsViewController: UIViewController {
                 show(ControllerViewController(), animated: false)
             case "clean":
                 show(CleanSettingsViewController(), animated: false)
+            case "cloudPictures":
+                show(CloudBalanceViewController(), animated: false)
             case "yourModel":
                 show(YourModelViewController(), animated: false)
             case "yourModelSetup":
@@ -225,6 +227,8 @@ final class SettingsViewController: UIViewController {
         center.addObserver(
             self, selector: #selector(moneyChanged), name: MoneySetting.didChange, object: nil)
         center.addObserver(
+            self, selector: #selector(updatesChanged), name: CloudDesk.didChange, object: nil)
+        center.addObserver(
             self, selector: #selector(bugBoardChanged), name: MidgarBugBoard.didChange, object: nil)
     }
 
@@ -252,7 +256,7 @@ final class SettingsViewController: UIViewController {
     }
 
     /// The software row and the per-server marks are the same fact seen at two widths, so one
-    /// answer landing repaints both.
+    /// answer landing repaints both. The cloud's row comes and goes with the server's answer too.
     @objc private func updatesChanged() { scheduleSnapshot() }
 
     @objc private func themeChanged() {

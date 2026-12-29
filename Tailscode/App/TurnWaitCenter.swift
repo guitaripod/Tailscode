@@ -184,7 +184,7 @@ final class TurnWaitCenter {
     /// Whether everything out is on a machine whose server wakes this app when it is over.
     var watchesRenders: Bool {
         let machines = StudioOut.jobs().keys
-        guard !machines.isEmpty, ImageGenQueue.shared.out.allSatisfy(\.confirmed) else { return false }
+        guard !machines.isEmpty, ImageGenQueue.shared.out.allSatisfy({ $0.confirmed && !$0.endpoint.isCloud }) else { return false }
         return machines.allSatisfy { machine in
             StudioOut.server(of: machine).map { armed[Self.key($0.id, Self.rendersKind)] != nil } ?? false
         }

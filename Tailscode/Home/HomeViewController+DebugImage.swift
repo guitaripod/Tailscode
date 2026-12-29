@@ -8,9 +8,12 @@
         /// `TAILSCODE_OPEN_IMAGE` names a machine, a stand-in one as a rule, and what to ask it for:
         /// `TAILSCODE_IMAGE_PROMPT` with a line for each picture, and `TAILSCODE_IMAGE_EDIT` to start each
         /// from the one before it. `TAILSCODE_IMAGE_QUEUE` sends every line at once, so the later ones wait
-        /// their turn in view.
+        /// their turn in view. `TAILSCODE_CLOUD` has the cloud stand as somebody who is `new`, `free`, `pro`,
+        /// `none`, `closed`, `shut` or `full` finds it, and `TAILSCODE_CLOUD_PAGE` opens one of its pages over the
+        /// studio: `consent`, `balance`, `report`, `delete` or the `menu` that says who paints.
         func openImageForVerification() {
             let environment = ProcessInfo.processInfo.environment
+            environment["TAILSCODE_CLOUD"].flatMap { CloudDemo.standing(named: $0) }.map { CloudDesk.shared.pose($0) }
             if environment["TAILSCODE_FIRST_PICTURE"] != nil, environment["TAILSCODE_OPEN_IMAGE"] == nil {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(2))
@@ -22,7 +25,12 @@
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(2))
                     StudioDemo.apply(state, to: .shared)
-                    if environment["TAILSCODE_IMAGE_LANE"] == nil { self?.presentImage() }
+                    environment["TAILSCODE_CLOUD"].flatMap { CloudDemo.standing(named: $0) }.map { CloudDesk.shared.pose($0) }
+                    guard environment["TAILSCODE_IMAGE_LANE"] == nil else { return }
+                    self?.presentImage()
+                    guard let page = environment["TAILSCODE_CLOUD_PAGE"] else { return }
+                    try? await Task.sleep(for: .seconds(2))
+                    self?.imageStudioOnScreen?.pose(cloud: page)
                 }
                 return
             }
@@ -31,6 +39,15 @@
                 try? await Task.sleep(for: .seconds(3))
                 await self?.openImage(on: host, environment)
             }
+        }
+
+        private var imageStudioOnScreen: ImageStudioViewController? {
+            func first(in controller: UIViewController?) -> ImageStudioViewController? {
+                guard let controller else { return nil }
+                if let studio = controller as? ImageStudioViewController { return studio }
+                return controller.children.lazy.compactMap(first(in:)).first
+            }
+            return first(in: (navigationController ?? self).presentedViewController)
         }
 
         private func openImage(on host: String, _ environment: [String: String]) async {

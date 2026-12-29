@@ -559,7 +559,8 @@ final class StudioTileView: NSView {
         CATransaction.commit()
         glyph.isHidden = hasPicture
         glyph.image = next.symbol.flatMap { StudioTheme.symbol($0, size: 16) }
-        glyph.contentTintColor = next.isFailed ? MacTheme.Color.danger : MacTheme.Color.tertiaryLabel
+        glyph.contentTintColor =
+            next.isFailed && !next.isRefused ? MacTheme.Color.danger : MacTheme.Color.tertiaryLabel
         badge.text = next.badge ?? ""
         badge.isHidden = next.badge == nil
         needsLayout = true

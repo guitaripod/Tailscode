@@ -467,6 +467,11 @@ enum ParityManifest {
         case .forgeSetup: return .implemented("ForgeSetupSheet")
         case .mediaReadiness: return .implemented("MediaSetupGate")
         case .firstPicture: return .implemented("FirstPictureView")
+        case .cloudPictures:
+            return .varies(
+                direct: .notApplicable("a build somebody installed themselves has no store to buy pictures from and no Midgar ID to keep them, so its Studio paints on a computer of the person's own"),
+                appStore: .implemented("CloudDesk"),
+                because: "cloud pictures are counted and sold through the App Store, and only the store copy can do either")
         case .autoResume: return .implemented("armResume")
         case .forgeHistory: return .implemented("StudioClipShelf")
         case .videoLane: return .implemented("laneControl")

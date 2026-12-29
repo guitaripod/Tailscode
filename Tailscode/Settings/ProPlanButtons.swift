@@ -22,6 +22,8 @@ final class ProPlanButtons: UIStackView {
     private let yearlyCaption = ProPlanButtons.caption(ProPlans.yearlyCaption, color: Theme.Color.secondaryLabel)
     private let monthlyCaption = ProPlanButtons.caption(ProPlans.monthlyCaption, color: Theme.Color.secondaryLabel)
     private let earlyCaption = ProPlanButtons.caption(nil, color: Theme.Color.accent)
+    /// What one payment brings beside Pro (`ProPlans.onceCaption`), where there is anything.
+    private let onceCaption = ProPlanButtons.caption(ProPlans.onceCaption(), color: Theme.Color.secondaryLabel)
     private let pair = ProPlanPair()
     private let links = UIStackView()
     private var legal: [UIButton] = []
@@ -56,8 +58,8 @@ final class ProPlanButtons: UIStackView {
         (arrangedSubviews + pair.arrangedSubviews).forEach { $0.removeFromSuperview() }
         let rows: [UIView] =
             early
-            ? [pair, yearlyCaption, monthlyCaption, singleButton, earlyCaption, links]
-            : [yearlyButton, yearlyCaption, pair, monthlyCaption, links]
+            ? [pair, yearlyCaption, monthlyCaption, singleButton, earlyCaption, onceCaption, links]
+            : [yearlyButton, yearlyCaption, pair, monthlyCaption, onceCaption, links]
         [early ? yearlyButton : singleButton, monthlyButton].forEach(pair.add)
         rows.forEach(addArrangedSubview)
         for button in [yearlyButton, singleButton, pair] as [UIView] where button.superview === self {
@@ -80,6 +82,7 @@ final class ProPlanButtons: UIStackView {
                 early ? ProPlans.earlyTitle(price: single.displayPrice) : ProPlans.onceTitle(price: single.displayPrice))
         }
         singleButton.isHidden = plans.early == nil && plans.once == nil
+        onceCaption.isHidden = singleButton.isHidden || onceCaption.text == nil
         pair.isHidden = pair.arrangedSubviews.allSatisfy(\.isHidden)
         earlyCaption.text = plans.earlyEnds.map(ProPlans.earlyCaption(until:))
         earlyCaption.isHidden = !early || plans.earlyEnds == nil

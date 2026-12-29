@@ -206,7 +206,7 @@ final class StudioWindowController: NSObject {
         for (index, lane) in StudioLaneID.allCases.enumerated() {
             sheet.toolbar.lanes.setToolTip(
                 lane == .image
-                    ? ImageGenEntryPoint.tooltip(configured: ImageGenDoor.current().isOpen)
+                    ? ImageGenEntryPoint.tooltip(configured: ImageStudio.paints)
                     : ForgeEntryPoint.tooltip(configured: ForgeRunner.shared.endpoint != nil),
                 forSegment: index)
         }
@@ -243,6 +243,7 @@ final class StudioMachinePill: NSView {
     var onPress: ((NSView) -> Void)?
     private let dot = NSView()
     private lazy var pulse = ActivityPulse(view: dot)
+    private let mark = NSImageView()
     private let name = StudioTheme.label(.panelLabel, color: MacTheme.Color.label)
     private let line = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel)
     private var fact: StudioMachineFact?
@@ -254,9 +255,9 @@ final class StudioMachinePill: NSView {
         wantsLayer = true
         dot.wantsLayer = true
         dot.layer?.cornerRadius = 4
-        addSubview(dot)
-        addSubview(name)
-        addSubview(line)
+        mark.imageScaling = .scaleProportionallyDown
+        mark.setAccessibilityElement(false)
+        for part in [dot, mark, name, line] { addSubview(part) }
         setAccessibilityRole(.button)
         toolTip = ImageGenMachineWords.title
         NotificationCenter.default.addObserver(
@@ -279,6 +280,10 @@ final class StudioMachinePill: NSView {
         line.stringValue = next.line
         name.font = MacTheme.Ramp.font(.rowTitleStrong)
         setAccessibilityLabel(next.spoken)
+        dot.isHidden = next.symbol != nil
+        mark.isHidden = next.symbol == nil
+        mark.image = next.symbol.flatMap { StudioTheme.symbol($0, size: 13, weight: .semibold) }
+        toolTip = next.symbol == nil ? ImageGenMachineWords.title : CloudWords.balanceTitle
         pulse.apply(next.isWorking ? ActivityKind.working.icon : nil)
         restyle()
         invalidateIntrinsicContentSize()
@@ -292,6 +297,7 @@ final class StudioMachinePill: NSView {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             dot.layer?.backgroundColor = tone.color.cgColor
         }
+        mark.contentTintColor = tone == .attention ? MacTheme.Color.warning : MacTheme.Color.accent
         line.textColor = fact?.canPaint == false ? MacTheme.Color.danger : MacTheme.Color.secondaryLabel
         needsDisplay = true
     }
@@ -326,6 +332,7 @@ final class StudioMachinePill: NSView {
     override func layout() {
         super.layout()
         dot.frame = NSRect(x: 14, y: (bounds.height - 8) / 2, width: 8, height: 8)
+        mark.frame = NSRect(x: 8, y: (bounds.height - 18) / 2, width: 20, height: 18)
         let lineHeight = StudioTheme.height(of: .panelFootnote)
         let nameHeight = StudioTheme.height(of: .rowTitleStrong)
         name.frame = NSRect(x: Self.nameX, y: (bounds.height - nameHeight) / 2, width: nameWidth, height: nameHeight)

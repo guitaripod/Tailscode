@@ -69,7 +69,7 @@ final class StudioAlarm: NSObject {
         let runner = ForgeRunner.shared
         let plan = isWanted
             ? StudioForecast.plan(
-                ImageGenQueue.shared.out, clip: runner.isStaged ? nil : runner.board.job,
+                Self.pictures, clip: runner.isStaged ? nil : runner.board.job,
                 on: runner.renderedOn, clock: ImageGenQueue.shared.clock, left: left
             ).filter { !StudioActivity.shared.covers($0) } : []
         given = settled + plan.filter { one in !settled.contains { $0.id == one.id } }
@@ -96,8 +96,11 @@ final class StudioAlarm: NSObject {
             return !ForgeRunner.shared.isRendering && ForgeStore.pending() != nil
         }
         return StudioAway.shared.isResting
-            && ImageGenQueue.shared.out.contains { ImageGenArrival.id(of: $0) == forecast.id }
+            && Self.pictures.contains { ImageGenArrival.id(of: $0) == forecast.id }
     }
+
+    /// Everything there is something to say about later: what is out, and what waits for the cloud to open.
+    private static var pictures: [ImageGenJob] { ImageGenQueue.shared.out + ImageGenQueue.shared.postponed }
 
     /// Whether this is still what iOS should be left with.
     func stands(_ forecast: StudioForecast) -> Bool { given.contains(forecast) }

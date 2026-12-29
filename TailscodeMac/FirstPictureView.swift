@@ -60,7 +60,7 @@ private final class PictureBirthView: NSView {
 
 /// How far the install has come, as one line that fills.
 @MainActor
-private final class FirstPictureBar: NSView {
+final class FirstPictureBar: NSView {
     private let fill = CALayer()
     private var fraction = 0.0
 
@@ -141,6 +141,14 @@ final class FirstPictureView: NSView {
     /// Words still being written as the machine answered, which ask for nothing yet.
     var onUnfinished: ((String) -> Void)?
     var onServers: (() -> Void)?
+    /// Has the first picture painted in the cloud, now.
+    var onCloud: (() -> Void)?
+    /// Shows what it takes to paint on a computer, on a page the cloud led.
+    var onComputer: (() -> Void)?
+    /// Whether a computer was asked for by name, so the page does not lead with the cloud.
+    var wantsComputer: Bool {
+        didSet { if wantsComputer != oldValue { readAgain() } }
+    }
 
     private let art = PictureBirthView()
     private let title = StudioTheme.label(.panelTitle, lines: 0)
@@ -153,19 +161,26 @@ final class FirstPictureView: NSView {
     private var starters: [FirstPictureButton] = []
     private let ownLine = NSTextField()
     private let button = FirstPictureButton(bezel: .rounded, size: .extraLarge)
+    private let second = DetailButton()
     private let note = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel, lines: 0)
     private let quiet = FirstPictureButton(bezel: .inline, size: .regular)
     private let explain = FirstPictureButton(bezel: .inline, size: .regular)
     private let life = PaneLifetime()
     private var face: FirstPicture?
+    /// The face as the desk told it, before it was read by whoever is looking.
+    private(set) var heardFace: FirstPicture
     private var asked: FirstPictureAsk?
 
-    init(staged: FirstPicture? = nil, asked: FirstPictureAsk? = nil) {
+    init(staged: FirstPicture? = nil, asked: FirstPictureAsk? = nil, wantsComputer: Bool = false) {
         self.asked = asked
+        self.wantsComputer = wantsComputer
+        heardFace = staged ?? .looking
         super.init(frame: .zero)
         wantsLayer = true
         build()
-        show((staged ?? .looking).read(by: .here(asks: asked)))
+        readAgain()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(readAgain), name: CloudDesk.didChange, object: nil)
         guard staged == nil else { return }
         FirstPictureGate.desk.follow(lifetime: life) { [weak self] face in
             DispatchQueue.main.async { [weak self] in
@@ -194,9 +209,16 @@ final class FirstPictureView: NSView {
         button.tintProminence = .primary
         button.onPress = { [weak self] in self?.pressed() }
         quiet.isBordered = false
+        second.onPress = { [weak self] in self?.face?.second.map { self?.take($0.act) } }
         quiet.onPress = { [weak self] in
             guard let self else { return }
-            if self.face?.phase == .working { self.confirmStop() } else { self.onOwn?(self.quiet) }
+            if self.face?.phase == .working {
+                self.confirmStop()
+            } else if let aside = self.face?.aside {
+                self.take(aside.act)
+            } else {
+                self.onOwn?(self.quiet)
+            }
         }
         explain.isBordered = false
         explain.onPress = { [weak self] in
@@ -216,16 +238,22 @@ final class FirstPictureView: NSView {
         machines.target = self
         machines.action = #selector(machineChosen)
         machines.setAccessibilityLabel(Localized.text("Computer"))
-        let views: [NSView] = [art, title, body, machines, bar, measure, startersTitle] + starters + [ownLine, button, note, explain, quiet]
+        let views: [NSView] = [art, title, body, machines, bar, measure, startersTitle] + starters + [ownLine, button, second, note, explain, quiet]
         views.forEach(addSubview)
     }
 
+    private var reader: FirstPicture.Reader { .here(asks: asked, wantsComputer: wantsComputer) }
+
+    /// Draws the page again as it now stands: the cloud was heard of, or it was asked for without it.
+    @objc private func readAgain() { show(heardFace.read(by: reader)) }
+
     private func heard(_ next: FirstPicture) {
-        guard next.phase == .ready, let endpoint = next.endpoint else { return show(next.read(by: .here(asks: asked))) }
+        heardFace = next
+        guard next.phase == .ready, let endpoint = next.endpoint else { return readAgain() }
         life.cancelAll()
         takeUnfinished()
         FirstPictureSteps.begin()
-        show(next.read(by: .here(asks: asked)))
+        readAgain()
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.6))
             self?.onReady?(endpoint)
@@ -264,12 +292,14 @@ final class FirstPictureView: NSView {
         ownLine.isHidden = face.phase != .working
         button.isHidden = face.button == nil
         button.title = face.button?.title ?? ""
+        second.isHidden = face.second == nil
+        face.second.map { second.say($0.title, detail: face.secondNote) }
         set(note, face.note)
         let isWorking = face.phase == .working
         explain.isHidden = face.phase == .ready || face.phase == .looking
         quiet.isHidden = explain.isHidden || (isWorking && !face.canStop)
         for (button, words) in [
-            (explain, FirstPictureWords.howItWorks), (quiet, isWorking ? FirstPictureWords.stop : FirstPictureWords.ownRenderer)
+            (explain, FirstPictureWords.howItWorks), (quiet, isWorking ? FirstPictureWords.stop : face.aside?.title ?? FirstPictureWords.ownRenderer)
         ] {
             button.attributedTitle = NSAttributedString(
                 string: words,
@@ -319,6 +349,7 @@ final class FirstPictureView: NSView {
     private func ask(for next: FirstPictureAsk?) {
         asked = next
         face.map(write)
+        readAgain()
         needsLayout = true
         onAsk?(next)
     }
@@ -349,9 +380,15 @@ final class FirstPictureView: NSView {
 
     private func pressed() {
         guard let act = face?.button?.act else { return }
+        take(act)
+    }
+
+    private func take(_ act: FirstPicture.Act) {
         switch act {
         case .setUp, .lookAgain: Task { await FirstPictureGate.desk.act(act) }
         case .addServer, .openServer: onServers?()
+        case .cloud: onCloud?()
+        case .computer: onComputer?()
         }
     }
 
@@ -432,6 +469,7 @@ final class FirstPictureView: NSView {
         put(ownLine, width: width, height: ceil(ownLine.fittingSize.height), after: 12)
         if button.isHidden == false { y += 12 }
         put(button, width: width, height: max(36, ceil(button.fittingSize.height)), after: 10)
+        put(second, width: width, height: second.intrinsicContentSize.height, after: 10)
         text(note, after: 10)
         let lead = ceil(explain.fittingSize.width)
         let trail = ceil(quiet.fittingSize.width)

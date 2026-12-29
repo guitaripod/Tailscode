@@ -42,7 +42,7 @@ final class PictureShelf: NSObject {
     }
 
     /// Nothing is on it, and the machine has been asked: all there is to say is that it is empty.
-    var isBare: Bool { studio.entries.isEmpty && !studio.desk.showsHidden && studio.library.state == .loaded }
+    var isBare: Bool { studio.entries.isEmpty && !studio.desk.showsHidden && studio.shelfState == .loaded }
 
     init(studio: ImageStudio) {
         self.studio = studio
@@ -65,7 +65,7 @@ final class PictureShelf: NSObject {
         }
         let note = UICollectionView.CellRegistration<ImageStripNoteCell, Item> { [weak self] cell, _, _ in
             guard let self else { return }
-            cell.apply(self.studio.library.state, machine: self.studio.library.machine)
+            cell.apply(self.studio.shelfState, machine: self.studio.library.machine)
         }
         let back = UICollectionView.CellRegistration<StudioBackCell, Item> { [weak self] cell, _, _ in
             guard let self else { return }
@@ -131,7 +131,7 @@ final class PictureShelf: NSObject {
         rack.title(
             desk.showsHidden
                 ? ImageGenLibraryWords.hiddenHeading(desk.hiddenCount)
-                : ImageGenLibraryWords.heading(machine: studio.library.machine),
+                : studio.shelfTitle,
             count: desk.showsHidden ? nil : ImageGenLibraryWords.count(studio.entries.count))
     }
 

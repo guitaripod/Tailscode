@@ -475,17 +475,19 @@ extension HomeViewController {
     /// over whatever is on screen and closes back to it, with the conversation behind it untouched. Closing
     /// it stops nothing: the jobs live in their queue and in `ForgeRunner`, above every surface that draws
     /// them. One that is already up has what stands over it put away and turns to the lane.
-    func presentStudio(_ lane: StudioLaneKind? = nil) {
+    func presentStudio(_ lane: StudioLaneKind? = nil, then: (() -> Void)? = nil) {
         let lane = lane ?? StudioDoorLight.now.lane
         let host: UIViewController = navigationController ?? self
         if let studio = host.presentedViewController as? StudioNavigationController, !studio.isBeingDismissed {
-            return studio.comeForward(lane)
-        }
-        guard host.presentedViewController == nil else {
-            host.dismiss(animated: true) { [weak self] in self?.presentStudio(lane) }
+            studio.comeForward(lane)
+            then?()
             return
         }
-        host.present(StudioNavigationController(lane: lane), animated: true)
+        guard host.presentedViewController == nil else {
+            host.dismiss(animated: true) { [weak self] in self?.presentStudio(lane, then: then) }
+            return
+        }
+        host.present(StudioNavigationController(lane: lane), animated: true, completion: then)
     }
 
     func presentVideo() { presentStudio(.video) }
@@ -494,11 +496,10 @@ extension HomeViewController {
 
     /// The same for the picture lane, which is there while a machine that can paint is known.
     @objc func updateImageMark() {
-        let door = ImageGenDoor.current()
         studioButton.apply(.now)
         updateComposeButton()
         guard askLane == .image else { return }
-        guard door.isOpen else {
+        guard ImageStudio.paints else {
             setLane(.chat, animated: true)
             return
         }

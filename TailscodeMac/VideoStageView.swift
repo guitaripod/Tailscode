@@ -272,7 +272,8 @@ final class VideoStageView: NSView, StudioStaging {
         }
         drawWait()
         if case .failed(let reason, let remedy) = state {
-            failure.show(reason: reason, remedies: model.canPutAway ? [remedy, .putAway] : [remedy])
+            failure.show(
+                StudioTrouble(title: reason, detail: "", remedies: model.canPutAway ? [remedy, .putAway] : [remedy]))
             failure.isHidden = false
         } else {
             failure.isHidden = true

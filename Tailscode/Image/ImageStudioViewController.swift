@@ -40,6 +40,12 @@ final class ImageStudioViewController: StudioScreen {
     /// What stands over the Studio until there is a machine to paint with.
     var firstPicture: FirstPictureView?
     let firstPictureLife = PaneLifetime()
+    /// The first page as it was last heard of, before anybody read it.
+    var heardFace: FirstPicture?
+    /// Follows a computer that is still being set up while the cloud already paints.
+    var meanwhile: PaneLifetime?
+    /// They asked what it takes to paint on a computer, on a page the cloud would lead.
+    var wantsComputer = false
     /// Whether a notification of this app's may be shown, which is what lets somebody walk away from a setup.
     var isToldOfReady = false
     private var progressQueued = false
@@ -53,7 +59,7 @@ final class ImageStudioViewController: StudioScreen {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        pill.addAction(UIAction { [weak self] _ in self?.presentMachine() }, for: .touchUpInside)
+        pill.addAction(UIAction { [weak self] _ in self?.presentPainter() }, for: .touchUpInside)
         intake = ImageReferenceIntake(presenter: self, studio: studio) { [weak self] in
             self?.presentLibraryPicker()
         }
@@ -92,10 +98,13 @@ final class ImageStudioViewController: StudioScreen {
             guard let self else { return StudioNotices.shared.tell(line, offer: offer) }
             self.notice(line, offer: offer)
         }
+        hearCloud()
         guard !studio.isStaged else { return }
+        lookForComputer()
         studio.adoptDoor()
         studio.checkMachine()
-        library.refresh()
+        studio.refreshLibrary()
+        CloudDesk.shared.look()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -134,7 +143,7 @@ final class ImageStudioViewController: StudioScreen {
         guard firstPicture == nil else { return key == .close || key == .videoLane }
         switch key {
         case .generate, .several: return canRender
-        case .stop: return studio.isPainting || rewriting != nil
+        case .stop: return desk.stoppable != nil || rewriting != nil
         case .enhance: return !(promptView.text ?? "").trimmed().isEmpty
         case .again:
             switch desk.stage {
@@ -143,14 +152,17 @@ final class ImageStudioViewController: StudioScreen {
             case .empty: return canRender
             }
         case .save, .open, .editThis, .copy: return stood != nil
-        case .remove: return desk.watched != nil || stood != nil
+        case .remove: return desk.watched.map { !$0.isOut || $0.canStop } ?? (stood != nil)
         case .previousTile, .nextTile: return !studio.entries.isEmpty
         case .close, .imageLane, .videoLane: return true
         }
     }
 
     override func title(of key: StudioKey) -> String {
-        guard key == .remove, let job = desk.watched else { return super.title(of: key) }
+        guard key == .remove else { return super.title(of: key) }
+        guard let job = desk.watched else {
+            return stood?.cloud == nil ? super.title(of: key) : CloudWords.deleteTitle
+        }
         return job.isOut ? ImageGenWords.stopTitle : ImageGenJobWords.putAway
     }
 
@@ -197,6 +209,7 @@ extension ImageStudioViewController {
         switch change {
         case .state:
             followBrief()
+            readFirstPictureAgain()
             render(animated: true)
             followRewrite()
         case .progress, .sketch:
@@ -258,6 +271,7 @@ extension ImageStudioViewController {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !Task.isCancelled else { return }
                 self.renderStage()
+                if self.desk.out.contains(where: \.endpoint.isCloud) { self.shelf.refreshRenders() }
             }
         }
     }
@@ -266,8 +280,9 @@ extension ImageStudioViewController {
     /// ask the shelf again, and the machine's own sheet. Starting over says beforehand what else goes
     /// with the stage (the words), and that every picture stays on the shelf.
     func updateChrome() {
-        let machine = StudioMachineReading.image(studio.door)
-        pill.apply(machine, working: studio.isPainting)
+        let machine = studio.reading
+        pill.apply(
+            machine, working: studio.isPainting, symbol: slot.paintsInCloud ? CloudWords.symbol : nil)
         var items: [UIMenuElement] = []
         if desk.canStartOver || !(promptView.text ?? "").trimmed().isEmpty {
             items.append(
@@ -277,18 +292,27 @@ extension ImageStudioViewController {
                 ) { [weak self] _ in self?.startOver() })
         }
         items += shelfRows()
-        items.append(
-            UIAction(
-                title: ImageGenLibraryWords.refresh, subtitle: library.line,
-                image: UIImage(systemName: "arrow.clockwise")
-            ) { [weak self] _ in
-                Theme.Haptics.tap()
-                self?.library.refresh()
-            })
-        items.append(machineRow(machine) { [weak self] in self?.presentMachine() })
+        if studio.hasMachine {
+            items.append(
+                UIAction(
+                    title: ImageGenLibraryWords.refresh, subtitle: library.line,
+                    image: UIImage(systemName: "arrow.clockwise")
+                ) { [weak self] _ in
+                    Theme.Haptics.tap()
+                    self?.studio.refreshLibrary()
+                })
+        }
+        items.append(painterRow(machine))
         items.append(UIAction.explain(.studio, from: self))
-        menuItem.menu = UIMenu(
-            title: ImageGenLibraryWords.heading(machine: library.machine), children: items)
+        menuItem.menu = UIMenu(title: studio.shelfTitle, children: items)
+    }
+
+    /// Who paints, as the menu's row: the computer and how it stands, or the cloud and what is left there.
+    private func painterRow(_ reading: StudioMachineReading?) -> UIAction {
+        guard slot.paintsInCloud else { return machineRow(reading) { [weak self] in self?.presentMachine() } }
+        return UIAction(
+            title: CloudWords.balanceTitle, subtitle: reading?.fact, image: UIImage(systemName: CloudWords.symbol)
+        ) { [weak self] _ in self?.presentPainter() }
     }
 
     /// Back to blank. The words in the box go with it, so a person who only wanted the stage gone

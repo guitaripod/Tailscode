@@ -88,7 +88,7 @@ extension SettingsViewController {
             (.alerts, alerts),
             (.network, [.page(.connections), .page(.tailnet), .softwareUpdate]),
             (.experience, [.page(.notifications), .page(.chat), .composerBar, .clean, .yourModel, .page(.appearance), .icons, .power, .haptics, .controller]),
-            (.accounts, [.usage]),
+            (.accounts, CloudDesk.shared.isOffered ? [.usage, .cloudPictures] : [.usage]),
             (.pro, [.pro]),
             (.support, [.guide, .page(.diagnostics), .page(.about)]),
         ]
@@ -295,6 +295,9 @@ extension SettingsViewController {
         case .composerBar:
             return BarPillMenu.pageTitle + " " + BarPillMenu.editTitle + " "
                 + Localized.text("bar pill pills button buttons shortcut quick reply customize composer toolbar chips")
+        case .cloudPictures:
+            return CloudWords.balanceTitle + " "
+                + Localized.text("cloud pictures image studio google openai credits packs balance consent privacy buy")
         case .yourModel:
             return YourModelWords.title + " "
                 + Localized.text("local model llm ollama llama-swap lm studio helper prompt writer private")

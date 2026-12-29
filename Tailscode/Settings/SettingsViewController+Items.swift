@@ -274,6 +274,7 @@ extension SettingsViewController {
         case power
         case controller
         case yourModel
+        case cloudPictures
         case clean
         case composerBar
         case streamRenderer

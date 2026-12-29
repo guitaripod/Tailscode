@@ -495,6 +495,12 @@ extension SettingsViewController {
             content.text = BarPillMenu.pageTitle
             content.image = tile(SettingsTile("slider.horizontal.3", .orange))
             cell.accessories = [disclosure(item)]
+        case .cloudPictures:
+            content = quiet(.valueCell())
+            content.text = CloudWords.balanceTitle
+            content.secondaryText = CloudDesk.shared.standing.map(CloudWords.left)
+            content.image = tile(SettingsTile("cloud.fill", .blue))
+            cell.accessories = [disclosure(item)]
         case .yourModel:
             content = quiet(.valueCell())
             content.text = YourModelWords.title

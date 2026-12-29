@@ -117,7 +117,7 @@ final class VideoLane: StudioLane {
     func prepare() {
         runner.prepare()
         runner.probeIfUnchecked()
-        if !runner.isDemo { brief.library.refresh() }
+        if !runner.isDemo { brief.refreshLibrary() }
         adoptLanded(board.job)
         syncSketch()
         syncClock()
@@ -715,7 +715,7 @@ final class VideoLane: StudioLane {
             if let entry = exhibit { reuse(entry) }
         case .putAway:
             runner.settle()
-        case .useEngine, .missing:
+        case .useEngine, .missing, .cloud, .inCloud:
             break
         }
     }

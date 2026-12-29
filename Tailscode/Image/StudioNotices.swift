@@ -360,14 +360,17 @@ extension StudioNotices {
 
     /// Asks for another without opening anything.
     private func again(_ arrival: ImageGenArrival) {
-        guard let picture = arrival.picture, maySend(arrival) else { return }
+        guard let picture = arrival.picture else { return }
+        guard picture.cloud == nil else { return open(arrival) }
+        guard maySend(arrival) else { return }
         forget([arrival.id])
         restate()
         ImageStudio.shared.again(.made(picture))
     }
 
     private func retry(_ arrival: ImageGenArrival) {
-        guard maySend(arrival) else { return }
+        let isCloud = ImageGenQueue.shared.job(behind: arrival)?.endpoint.isCloud == true
+        guard isCloud || maySend(arrival) else { return }
         ImageGenQueue.shared.retry(arrival: arrival.id)
     }
 

@@ -84,5 +84,5 @@ extension StudioDoorLight {
 
     /// Whether a machine that makes pictures or clips is known.
     @MainActor
-    static var isConfigured: Bool { ImageGenDoor.current().isOpen || ForgeRunner.shared.endpoint != nil }
+    static var isConfigured: Bool { ImageStudio.paints || ForgeRunner.shared.endpoint != nil }
 }

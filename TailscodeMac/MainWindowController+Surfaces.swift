@@ -136,9 +136,11 @@ extension MainWindowController {
             let first = stages.first.flatMap { $0.hasPrefix("first-") ? FirstPicture.staged(String($0.dropFirst(6))) : nil }
             FirstPictureView.staged = first
             if first == nil, let state = stages.first { StudioDemo.apply(state, to: StudioWindowController.shared.image.studio) }
+            stages.dropFirst().lazy.compactMap { CloudDemo.standing(named: $0) }.first.map { CloudDesk.shared.pose($0) }
             presentStudio(lane: .image)
             #if DEBUG
                 driveStudio()
+                poseCloudSheet(in: stages.dropFirst())
                 if stages.dropFirst().contains("viewer") {
                     DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(900)) {
                         StudioWindowController.shared.image.perform(.open)
@@ -312,6 +314,22 @@ extension MainWindowController {
             if let words = environment["TAILSCODE_IMAGE_PROMPT"], !words.isEmpty {
                 StudioWindowController.shared.image.dock.take(brief: words)
                 if environment["TAILSCODE_IMAGE_SUBMIT"] != "0" { studio.submit(prompt: words) }
+            }
+        }
+    #endif
+
+    #if DEBUG
+        /// One of the cloud's own sheets over a staged Studio: `studio:cloud+consent`.
+        private func poseCloudSheet(in stages: ArraySlice<String>) {
+            let lane = StudioWindowController.shared.image
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(900)) { [weak self] in
+                guard let window = self?.window else { return }
+                if stages.contains("consent") { CloudConsentSheet.present(over: window) {} }
+                if stages.contains("balance") { CloudBalanceSheet.present(over: window) }
+                if stages.contains("report"), case .made(let picture)? = lane.stood {
+                    CloudReportSheet.present(picture, over: window) {}
+                }
+                if stages.contains("delete") { lane.stood.map(lane.askToDelete) }
             }
         }
     #endif

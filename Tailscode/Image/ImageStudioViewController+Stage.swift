@@ -15,6 +15,7 @@ extension ImageStudioViewController {
 
     private func stageState() -> MediaStageState {
         remedies = []
+        column.trouble = nil
         column.starters = []
         framedWords = hasWords
         if let refusal = desk.refusal { return refused(refusal) }
@@ -50,7 +51,8 @@ extension ImageStudioViewController {
         state.ratio = ratio
         if studio.isUnreadable(exhibit) {
             state.face = .stopped
-            state.sentence = ImageGenJobWords.notAnswering(machine: studio.endpoint.shortName)
+            state.sentence =
+                exhibit.cloud == nil ? ImageGenJobWords.notAnswering(machine: studio.endpoint.shortName) : CloudWords.gone
         } else {
             state.face = .waiting
             state.sentence = ImageGenJobWords.collecting
@@ -81,17 +83,17 @@ extension ImageStudioViewController {
         state.ratio = ratio(of: job)
         state.face = sketch == nil ? .waiting : .painting
         state.sketch = sketch.map(UIImage.init(cgImage:))
-        state.render = job.id
-        state.progress = job.bar
+        state.render = job.isPostponed() ? nil : job.id
+        state.progress = job.reached()
         state.step = job.progress?.step ?? 0
         state.others = max(0, desk.out.count - 1)
         state.isRipening = isRipening(job)
         state.caption = job.ask.prompt
-        state.sentence = job.line()
+        state.sentence = job.endpoint.isCloud ? job.waitingLine() : job.line()
         state.spoken = state.sentence
         if sketch == nil {
             state.light = desk.underlay.flatMap(drawn)
-            state.note = ImageGenSurface.dismissNote(painting: true)
+            state.note = job.endpoint.isCloud ? CloudWords.closeNote : ImageGenSurface.dismissNote(painting: true)
         }
         return state
     }
@@ -107,9 +109,7 @@ extension ImageStudioViewController {
 
     /// One that did not arrive, over whatever was there before it.
     private func failed(_ job: ImageGenJob) -> MediaStageState {
-        trouble(
-            job.failure ?? job.line(), about: job.ask.prompt, offering: StudioRemedy.failed,
-            over: desk.underlay.flatMap(drawn), ratio: ratio(of: job))
+        show(studio.trouble(with: job), over: desk.underlay.flatMap(drawn), ratio: ratio(of: job))
     }
 
     /// Nothing was sent, because the machine lacks what the engine needs.
@@ -117,28 +117,22 @@ extension ImageStudioViewController {
         let behind =
             desk.exhibit.flatMap { studio.bitmap(for: $0) ?? studio.small(for: $0) }
             ?? slot.references.first.flatMap(drawn)
-        return trouble(
-            reason, about: StudioWords.nothingSent,
-            offering: StudioRemedy.refused(
-                engine: studio.refused?.ask.engine ?? slot.engine, sighting: studio.sighting),
-            over: behind, ratio: ratio(of: slot.aspect.pixels(slot.size)))
+        return show(studio.troubleSending(reason), over: behind, ratio: ratio(of: slot.aspect.pixels(slot.size)))
     }
 
-    private func trouble(
-        _ reason: String, about words: String, offering: [StudioRemedy], over picture: CGImage?,
-        ratio: CGFloat
-    ) -> MediaStageState {
+    private func show(_ trouble: StudioTrouble, over picture: CGImage?, ratio: CGFloat) -> MediaStageState {
         var state = MediaStageState()
-        remedies = offering
-        state.face = .failed
+        remedies = trouble.remedies
+        column.trouble = trouble
+        state.face = trouble.tone == .failure || picture != nil ? .failed : .stopped
         state.subject = "trouble"
-        state.sentence = reason
-        state.caption = words
-        state.remedies = offering.map(\.title)
+        state.sentence = trouble.title
+        state.caption = trouble.detail
+        state.remedies = trouble.remedies.map(\.title)
         state.picture = picture.map(UIImage.init(cgImage:))
         state.ratio = picture.map(Self.ratio(of:)) ?? ratio
         state.dim = picture == nil ? 0 : 0.78
-        state.spoken = [reason, words].filter { !$0.isEmpty }.joined(separator: ", ")
+        state.spoken = [trouble.title, trouble.detail].filter { !$0.isEmpty }.joined(separator: ", ")
         return state
     }
 
@@ -150,11 +144,12 @@ extension ImageStudioViewController {
             state.isFramed = true
             state.ratio = ratio(of: slot.aspect.pixels(slot.size))
             state.emptyTitle = "\(slot.aspect.short) \(slot.aspect.ratioLabel)"
-            state.emptyBody = [slot.applies(.size) ? slot.size.short : nil, studio.estimate(count: 1)]
+            state.emptyBody = [slot.applies(.size) ? slot.value(of: .size) : nil, studio.estimate(count: 1)]
                 .compactMap { $0 }.joined(separator: " · ")
         } else {
-            state.emptyTitle = library.isEmpty ? ImageGenWords.emptyTitle : ImageGenWords.stageEmptyKept
-            state.emptyBody = library.isEmpty ? ImageGenWords.emptyBody : nil
+            let isBare = library.isEmpty && studio.cloudPictures.isEmpty
+            state.emptyTitle = isBare ? ImageGenWords.emptyTitle : ImageGenWords.stageEmptyKept
+            state.emptyBody = isBare ? slot.paintsInCloud ? CloudWords.emptyBody : ImageGenWords.emptyBody : nil
             column.starters = ImageGenBrief.starters.map {
                 StudioStarter(title: $0.title, detail: $0.detail, symbol: $0.symbol)
             }
@@ -220,6 +215,8 @@ extension ImageStudioViewController {
         case .wake: studio.recheckMachine()
         case .useEngine(let engine): studio.sendRefused(with: engine)
         case .machine, .missing: presentMachine()
+        case .cloud(let act, _): studio.take(act)
+        case .inCloud: desk.watched.map(studio.paintInCloud)
         case .reuse: break
         }
     }

@@ -94,8 +94,9 @@ final class StudioChipButton: NSView {
             MacTheme.Color.onGlass.withAlphaComponent(base).setFill()
         }
         shape.fill()
-        if chip.isWarning {
-            MacTheme.Color.danger.withAlphaComponent(0.9).setStroke()
+        if chip.isWarning || chip.leavesNetwork {
+            (chip.isWarning ? MacTheme.Color.danger.withAlphaComponent(0.9) : MacTheme.Color.accent.withAlphaComponent(0.7))
+                .setStroke()
             shape.lineWidth = 1
             shape.stroke()
         }
@@ -236,7 +237,7 @@ final class StudioChipRow: NSView {
                 button.isEnabled = chip.isEnabled
             }
         }
-        let line = brief.estimateLine
+        let line = brief.footLine
         estimate.stringValue = line
         estimate.setAccessibilityLabel(line)
         needsLayout = true
@@ -353,23 +354,21 @@ enum StudioChipMenu {
     ) -> NSMenu? {
         let menu = NSMenu()
         switch kind {
-        case .field(.engine):
-            for engine in ImageGenEngine.allCases {
-                let item = ClosureMenuItem(title: engine.label) { studio.choose(engine: engine) }
-                item.state = studio.slot.engine == engine ? .on : .off
-                var note = engine.detail
-                if let sighting = studio.sighting, sighting.reachable, !sighting.available(engine) {
-                    note = ImageGenWords.engineUnavailable(
-                        engine, missing: sighting.missing(for: engine).count)
-                }
-                item.subtitle = note
-                menu.addItem(item)
-            }
+        case .field(.engine) where studio.offersCloud || studio.slot.paintsInCloud:
+            fillPainters(menu, studio: studio)
+        case .field(.engine): fillEngines(menu, studio: studio)
         case .field(.aspect):
-            for aspect in ImageGenAspect.allCases {
+            for aspect in studio.slot.aspects {
                 let item = ClosureMenuItem(title: aspect.short) { studio.choose(aspect: aspect) }
                 item.state = studio.slot.aspect == aspect ? .on : .off
                 item.subtitle = aspect.ratioLabel
+                menu.addItem(item)
+            }
+        case .field(.size) where studio.slot.paintsInCloud:
+            for size in studio.slot.cloudModel?.sizes ?? [] {
+                let item = ClosureMenuItem(title: size.size.name) { studio.choose(cloud: size.size) }
+                item.state = studio.slot.cloud == size.size ? .on : .off
+                item.subtitle = CloudWords.cost(size.counts, of: nil, seconds: size.seconds)
                 menu.addItem(item)
             }
         case .field(.size):
@@ -400,6 +399,39 @@ enum StudioChipMenu {
             return nil
         }
         return menu
+    }
+
+    private static func fillEngines(_ menu: NSMenu, studio: ImageStudio) {
+        for engine in ImageGenEngine.allCases {
+            let item = ClosureMenuItem(title: engine.label) { studio.choose(engine: engine) }
+            item.state = !studio.slot.paintsInCloud && studio.slot.engine == engine ? .on : .off
+            var note = engine.detail
+            if let sighting = studio.sighting, sighting.reachable, !sighting.available(engine) {
+                note = ImageGenWords.engineUnavailable(
+                    engine, missing: sighting.missing(for: engine).count)
+            }
+            item.subtitle = note
+            menu.addItem(item)
+        }
+    }
+
+    /// Everything there is to paint with, the computer's own first. Each heading says what is true of everything
+    /// under it: that it costs nothing, or that it leaves the network.
+    private static func fillPainters(_ menu: NSMenu, studio: ImageStudio) {
+        if studio.hasMachine {
+            menu.addItem(.sectionHeader(title: CloudWords.onMachine(studio.endpoint.shortName)))
+            fillEngines(menu, studio: studio)
+        } else {
+            let own = ClosureMenuItem(title: CloudWords.useComputer) { _ = studio.stepHandler?(.computer) }
+            own.image = StudioTheme.symbol("desktopcomputer", size: 12)
+            menu.addItem(own)
+        }
+        menu.addItem(.sectionHeader(title: CloudWords.leaves))
+        let cloud = ClosureMenuItem(title: CloudWords.name) { studio.choose(cloud: studio.slot.cloud ?? .oneK) }
+        cloud.subtitle = CloudWords.modelLine(CloudDesk.shared.standing)
+        cloud.state = studio.slot.paintsInCloud ? .on : .off
+        cloud.image = StudioTheme.symbol(CloudWords.symbol, size: 12)
+        menu.addItem(cloud)
     }
 }
 

@@ -289,7 +289,13 @@ struct StudioChip: Equatable, Sendable {
         self.isEnabled = isEnabled
     }
 
-    var spoken: String { value.isEmpty ? label : "\(label), \(value)" }
+    /// Whether what is chosen here sends the picture out of the house, which the chip wears as an edge of its own.
+    var leavesNetwork: Bool { kind == .field(.engine) && isOn }
+
+    var spoken: String {
+        let words = value.isEmpty ? label : "\(label), \(value)"
+        return leavesNetwork ? "\(words), \(CloudWords.leaves)" : words
+    }
 }
 
 /// What the dock's chips say, from the slot: Core's decisions that apply to what is chosen, then the
@@ -308,7 +314,8 @@ enum StudioChips {
                     kind: .field(field), label: field.label,
                     value: field == .aspect && !applies
                         ? ImageGenWords.aspectOriginal : slot.value(of: field),
-                    symbol: field.symbol, isOn: false,
+                    symbol: field == .engine && slot.paintsInCloud ? CloudWords.symbol : field.symbol,
+                    isOn: field == .engine && slot.paintsInCloud,
                     isWarning: field == .engine && engineBlocked, isEnabled: applies))
         }
         if slot.cutoutApplies {
@@ -326,12 +333,14 @@ enum StudioChips {
                     value: words.isEmpty ? "" : words.ellipsized(to: 18),
                     symbol: "nosign", isOn: !words.isEmpty, isWarning: false))
         }
-        chips.append(
-            StudioChip(
-                kind: .seed, label: Localized.text("Seed"),
-                value: slot.seed.chip,
-                symbol: slot.seed.isHeld ? "lock.fill" : "dice", isOn: slot.seed.isHeld,
-                isWarning: false))
+        if slot.seedApplies {
+            chips.append(
+                StudioChip(
+                    kind: .seed, label: Localized.text("Seed"),
+                    value: slot.seed.chip,
+                    symbol: slot.seed.isHeld ? "lock.fill" : "dice", isOn: slot.seed.isHeld,
+                    isWarning: false))
+        }
         chips.append(
             StudioChip(
                 kind: .reference, label: ImageGenWords.attachTitle,
@@ -359,8 +368,10 @@ enum StudioVerbs {
     }
 
     /// Under a render: the way to take it back, and all of them when there are several.
-    static func working(out: Int) -> [StudioStageVerb] {
-        out > 1 ? [.stop, .stopAll(out), .more] : [.stop, .more]
+    ///
+    /// - Parameter canStop: whether this one can still be taken back, which one the cloud has cannot.
+    static func working(canStop: Bool = true, out: Int) -> [StudioStageVerb] {
+        (canStop ? [.stop] : []) + (out > 1 ? [.stopAll(out)] : []) + [.more]
     }
 }
 

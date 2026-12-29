@@ -230,12 +230,13 @@ final class StudioDockView: NSView, StudioDocking {
     private func syncControls() {
         let busy = brief.isBusy
         go.mode = busy ? .stop : .generate
+        go.cost = brief.goCost
         go.isEnabled = busy || canGenerate
         enhance.state = enhanceState
     }
 
     private var canGenerate: Bool {
-        !words.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !brief.isAsking && !words.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var enhanceState: StudioEnhanceControl.Mode {
@@ -361,7 +362,7 @@ final class StudioDockView: NSView, StudioDocking {
             self?.closePopover()
         }
         show(picker, from: anchor)
-        brief.library.refresh()
+        brief.refreshLibrary()
     }
 
     private func show(_ controller: NSViewController, from anchor: NSView) {

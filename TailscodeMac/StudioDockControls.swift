@@ -191,6 +191,16 @@ final class StudioGoButton: NSView {
         didSet { if isEnabled != oldValue { refresh() } }
     }
 
+    /// What a press takes of what is counted, under the title: the short of it where the dock is narrow.
+    struct Cost: Equatable {
+        let short: String
+        let long: String
+    }
+
+    var cost: Cost? {
+        didSet { if cost != oldValue { refresh() } }
+    }
+
     /// Whether there is a choice of how many beside the ordinary one.
     var offersSeveral = false {
         didSet { if offersSeveral != oldValue { refresh() } }
@@ -232,27 +242,36 @@ final class StudioGoButton: NSView {
 
     private var hint: String { key.written }
 
+    /// The second line, which only a press that is counted has.
+    private var under: String? { mode == .generate ? isCompact ? cost?.short : cost?.long : nil }
+
     /// What a pointer resting on it is told. The key is on the button's own face, and only where that is
     /// too narrow for it does the button wear it like any other.
     private var words: String {
         let does = mode == .stop ? ImageGenWords.stopTitle : title
-        return isCompact ? does : "\(does) (\(hint))"
+        guard isCompact else { return "\(does) (\(hint))" }
+        return under.map { "\(does), \($0)" } ?? does
     }
 
     /// Wide enough for the longer of the two words it can say, so that nothing beside it moves when it
     /// turns from one into the other.
     override var intrinsicContentSize: NSSize {
         let several = offersSeveral ? Self.severalWidth : 0
-        if isCompact { return NSSize(width: 44 + several, height: 44) }
+        if isCompact {
+            let cost = under.map { StudioTheme.width(of: $0, role: .panelFootnote) + 20 } ?? 0
+            return NSSize(width: max(44, ceil(cost)) + several, height: 44)
+        }
         let hintWidth = StudioTheme.width(of: StudioKey.generate.written, role: .panelFootnote)
         let start = StudioTheme.width(of: title, role: .control)
         let stop = StudioTheme.width(of: ImageGenWords.stopTitle, role: .control) + 18
-        let main = max(148, ceil(max(start, stop) + Self.gap + hintWidth) + 40)
+        let cost = self.cost.map { StudioTheme.width(of: $0.long, role: .panelFootnote) } ?? 0
+        let main = max(148, ceil(max(max(start, stop) + Self.gap + hintWidth, cost)) + 40)
         return NSSize(width: main + several, height: 44)
     }
 
     private func refresh() {
         setAccessibilityLabel(mode == .stop ? ImageGenWords.stopTitle : title)
+        setAccessibilityValue(mode == .stop ? nil : cost?.long)
         setAccessibilityEnabled(isEnabled)
         setAccessibilityCustomActions(
             showsSeveral
@@ -308,7 +327,8 @@ final class StudioGoButton: NSView {
     }
 
     private func drawWords(_ ink: NSColor) {
-        if isCompact { return drawMark(ink) }
+        if let under { return drawCounted(under, ink) }
+        if isCompact { return drawMark(ink, at: NSPoint(x: mainRect.midX, y: mainRect.midY)) }
         let label = mode == .stop ? ImageGenWords.stopTitle : title
         let main = MacTheme.Ramp.attributes(.control, color: ink)
         let small = MacTheme.Ramp.attributes(.panelFootnote, color: ink.withAlphaComponent(0.75))
@@ -332,8 +352,27 @@ final class StudioGoButton: NSView {
             withAttributes: small)
     }
 
-    private func drawMark(_ ink: NSColor) {
-        let centre = NSPoint(x: mainRect.midX, y: mainRect.midY)
+    /// The word, or in a narrow dock the arrow, over what the press takes. The key gives up its place here and is
+    /// told by the pointer resting on it.
+    private func drawCounted(_ under: String, _ ink: NSColor) {
+        let small = MacTheme.Ramp.attributes(.panelFootnote, color: ink.withAlphaComponent(0.8))
+        let size = (under as NSString).size(withAttributes: small)
+        if isCompact {
+            drawMark(ink, at: NSPoint(x: mainRect.midX, y: 15), side: 5)
+            (under as NSString).draw(
+                at: NSPoint(x: mainRect.midX - size.width / 2, y: 24), withAttributes: small)
+            return
+        }
+        let main = MacTheme.Ramp.attributes(.control, color: ink)
+        let title = (self.title as NSString).size(withAttributes: main)
+        let top = (bounds.height - title.height - size.height) / 2
+        (self.title as NSString).draw(
+            at: NSPoint(x: mainRect.midX - title.width / 2, y: top), withAttributes: main)
+        (under as NSString).draw(
+            at: NSPoint(x: mainRect.midX - size.width / 2, y: top + title.height), withAttributes: small)
+    }
+
+    private func drawMark(_ ink: NSColor, at centre: NSPoint, side: CGFloat = 7) {
         guard mode == .generate else {
             MacTheme.Color.danger.setFill()
             NSBezierPath(
@@ -343,11 +382,11 @@ final class StudioGoButton: NSView {
             return
         }
         let arrow = NSBezierPath()
-        arrow.move(to: NSPoint(x: centre.x, y: centre.y + 7))
-        arrow.line(to: NSPoint(x: centre.x, y: centre.y - 7))
-        arrow.move(to: NSPoint(x: centre.x - 6, y: centre.y - 1))
-        arrow.line(to: NSPoint(x: centre.x, y: centre.y - 7))
-        arrow.line(to: NSPoint(x: centre.x + 6, y: centre.y - 1))
+        arrow.move(to: NSPoint(x: centre.x, y: centre.y + side))
+        arrow.line(to: NSPoint(x: centre.x, y: centre.y - side))
+        arrow.move(to: NSPoint(x: centre.x - side + 1, y: centre.y - 1))
+        arrow.line(to: NSPoint(x: centre.x, y: centre.y - side))
+        arrow.line(to: NSPoint(x: centre.x + side - 1, y: centre.y - 1))
         ink.setStroke()
         arrow.lineWidth = 2
         arrow.lineCapStyle = .round

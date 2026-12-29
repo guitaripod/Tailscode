@@ -278,6 +278,9 @@ final class ProWindowController: NSWindowController {
             plans.earlyEnds.map(ProPlans.earlyCaption(until:)) ?? "", font: MacTheme.Ramp.font(.panelFootnote),
             color: MacTheme.Color.accent)
         earlyNote.isHidden = plans.early == nil || plans.earlyEnds == nil
+        let onceNote = RowKit.wrapping(
+            ProPlans.onceCaption() ?? "", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
+        onceNote.isHidden = onceNote.stringValue.isEmpty || (plans.once == nil && plans.early == nil)
         for button in [purchase, monthly, single] {
             button.controlSize = .large
             button.keyEquivalent = ""
@@ -290,6 +293,7 @@ final class ProWindowController: NSWindowController {
         column.addArrangedSubview(single)
         column.setCustomSpacing(MacTheme.Spacing.xs, after: single)
         column.addArrangedSubview(earlyNote)
+        column.addArrangedSubview(onceNote)
         column.addArrangedSubview(monthly)
         column.setCustomSpacing(MacTheme.Spacing.xs, after: monthly)
         column.addArrangedSubview(monthlyNote)

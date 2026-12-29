@@ -1,0 +1,295 @@
+import Foundation
+import MidgarCore
+import TailscodeCore
+
+/// What only a screen can do about a cloud picture, asked of whichever one shows the studio.
+enum CloudStep {
+    /// Show what leaves the network, and go on once the person agrees.
+    case consent(then: @MainActor () -> Void)
+    /// Show what is left and what more costs, and go on once there is enough.
+    case more(needs: Int, then: @MainActor () -> Void)
+    /// Put the words back in the box, with the pen in it.
+    case words(ImageGenAsk)
+    case mistake(ImageGenAsk, CloudRefusal)
+    case look
+    /// Show what it takes to paint on a computer, to somebody who has only ever had the cloud.
+    case computer
+}
+
+/// What could not be sent, for the remedy that sends it after all.
+struct StudioRefused {
+    var ask: ImageGenAsk
+    let seeds: [UInt64]
+    /// Why, where it was the cloud that would not have it.
+    var cloud: CloudRefusal?
+}
+
+/// Where the next picture is painted, and what stands about it on the screen.
+extension ImageStudio {
+    /// Whether there is a computer to paint with at all, whether or not the next picture is painted there.
+    var hasMachine: Bool { isStaged || hasNamedMachine || door.isOpen }
+
+    /// Whether this device has anything to paint pictures with, asked without waking the shared studio.
+    static var paints: Bool {
+        ImageGenDoor.current().isOpen || (CloudDesk.shared.isOffered && ImageGenStore.cloud() != nil)
+    }
+
+    /// What the shelf is called: the computer's, or simply theirs where there is none.
+    var shelfTitle: String {
+        hasMachine && !holdsCloud ? ImageGenLibraryWords.heading(machine: library.machine) : CloudWords.shelfTitle
+    }
+
+    /// Whether a picture on the shelf is one no computer has.
+    private var holdsCloud: Bool { !cloudPictures.isEmpty || slot.pictures.contains { $0.cloud != nil } }
+
+    /// Whether the cloud may be chosen here.
+    var offersCloud: Bool { CloudDesk.shared.isOffered }
+
+    /// Where the next picture is made.
+    var painter: ImageGenEndpoint { slot.paintsInCloud ? .cloud : endpoint }
+
+    /// The one pill in the studio's bar: the computer, or what is left while the cloud paints.
+    var reading: StudioMachineReading? {
+        slot.paintsInCloud ? CloudDesk.shared.reading : StudioMachineReading.image(door)
+    }
+
+    /// What the next press counts as, or nil where nothing is counted.
+    func cost(count: Int = 1) -> (uses: Int, left: Int?)? {
+        slot.cloudCount.map { ($0 * max(1, count), CloudDesk.shared.standing?.left) }
+    }
+
+    /// Whether sending is anybody's to refuse for want of Pro. The cloud's pictures are counted instead.
+    var isGated: Bool { !slot.paintsInCloud }
+
+    /// The reason nothing was sent, where it was the cloud's.
+    var cloudRefusal: CloudRefusal? { desk.refusal == nil ? nil : refused?.cloud }
+
+    /// Chooses the cloud for the next picture and those after it.
+    func choose(cloud size: CloudSize) {
+        guard let model = CloudDesk.shared.model else { return }
+        revise {
+            $0.slot.setCloud(size, model: model)
+            $0.forgetRefusal()
+        }
+        rememberChoices()
+        CloudDesk.shared.look()
+    }
+
+    /// Chooses the computer again, with the engine it was left on.
+    func leaveCloud() { choose(engine: slot.engine) }
+
+    /// Takes in what the cloud can do now. A studio left on it while it is gone paints on the computer, and
+    /// goes back to it when it returns.
+    func followCloud() {
+        guard !isStaged else { return changed() }
+        let model = CloudDesk.shared.model
+        revise { desk in
+            desk.slot.cloudModel = model
+            if let model, let size = desk.slot.cloud { desk.slot.setCloud(size, model: model) }
+        }
+    }
+
+    /// Every studio hears of the cloud through this one ear.
+    static let hearsCloud: Void = {
+        NotificationCenter.default.addObserver(forName: CloudDesk.didChange, object: nil, queue: .main) { _ in
+            MainThread.call { for studio in ImageStudio.everyone { studio.followCloud() } }
+        }
+    }()
+}
+
+/// Having the cloud paint.
+extension ImageStudio {
+    /// Has the cloud paint it, once it may: the person agreed, has enough left and Cloud is open. Whatever
+    /// stands in the way leaves the words where they are.
+    ///
+    /// It never asks `SteerGate`: a cloud picture is not steering, needs no Pro and spends no day of the week.
+    func sendToCloud(_ ask: ImageGenAsk, seeds: [UInt64], fromBrief: Bool) {
+        if let refusal = Self.beyondReach(ask) { return turnDown(ask, seeds, refusal) }
+        whenAllowed(ask, count: seeds.count) { [weak self] ask in
+            self?.join(ask, seeds: seeds, on: .cloud, fromBrief: fromBrief)
+        } otherwise: { [weak self] refusal in
+            self?.turnDown(ask, seeds, refusal)
+        }
+    }
+
+    /// More than the cloud reads, which is said before anything leaves.
+    private static func beyondReach(_ ask: ImageGenAsk) -> CloudRefusal? {
+        let most = min(CloudLimits.pictures, CloudDesk.shared.model?.references ?? CloudLimits.pictures)
+        guard ask.prompt.count > CloudLimits.characters || ask.references.count > most else { return nil }
+        return CloudRefusal(.tooMuch)
+    }
+
+    private func turnDown(_ ask: ImageGenAsk, _ seeds: [UInt64], _ refusal: CloudRefusal) {
+        MidgarLog.info("studio: Cloud has not been asked: \(refusal.kind.rawValue)", category: .ui)
+        refused = StudioRefused(ask: ask, seeds: seeds, cloud: refusal)
+        StudioPlatform.feel(.warning)
+        revise { $0.refuse(refusal.title) }
+    }
+
+    /// Goes on with a picture once the cloud may have it, with every picture it starts from on this device.
+    ///
+    /// One press at a time: a second one while the first is still being answered is the same press.
+    private func whenAllowed(
+        _ ask: ImageGenAsk, count: Int, _ go: @escaping @MainActor (ImageGenAsk) -> Void,
+        otherwise: @escaping @MainActor (CloudRefusal) -> Void
+    ) {
+        guard asking == nil, let size = ask.cloud else { return }
+        let needs = (CloudDesk.shared.model?.counts(size) ?? 1) * max(1, count)
+        let again: @MainActor () -> Void = { [weak self] in
+            self?.whenAllowed(ask, count: count, go, otherwise: otherwise)
+        }
+        asking = Task { [weak self] in
+            let answer = await CloudDesk.shared.answer(for: needs)
+            var ready: ImageGenAsk?
+            if answer == .paint { ready = await self?.withFiles(ask) }
+            guard let self, !Task.isCancelled else { return }
+            self.asking = nil
+            self.changed()
+            switch answer {
+            case .paint: ready.map(go) ?? otherwise(CloudRefusal(.source))
+            case .ask: self.take(.consent(then: again), or: CloudRefusal(.consent), otherwise)
+            case .short(let needs, let left):
+                self.take(.more(needs: needs, then: again), or: CloudRefusal(.short, left: left), otherwise)
+            case .refuse(let refusal): otherwise(refusal)
+            }
+        }
+        changed()
+    }
+
+    /// Hands a step to the screen that shows this studio. With none the picture is refused, in words.
+    private func take(
+        _ step: CloudStep, or refusal: CloudRefusal, _ otherwise: @MainActor (CloudRefusal) -> Void
+    ) {
+        guard stepHandler?(step) != true else { return }
+        otherwise(refusal)
+    }
+
+    /// The same picture with a file on this device for everything it starts from, which is all the cloud can be
+    /// handed. What only the computer has is brought first. Nil when one of them could not be had.
+    private func withFiles(_ ask: ImageGenAsk) async -> ImageGenAsk? {
+        var ready = ask
+        for (index, reference) in ask.references.enumerated() {
+            let path = ImageGenFiles.current(reference.path)
+            if !path.isEmpty, FileManager.default.fileExists(atPath: path) { continue }
+            guard let item = reference.kept, case .success = await library.bring(item),
+                let brought = library.originalPath(of: item)
+            else { return nil }
+            ready.references[index] = ImageGenReference(path: brought, kept: reference.kept)
+        }
+        return ready
+    }
+
+    /// Has a picture the computer could not make painted in the cloud, this one and no other: the next goes to
+    /// the computer again.
+    func paintInCloud(_ job: ImageGenJob) {
+        let ask = job.ask.inCloud(.oneK)
+        if let refusal = Self.beyondReach(ask) { return say(refusal.title) }
+        whenAllowed(ask, count: 1) { [weak self] ask in
+            self?.revise { $0.watch(job.id) }
+            ImageGenQueue.shared.move(job.id, to: .cloud, as: ask)
+        } otherwise: { [weak self] refusal in
+            self?.say(refusal.title)
+        }
+    }
+
+    /// Asks the cloud again for one it did not make.
+    func retryInCloud(_ job: ImageGenJob) {
+        whenAllowed(job.ask, count: 1) { [weak self] _ in
+            self?.revise { $0.watch(job.id) }
+            ImageGenQueue.shared.retry(job.id)
+        } otherwise: { [weak self] refusal in
+            self?.say(refusal.title)
+        }
+    }
+
+    /// The same picture as the computer would paint it, by an engine it has.
+    private func onMachine(_ ask: ImageGenAsk) -> ImageGenAsk {
+        var ask = ask.onMachine
+        if let seen = sighting, seen.reachable, !seen.available(ask.engine), let ready = seen.readyEngines.first {
+            ask.engine = ready
+        }
+        return ask
+    }
+}
+
+/// What can be done about one the cloud did not make, whether it was asked and refused or never sent.
+extension ImageStudio {
+    func take(_ act: CloudAct) {
+        let job = desk.watched
+        let held = job == nil ? refused : nil
+        guard let ask = job?.ask ?? held?.ask, let refusal = job?.refusal ?? held?.cloud else { return }
+        switch act {
+        case .changeWords:
+            guard stepHandler?(.words(ask)) == true else { return }
+            revise { $0.forgetRefusal() }
+            job.map(putAway)
+        case .mistake: _ = stepHandler?(.mistake(ask, refusal))
+        case .look: _ = stepHandler?(.look)
+        case .tryAgain, .agree, .more:
+            if let job { return retryInCloud(job) }
+            held.map { sendToCloud($0.ask, seeds: $0.seeds, fromBrief: isBrief($0.ask)) }
+        case .onMachine:
+            if let job { return moveToMachine(job) }
+            guard let held else { return }
+            send(onMachine(held.ask), seeds: held.seeds, fromBrief: isBrief(held.ask))
+        case .whenOpens:
+            guard let opening = refusal.until else { return }
+            if let job { return ImageGenQueue.shared.postpone(job.id, until: opening) }
+            held.map { join($0.ask, seeds: $0.seeds, on: .cloud, fromBrief: isBrief($0.ask), notBefore: opening) }
+        }
+    }
+
+    /// Whether these are the words in the box, which leave it once they are on their way.
+    private func isBrief(_ ask: ImageGenAsk) -> Bool {
+        ask.prompt == slot.promptDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func moveToMachine(_ job: ImageGenJob) {
+        guard SteerGate.steer({ [weak self] in self?.moveToMachine(job) }) else { return }
+        revise { $0.watch(job.id) }
+        ImageGenQueue.shared.move(job.id, to: endpoint, as: onMachine(job.ask))
+    }
+
+    /// The acts under a refusal, as this studio can do them.
+    func acts(for refusal: CloudRefusal) -> [CloudAct] { refusal.acts(hasMachine: hasMachine) }
+}
+
+/// The pictures only this device has.
+extension ImageStudio {
+    /// What asking for a picture again is called where that is counted: the row says what it takes before it is
+    /// pressed. Nil for a picture a computer makes again for nothing.
+    func title(of action: ImageGenAction, on exhibit: ImageGenExhibit) -> String? {
+        guard let made = exhibit.cloud, let model = CloudDesk.shared.model else { return nil }
+        let each = model.counts(made.size)
+        switch action {
+        case .again: return CloudWords.again(uses: each)
+        case .several: return CloudWords.several(ImageGenAction.severalCount, uses: each * ImageGenAction.severalCount)
+        default: return nil
+        }
+    }
+
+    /// Reads the shelf's page again: one landed, or was taken away.
+    func readCloudShelf() {
+        guard !isStaged else { return }
+        cloudPictures = CloudShelf.shared.pictures
+    }
+
+    /// Deletes one for good, here and in every other studio. The question was asked before.
+    func delete(_ exhibit: ImageGenExhibit) {
+        guard case .made(let picture) = exhibit, picture.cloud != nil, !isStaged else { return }
+        let wasOnStage = desk.exhibit?.id == exhibit.id
+        let beside = StudioShelf.neighbour(of: exhibit.id, in: entries)
+        CloudShelf.shared.delete(picture)
+        for studio in Self.everyone {
+            studio.readCloudShelf()
+            studio.forget(exhibit)
+            studio.revise {
+                $0.slot.discard(picture.path)
+                $0.slot.release(picture.path)
+            }
+        }
+        if wasOnStage, let beside { show(beside) }
+        MidgarLog.info("studio: a cloud picture was deleted", category: .ui)
+        say(CloudWords.deleted)
+    }
+}

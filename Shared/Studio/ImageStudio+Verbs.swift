@@ -45,8 +45,9 @@ extension ImageStudio {
         rememberChoices()
     }
 
-    private func rememberChoices() {
+    func rememberChoices() {
         guard !isStaged else { return }
+        ImageGenStore.remember(cloud: slot.cloud)
         ImageGenStore.remember(engine: slot.engine, aspect: slot.aspect)
         ImageGenStore.remember(size: slot.size, detail: slot.detail)
     }
@@ -67,7 +68,8 @@ extension ImageStudio {
 
     /// Whether there is a number to hold.
     var canHoldSeed: Bool {
-        slot.seed.isHeld || desk.seedToHold(facts: desk.exhibit.flatMap(facts(of:))) != nil
+        guard slot.seedApplies else { return false }
+        return slot.seed.isHeld || desk.seedToHold(facts: desk.exhibit.flatMap(facts(of:))) != nil
     }
 
     /// Adds one more picture for the next render to work from, up to what the encoder holds.
@@ -154,8 +156,10 @@ extension ImageStudio {
         }
     }
 
+    /// Words of a computer's picture stay with the cloud where there is no computer to paint them.
     func recall(_ ask: ImageGenAsk) {
-        revise(brief: true) { $0.recall(ask) }
+        let staysInCloud = slot.paintsInCloud && ask.cloud == nil && !hasMachine
+        revise(brief: true) { $0.recall(staysInCloud ? ask.inCloud($0.slot.cloud ?? .oneK) : ask) }
         aspectChosen = true
         rememberChoices()
     }
@@ -186,13 +190,15 @@ extension ImageStudio {
     /// Joins the line, unless the machine is known not to have what this engine needs: a render that
     /// could only fail is refused here, where the words still are, rather than there. What was sent
     /// from the brief leaves it only once it is in the line, so a refusal never costs anybody a word.
-    private func send(_ ask: ImageGenAsk, seeds: [UInt64], fromBrief: Bool = false) {
-        guard !isStaged,
+    func send(_ ask: ImageGenAsk, seeds: [UInt64], fromBrief: Bool = false) {
+        guard !isStaged else { return }
+        guard ask.cloud == nil else { return sendToCloud(ask, seeds: seeds, fromBrief: fromBrief) }
+        guard
             SteerGate.steer({ [weak self] in self?.send(ask, seeds: seeds, fromBrief: fromBrief) })
         else { return }
         if let seen = sighting, seen.reachable, !seen.available(ask.engine) {
             MidgarLog.info("studio: \(ask.engine.rawValue) is not all there, nothing sent", category: .ui)
-            refused = (ask, seeds)
+            refused = StudioRefused(ask: ask, seeds: seeds)
             StudioPlatform.feel(.warning)
             revise {
                 $0.refuse(
@@ -202,12 +208,21 @@ extension ImageStudio {
             }
             return
         }
+        join(ask, seeds: seeds, on: endpoint, fromBrief: fromBrief)
+    }
+
+    /// Puts it in the line of whoever paints it.
+    ///
+    /// - Parameter notBefore: when the cloud opens again, for one that waits for that.
+    func join(
+        _ ask: ImageGenAsk, seeds: [UInt64], on endpoint: ImageGenEndpoint, fromBrief: Bool, notBefore: Date? = nil
+    ) {
         refused = nil
         FirstPictureSteps.asked()
         let ahead = desk.out.count
-        let jobs = ImageGenQueue.shared.ask(ask, seeds: seeds, on: endpoint, owner: owner)
+        let jobs = ImageGenQueue.shared.ask(ask, seeds: seeds, on: endpoint, owner: owner, notBefore: notBefore)
         MidgarLog.info(
-            "studio: asked for \(jobs.count) \(ask.mode.rawValue) with \(ask.engine.rawValue), \(ahead) ahead",
+            "studio: asked for \(jobs.count) \(ask.mode.rawValue) \(ask.cloud.map { "in the cloud at \($0.rawValue)" } ?? "with \(ask.engine.rawValue)"), \(ahead) ahead",
             category: .ui)
         StudioPlatform.feel(.send)
         let empties = fromBrief && StudioPlatform.emptiesSentBrief
@@ -215,7 +230,9 @@ extension ImageStudio {
             $0.sent(jobs)
             if empties { $0.spend(ask) }
         }
-        if let first = jobs.first, desk.watching != first.id {
+        if let notBefore {
+            say(CloudWords.opens(at: notBefore))
+        } else if let first = jobs.first, desk.watching != first.id {
             say(ImageGenJobWords.queued(ahead: ahead))
         }
     }
@@ -239,6 +256,7 @@ extension ImageStudio {
     func stopAll() { ImageGenQueue.shared.stopAll(of: owner) }
 
     func retry(_ job: ImageGenJob) {
+        guard !job.endpoint.isCloud else { return retryInCloud(job) }
         guard SteerGate.steer({ [weak self] in self?.retry(job) }) else { return }
         revise { $0.watch(job.id) }
         ImageGenQueue.shared.retry(job.id)
@@ -250,6 +268,7 @@ extension ImageStudio {
 
     /// Puts a picture on the stage. One of the machine's own is read and brought as it goes up.
     func show(_ exhibit: ImageGenExhibit) {
+        if case .made(let picture) = exhibit, picture.cloud != nil { return show(remembered: picture) }
         forgive(exhibit)
         if case .kept(let item) = exhibit { library.describe(item) }
         revise { $0.show(exhibit) }

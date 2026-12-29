@@ -47,7 +47,11 @@ final class ImageStudio {
 
     /// What was asked for when the machine could not have painted it, for the remedy that sends it
     /// after all.
-    var refused: (ask: ImageGenAsk, seeds: [UInt64])?
+    var refused: StudioRefused?
+    /// The cloud being asked whether a press may go, while it is.
+    var asking: Task<Void, Never>?
+    /// The pictures the cloud made, which are on this device and nowhere else.
+    var cloudPictures: [ImageGenPicture] = []
 
     private(set) var draft: ImageGenRewriteDraft?
     /// Whether a paragraph is being written, from the press rather than from its first word: finding
@@ -63,6 +67,8 @@ final class ImageStudio {
     /// One line for whoever is showing this studio, with what can be done about it when something
     /// can.
     var noticeHandler: ((String, StudioOffer?) -> Void)?
+    /// What only a screen can do about a cloud picture, for whichever one is showing this studio.
+    var stepHandler: ((CloudStep) -> Bool)?
 
     private var merged: [StudioShelfEntry]?
     /// The newest sketch of each render that has sent one, by the job's name.
@@ -126,12 +132,16 @@ final class ImageStudio {
             slot: ImageGenSlot(
                 endpoint: resolved, engine: ImageGenStore.engine(), aspect: ImageGenStore.aspect(),
                 size: ImageGenStore.size(), detail: ImageGenStore.detail()))
+        desk.slot.cloud = ImageGenStore.cloud()
+        desk.slot.cloudModel = CloudDesk.shared.model
         library = ImageLibrary(endpoint: resolved)
+        cloudPictures = CloudShelf.shared.pictures
         bitmaps.countLimit = 10
         bitmaps.totalCostLimit = StudioPlatform.stageBytes
         wireLibrary()
         listen()
         Self.all.add(self)
+        _ = Self.hearsCloud
         if isShared {
             desk.restore()
             Self.awake = self
@@ -186,6 +196,7 @@ final class ImageStudio {
             let id = ImageGenExhibit.made(picture).id
             if let image { keep(image, as: id) }
             sketches[event.job.id] = nil
+            if picture.cloud != nil { readCloudShelf() }
             if onStage { arriving = id }
             if isShared, FirstPictureSteps.landed(id) { say(FirstPictureWords.firstLanded) }
             MidgarLog.info(
@@ -193,7 +204,7 @@ final class ImageStudio {
                 category: .ui)
             if left == 0 {
                 StudioPlatform.feel(.received)
-                library.refresh()
+                refreshLibrary()
             }
             lookAgainIfUnseen()
             changed()
@@ -254,6 +265,7 @@ final class ImageStudio {
     /// is to still be holding the picture when somebody opens the surface again.
     func release() {
         ImageGenQueue.shared.leave(owner)
+        asking?.cancel()
         rewriter.cancel()
         library.cancel()
         library.onChange = nil
@@ -274,6 +286,12 @@ extension ImageStudio {
     /// Whether anything this surface asked for is still on its way.
     var isPainting: Bool { desk.isWaiting }
 
+    /// Whether the last press is still being answered, before anything of it is on its way.
+    var isAsking: Bool { asking != nil }
+
+    /// Every studio there is.
+    static var everyone: [ImageStudio] { all.allObjects }
+
     /// Whether the machine is being looked at right now.
     var checking: Bool { looking != nil }
 
@@ -287,7 +305,7 @@ extension ImageStudio {
     /// The shelf, worked out once for each change rather than by every surface that asks.
     var entries: [StudioShelfEntry] {
         if let merged { return merged }
-        let fresh = StudioShelf.merge(desk: desk, machine: library.items)
+        let fresh = StudioShelf.merge(desk: desk, machine: library.items, cloud: cloudPictures)
         merged = fresh
         return fresh
     }
@@ -321,7 +339,7 @@ extension ImageStudio {
 
     /// Whether the chosen engine's files are known to be missing. Unknown is not a refusal.
     var engineBlocked: Bool {
-        guard let sighting, sighting.reachable else { return false }
+        guard !slot.paintsInCloud, let sighting, sighting.reachable else { return false }
         return !sighting.available(slot.engine)
     }
 
@@ -330,7 +348,22 @@ extension ImageStudio {
     /// What the next press should cost, going by what pictures like it have taken here. Nil until one
     /// has been timed.
     func estimate(count: Int) -> String? {
-        ImageGenQueue.shared.clock.line(desk.ask(slot.promptDraft), on: endpoint, count: count)
+        let ask = desk.ask(slot.promptDraft)
+        guard let cost = cost(count: count) else {
+            return ImageGenQueue.shared.clock.line(ask, on: endpoint, count: count)
+        }
+        return CloudWords.cost(cost.uses, of: cost.left, seconds: cloudSeconds(ask).map { $0 * Double(max(1, count)) })
+    }
+
+    /// How long the cloud takes over one like it, as it has been here or else as the server says.
+    private func cloudSeconds(_ ask: ImageGenAsk) -> TimeInterval? {
+        ImageGenQueue.shared.clock.measured(ask, on: .cloud) ?? slot.cloud.flatMap { slot.cloudModel?.size($0)?.seconds }
+    }
+
+    /// The time alone, for a place beside a button that says what the press takes.
+    var cloudEstimate: String? {
+        guard slot.paintsInCloud else { return nil }
+        return cloudSeconds(desk.ask(slot.promptDraft)).map(CloudWords.takes) ?? CloudWords.leaves
     }
 
     /// The same for a place that is never empty: until one has been timed, the plain fact of where the
@@ -372,7 +405,7 @@ extension ImageStudio {
     /// another one is not filed, because there is room for one answer and it is about the wrong one.
     func checkMachine(force: Bool = false) {
         let endpoint = slot.endpoint
-        guard !isStaged, force || !checked, looking != endpoint else { return }
+        guard !isStaged, hasMachine, force || !checked, looking != endpoint else { return }
         checked = true
         looking = endpoint
         changed()
@@ -392,9 +425,18 @@ extension ImageStudio {
         desk.forgetRefusal()
         unreadable.forget()
         checkMachine(force: true)
-        if !isStaged { library.refresh() }
+        refreshLibrary()
         changed()
     }
+
+    /// Asks the machine what it keeps, where there is one.
+    func refreshLibrary() {
+        guard !isStaged, hasMachine else { return }
+        library.refresh()
+    }
+
+    /// How the shelf stands. Without a computer there is no folder to wait for.
+    var shelfState: ImageLibrary.State { hasMachine ? library.state : .loaded }
 }
 
 /// The brief as it was left. Only the sheet's is kept: a pane's goes with the pane.
@@ -485,13 +527,14 @@ extension ImageStudio {
     /// The picture a tile or a drag names, whether this session made it or the machine kept it.
     func exhibit(named id: String) -> ImageGenExhibit? {
         slot.pictures.map(ImageGenExhibit.made).first { $0.id == id }
+            ?? cloudPictures.lazy.map(ImageGenExhibit.made).first { $0.id == id }
             ?? library.item(named: id).map(ImageGenExhibit.kept)
     }
 
     /// The picture at a path this studio knows, so one handed back from its own folder is started
     /// from where the machine keeps it rather than sent there again.
     func exhibit(atPath path: String) -> ImageGenExhibit? {
-        slot.pictures.first { $0.path == path }.map(ImageGenExhibit.made)
+        (slot.pictures + cloudPictures).first { $0.path == path }.map(ImageGenExhibit.made)
     }
 
     /// Where this device holds a picture's own bytes, or nil until they have been brought.
@@ -509,7 +552,7 @@ extension ImageStudio {
         if let path = localPath(of: exhibit) { return URL(fileURLWithPath: path) }
         let machine = endpoint.shortName
         guard let item = exhibit.item else {
-            say(ImageGenJobWords.fileGone(machine: machine))
+            say(exhibit.cloud == nil ? ImageGenJobWords.fileGone(machine: machine) : CloudWords.gone)
             return nil
         }
         say(ImageGenJobWords.collecting)
@@ -575,6 +618,9 @@ extension ImageStudio {
 
     /// Whether a picture's own pixels were asked for lately and did not come.
     func isUnreadable(_ exhibit: ImageGenExhibit) -> Bool { unreadable.holds(exhibit.id) }
+
+    /// Lets go of the pixels of a picture that is no more.
+    func forget(_ exhibit: ImageGenExhibit) { bitmaps.removeObject(forKey: exhibit.id as NSString) }
 
     /// Lets a picture that could not be read be asked for again, because somebody has just asked.
     func forgive(_ exhibit: ImageGenExhibit) { unreadable.forget(exhibit.id) }
@@ -697,9 +743,10 @@ extension ImageStudio {
     func stage(
         desk staged: ImageGenDesk, sighting: ImageGenSighting?, sketches drawn: [String: CGImage] = [:],
         bitmaps pictures: [String: CGImage] = [:], library items: ImageLibrary? = nil,
-        refused asked: (ask: ImageGenAsk, seeds: [UInt64])? = nil, rewrite: ImageGenRewriteDraft? = nil
+        refused asked: StudioRefused? = nil, rewrite: ImageGenRewriteDraft? = nil
     ) {
         isStaged = true
+        cloudPictures = []
         desk = staged
         stagedSighting = sighting
         sketches = drawn

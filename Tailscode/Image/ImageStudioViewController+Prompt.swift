@@ -28,11 +28,15 @@ extension ImageStudioViewController {
     /// With none it has nothing to send, and while a picture is on its way it says so and turns.
     func updateRenderButton() {
         let isWaiting = studio.isPainting && !hasWords
+        let cost = isWaiting ? nil : studio.cost()
         renderButton.say(
             isWaiting
-                ? ImageGenProgress(stage: .painting).line : ImageGenWords.renderTitle(mode: slot.mode),
-            symbol: ImageGenEntryPoint.symbol, isBusy: isWaiting, isReady: canRender)
-        renderButton.isEnabled = rewriting == nil
+                ? slot.paintsInCloud ? CloudWords.paintingButton : ImageGenProgress(stage: .painting).line
+                : ImageGenWords.renderTitle(mode: slot.mode),
+            symbol: ImageGenEntryPoint.symbol,
+            note: cost.map { StudioGoButton.Note(short: CloudWords.uses($0.uses), long: CloudWords.uses($0.uses, of: $0.left)) },
+            isBusy: isWaiting || studio.isAsking, isReady: canRender)
+        renderButton.isEnabled = rewriting == nil && !studio.isAsking
         renderButton.accessibilityHint = ImageGenJobWords.severalHint
     }
 

@@ -176,7 +176,7 @@ final class PillsRow: NSView {
     /// has a surface to make one in, and the Mac has the Studio in both distributions: the machine
     /// is reached over the network and nothing else is asked, so the answer is the door's alone.
     static var offeredLanes: [QuickAskLane] {
-        QuickAskLane.offered(imaging: ImageGenDoor.current().isOpen)
+        QuickAskLane.offered(imaging: ImageStudio.paints)
     }
 
     /// Redraws the segments for the lanes on offer now, wearing the machine's own line on the image

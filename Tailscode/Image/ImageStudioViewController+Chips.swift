@@ -9,7 +9,8 @@ extension ImageStudioViewController {
             + "|\(slot.aspectApplies)|\(sighting?.readyEngines.map(\.rawValue).joined() ?? "?")"
             + "|\(slot.cutout)|\(slot.seed.chip)|\(slot.negative)|\(studio.canHoldSeed)"
             + "|\(traitCollection.preferredContentSizeCategory.rawValue)"
-            + "|\(slot.cutoutApplies)|\(slot.negativeApplies)"
+            + "|\(slot.cutoutApplies)|\(slot.negativeApplies)|\(slot.paintsInCloud)|\(studio.offersCloud)"
+            + "|\(studio.hasMachine)|\(CloudDesk.shared.standing.map(CloudWords.left) ?? "")"
         updateStartFrom()
         guard identity != appliedChips else { return }
         appliedChips = identity
@@ -30,7 +31,10 @@ extension ImageStudioViewController {
         return button
     }
 
+    /// What paints. Where the cloud is offered a press opens the list, because one press must never be what
+    /// takes a picture out of the network.
     private func engineChip(sighting: ImageGenSighting?) -> UIButton {
+        guard !studio.offersCloud, !slot.paintsInCloud else { return painterChip(sighting: sighting) }
         let unavailable = slot.engineAvailable(given: sighting) == false
         let button = chip(
             .engine, value: slot.value(of: .engine), tint: unavailable ? Theme.Color.warning : nil)
@@ -48,6 +52,28 @@ extension ImageStudioViewController {
             Theme.Haptics.selection()
             self?.studio.choose(engine: engine)
         }
+        return button
+    }
+
+    private func painterChip(sighting: ImageGenSighting?) -> UIButton {
+        let isCloud = slot.paintsInCloud
+        let isMissing = slot.engineAvailable(given: sighting) == false
+        let button = chip(
+            .engine, value: slot.value(of: .engine),
+            tint: isCloud ? Theme.Color.accent : isMissing ? Theme.Color.warning : nil,
+            mark: isCloud ? StudioChip.symbol(CloudWords.symbol) : nil)
+        if isCloud {
+            button.configuration?.background.backgroundColor = Theme.Color.accent.withAlphaComponent(0.18)
+            button.configuration?.background.strokeColor = Theme.Color.accent.withAlphaComponent(0.7)
+            button.configuration?.background.strokeWidth = 1
+            button.accessibilityValue = CloudWords.leaves
+        } else if isMissing, let sighting {
+            button.accessibilityValue = ImageGenWords.engineUnavailable(
+                slot.engine, missing: sighting.missing(for: slot.engine).count)
+        }
+        button.menu = ImageChip.painterMenu(for: studio)
+        button.preferredMenuElementOrder = .fixed
+        button.showsMenuAsPrimaryAction = true
         return button
     }
 
@@ -79,12 +105,17 @@ extension ImageStudioViewController {
     private func sizeChip() -> UIButton {
         let button = chip(
             .size, value: slot.value(of: .size),
-            accessibility: "\(ImageGenField.size.label), \(slot.aspect.label(slot.size))")
+            accessibility: slot.paintsInCloud ? nil : "\(ImageGenField.size.label), \(slot.aspect.label(slot.size))")
         button.addAction(
             UIAction { [weak self] _ in
                 Theme.Haptics.selection()
                 self?.studio.advance(.size)
             }, for: .touchUpInside)
+        guard !slot.paintsInCloud else {
+            button.menu = ImageChip.cloudSizeMenu(for: studio)
+            button.showsMenuAsPrimaryAction = true
+            return button
+        }
         button.menu = ImageChip.sizeMenu(slot: slot) { [weak self] size in
             Theme.Haptics.selection()
             self?.studio.choose(size: size)
@@ -111,7 +142,8 @@ extension ImageStudioViewController {
 
     /// Whether anything behind the last chip was decided.
     private var hasMore: Bool {
-        slot.seed.isHeld || slot.cutout || !slot.negative.trimmed().isEmpty
+        slot.seedApplies && slot.seed.isHeld || slot.cutout && slot.cutoutApplies
+            || slot.negativeApplies && !slot.negative.trimmed().isEmpty
     }
 
     /// Everything the four decisions do not cover — the seed, painting on transparency, what to
@@ -119,9 +151,9 @@ extension ImageStudioViewController {
     /// that is made is never hidden and a value is never cut to make room for it.
     private func moreChip() -> UIButton {
         var active: [String] = []
-        if slot.seed.isHeld { active.append(slot.seed.chip) }
-        if slot.cutout { active.append(ImageGenWords.cutoutTitle) }
-        if !slot.negative.trimmed().isEmpty { active.append(ImageGenWords.avoidTitle) }
+        if slot.seedApplies, slot.seed.isHeld { active.append(slot.seed.chip) }
+        if slot.cutoutApplies, slot.cutout { active.append(ImageGenWords.cutoutTitle) }
+        if slot.negativeApplies, !slot.negative.trimmed().isEmpty { active.append(ImageGenWords.avoidTitle) }
         let value = active.isEmpty ? slot.seed.chip : active.joined(separator: ", ")
         let button = StudioChip.button(
             label: ImageGenWords.moreTitle, value: value,
@@ -139,7 +171,7 @@ extension ImageStudioViewController {
                     self.studio.setCutout(!self.slot.cutout)
                 })
         }
-        children.append(
+        if slot.seedApplies { children.append(
             UIAction(
                 title: ImageGenStudioWords.holdSeedTitle,
                 subtitle: ImageGenStudioWords.holdSeedDetail(seed: slot.seed),
@@ -149,7 +181,7 @@ extension ImageStudioViewController {
             ) { [weak self] _ in
                 Theme.Haptics.selection()
                 self?.studio.toggleSeedHold()
-            })
+            }) }
         if slot.negativeApplies {
             let holding = !slot.negative.trimmed().isEmpty
             children.append(

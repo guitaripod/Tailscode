@@ -146,13 +146,15 @@ extension HomeViewController {
         composerBar.setDial(nil)
         composerBar.showsAttach = false
         composerBar.ultracodeEffort = nil
-        let title = door.machine ?? ImageGenSurface.title
-        let tone = door.tone
+        let isCloud = studio.slot.paintsInCloud
+        let title = isCloud ? [studio.reading?.name, studio.reading?.fact].compactMap { $0 }.joined(separator: " · ")
+            : door.machine ?? ImageGenSurface.title
+        let tone = isCloud ? nil : door.tone
         let state = ["image", title, "\(tone?.rawValue ?? "-")"].joined(separator: "|")
         if state != appliedComposerState {
             appliedComposerState = state
             let icon = UIImage(
-                systemName: tone == nil
+                systemName: isCloud ? CloudWords.symbol : tone == nil
                     ? "desktopcomputer" : "exclamationmark.triangle.fill",
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))?
                 .withTintColor(
@@ -161,14 +163,25 @@ extension HomeViewController {
             composerBar.setContext(icon: icon, title: title, menu: imageTargetMenu())
         }
         composerBar.pills.image.update(
-            slot: studio.slot, sighting: studio.sighting,
+            studio: studio,
             referenceMenu: imageIntake.menu(references: studio.slot.references))
         updateSuggestions()
         view.setNeedsLayout()
     }
 
     private func imageTargetMenu() -> UIMenu {
-        UIMenu(
+        guard ImageGenDoor.current().isOpen else {
+            return UIMenu(children: [
+                UIAction(title: StudioEntryPoint.title, image: UIImage(systemName: StudioEntryPoint.symbol)) {
+                    [weak self] _ in self?.presentImage()
+                },
+                UIAction(title: CloudWords.balanceTitle, image: UIImage(systemName: CloudWords.symbol)) { [weak self] _ in
+                    guard let self else { return }
+                    CloudBalanceViewController.present(over: self)
+                },
+            ])
+        }
+        return UIMenu(
             subtitle: ImageGenDoor.current().line,
             children: [
                 UIAction(
@@ -196,13 +209,22 @@ extension HomeViewController {
     /// seconds of waiting are watched rather than guessed at — and everything that happens to the
     /// picture afterwards is one screen rather than a hunt. One already out is no reason to wait:
     /// this one joins the line behind it.
+    ///
+    /// The cloud may have something to ask first, which only the Studio's own screen can, so that one is
+    /// sent once it is up.
     func paintSend(_ text: String) {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !words.isEmpty else { return }
         let studio = ImageStudio.shared
         studio.rememberDraft(words)
-        studio.submit(prompt: words)
         view.endEditing(true)
+        guard !studio.slot.paintsInCloud else {
+            return presentStudio(.image) { [weak self] in
+                studio.submit(prompt: words)
+                self?.followImageBrief()
+            }
+        }
+        studio.submit(prompt: words)
         followImageBrief()
         presentImage()
     }

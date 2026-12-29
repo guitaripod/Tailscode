@@ -18,11 +18,18 @@ private actor PictureBirthPress {
         return birth.flatMap { Self.image(of: $0.frame(progress: progress, seed: seed)) }
     }
 
-    func finished(_ size: CGSize) -> CGImage? {
-        Self.image(of: PictureBirth.finished(width: Int(size.width), height: Int(size.height)))
+    func finished(_ size: CGSize) -> CGImage? { PictureBirth.picture(size) }
+
+    private static func image(of surface: NeuralSurface) -> CGImage? { PictureBirth.image(of: surface) }
+}
+
+extension PictureBirth {
+    /// The finished picture at a size.
+    static func picture(_ size: CGSize) -> CGImage? {
+        image(of: finished(width: Int(size.width), height: Int(size.height)))
     }
 
-    private static func image(of surface: NeuralSurface) -> CGImage? {
+    fileprivate static func image(of surface: NeuralSurface) -> CGImage? {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
             let provider = CGDataProvider(data: Data(surface.bytes) as CFData)
         else { return nil }

@@ -236,9 +236,14 @@ extension MacStudioNotices {
     }
 
     /// Asks for another without opening anything. A copy that may not send comes forward, because what
-    /// it has to say about that needs a window.
+    /// it has to say about that needs a window, and one of the cloud's is counted, so its row says that first.
     private func again(_ arrival: ImageGenArrival) {
         guard let picture = arrival.picture else { return }
+        guard picture.cloud == nil else {
+            comeForward()
+            open(arrival)
+            return
+        }
         if !SteerGate.mayProceed() { comeForward() }
         forget([arrival.id])
         restate()
@@ -246,8 +251,10 @@ extension MacStudioNotices {
     }
 
     private func retry(_ arrival: ImageGenArrival) {
-        if !SteerGate.mayProceed() { comeForward() }
-        guard SteerGate.steer({ [weak self] in self?.retry(arrival) }) else { return }
+        if ImageGenQueue.shared.job(behind: arrival)?.endpoint.isCloud != true {
+            if !SteerGate.mayProceed() { comeForward() }
+            guard SteerGate.steer({ [weak self] in self?.retry(arrival) }) else { return }
+        }
         ImageGenQueue.shared.retry(arrival: arrival.id)
     }
 

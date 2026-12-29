@@ -81,10 +81,11 @@ extension ImageLane {
         func run(_ wanted: [ImageGenAction]) -> [StudioMenuRow] {
             wanted.filter(offered.contains).map { row($0, on: exhibit) }
         }
+        let leaving = exhibit.cloud == nil ? run([.hide, .unhide]) : cloudRows(for: exhibit)
         return [
             run([.save, .share, .copy, .open]) + revealing(exhibit), run([.again, .several, .recall]),
             run([.reference]) + [animating(exhibit)],
-            run([.hide, .unhide]) + shelfMenu().flatMap { $0 },
+            leaving + shelfMenu().flatMap { $0 },
         ]
     }
 
@@ -113,15 +114,17 @@ extension ImageLane {
                     studio.watch(job)
                 })
         }
-        out.append(StudioMenuRow(.stop) { studio.stop(job) })
-        if desk.out.count > 1 { out.append(StudioMenuRow(.stopAll(desk.out.count)) { studio.stopAll() }) }
+        if job.canStop { out.append(StudioMenuRow(.stop) { studio.stop(job) }) }
+        let stoppable = desk.out.filter(\.canStop).count
+        if stoppable > 1 { out.append(StudioMenuRow(.stopAll(stoppable)) { studio.stopAll() }) }
         return [out, [words]] + shelfMenu()
     }
 
     private func row(_ action: ImageGenAction, on exhibit: ImageGenExhibit) -> StudioMenuRow {
-        StudioMenuRow(id: action.rawValue, title: action.title, symbol: action.symbol, hint: action.hint) {
-            [weak self] in self?.perform(action, on: exhibit)
-        }
+        StudioMenuRow(
+            id: action.rawValue, title: studio.title(of: action, on: exhibit) ?? action.title, symbol: action.symbol,
+            hint: action.hint
+        ) { [weak self] in self?.perform(action, on: exhibit) }
     }
 
     private func animating(_ exhibit: ImageGenExhibit) -> StudioMenuRow {
@@ -187,7 +190,7 @@ extension ImageLane {
     }
 
     /// The box takes the words the brief was just given, whoever was typing in it: they asked for them.
-    private func takeWords() { imageDock.take(brief: studio.slot.promptDraft) }
+    func takeWords() { imageDock.take(brief: studio.slot.promptDraft) }
 
     private func startOver() {
         studio.startOver()
@@ -349,7 +352,7 @@ extension ImageLane {
         }
         return [
             making, going + [leaving(row(.stage, on: exhibit))], copying,
-            revealing(exhibit) + [row(.share, on: exhibit)],
+            revealing(exhibit) + [row(.share, on: exhibit)], cloudRows(for: exhibit).map(leaving),
         ]
     }
 }

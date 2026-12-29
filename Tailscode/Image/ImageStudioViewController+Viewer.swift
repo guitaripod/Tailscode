@@ -105,9 +105,10 @@ extension ImageStudioViewController {
             UIMenu(
                 options: .displayInline,
                 children: actions.map { action in
-                    UIAction(title: action.phoneTitle, image: UIImage(systemName: action.symbol)) {
-                        [weak self] _ in leaving { self?.perform(action, on: exhibit) }
-                    }
+                    UIAction(
+                        title: studio.title(of: action, on: exhibit) ?? action.phoneTitle,
+                        image: UIImage(systemName: action.symbol)
+                    ) { [weak self] _ in leaving { self?.perform(action, on: exhibit) } }
                 })
         }
         func going(_ title: String, _ symbol: String, _ act: @escaping () -> Void) -> UIAction {
@@ -124,8 +125,26 @@ extension ImageStudioViewController {
         return UIMenu(children: [
             section(studio.hasWords(exhibit) ? [.again, .several, .recall] : []), on,
             UIMenu(options: .displayInline, children: copyRows(exhibit)),
-            section([desk.isHidden(exhibit) ? .unhide : .hide]),
+            exhibit.cloud == nil
+                ? section([desk.isHidden(exhibit) ? .unhide : .hide]) : cloudSection(for: exhibit, leaving: leaving),
         ])
+    }
+
+    private func cloudSection(
+        for exhibit: ImageGenExhibit, leaving: @escaping (@escaping () -> Void) -> Void
+    ) -> UIMenu {
+        var rows: [UIMenuElement] = []
+        if case .made(let picture) = exhibit, CloudReportViewController.isPossible {
+            rows.append(
+                UIAction(title: CloudWords.reportTitle, image: UIImage(systemName: "exclamationmark.bubble")) {
+                    [weak self] _ in leaving { self?.report(picture) }
+                })
+        }
+        rows.append(
+            UIAction(title: CloudWords.deleteTitle, image: UIImage(systemName: "trash"), attributes: .destructive) {
+                [weak self] _ in leaving { self?.askToDelete(exhibit) }
+            })
+        return UIMenu(options: .displayInline, children: rows)
     }
 }
 

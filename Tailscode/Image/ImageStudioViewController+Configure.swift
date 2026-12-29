@@ -32,7 +32,7 @@ extension ImageStudioViewController {
             guard let self, let item = self.studio.entry(id)?.item else { return }
             self.library.describe(item)
         }
-        shelf.onRefresh = { [weak self] in self?.library.refresh() }
+        shelf.onRefresh = { [weak self] in self?.studio.refreshLibrary() }
         shelf.onLeaveHidden = { [weak self] in
             Theme.Haptics.selection()
             self?.studio.showHidden(false)

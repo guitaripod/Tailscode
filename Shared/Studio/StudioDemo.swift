@@ -22,14 +22,16 @@ enum StudioDemo {
 
     static func apply(_ state: String, to studio: ImageStudio) {
         let name = state.split(separator: ":").first.map(String.init) ?? state
-        let scene = ImageGenDemo.scene(ImageGenDemo.State(rawValue: name) ?? .empty) { drawing in
+        let staged = ImageGenDemo.State(rawValue: name) ?? .empty
+        if let standing = CloudDemo.standing(behind: staged) { CloudDesk.shared.pose(standing) }
+        let scene = ImageGenDemo.scene(staged) { drawing in
             write(picture(drawing), named: "picture-\(drawing)")
         }
         studio.stage(
             desk: scene.desk, sighting: scene.sighting,
             sketches: scene.sketches.mapValues { bokeh(seed: $0, width: 360, height: 240, soft: true) },
             bitmaps: scene.made.mapValues(picture), library: seededLibrary(),
-            refused: scene.refused.map { ($0, [481_723]) }, rewrite: scene.rewrite)
+            refused: scene.refused.map { StudioRefused(ask: $0, seeds: [481_723]) }, rewrite: scene.rewrite)
     }
 
     private static func picture(_ drawing: Int) -> CGImage { bokeh(seed: drawing, width: 1200, height: 800) }

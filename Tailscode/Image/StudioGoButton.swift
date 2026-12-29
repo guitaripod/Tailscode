@@ -12,7 +12,14 @@ final class StudioGoButton: UIButton {
     /// The least width of screen a word beside the mark is worth its room on.
     private static let wideRoom: CGFloat = 620
 
+    /// What a press costs, under the word: short on a phone and whole where there is width.
+    struct Note: Equatable {
+        let short: String
+        let long: String
+    }
+
     private var words = ""
+    private var note: Note?
     private var spoken: String?
     private var symbol = ""
     private var isBusy = false
@@ -39,14 +46,18 @@ final class StudioGoButton: UIButton {
     ///   - spoken: what a screen reader says where the word on the button is short for more.
     ///   - isBusy: the button waits for what it was last pressed for, and turns where its mark was.
     ///   - isReady: there is something to send.
-    func say(_ words: String, symbol: String, spoken: String? = nil, isBusy: Bool = false, isReady: Bool = true) {
+    ///   - note: what a press costs, which takes the place of the mark where there is room for only one of them.
+    func say(
+        _ words: String, symbol: String, note: Note? = nil, spoken: String? = nil, isBusy: Bool = false, isReady: Bool = true
+    ) {
         guard
-            configuration == nil || words != self.words || symbol != self.symbol || spoken != self.spoken
+            configuration == nil || words != self.words || symbol != self.symbol || spoken != self.spoken || note != self.note
                 || isBusy != self.isBusy || isReady != self.isReady
         else { return }
         self.isReady = isReady
         self.isBusy = isBusy
         self.words = words
+        self.note = note
         self.spoken = spoken
         self.symbol = symbol
         dress()
@@ -82,7 +93,7 @@ final class StudioGoButton: UIButton {
         config.imagePadding = isWide ? 6 : 3
         config.titleLineBreakMode = .byTruncatingTail
         config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4)
-        config.image = UIImage(
+        config.image = note != nil && !isWide ? nil : UIImage(
             systemName: symbol,
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
         config.showsActivityIndicator = isBusy
@@ -94,10 +105,22 @@ final class StudioGoButton: UIButton {
                     for: .systemFont(ofSize: 12, weight: .semibold), maximumPointSize: 14)
             }
             config.attributedTitle = title
+            if let note {
+                config.titleAlignment = isWide ? .leading : .center
+                config.titlePadding = 1
+                var line = AttributedString(isWide ? note.long : note.short)
+                line.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(
+                    for: .systemFont(ofSize: 11, weight: .medium), maximumPointSize: 13)
+                config.attributedSubtitle = line
+                config.subtitleLineBreakMode = .byTruncatingTail
+            }
         }
         configuration = config
         titleLabel?.adjustsFontSizeToFitWidth = true
         titleLabel?.minimumScaleFactor = 0.6
+        subtitleLabel?.adjustsFontSizeToFitWidth = true
+        subtitleLabel?.minimumScaleFactor = 0.7
         accessibilityLabel = spoken ?? words
+        accessibilityValue = note?.long
     }
 }

@@ -177,6 +177,9 @@ extension SettingsViewController: UICollectionViewDelegate {
         case .composerBar:
             Theme.Haptics.tap()
             show(BarEditorViewController(.chat), selecting: item)
+        case .cloudPictures:
+            Theme.Haptics.tap()
+            show(CloudBalanceViewController(), selecting: item)
         case .yourModel:
             Theme.Haptics.tap()
             show(YourModelViewController(), selecting: item)
