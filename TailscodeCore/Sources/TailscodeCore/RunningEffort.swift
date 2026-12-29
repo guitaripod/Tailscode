@@ -5,22 +5,8 @@ import Foundation
 /// step once its tools have answered and carries on at the new level (`setLiveEffort`, the
 /// bridge's `POST /sessions/:id/effort`). The agent's face keeps the power the last message went
 /// out at (`SentEffort`), because a message going out is what transforms it; the box's ring and
-/// these words are what answer the pick.
+/// its pill answer the pick, so nothing else is said about it.
 public enum RunningEffort {
-    /// What a pick said once the server answered: the level as the pill spells it, and when the
-    /// turn takes it in. A level the server could not take now, ultracode (which a message
-    /// summons) and the server deciding are the next message's, which carries them anyway. The
-    /// face's form is never named here: it changes only when a message goes out.
-    public static func said(_ level: String, applies: LiveEffort?) -> String {
-        if EffortVocabulary.entry(level)?.role == .power {
-            return Localized.text("%@ from your next message", Ultracode.menuTitle)
-        }
-        switch applies {
-        case .nextStep: return Localized.text("Effort %@ from its next step", level)
-        case .nextTurn, nil: return Localized.text("Effort %@ from your next message", level)
-        }
-    }
-
     /// Whether a pick is one a running turn can take without a message: a level of the model's
     /// own, never the server deciding and never ultracode, which a message summons.
     public static func isSendable(_ level: String?) -> Bool {
@@ -31,8 +17,8 @@ public enum RunningEffort {
     /// Carries the picks made while a turn runs to its server: one request once the hand has
     /// paused (`EffortVoice.settle`), one at a time, so a slide along the rail or a charge
     /// through five rungs is one change and the last pick is the one the turn ends up at. A
-    /// pick of the level the turn already runs at sends and says nothing; one the turn cannot
-    /// take without a message is only said.
+    /// pick of the level the turn already runs at sends nothing, and neither does one the turn
+    /// cannot take without a message: the next message carries it.
     public final class Courier: @unchecked Sendable {
         public typealias Send = @Sendable (String) async throws -> LiveEffort
         public typealias Sleeper = @Sendable (TimeInterval) async -> Void
@@ -40,24 +26,20 @@ public enum RunningEffort {
         private let delay: TimeInterval
         private let sleeper: Sleeper
         private let send: Send
-        private let said: @Sendable (String) -> Void
         private let lock = NSLock()
         private var generation = 0
         private var line: Task<Void, Never>?
         private var settled: String?
         private var turns = 0
 
-        /// `said` is handed the words for each pick the server answered, on whatever thread the
-        /// answer came in on; a client moves them to its interface's thread.
         public init(
             settle: TimeInterval = EffortVoice.settle,
             sleeper: @escaping Sleeper = { try? await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) },
-            send: @escaping Send, said: @escaping @Sendable (String) -> Void
+            send: @escaping Send
         ) {
             self.delay = settle
             self.sleeper = sleeper
             self.send = send
-            self.said = said
         }
 
         /// A level picked while a turn runs at `turnRunsAt` (the level its message went out at,
@@ -67,7 +49,7 @@ public enum RunningEffort {
                 generation += 1
                 return generation
             }
-            guard let level, !level.isEmpty else { return }
+            guard let level, RunningEffort.isSendable(level) else { return }
             Task.detached { [delay, sleeper, weak self] in
                 await sleeper(delay)
                 self?.queue(level, mine: mine, turnRunsAt: turnRunsAt)
@@ -100,13 +82,10 @@ public enum RunningEffort {
                 (generation == mine, settled ?? turnRunsAt, turns)
             }
             guard current, !EffortVocabulary.same(runsAt, level) else { return }
-            let applies: LiveEffort? = RunningEffort.isSendable(level) ? try? await send(level) : .nextTurn
-            let latest = lock.withLock { () -> Bool in
-                if applies == .nextStep, turns == turn { settled = level }
-                return generation == mine
+            guard let applies = try? await send(level), applies == .nextStep else { return }
+            lock.withLock {
+                if turns == turn { settled = level }
             }
-            guard latest else { return }
-            said(RunningEffort.said(level, applies: applies))
         }
     }
 }

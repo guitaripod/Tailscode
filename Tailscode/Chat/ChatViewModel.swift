@@ -55,15 +55,11 @@ final class ChatViewModel {
     var onModelChange: (() -> Void)?
     /// A message went out, with the power-up it set off when it climbed past the one before it.
     var onEffortSent: ((SentEffort.PowerUp?) -> Void)?
-    /// A level picked while the agent works was answered: the words say when the turn takes it.
-    var onRunningEffort: ((String) -> Void)?
+    /// Carries a level picked while the agent works to the turn under way.
     lazy var runningEffort = RunningEffort.Courier(
         send: { [weak self] level in
             guard let self else { throw CancellationError() }
             return try await self.sendRunningEffort(level)
-        },
-        said: { [weak self] words in
-            Task { @MainActor in self?.onRunningEffort?(words) }
         })
     var onError: ((String) -> Void)?
     var onQuestionFailed: ((String) -> Void)?

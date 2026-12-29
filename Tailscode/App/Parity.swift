@@ -172,7 +172,7 @@ enum ParityManifest {
         case .effortShift: return .implemented("Power.current.shift")
         case .effortKeys: return .implemented("PowerDeckView")
         case .powerLevels: return .implemented("PowerLevelsViewController")
-        case .runningEffort: return .implemented("sayRunningEffort")
+        case .runningEffort: return .implemented("sendRunningEffort")
         case .transformationSounds: return .implemented("AuraSpeaker")
         case .stopTurn: return .implemented("composerDidTapStop")
         case .statusBand: return .implemented("StatusFacts.from")

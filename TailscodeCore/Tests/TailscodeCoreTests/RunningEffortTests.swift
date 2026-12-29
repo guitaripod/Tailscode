@@ -6,16 +6,13 @@ import Testing
 
 @Suite("A level picked while the agent works reaches the turn under way")
 struct RunningEffortTests {
-    /// What the courier sent and said, every read and write under its lock.
+    /// What the courier sent, every read and write under its lock.
     private final class Log: @unchecked Sendable {
         private let lock = NSLock()
         private var sent: [String] = []
-        private var said: [String] = []
 
         func send(_ level: String) { lock.withLock { sent.append(level) } }
-        func say(_ line: String) { lock.withLock { said.append(line) } }
         var levels: [String] { lock.withLock { sent } }
-        var lines: [String] { lock.withLock { said } }
     }
 
     /// The pause the test ends by hand, its waiters held under its lock.
@@ -58,8 +55,7 @@ struct RunningEffortTests {
             send: { level in
                 log.send(level)
                 return try answer(level)
-            },
-            said: { log.say($0) })
+            })
     }
 
     private func settle(_ hand: Hand, picks: Int) async throws {
@@ -73,10 +69,9 @@ struct RunningEffortTests {
         let courier = courier(log, hand)
         for level in ["medium", "high", "xhigh", "max", "xhigh"] { courier.note(level, turnRunsAt: "low") }
         try await settle(hand, picks: 5)
-        try await until { log.lines.count == 1 }
+        try await until { log.levels.count == 1 }
         try await Task.sleep(nanoseconds: 50_000_000)
         #expect(log.levels == ["xhigh"])
-        #expect(log.lines == [RunningEffort.said("xhigh", applies: .nextStep)])
     }
 
     @Test("Coming back to the level the turn runs at sends nothing, and after a change sends the way back")
@@ -87,11 +82,10 @@ struct RunningEffortTests {
         try await settle(hand, picks: 1)
         try await Task.sleep(nanoseconds: 50_000_000)
         #expect(log.levels.isEmpty)
-        #expect(log.lines.isEmpty)
 
         courier.note("low", turnRunsAt: "high")
         try await settle(hand, picks: 1)
-        try await until { log.lines.count == 1 }
+        try await until { log.levels.count == 1 }
         courier.note("low", turnRunsAt: "high")
         try await settle(hand, picks: 1)
         try await Task.sleep(nanoseconds: 50_000_000)
@@ -99,37 +93,35 @@ struct RunningEffortTests {
 
         courier.note("high", turnRunsAt: "high")
         try await settle(hand, picks: 1)
-        try await until { log.lines.count == 2 }
+        try await until { log.levels.count == 2 }
         #expect(log.levels == ["low", "high"])
     }
 
-    @Test("Ultracode and the server deciding are never sent: they wait for the message that carries them")
+    @Test("Ultracode and the server deciding are never sent, and picking one drops a pick still settling")
     func theNextMessagesLevels() async throws {
         let log = Log(), hand = Hand()
         let courier = courier(log, hand)
+        courier.note("max", turnRunsAt: "high")
+        try await until { hand.pending == 1 }
         courier.note("ultracode", turnRunsAt: "high")
-        try await settle(hand, picks: 1)
-        try await until { log.lines.count == 1 }
         courier.note("auto", turnRunsAt: "high")
-        try await settle(hand, picks: 1)
-        try await until { log.lines.count == 2 }
+        hand.turn()
+        try await Task.sleep(nanoseconds: 50_000_000)
+        #expect(hand.pending == 0)
         #expect(log.levels.isEmpty)
-        #expect(log.lines == [
-            RunningEffort.said("ultracode", applies: .nextTurn),
-            RunningEffort.said("auto", applies: .nextTurn),
-        ])
-        #expect(log.lines[0].contains(Ultracode.menuTitle))
     }
 
-    @Test("A server that cannot take the level now says it is the next message's")
-    func refusedIsTheNextMessages() async throws {
+    @Test("A level the server refused is not taken for the turn's own: picked again it is sent again")
+    func refusedIsAskedAgain() async throws {
         let log = Log(), hand = Hand()
         let courier = courier(log, hand) { _ in throw Refused() }
         courier.note("max", turnRunsAt: "low")
         try await settle(hand, picks: 1)
-        try await until { log.lines.count == 1 }
-        #expect(log.lines == [RunningEffort.said("max", applies: .nextTurn)])
-        #expect(RunningEffort.said("max", applies: .nextStep) != RunningEffort.said("max", applies: .nextTurn))
+        try await until { log.levels.count == 1 }
+        courier.note("max", turnRunsAt: "low")
+        try await settle(hand, picks: 1)
+        try await until { log.levels.count == 2 }
+        #expect(log.levels == ["max", "max"])
     }
 
     @Test("A turn that ends forgets what it took in and drops a pick still settling")
@@ -138,7 +130,7 @@ struct RunningEffortTests {
         let courier = courier(log, hand)
         courier.note("low", turnRunsAt: "high")
         try await settle(hand, picks: 1)
-        try await until { log.lines.count == 1 }
+        try await until { log.levels.count == 1 }
 
         courier.note("max", turnRunsAt: "high")
         try await until { hand.pending == 1 }

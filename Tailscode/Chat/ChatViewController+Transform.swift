@@ -2,18 +2,6 @@ import TailscodeCore
 import UIKit
 
 extension ChatViewController {
-    /// A level picked while the agent works, answered: when the turn takes it in, in one toast
-    /// that replaces the one before and is read out to VoiceOver. The face keeps the power its last
-    /// message went out at; the box already answered the pick.
-    func sayRunningEffort(_ words: String) {
-        view.viewWithTag(Self.runningEffortToast)?.removeFromSuperview()
-        presentToast(words).tag = Self.runningEffortToast
-        guard UIAccessibility.isVoiceOverRunning else { return }
-        UIAccessibility.post(notification: .announcement, argument: words)
-    }
-
-    private static let runningEffortToast = 0x5EFF
-
     /// A message went out: the header's agent wears the power it was sent at, and when that climbed
     /// it is lifted out of the header and transforms from the level it left, once. A chat that began
     /// with the message before it was on the screen sees its agent in when it is.

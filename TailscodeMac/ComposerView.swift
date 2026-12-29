@@ -97,15 +97,11 @@ final class ComposerView: NSView {
     var backend: (any CodingAgentBackend)?
     var lastState: ConversationState?
     private(set) var running = false
-    /// Carries a level picked while the agent works to the turn under way; its answer is said in
-    /// the dial's toast.
+    /// Carries a level picked while the agent works to the turn under way.
     lazy var runningEffort = RunningEffort.Courier(
         send: { [weak self] level in
             guard let self else { throw CancellationError() }
             return try await self.sendRunningEffort(level)
-        },
-        said: { [weak self] words in
-            Task { @MainActor in self?.onDialToast?(words) }
         })
     var predictionDesk = ComposerPredictionDesk()
     var predictionTask: Task<Void, Never>?
