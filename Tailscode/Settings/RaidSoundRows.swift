@@ -96,4 +96,15 @@ final class RaidSoundCell: SurfaceListCell {
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// Lays the words out at the row's width before they are measured: a label that has not been
+    /// wrapped yet asks for one line, and the row then cuts off the word above it.
+    override func preferredLayoutAttributesFitting(
+        _ attributes: UICollectionViewLayoutAttributes
+    ) -> UICollectionViewLayoutAttributes {
+        bounds.size.width = attributes.size.width
+        setNeedsLayout()
+        layoutIfNeeded()
+        return super.preferredLayoutAttributesFitting(attributes)
+    }
 }
