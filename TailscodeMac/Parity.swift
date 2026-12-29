@@ -34,6 +34,7 @@ enum ParityManifest {
         case .activityIconography: return .implemented("ActivityBadgeView")
         case .backgroundWork: return .implemented("inBackground")
         case .backgroundStop: return .implemented("stopBackgroundWork")
+        case .pendingWork: return .implemented("HourglassView")
         case .stopTurnFromList: return .gap("the phone has it first; the chat's own stop control is the way to end a turn here until the row menu offers it")
         case .sessionPinning: return .implemented("menuTogglePinned")
         case .unreadTracking: return .implemented("model.columnMark")

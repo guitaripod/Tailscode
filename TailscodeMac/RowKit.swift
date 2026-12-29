@@ -15,7 +15,9 @@ enum RowKit {
 
     /// The shape every stated-outcome card in the transcript wears: a symbol in its tint, the
     /// fact, and the sentence under it.
-    static func card(symbol: String, title: String, detail: String, tint: NSColor) -> NSStackView {
+    ///
+    /// `mark` stands in the symbol's place for a card whose state has a moving mark of its own.
+    static func card(symbol: String, title: String, detail: String, tint: NSColor, mark: NSView? = nil) -> NSStackView {
         let card = FillingStack(topDown: false, stretches: false)
         card.spacing = MacTheme.Spacing.s
         card.edgeInsets = NSEdgeInsets(
@@ -36,7 +38,7 @@ enum RowKit {
         icon.setAccessibilityElement(false)
         let heading = label(title, font: MacTheme.Ramp.font(.cardTitle), color: MacTheme.Color.label)
         heading.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let header = NSStackView(views: [icon, heading])
+        let header = NSStackView(views: [mark ?? icon, heading])
         header.orientation = .horizontal
         header.spacing = MacTheme.Spacing.s
         header.setHuggingPriority(.defaultHigh, for: .horizontal)

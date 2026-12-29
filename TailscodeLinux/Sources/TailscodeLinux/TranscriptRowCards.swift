@@ -174,11 +174,14 @@ extension TranscriptRow {
         let card = Gtk.groupBox(GTK_ORIENTATION_VERTICAL, spacing: 6, spoken: turn.spoken)
         Gtk.addClass(card, "card")
         Gtk.addClass(card, "card-interrupted")
+        if turn.icon.motion.isAnimated { Gtk.addClass(card, "card-waiting") }
 
         let heading = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         gtk_box_append(
             ptr(heading),
-            Gtk.label(InterruptedTurn.glyph, css: InterruptedTurn.tone.glyphCSS, selectable: false))
+            turn.pending == nil
+                ? Gtk.label(InterruptedTurn.glyph, css: InterruptedTurn.tone.glyphCSS, selectable: false)
+                : HourglassMark.held(turn.icon, side: 20))
         let title = Gtk.label(turn.title, css: "card-title", wrap: true, selectable: false)
         gtk_widget_set_hexpand(title, 1)
         gtk_box_append(ptr(heading), title)

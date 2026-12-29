@@ -48,6 +48,9 @@ public struct InterruptedTurn: Sendable, Hashable {
     /// The whole thing as one sentence, for a screen reader.
     public let spoken: String
     public let state: State
+    /// Set when the machine cut the turn off to free memory, which the card says instead of a
+    /// machine that stopped.
+    public let pending: PendingWork?
 
     /// Whether the server itself has said the work is going again — the card stays, saying so,
     /// until the resumed turn produces something (`InterruptedTurnReading.read(_:now:)`), because a card that vanishes on the press leaves
@@ -57,7 +60,8 @@ public struct InterruptedTurn: Sendable, Hashable {
     public var acceptsPress: Bool { state == .waiting }
 
     public var resumeTitle: String {
-        state == .pickingUp ? Self.pickingUpTitle : Localized.text("Pick it back up")
+        guard state != .pickingUp else { return Self.pickingUpTitle }
+        return pending == nil ? Localized.text("Pick it back up") : PendingReading.resumeTitle
     }
     public var dismissTitle: String {
         state == .lettingGo ? Self.lettingGoTitle : Localized.text("Let it go")
@@ -73,6 +77,15 @@ public struct InterruptedTurn: Sendable, Hashable {
     public static let symbol = "bolt.horizontal.circle"
     public static let glyph = "⚡"
     public static let tone = ActivityTone.attention
+
+    /// The card's own mark: the bolt of a machine that stopped, or the hourglass of one that ran
+    /// out of memory, its sand running while the turn goes on by itself.
+    public var icon: ActivityIcon {
+        guard let pending else {
+            return ActivityIcon(symbol: Self.symbol, glyph: Self.glyph, tone: Self.tone, motion: .still)
+        }
+        return ActivityKind.pending(picksUp: pending.picksUp || state != .waiting).icon
+    }
 }
 
 /// Which button was pressed. The two actions have always existed; what is new is that a client can
@@ -156,6 +169,7 @@ public enum InterruptedTurnReading {
         return compose(
             prompt: cutOff.prompt,
             detail: detail(for: state)
+                ?? cutOff.pending.map { PendingReading.detail($0, now: now) }
                 ?? Localized.text(
                     "This turn had been running %@ when the machine running it stopped. It was noticed %@, when the server came back — nothing was wrong with what you asked.",
                     span(from: cutOff.startedAt, to: cutOff.detectedAt),
@@ -163,7 +177,8 @@ public enum InterruptedTurnReading {
             progress: state == .resumed ? [] : progressLines(cutOff.progress),
             queued: cutOff.queued,
             state: state,
-            holdsUnattendedWork: cutOff.holdsUnattendedWork)
+            holdsUnattendedWork: cutOff.holdsUnattendedWork && cutOff.pending?.picksUp != true,
+            pending: cutOff.pending)
     }
 
     /// The card as it must be drawn the instant a button is pressed, before the server has said
@@ -178,7 +193,8 @@ public enum InterruptedTurnReading {
             progress: turn.progress,
             queued: turn.queued,
             state: press.state,
-            holdsUnattendedWork: turn.cost != nil)
+            holdsUnattendedWork: turn.cost != nil,
+            pending: turn.pending)
     }
 
     /// What to say when the server refused a press, given the body it refused with.
@@ -264,11 +280,11 @@ public enum InterruptedTurnReading {
     /// and the press cannot drift apart.
     private static func compose(
         prompt: String, detail: String, progress: [String], queued: [String],
-        state: InterruptedTurn.State, holdsUnattendedWork: Bool
+        state: InterruptedTurn.State, holdsUnattendedWork: Bool, pending: PendingWork?
     ) -> InterruptedTurn {
         let line = queuedLine(queued)
         let price = holdsUnattendedWork ? cost(for: state) : nil
-        let title = title(for: state)
+        let title = state == .waiting ? pending.map(PendingReading.title) ?? title(for: state) : title(for: state)
         return InterruptedTurn(
             prompt: prompt,
             title: title,
@@ -279,7 +295,8 @@ public enum InterruptedTurnReading {
             cost: price,
             spoken: ([title, detail] + progress + [line, price].compactMap { $0 })
                 .joined(separator: " "),
-            state: state)
+            state: state,
+            pending: pending)
     }
 
     private static func title(for state: InterruptedTurn.State) -> String {

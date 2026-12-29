@@ -85,11 +85,12 @@ final class AgentsFace: @unchecked Sendable {
     private let auraPicture = PaintPicture()
     private(set) var crest: AgentCrest?
     private(set) var pose = FacePose.idle
-    private var unread = false
+    private var badge = FaceBadge.none
     private(set) var isIronwit = false
     private var seed: String?
     private var motion = FaceMotion(seed: "")
     private var current: FaceFrame?
+    private var hourglass = Hourglass.still
     private var lastDrawn = -Double.infinity
     /// How fast the face's clock runs against the desk's, below one only to slow a transformation
     /// down for a screenshot.
@@ -131,23 +132,25 @@ final class AgentsFace: @unchecked Sendable {
         settled: Bool = false, seed: String? = nil
     ) {
         let shown = icon ?? ActivityIcon(symbol: "", glyph: "", tone: tone, motion: motion)
-        wear(crest, pose: FacePose.read(shown, settled: settled), unread: false, seed: seed)
+        wear(crest, pose: FacePose.read(shown, settled: settled), badge: FaceBadge.read(shown, unread: false), seed: seed)
     }
 
     /// Wears `crest` acting out `icon`, or at rest with nothing to act out; a settled agent dozes,
     /// and `finishedAt` lets a face first shown done celebrate only if its agent has only just
     /// finished.
     func show(_ crest: AgentCrest?, icon: ActivityIcon?, settled: Bool, seed: String?, finishedAt: Date?) {
-        wear(crest, pose: FacePose.read(icon, settled: settled), unread: false, seed: seed, finishedAt: finishedAt)
+        wear(crest, pose: FacePose.read(icon, settled: settled), badge: FaceBadge.read(icon, unread: false), seed: seed,
+            finishedAt: finishedAt)
     }
 
     /// A chat row's face: acting out the state the row is in, at rest with the unread dot on a row
     /// with news, and dozing on a read row at rest.
     func show(_ crest: AgentCrest, column: ChatRowInk.ColumnMark, seed: String? = nil) {
         switch column {
-        case .activity(let activity): wear(crest, pose: FacePose.read(activity.icon), unread: false, seed: seed)
-        case .unread: wear(crest, pose: .idle, unread: true, seed: seed)
-        case .none: wear(crest, pose: .asleep, unread: false, seed: seed)
+        case .activity(let activity):
+            wear(crest, pose: FacePose.read(activity.icon), badge: FaceBadge.read(activity.icon, unread: false), seed: seed)
+        case .unread: wear(crest, pose: .idle, badge: .unread, seed: seed)
+        case .none: wear(crest, pose: .asleep, badge: .none, seed: seed)
         }
     }
 
@@ -160,12 +163,12 @@ final class AgentsFace: @unchecked Sendable {
         case .failed: pose = .error
         case .stopped, .unknown: pose = .asleep
         }
-        wear(crest, pose: pose, unread: false, seed: seed, finishedAt: finishedAt)
+        wear(crest, pose: pose, badge: .none, seed: seed, finishedAt: finishedAt)
     }
 
     /// Wears Ironwit, nobody's mark, acting out `pose`.
     func showIronwit(_ pose: FacePose, seed: String = "ironwit") {
-        wear(nil, ironwit: true, pose: pose, unread: false, seed: seed)
+        wear(nil, ironwit: true, pose: pose, badge: .none, seed: seed)
     }
 
     /// A face for a row that is built and handed over rather than kept: it lives as long as its
@@ -193,7 +196,7 @@ final class AgentsFace: @unchecked Sendable {
     var evolving: Bool { current?.evolving ?? false }
 
     private func wear(
-        _ crest: AgentCrest?, ironwit: Bool = false, pose: FacePose, unread: Bool, seed: String?,
+        _ crest: AgentCrest?, ironwit: Bool = false, pose: FacePose, badge: FaceBadge, seed: String?,
         finishedAt: Date? = nil
     ) {
         let seed = seed ?? crest?.name ?? ""
@@ -204,13 +207,13 @@ final class AgentsFace: @unchecked Sendable {
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
         guard
-            crest != self.crest || ironwit != isIronwit || pose != self.pose || unread != self.unread
+            crest != self.crest || ironwit != isIronwit || pose != self.pose || badge != self.badge
                 || current == nil
         else { return }
         self.crest = crest
         isIronwit = ironwit
         self.pose = pose
-        self.unread = unread
+        self.badge = badge
         relay()
     }
 
@@ -226,13 +229,15 @@ final class AgentsFace: @unchecked Sendable {
 
     private func step() {
         let time = Self.now
-        let rate = evolving ? FaceFrame.evolutionFrameRate : FaceMotion.frameRate(pose)
+        var rate = evolving ? FaceFrame.evolutionFrameRate : FaceMotion.frameRate(pose)
+        if badge == .hourglass(runs: true) { rate = max(rate, Hourglass.frameRate(at: time)) }
         guard ActivityTuning.wantsFrame(at: time, lastDrawn: lastDrawn, rate: rate) else { return }
         render(at: time, still: false)
     }
 
     private func render(at time: Double, still: Bool) {
         lastDrawn = time
+        hourglass = still || badge != .hourglass(runs: true) ? Hourglass.still : Hourglass.pose(at: time)
         let dark = MatrixTheme.palette.isDark
         let cast: FaceCast = isIronwit ? .ironwit : .agent(crest)
         current =
@@ -244,15 +249,15 @@ final class AgentsFace: @unchecked Sendable {
 
     private var cornered: Bool { !isIronwit && (crest?.corner != nil || crest?.cornerInitial != nil) }
 
-    /// The corner mark's disc and the unread dot's, as centre and radius in the canvas, and the dot.
-    private var cuts: (disc: (x: Double, y: Double, r: Double)?, notch: (x: Double, y: Double, r: Double)?, dot: Double) {
+    /// The corner mark's disc and the one what stands in the lower corner has, as centre and radius
+    /// in the canvas, and that mark's side.
+    private var cuts: (disc: (x: Double, y: Double, r: Double)?, notch: (x: Double, y: Double, r: Double)?, mark: Double) {
         let whole = size.whole, bleed = size.bleed
         let disc = (whole * 0.4).rounded()
-        let dot = max(7, (whole * 0.24).rounded())
-        let notch = dot + 2 * max(2, (whole * 0.055).rounded())
+        let (mark, notch) = badge.measure(side: whole)
         return (
             cornered ? (bleed + whole - disc / 2, bleed + disc / 2, disc / 2) : nil,
-            unread ? (bleed + whole - notch / 2, bleed + whole - notch / 2, notch / 2) : nil, dot
+            badge == .none ? nil : (bleed + whole - notch / 2, bleed + whole - notch / 2, notch / 2), mark
         )
     }
 
@@ -281,7 +286,7 @@ final class AgentsFace: @unchecked Sendable {
                 ])
         }
         guard !frame.aura.isEmpty else { return }
-        let key = "\(frame.aura.drawing)/\(cornered)/\(unread)"
+        let key = "\(frame.aura.drawing)/\(cornered)/\(badge)"
         auraPicture.ensure(key, width: rect.width, height: rect.height, in: snapshot) { cr, width, height in
             cairo_save(cr)
             clipCuts(cr, width: width, height: height)
@@ -291,7 +296,7 @@ final class AgentsFace: @unchecked Sendable {
         snapshot.picture(auraPicture, rect, opacity: frame.opacity)
     }
 
-    /// Clips the corner disc and the unread notch out of whatever is drawn next.
+    /// Clips the corner disc and the lower corner's notch out of whatever is drawn next.
     private func clipCuts(_ cr: OpaquePointer, width: Double, height: Double) {
         let cuts = cuts
         for cut in [cuts.disc, cuts.notch].compactMap({ $0 }) {
@@ -382,8 +387,13 @@ final class AgentsFace: @unchecked Sendable {
             }
         }
         guard let notch = cuts.notch else { return }
+        guard badge == .unread else {
+            HourglassMark.paint(
+                hourglass, in: cr, x: notch.x - cuts.mark / 2, y: notch.y - cuts.mark / 2, side: cuts.mark, tone: badge.tone)
+            return
+        }
         cairo_new_path(cr)
-        cairo_arc(cr, notch.x, notch.y, cuts.dot / 2, 0, 2 * .pi)
+        cairo_arc(cr, notch.x, notch.y, cuts.mark / 2, 0, 2 * .pi)
         PartyInk(hex: palette.accent).set(cr, alpha: 1)
         cairo_fill(cr)
     }

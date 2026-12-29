@@ -8,7 +8,7 @@ extension AppCapability {
         case .journal:
             .journal
         case .sessionSections, .homeBoard, .sessionRowStatus, .activityIconography, .backgroundWork,
-            .backgroundStop, .stopTurnFromList, .sessionPinning, .unreadTracking, .markAllRead, .savedChats,
+            .backgroundStop, .pendingWork, .stopTurnFromList, .sessionPinning, .unreadTracking, .markAllRead, .savedChats,
             .savedChatSync, .sessionMarks, .archivedChats, .deleteSession, .bulkSelection, .bulkRangeSelection,
             .bulkSplit, .splitTabs, .renameSession, .forkSession, .listFilter, .listFacets, .listViews,
             .listRowDensity, .chatCalendar, .listSpoken, .autoOpenLastSession, .chatTrail, .liveListUpdates,

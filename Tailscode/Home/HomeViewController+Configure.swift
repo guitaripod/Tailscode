@@ -24,7 +24,7 @@ extension HomeViewController {
                 case .usage:
                     let wide = environment.container.effectiveContentSize.width >= 640
                     section = Self.headedSection(columns: wide ? 2 : 1, estimatedHeight: 150)
-                case .needsYou, .working, .pinned, .review, .saved, .recent:
+                case .needsYou, .working, .pending, .pinned, .review, .saved, .recent:
                     section = Self.bandSection(environment) { [weak self] indexPath in
                         guard let self, let item = self.dataSource.itemIdentifier(for: indexPath)
                         else { return false }
@@ -523,6 +523,10 @@ extension HomeViewController {
             view.configure(
                 title: String(localized: "Working"), count: reading?.total ?? count,
                 fold: fold(.working))
+        case .pending:
+            view.configure(
+                title: String(localized: "Pending"), count: reading?.total ?? count,
+                icon: ActivityKind.pending(picksUp: true).icon, fold: fold(.pending))
         case .pinned:
             view.configure(
                 title: String(localized: "Pinned"), count: reading?.total ?? count,

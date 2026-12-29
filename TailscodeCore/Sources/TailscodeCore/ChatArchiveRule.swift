@@ -17,10 +17,11 @@ import Foundation
 /// — a machine falling off the tailnet cannot make the archive swallow a chat that was working
 /// the last time anybody looked at it.
 public enum ChatArchiveRule {
-    /// Whether anything about the conversation is still going, from what this device watched
-    /// first-hand and what the listing last said, in that order.
+    /// Whether anything about the conversation is still going, or will go on without anybody, from
+    /// what this device watched first-hand and what the listing last said, in that order.
     public static func isUnfinished(presence: SessionPresence, session: AgentSession) -> Bool {
         presence.isInFlight || session.isWorking || session.backgroundWork != nil
+            || session.pending?.picksUp == true
     }
 
     /// Whether a filed conversation may be hidden from the main list.
@@ -56,7 +57,7 @@ extension SessionRowModel {
     /// may have been walked away from in a terminal that is long closed, so it holds no row back.
     public var isUnfinished: Bool {
         state.isInFlight && listedQuestion == nil || entry.session.isWorking
-            || entry.session.backgroundWork != nil
+            || entry.session.backgroundWork != nil || entry.session.pending?.picksUp == true
     }
 
     /// Whether the archive may take this row out of the main list.

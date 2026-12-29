@@ -465,9 +465,22 @@ extension MainWindow {
         }
     }
 
-    /// Filing a chat away, and saying so: this is one keystroke, and a row that leaves the list
-    /// without a word reads as a conversation the app lost rather than one it put away.
-    @discardableResult
+    /// Tells a chat's server what to do with the turn it set aside for want of memory. The row says
+    /// what came of it with the next listing; a refusal is the toast.
+    func settlePending(
+        _ entry: SessionEntry, on backend: any CodingAgentBackend,
+        _ answer: @escaping @Sendable (any CodingAgentBackend, String) async throws -> Void
+    ) {
+        Task { [weak self] in
+            do {
+                try await answer(backend, entry.session.id)
+            } catch {
+                let word = error.localizedDescription
+                Gtk.onMain { [weak self] in self?.toast(word) }
+            }
+        }
+    }
+
     /// Ends the work the chat's process is carrying between turns. The server says why when it
     /// cannot, and that sentence is the toast — and what the driver prints, so the whole path is
     /// provable headlessly.
@@ -488,6 +501,9 @@ extension MainWindow {
         }
     }
 
+    /// Filing a chat away, and saying so: this is one keystroke, and a row that leaves the list
+    /// without a word reads as a conversation the app lost rather than one it put away.
+    @discardableResult
     func toggleArchived(_ entry: SessionEntry) -> String {
         let filed = ArchivedChatStore.toggle(
             profileID: entry.profileID, sessionID: entry.session.id)

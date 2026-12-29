@@ -195,7 +195,7 @@ final class ActivityPulse {
                 }
             }
             if onFrame != nil, !cycle.isEmpty { MarkClock.shared.register(self) }
-        case .still:
+        case .still, .hourglass:
             break
         }
     }
@@ -387,6 +387,7 @@ final class ActivityBadgeView: NSView {
     /// that turns would move the pivot out from under it on its next pass.
     private let holder = NSView()
     private let imageView = NSImageView()
+    private var hourglass: HourglassView?
     private lazy var pulse = ActivityPulse(view: holder)
     /// The symbol's size, settable because a badge lives in a recycled cell: the only chance it
     /// gets to follow a step of the type scale is the row configuring it again.
@@ -422,12 +423,15 @@ final class ActivityBadgeView: NSView {
 
     /// Overrides the tone's colour, for a badge standing on a ground of that colour.
     var overrideColor: NSColor? {
-        didSet { imageView.contentTintColor = overrideColor ?? icon?.tone.color }
+        didSet {
+            imageView.contentTintColor = overrideColor ?? icon?.tone.color
+            hourglass?.color = overrideColor ?? icon?.tone.color ?? MacTheme.Color.label
+        }
     }
 
     /// Whether the badge is moving at all, and what its symbol's layer is carrying — for a harness
     /// that proves the motion is the render server's rather than a clock of the app's own.
-    var isMoving: Bool { pulse.isMoving }
+    var isMoving: Bool { pulse.isMoving || hourglass?.isRunning == true }
     var symbolLayer: CALayer? { holder.layer }
 
     init(pointSize: CGFloat = 11) {
@@ -452,6 +456,7 @@ final class ActivityBadgeView: NSView {
         super.layout()
         holder.frame = bounds
         imageView.frame = holder.bounds
+        hourglass?.frame = holder.bounds
         pulse.recenter()
     }
 
@@ -463,6 +468,7 @@ final class ActivityBadgeView: NSView {
     private func apply() {
         guard let icon else {
             imageView.image = nil
+            turnHourglass(nil)
             isHidden = true
             pulse.apply(nil)
             setAccessibilityElement(false)
@@ -470,13 +476,36 @@ final class ActivityBadgeView: NSView {
         }
         isHidden = false
         let configuration = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)
-        imageView.image = NSImage(systemSymbolName: icon.symbol, accessibilityDescription: nil)?
-            .withSymbolConfiguration(configuration)
+        let isHourglass = icon.symbol == Hourglass.symbol
+        imageView.image = isHourglass
+            ? nil
+            : NSImage(systemSymbolName: icon.symbol, accessibilityDescription: nil)?
+                .withSymbolConfiguration(configuration)
+        turnHourglass(isHourglass ? icon : nil)
         imageView.contentTintColor = overrideColor ?? icon.tone.color
         setAccessibilityElement(true)
         setAccessibilityRole(.image)
         setAccessibilityLabel(spoken)
         pulse.apply(icon)
+    }
+
+    /// Stands the drawn hourglass in the symbol's place, made the first time a badge needs one.
+    private func turnHourglass(_ icon: ActivityIcon?) {
+        guard let icon else {
+            hourglass?.isHidden = true
+            hourglass?.runs = false
+            return
+        }
+        let mark = hourglass ?? HourglassView(side: pointSize + 5)
+        if hourglass == nil {
+            hourglass = mark
+            mark.translatesAutoresizingMaskIntoConstraints = true
+            mark.frame = holder.bounds
+            holder.addSubview(mark)
+        }
+        mark.isHidden = false
+        mark.color = overrideColor ?? icon.tone.color
+        mark.runs = icon.motion.isAnimated
     }
 }
 

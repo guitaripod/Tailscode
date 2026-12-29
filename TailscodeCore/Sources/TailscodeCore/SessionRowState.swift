@@ -26,6 +26,10 @@ public enum SessionRowState: Equatable, Sendable {
     case offline
     /// The last turn ended in an error.
     case failed
+    /// The machine ended its work to free memory and the turn is not over: the server goes on with
+    /// it by itself once there is room (`picksUp`), or has given up doing so and leaves it to the
+    /// person.
+    case pending(picksUp: Bool)
 
     public var pill: (text: String, css: String)? {
         switch self {
@@ -35,6 +39,7 @@ public enum SessionRowState: Equatable, Sendable {
         case .stalled: return (Localized.text("STALLED"), "pill-needs")
         case .failed: return (Localized.text("FAILED"), "pill-error")
         case .offline: return (Localized.text("OFFLINE"), "pill-offline")
+        case .pending: return (Localized.text("PENDING"), needsYou ? "pill-needs" : "pill-live")
         case .idle: return nil
         }
     }
@@ -51,6 +56,7 @@ public enum SessionRowState: Equatable, Sendable {
         case .stalled(let tasks): return .stalled(tasks: tasks)
         case .failed: return .failed
         case .offline: return .offline
+        case .pending(let picksUp): return .pending(picksUp: picksUp)
         case .idle: return nil
         }
     }
@@ -60,7 +66,7 @@ public enum SessionRowState: Equatable, Sendable {
     public var carriesBackgroundWork: Bool {
         switch self {
         case .background, .stalled: return true
-        case .live, .awaitingApproval, .idle, .offline, .failed: return false
+        case .live, .awaitingApproval, .idle, .offline, .failed, .pending: return false
         }
     }
 
@@ -77,19 +83,23 @@ public enum SessionRowState: Equatable, Sendable {
     public var hasOpenTurn: Bool {
         switch self {
         case .live, .awaitingApproval: return true
-        case .background, .stalled, .idle, .offline, .failed: return false
+        case .background, .stalled, .idle, .offline, .failed, .pending: return false
         }
     }
 
     /// Whether the row is waiting on the person. A turn stopped to ask is the plain case; stuck work
-    /// is the other, because it will not speak again on its own and the only way out is a person
-    /// ending it. Both lead the list, above everything that is merely busy.
+    /// and work the machine no longer goes on with by itself are the others, because neither will
+    /// speak again on its own. All lead the list, above everything that is merely busy.
     public var needsYou: Bool {
         switch self {
         case .awaitingApproval, .stalled: return true
+        case .pending(let picksUp): return !picksUp
         case .live, .background, .idle, .offline, .failed: return false
         }
     }
+
+    /// Whether the row waits for its machine and goes on without anybody: neither at work nor over.
+    public var isPending: Bool { self == .pending(picksUp: true) }
 
     /// Whether the row is a turn in flight. A turn that stopped to ask something is still one — it
     /// is the one the person most needs to find — so it never falls back into recency with
@@ -98,7 +108,7 @@ public enum SessionRowState: Equatable, Sendable {
     public var isInFlight: Bool {
         switch self {
         case .live, .awaitingApproval, .background, .stalled: return true
-        case .idle, .offline, .failed: return false
+        case .idle, .offline, .failed, .pending: return false
         }
     }
 }
@@ -380,7 +390,7 @@ public struct SessionRowModel: Equatable, Sendable {
         case .running: return .live
         case .background(let tasks): return .background(tasks: tasks)
         case .stalled(let tasks): return .stalled(tasks: tasks)
-        case .failed where !unreachable && !entry.session.isWorking: return .failed
+        case .failed where !unreachable && !entry.session.isWorking && entry.session.pending == nil: return .failed
         case .failed, .unobserved, .unsettled: break
         }
         if unreachable { return .offline }
@@ -389,6 +399,7 @@ public struct SessionRowModel: Equatable, Sendable {
         if let work = entry.session.backgroundWork {
             return work.stalled ? .stalled(tasks: work.tasks) : .background(tasks: work.tasks)
         }
+        if let pending = entry.session.pending { return .pending(picksUp: pending.picksUp) }
         return .idle
     }
 
@@ -482,6 +493,8 @@ public struct HomeRowSeed: HomeRow, Equatable, Sendable {
 public enum SessionSection: String, CaseIterable, Sendable {
     case needsYou
     case working
+    /// Ended to free memory, and goes on by itself.
+    case pending
     case pinned
     /// A pull request the chat opened is still open on GitHub.
     case review
@@ -492,6 +505,7 @@ public enum SessionSection: String, CaseIterable, Sendable {
         switch self {
         case .needsYou: return Localized.text("NEEDS YOU")
         case .working: return Localized.text("WORKING")
+        case .pending: return Localized.text("PENDING")
         case .pinned: return Localized.text("PINNED")
         case .review: return Localized.text("IN REVIEW")
         case .saved: return Localized.text("SAVED")
@@ -521,7 +535,8 @@ extension SessionRowModel {
 /// never shows a heading with nothing under it.
 ///
 /// What is waiting on the person leads, because a decision must never sit below the fold; what is
-/// merely busy comes next; and only then what the person set aside — their pins, in the order the
+/// merely busy comes next, then what waits for its machine to have room and goes on by itself, the
+/// one that has waited longest first; and only then what the person set aside — their pins, in the order the
 /// pins were made, then their bookmarks. A pinned conversation that is working or waiting is
 /// listed once, where it is working or waiting, and wears its pin there: the section a row is in
 /// answers what it is doing now, and a pin is a fact about the row rather than a place for it.
@@ -541,6 +556,7 @@ extension SessionRowModel {
 public func groupIntoSections<Row: HomeRow>(_ rows: [Row]) -> [(SessionSection, [Row])] {
     var needs: [Row] = []
     var working: [Row] = []
+    var pending: [Row] = []
     var pinned: [Row] = []
     var review: [Row] = []
     var saved: [Row] = []
@@ -551,6 +567,8 @@ public func groupIntoSections<Row: HomeRow>(_ rows: [Row]) -> [(SessionSection, 
             needs.append(row)
         } else if row.state.isInFlight {
             working.append(row)
+        } else if row.state.isPending {
+            pending.append(row)
         } else if row.pinned {
             pinned.append(row)
         } else if row.inReview {
@@ -576,6 +594,7 @@ public func groupIntoSections<Row: HomeRow>(_ rows: [Row]) -> [(SessionSection, 
                 ? key($0) < key($1) : $0.entry.session.createdAt > $1.entry.session.createdAt
         }
     }
+    sortPending(&pending)
     if pinned.count > 1 {
         let ranks = SessionPinStore.ranks()
         pinned.sort {
@@ -584,7 +603,16 @@ public func groupIntoSections<Row: HomeRow>(_ rows: [Row]) -> [(SessionSection, 
         }
     }
     return [
-        (.needsYou, needs), (.working, working), (.pinned, pinned), (.review, review),
+        (.needsYou, needs), (.working, working), (.pending, pending), (.pinned, pinned), (.review, review),
         (.saved, saved), (.recent, recent),
     ].filter { !$0.1.isEmpty }
+}
+
+/// The chat that has waited longest first, which is the one its server goes on with first.
+func sortPending<Row: HomeRow>(_ rows: inout [Row]) {
+    guard rows.count > 1 else { return }
+    func order(_ row: Row) -> (Date, String) {
+        (row.entry.session.pending?.since ?? row.updatedAt, SessionPinStore.key(row.entry.profileID, row.entry.session.id))
+    }
+    rows.sort { order($0) < order($1) }
 }

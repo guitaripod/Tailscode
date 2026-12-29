@@ -105,7 +105,7 @@ extension ActivityMotion {
         switch self {
         case .still: return nil
         case .breath(let pulse), .heartbeat(let pulse): return pulse.period
-        case .sweep(let period): return max(0.05, period)
+        case .sweep(let period), .hourglass(let period): return max(0.05, period)
         }
     }
 
@@ -138,13 +138,14 @@ extension ActivityMotion {
     /// The group carries no phase of its own. Laid on a layer through `CALayer.setActivityMotion`
     /// it is begun at media time zero, which is what keeps every mark on screen in step. Nil for
     /// `.still`, which runs nothing. A mark that has to keep to its edges, as a ring around a tile
-    /// does, passes `grows: false` and breathes in light alone.
+    /// does, passes `grows: false` and breathes in light alone. The hourglass is more than one layer
+    /// can turn or light, so it is drawn by ``HourglassView`` and has nothing here.
     func activityAnimation(lag: TimeInterval = 0, grows: Bool = true) -> CAAnimationGroup? {
         guard let period else { return nil }
         let count = segments(over: period)
         var animations: [CAAnimation] = []
         switch self {
-        case .still:
+        case .still, .hourglass:
             return nil
         case .breath:
             animations.append(
@@ -227,6 +228,7 @@ extension CALayer {
 @MainActor
 final class ActivityBadgeView: UIView {
     private let imageView = UIImageView()
+    private var hourglass: HourglassView?
     private var motion: ActivityMotion = .still
     private var pointSize: CGFloat
 
@@ -287,7 +289,10 @@ final class ActivityBadgeView: UIView {
     /// Overrides the tone's colour, for a surface that has already spent its palette — the nav
     /// status, where the whole line is one colour and the badge is part of the sentence.
     var overrideColor: UIColor? {
-        didSet { imageView.tintColor = overrideColor ?? icon?.tone.color }
+        didSet {
+            imageView.tintColor = overrideColor ?? icon?.tone.color
+            hourglass?.color = overrideColor ?? icon?.tone.color ?? .label
+        }
     }
 
     init(pointSize: CGFloat = 11) {
@@ -331,6 +336,7 @@ final class ActivityBadgeView: UIView {
     @objc private func apply() {
         guard let icon else {
             imageView.image = nil
+            hourglass?.isHidden = true
             isHidden = true
             isAccessibilityElement = false
             motion = .still
@@ -339,10 +345,12 @@ final class ActivityBadgeView: UIView {
             return
         }
         isHidden = false
-        imageView.image = UIImage(
+        let isHourglass = icon.symbol == Hourglass.symbol
+        imageView.image = isHourglass ? nil : UIImage(
             systemName: icon.symbol,
             withConfiguration: UIImage.SymbolConfiguration(
                 pointSize: pointSize, weight: .semibold))
+        turnHourglass(isHourglass ? icon : nil)
         imageView.tintColor = overrideColor ?? icon.tone.color
         isAccessibilityElement = spoken != nil
         accessibilityLabel = spoken
@@ -350,6 +358,26 @@ final class ActivityBadgeView: UIView {
         motion = icon.motion.honoring(reduceMotion: UIAccessibility.isReduceMotionEnabled)
         resetTransform()
         motion.isAnimated ? start() : stop()
+    }
+
+    /// Stands the drawn hourglass in the symbol's place, made the first time a badge needs one.
+    private func turnHourglass(_ icon: ActivityIcon?) {
+        guard let icon else {
+            hourglass?.isHidden = true
+            return
+        }
+        let mark = hourglass ?? HourglassView(side: pointSize + 5)
+        if hourglass == nil {
+            hourglass = mark
+            addSubview(mark)
+            NSLayoutConstraint.activate([
+                mark.centerXAnchor.constraint(equalTo: centerXAnchor),
+                mark.centerYAnchor.constraint(equalTo: centerYAnchor),
+            ])
+        }
+        mark.isHidden = false
+        mark.color = overrideColor ?? icon.tone.color
+        mark.runs = icon.motion.isAnimated
     }
 
     private func start() {

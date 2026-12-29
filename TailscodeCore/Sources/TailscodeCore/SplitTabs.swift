@@ -123,7 +123,7 @@ public struct SplitTabRow: Equatable, Sendable {
         case .awaitingApproval: return 5
         case .live: return 4
         case .background, .stalled: return 3
-        case .failed: return 2
+        case .pending, .failed: return 2
         case .offline: return 1
         case .idle: return 0
         }

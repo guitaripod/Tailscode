@@ -55,6 +55,7 @@ public struct HomeStatus: Equatable, Sendable {
     ) -> HomeStatus {
         var waiting = 0
         var working = 0
+        var pending = 0
         var finishedToday = 0
         var failedToday = 0
         var lastSettled: Date?
@@ -65,8 +66,10 @@ public struct HomeStatus: Equatable, Sendable {
                 waiting += 1
             } else if state.isInFlight {
                 working += 1
+            } else if state.isPending {
+                pending += 1
             }
-            guard !state.isInFlight else { continue }
+            guard !state.isInFlight, !state.isPending else { continue }
             let updated = row.updatedAt
             if lastSettled == nil || updated > lastSettled! { lastSettled = updated }
             guard today.holds(updated) else { continue }
@@ -90,6 +93,10 @@ public struct HomeStatus: Equatable, Sendable {
             sentence = Localized.text("%d working", working)
             tone = .live
             parts.append(Localized.text("Nothing needs you"))
+        } else if pending > 0 {
+            sentence = Localized.text("%d pending", pending)
+            tone = .quiet
+            parts.append(Localized.text("Goes on once there is memory"))
         } else if rows.isEmpty {
             sentence = Localized.text("No chats yet")
             tone = .quiet
@@ -104,6 +111,7 @@ public struct HomeStatus: Equatable, Sendable {
                         "last finished %@ ago", Elapsed.age(of: last, asOf: now)))
             }
         }
+        if pending > 0, waiting > 0 || working > 0 { parts.append(Localized.text("%d pending", pending)) }
         if finishedToday > 0, waiting > 0 || working > 0 {
             parts.append(Localized.text("%d finished today", finishedToday))
         }
@@ -158,6 +166,7 @@ public struct HomeBandLimits: Equatable, Sendable {
         switch section {
         case .needsYou: return nil
         case .working: return working
+        case .pending: return nil
         case .pinned: return pinned
         case .review: return nil
         case .saved: return saved
@@ -291,13 +300,14 @@ public struct HomeBoard: Equatable, Sendable {
     /// The bands a board draws, found in one walk of the fleet that copies only what the bands
     /// will show: a band's heading needs counts, not a second array of two thousand rows. A recent
     /// conversation arrives in the listing's own order (newest first), so the recent band takes the
-    /// first few it meets while still counting the rest; only the three bands that re-order what
-    /// they hold (waiting, working, pinned) keep every member to sort.
+    /// first few it meets while still counting the rest; only the four bands that re-order what
+    /// they hold (waiting, working, pending, pinned) keep every member to sort.
     public static func bands<Row: HomeRow>(
         rows: [Row], limits: HomeBandLimits = .phone
     ) -> [Band<Row>] {
         var needs: [Row] = []
         var working: [Row] = []
+        var pending: [Row] = []
         var pinned: [Row] = []
         var review: [Row] = []
         var saved: [Row] = []
@@ -314,6 +324,9 @@ public struct HomeBoard: Equatable, Sendable {
             } else if row.state.isInFlight {
                 section = .working
                 working.append(row)
+            } else if row.state.isPending {
+                section = .pending
+                pending.append(row)
             } else if row.pinned {
                 section = .pinned
                 pinned.append(row)
@@ -347,6 +360,7 @@ public struct HomeBoard: Equatable, Sendable {
                     : $0.entry.session.createdAt > $1.entry.session.createdAt
             }
         }
+        sortPending(&pending)
         if pinned.count > 1 {
             let ranks = SessionPinStore.ranks()
             pinned.sort {
@@ -374,6 +388,7 @@ public struct HomeBoard: Equatable, Sendable {
         }
         add(.needsYou, needs)
         add(.working, working)
+        add(.pending, pending)
         add(.pinned, pinned)
         add(.review, review)
         add(.saved, saved)
@@ -514,6 +529,9 @@ public struct ChatRowNews: Hashable, Sendable {
             return ChatRowNews(lead: ActivityKind.inBackground(tasks: tasks).title, voice: .working)
         case .failed:
             return ChatRowNews(lead: Localized.text("Last turn failed"), voice: .failed)
+        case .pending(let picksUp):
+            return ChatRowNews(
+                lead: PendingReading.line(row.entry.session.pending), voice: picksUp ? .working : .asking)
         case .offline:
             guard let heard = row.lastHeard else {
                 return ChatRowNews(lead: ActivityKind.offline.spoken, voice: .away)

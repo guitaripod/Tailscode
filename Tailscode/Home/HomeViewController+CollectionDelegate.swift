@@ -115,6 +115,7 @@ extension HomeViewController: UICollectionViewDelegate {
                 }
             ]
             if let pull = UIAction.openPullRequest(of: entry.session, from: self) { actions.append(pull) }
+            actions += self.viewModel.pendingActions(for: entry, in: state)
             if state.hasOpenTurn, self.viewModel.supportsStopTurn(entry) {
                 actions.append(
                     UIAction(

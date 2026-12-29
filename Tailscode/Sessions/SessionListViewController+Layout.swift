@@ -155,7 +155,7 @@ extension SessionListViewController {
             }
             return collectionView.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: key)
         }
-        let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(
+        let header = UICollectionView.SupplementaryRegistration<ChatListHeadingCell>(
             elementKind: UICollectionView.elementKindSectionHeader
         ) { [weak self] view, _, indexPath in
             guard let self, let section = self.dataSource.sectionIdentifier(for: indexPath.section)
@@ -169,7 +169,7 @@ extension SessionListViewController {
 
     /// A heading and the one figure worth putting beside it: how many agents are waiting or
     /// working, in the section's own tone, or how many rows under it are new, in the accent.
-    func dress(_ view: UICollectionViewListCell, as section: ChatListSection) {
+    func dress(_ view: ChatListHeadingCell, as section: ChatListSection) {
         var content = showsAsColumn
             ? UIListContentConfiguration.header()
             : UIListContentConfiguration.prominentInsetGroupedHeader()
@@ -195,6 +195,7 @@ extension SessionListViewController {
         content.attributedText = text
         view.contentConfiguration = content
         view.accessories = headingAccessories(for: section)
+        view.stand(heading.icon, after: text)
         view.accessibilityLabel = heading.spoken
     }
 
@@ -212,7 +213,7 @@ extension SessionListViewController {
         for path in collectionView.indexPathsForVisibleSupplementaryElements(ofKind: kind) {
             guard let section = dataSource.sectionIdentifier(for: path.section),
                 let view = collectionView.supplementaryView(forElementKind: kind, at: path)
-                    as? UICollectionViewListCell
+                    as? ChatListHeadingCell
             else { continue }
             dress(view, as: section)
         }

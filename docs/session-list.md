@@ -20,7 +20,7 @@ Ranked by what it costs a person looking for the chat that needs them.
 
 ## Principles
 
-- **The chat-list column is where the eye runs, and a mark in it always means something.** Every row wears its agent's face there (`AgentCrest`, the face the Agents board wears), and the face's badge corner holds the state (waiting, working, failed, offline) or the unread dot. A read row at rest has a dimmed face and an empty corner. The dot never trails a title again.
+- **The chat-list column is where the eye runs, and a mark in it always means something.** Every row wears its agent's face there (`AgentCrest`, the face the Agents board wears), and the face's badge corner holds the state (waiting, working, failed, offline), an hourglass while the chat waits for memory, or the unread dot. A read row at rest has a dimmed face and an empty corner. The dot never trails a title again.
 - **Three rungs of ink.** Waiting on you and unread are semibold at full strength. Working is regular at full strength. Read is regular one step back (84% title, 62% chip). Read must still pass for body text: the mocks tried 68% and it greys the nine rows in ten a person scans to resume something.
 - **A row with news says it, in words, on its own line.** What a waiting turn wants, what a working one is on, that it failed, that its machine went quiet, and for a finished turn nobody has seen: the first words of the answer. A read row at rest says nothing and stays two lines, so height itself is a signal.
 - **The title has its line to itself.** No pills. State is the mark in the column plus the news line. Pinned and saved are a small glyph, drawn only where the heading does not already say it (a pinned chat listed under WORKING).
@@ -28,7 +28,7 @@ Ranked by what it costs a person looking for the chat that needs them.
 - **A quick ask says its project too.** It has no folder, so its server counts the paths its agent touched and names the repository they are in (`workedIn`, tailscode-server 1.101): a change counts more than a command, a command more than a read, and older work fades. No model is asked. `+1` says another project was touched about as much, and a chat with nothing to go by keeps the machine alone. The project's own icon stands before the name at the height of the words, with a hairline so a dark one keeps its edge on a dark list. Without an icon, a dim sparkle says the server worked the project out; a folder the person chose wears nothing. The mark goes when the project does as the row narrows (`ProjectMark`, `ProjectIconDesk`). Everything that asks which project a chat is about asks `AgentSession.projectFolder`, so a quick ask is in its project's own list, its saved views, search, New chat in same project and Copy project path. On the desktops the help over the name says where it was found, and on every client a name that is new to a row fades in once.
 - **A caption is one line of text.** Work an agent left running without describing it arrives as the command itself, which may be a script of twenty lines, and GTK counts a label's line limit anew after every line break, so one such row grew as tall as the script and pushed the other chats away. `AgentPlain.caption` says a script in plain words when the rules know all of it, or else by the first line that does something, and `ChatRowNews` never holds a line break.
 - **Time has landmarks.** RECENT becomes Today, Yesterday, Previous 7 days, Previous 30 days, then months, then years.
-- **A heading counts only what is acted on.** NEEDS YOU and WORKING keep their totals. Every other heading says how many of its rows are new, and nothing when none are.
+- **A heading counts only what is acted on.** NEEDS YOU, WORKING and PENDING keep their totals. Every other heading says how many of its rows are new, and nothing when none are.
 - **One grammar on three desks.** The face is lit and badged only when there is something to know, on the phone and the desktops alike.
 
 ## The row
@@ -48,6 +48,7 @@ News, in the order it is decided (`ChatRowNews.reading`):
 | Asked a question | the question | label |
 | Stuck | "Stalled", the task and how long | label |
 | Working / background | the step, the agent's task, or "Working" | accent |
+| Paused to free memory | "Paused to free 14.2 GB, goes on by itself", or that it waits for you once the server has stopped trying | accent; label once it waits for you |
 | Failed | "Last turn failed" | danger |
 | Offline | "Last heard 3h ago", from when the machine last answered (`lastHeard`), so it keeps growing | secondary |
 | Unread, finished | the answer's first words (`lastWords`); nothing on a server that cannot quote it | label at 80% |
@@ -65,7 +66,13 @@ Every length of time in the app is written by `Elapsed` (Core), and which of its
 
 ## Sections
 
-`ChatListSections` (Core) is `groupIntoSections` with RECENT split by `RecentBucket` on the device's calendar: today, yesterday, previous 7 days, previous 30 days, a month by name inside the current year, a year. Home's bands keep `groupIntoSections` and their own limits. A heading's facts are `SectionHeading`: its title, the total only for NEEDS YOU and WORKING, and the count of unread rows elsewhere.
+`ChatListSections` (Core) is `groupIntoSections` with RECENT split by `RecentBucket` on the device's calendar: today, yesterday, previous 7 days, previous 30 days, a month by name inside the current year, a year. Home's bands keep `groupIntoSections` and their own limits. A heading's facts are `SectionHeading`: its title, the total only for NEEDS YOU, WORKING and PENDING, and the count of unread rows elsewhere.
+
+### Pending
+
+When a computer runs out of memory its server ends the chat holding the most of it, and until 2026-12-29 that chat was pinned and waited for somebody to notice. It is PENDING now, between WORKING and PINNED: `AgentSession.pending` (`PendingWork`: since when, what it held, whether it goes on by itself) comes from the server, which picks the chats up one at a time once the machine has been quiet and has the room (`docs/recovery.md` in tailscode-server). A pending chat is not pinned. One the server has given up on is under NEEDS YOU, pinned as before, and says that it waits for the person.
+
+The hourglass is Core's (`Hourglass`): the sand runs for as long as the chat will go on by itself, then the glass turns over. It is drawn on the heading, in the face's corner and on the chat's own card, by each client's own drawing of the same paths. It stands still with Reduce Motion on, for a chat that waits for the person, and whenever it is off screen. A row's menu and the card carry **Continue now** and **Let it go**.
 
 ## Mocks, and what looking at them changed
 

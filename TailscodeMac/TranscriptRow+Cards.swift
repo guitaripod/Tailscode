@@ -132,7 +132,7 @@ extension TranscriptRow {
     {
         let card = RowKit.card(
             symbol: InterruptedTurn.symbol, title: turn.title, detail: turn.detail,
-            tint: InterruptedTurn.tone.color)
+            tint: turn.icon.tone.color, mark: hourglass(of: turn))
         card.setAccessibilityElement(true)
         card.setAccessibilityRole(.group)
         card.setAccessibilityLabel(turn.spoken)
@@ -158,12 +158,22 @@ extension TranscriptRow {
         if let cost = turn.cost {
             card.addArrangedSubview(
                 RowKit.wrapping(
-                    cost, font: MacTheme.Ramp.font(.rowNote), color: InterruptedTurn.tone.color))
+                    cost, font: MacTheme.Ramp.font(.rowNote), color: turn.icon.tone.color))
         }
         if let buttons = interruptedActions(turn, context: context) {
             card.addArrangedSubview(buttons)
         }
         return card
+    }
+
+    /// The hourglass of a turn that waits for memory, nil for one the machine stopped under.
+    @MainActor
+    private static func hourglass(of turn: InterruptedTurn) -> NSView? {
+        guard turn.pending != nil else { return nil }
+        let mark = HourglassView(side: 20 * MacTheme.UIScale.factor)
+        mark.color = turn.icon.tone.color
+        mark.runs = turn.icon.motion.isAnimated
+        return mark
     }
 
     /// The two things a cut-off turn offers, or nothing at all once the server has picked it back

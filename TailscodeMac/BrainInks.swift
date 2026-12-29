@@ -173,7 +173,7 @@ enum BrainMotion {
         let period: Double
         switch motion {
         case .breath(let value), .heartbeat(let value): period = value.period
-        case .still, .sweep: return nil
+        case .still, .sweep, .hourglass: return nil
         }
         let now = CACurrentMediaTime()
         let origin = (now / period).rounded(.down) * period

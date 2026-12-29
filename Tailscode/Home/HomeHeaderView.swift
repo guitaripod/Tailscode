@@ -17,6 +17,7 @@ final class HomeHeaderView: UICollectionReusableView {
     }
 
     private let titleLabel = UILabel()
+    private var mark: ActivityBadgeView?
     private let chevron = UIImageView()
     private let foldControl = UIControl()
     private let actionButton = UIButton(type: .system)
@@ -109,7 +110,7 @@ final class HomeHeaderView: UICollectionReusableView {
     }
 
     func configure(
-        title: String, count: Int? = nil, needsYou: Bool = false, fold: Fold? = nil,
+        title: String, count: Int? = nil, needsYou: Bool = false, icon: ActivityIcon? = nil, fold: Fold? = nil,
         door: Door? = nil, actionTitle: String? = nil, actionLabel: String? = nil,
         onAction: (() -> Void)? = nil
     ) {
@@ -131,6 +132,7 @@ final class HomeHeaderView: UICollectionReusableView {
                     ]))
         }
         titleLabel.attributedText = label
+        follow(with: icon)
         self.onAction = onAction
         if let actionTitle {
             actionButton.setTitle(actionTitle, for: .normal)
@@ -159,6 +161,25 @@ final class HomeHeaderView: UICollectionReusableView {
         foldControl.accessibilityValue = fold.map {
             $0.isShut ? String(localized: "Collapsed") : String(localized: "Expanded")
         }
+    }
+
+    /// Stands the band's own mark after its name and count, for the one band that has one.
+    private func follow(with icon: ActivityIcon?) {
+        guard let icon else {
+            mark?.show(nil, spoken: nil)
+            return
+        }
+        let badge = mark ?? ActivityBadgeView(pointSize: 11)
+        if mark == nil {
+            mark = badge
+            badge.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(badge)
+            NSLayoutConstraint.activate([
+                badge.leadingAnchor.constraint(equalTo: chevron.trailingAnchor, constant: Theme.Spacing.s),
+                badge.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
+            ])
+        }
+        badge.show(icon, spoken: nil)
     }
 
     /// The chevron turns to say which way the band is, turning in place when a press changed it

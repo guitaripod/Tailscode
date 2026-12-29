@@ -8,11 +8,12 @@ public enum FacePose: Int, Sendable, CaseIterable, Hashable {
     static let count = allCases.count
 
     /// The pose of a face wearing `icon`, or none, on a row that may have settled. A turn stopped
-    /// for the person waits; one that is turning something over (a retry, a compaction, a
+    /// for the person waits; one that waits its time dozes until it goes on; one that is turning something over (a retry, a compaction, a
     /// reconnect) works; a quiet mark on a settled row sleeps.
     public static func read(_ icon: ActivityIcon?, settled: Bool = false) -> FacePose {
         guard let icon else { return settled ? .asleep : .idle }
         if icon.symbol.hasPrefix("checkmark") { return .done }
+        if case .hourglass = icon.motion { return .asleep }
         switch icon.tone {
         case .danger:
             return .error
@@ -51,6 +52,39 @@ public enum FacePose: Int, Sendable, CaseIterable, Hashable {
         case .waiting: return 0.25
         case .error: return 0.6
         case .asleep: return 0
+        }
+    }
+}
+
+/// What stands in the notch cut from a face's lower corner.
+public enum FaceBadge: Sendable, Hashable {
+    case none
+    /// Something new to read.
+    case unread
+    /// The chat waits for memory; the sand runs while it goes on by itself and stands once it does not.
+    case hourglass(runs: Bool)
+
+    public static func read(_ icon: ActivityIcon?, unread: Bool) -> FaceBadge {
+        guard let icon, icon.symbol == Hourglass.symbol else { return unread ? .unread : .none }
+        return .hourglass(runs: icon.motion.isAnimated)
+    }
+
+    public var isHourglass: Bool { self != .none && self != .unread }
+
+    public var tone: ActivityTone { self == .hourglass(runs: false) ? .attention : .live }
+
+    /// The mark's side on a face `side` across, and the disc cut round it, whose edges meet the
+    /// square's lower corner. The hourglass is a picture where the dot is a point, so it takes more
+    /// of the corner, and hangs a little past it on the smallest faces.
+    public func measure(side: Double) -> (mark: Double, disc: Double) {
+        switch self {
+        case .none: return (0, 0)
+        case .unread:
+            let dot = max(7, (side * 0.24).rounded())
+            return (dot, dot + 2 * max(2, (side * 0.055).rounded()))
+        case .hourglass:
+            let mark = max(12, (side * 0.38).rounded())
+            return (mark, mark + 2 * max(1, (side * 0.03).rounded()))
         }
     }
 }

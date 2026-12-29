@@ -39,12 +39,12 @@ struct FacePainter {
         return (box, CGRect(x: side - d, y: 0, width: d, height: d))
     }
 
-    /// The unread dot's side on a face `side` across, and the disc cut round it in the square's
-    /// lower corner.
-    static func dot(side: CGFloat) -> (dot: CGFloat, disc: CGRect) {
-        let dot = max(7, (side * 0.24).rounded())
-        let d = dot + 2 * max(2, (side * 0.055).rounded())
-        return (dot, CGRect(x: side - d, y: side - d, width: d, height: d))
+    /// The side of what stands in the lower corner of a face `side` across, and the disc cut round
+    /// it there, or none.
+    static func badge(_ badge: FaceBadge, side: CGFloat) -> (mark: CGFloat, disc: CGRect)? {
+        guard badge != .none else { return nil }
+        let (mark, disc) = badge.measure(side: side)
+        return (mark, CGRect(x: side - disc, y: side - disc, width: disc, height: disc))
     }
 
     /// The whole face in one picture, for a face drawn once.

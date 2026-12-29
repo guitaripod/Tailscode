@@ -41,6 +41,16 @@ extension SidebarViewController: NSMenuDelegate {
                 .withSymbolConfiguration(.init(paletteColors: [face.tone.color]))
             menu.addItem(item)
         }
+        if model.state.isPending, menuBackend != nil {
+            menu.addItem(
+                menuItem(
+                    PendingReading.resumeTitle, subtitle: Localized.text("Without waiting for more memory"),
+                    action: #selector(menuContinuePending)))
+            menu.addItem(
+                menuItem(
+                    PendingReading.dismissTitle, subtitle: Localized.text("Nothing more happens until you write"),
+                    action: #selector(menuLetPendingGo)))
+        }
         if !ChatNudge.turnOpen(entry) {
             menu.addItem(
                 menuItem(
@@ -266,6 +276,27 @@ extension SidebarViewController: NSMenuDelegate {
             do {
                 try await backend.stopBackgroundWork(sessionID: entry.session.id)
                 self?.onNotice?(Localized.text("Stopped the background work."))
+            } catch {
+                self?.onNotice?(error.localizedDescription)
+            }
+        }
+    }
+
+    @objc private func menuContinuePending() {
+        settlePending { try await $0.resumeInterruption(sessionID: $1) }
+    }
+
+    @objc private func menuLetPendingGo() {
+        settlePending { try await $0.dismissInterruption(sessionID: $1) }
+    }
+
+    /// Tells the chat's server what to do with the turn it set aside for want of memory. The row
+    /// says what came of it with the next listing; a refusal is the notice.
+    private func settlePending(_ answer: @escaping @Sendable (any CodingAgentBackend, String) async throws -> Void) {
+        guard let entry = menuModel?.entry, let backend = menuBackend else { return }
+        Task { [weak self] in
+            do {
+                try await answer(backend, entry.session.id)
             } catch {
                 self?.onNotice?(error.localizedDescription)
             }

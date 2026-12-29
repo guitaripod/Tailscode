@@ -75,7 +75,7 @@ public struct PeerFolds: Equatable, Sendable {
 
     private static func busy(_ state: SessionRowState) -> Bool {
         switch state {
-        case .awaitingApproval, .live, .background, .stalled: return true
+        case .awaitingApproval, .live, .background, .stalled, .pending: return true
         case .idle, .offline, .failed: return false
         }
     }

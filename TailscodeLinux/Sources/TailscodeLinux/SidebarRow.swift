@@ -18,6 +18,11 @@ enum SidebarRow {
         gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_NONE)
         if heading.needsYou { Gtk.addClass(label, "section-needs") }
         gtk_box_append(ptr(row), label)
+        if let icon = heading.icon {
+            let mark = HourglassMark.held(icon, side: 16)
+            Gtk.margins(mark, top: 8)
+            gtk_box_append(ptr(row), mark)
+        }
         let fresh = Gtk.label("", css: "section-fresh", selectable: false)
         gtk_label_set_ellipsize(op(fresh), PANGO_ELLIPSIZE_NONE)
         gtk_widget_set_hexpand(fresh, 1)

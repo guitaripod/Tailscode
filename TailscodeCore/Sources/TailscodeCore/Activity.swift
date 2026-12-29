@@ -113,13 +113,17 @@ public struct ActivityPulse: Sendable, Equatable {
 }
 
 /// How a state moves. The motion is part of the meaning: work breathes, a question that is waiting
-/// on you knocks twice, something being turned over sweeps, and anything settled — failed, offline,
+/// on you knocks twice, something being turned over sweeps, something waiting its time runs its sand,
+/// and anything settled — failed, offline,
 /// idle — holds perfectly still, because stillness is how a reader tells "stopped" from "slow".
 public enum ActivityMotion: Sendable, Equatable {
     case still
     case breath(ActivityPulse)
     case heartbeat(ActivityPulse)
     case sweep(period: TimeInterval)
+    /// Sand running out and the glass turning over (``Hourglass``): something that waits its time
+    /// and goes on without anybody.
+    case hourglass(period: TimeInterval)
 
     public static let working = ActivityMotion.breath(
         ActivityPulse(period: ActivityTuning.breathPeriod, floor: ActivityTuning.breathFloor))
@@ -127,6 +131,7 @@ public enum ActivityMotion: Sendable, Equatable {
         ActivityPulse(
             period: ActivityTuning.heartbeatPeriod, floor: ActivityTuning.heartbeatFloor, beats: 2))
     public static let turning = ActivityMotion.sweep(period: ActivityTuning.sweepPeriod)
+    public static let waiting = ActivityMotion.hourglass(period: Hourglass.period)
 
     public var isAnimated: Bool { self != .still }
 
@@ -134,7 +139,7 @@ public enum ActivityMotion: Sendable, Equatable {
     /// says what it has to say by turning — and stillness is always fully lit.
     public func intensity(at time: TimeInterval) -> Double {
         switch self {
-        case .still, .sweep: return 1
+        case .still, .sweep, .hourglass: return 1
         case .breath(let pulse), .heartbeat(let pulse): return pulse.intensity(at: time)
         }
     }
@@ -147,9 +152,10 @@ public enum ActivityMotion: Sendable, Equatable {
         return 1 + ActivityTuning.lift * swell
     }
 
-    /// Radians, for a client that can rotate. Only a sweep turns; everything else would spin a
-    /// meaning it does not have.
+    /// Radians, for a client that can rotate. A sweep turns all the time and an hourglass at the end
+    /// of each round; everything else would spin a meaning it does not have.
     public func rotation(at time: TimeInterval) -> Double {
+        if case .hourglass(let period) = self { return Hourglass.pose(at: time, period: period).rotation }
         guard case .sweep(let period) = self else { return 0 }
         let turns = time / max(0.05, period)
         return 2 * Double.pi * (turns - turns.rounded(.down))
@@ -304,6 +310,8 @@ public enum StatusMark {
     public static let branch = "⑂"
     /// A clock face for a moment ahead — when a window will run out.
     public static let clock = "◷"
+    /// The glass whose sand runs, for work that waits for memory.
+    public static let hourglass = "⧗"
     /// A snowflake for a prompt cache that has lapsed.
     public static let cold = "❅"
     /// A section sign for the chapters a conversation has been through.
@@ -354,6 +362,10 @@ public enum ActivityKind: Sendable, Equatable {
     /// breathing. The server ends such shells itself unless told not to; a person can end one from
     /// any client.
     case stalled(tasks: Int)
+    /// The machine ended this conversation's work to free memory. Nothing runs, and the turn is not
+    /// over: with `picksUp` the server goes on with it by itself, so the sand runs; without it the
+    /// server has tried and given up, and the glass stands still and asks for the person.
+    case pending(picksUp: Bool)
     /// The turn is open and waiting on its provider between attempts: the last request was refused
     /// or failed and the server will ask again on its own. Nothing is being written and nobody here
     /// has to do anything, so it turns over like a reconnect rather than breathing like work.
@@ -373,7 +385,7 @@ public enum ActivityKind: Sendable, Equatable {
     public static let everyState: [ActivityKind] = [
         .working, .thinking, .writing, .usingTool(name: "Bash", kind: .shell),
         .delegating(active: 3), .inBackground(tasks: 1), .stalled(tasks: 1),
-        .retrying(attempt: 2), .compacting,
+        .pending(picksUp: true), .pending(picksUp: false), .retrying(attempt: 2), .compacting,
         .needsApproval, .needsAnswer, .queued(2), .connecting, .reconnecting, .failed, .offline,
     ]
 
@@ -397,6 +409,10 @@ public enum ActivityKind: Sendable, Equatable {
         case .stalled:
             return ActivityIcon(
                 symbol: "exclamationmark.circle", glyph: "◔", tone: .attention, motion: .still)
+        case .pending(let picksUp):
+            return ActivityIcon(
+                symbol: Hourglass.symbol, glyph: StatusMark.hourglass, tone: picksUp ? .live : .attention,
+                motion: picksUp ? .waiting : .still)
         case .retrying:
             return ActivityIcon(
                 symbol: "arrow.triangle.2.circlepath", glyph: "◐", cycle: ActivityIcon.sweepCycle,
@@ -412,7 +428,7 @@ public enum ActivityKind: Sendable, Equatable {
             return ActivityIcon(
                 symbol: "questionmark.bubble", glyph: "?", tone: .attention, motion: .attention)
         case .queued:
-            return ActivityIcon(symbol: "hourglass", glyph: "⋯", tone: .quiet, motion: .still)
+            return ActivityIcon(symbol: "clock", glyph: "⋯", tone: .quiet, motion: .still)
         case .connecting:
             return ActivityIcon(
                 symbol: "antenna.radiowaves.left.and.right", glyph: "◐",
@@ -448,6 +464,7 @@ public enum ActivityKind: Sendable, Equatable {
             return tasks == 1
                 ? Localized.text("Stuck background task")
                 : Localized.text("%@ stuck background tasks", "\(tasks)")
+        case .pending: return Localized.text("Pending")
         case .retrying: return Localized.text("Retrying")
         case .compacting: return Localized.text("Compacting")
         case .needsApproval: return Localized.text("Needs you")
@@ -473,6 +490,7 @@ public enum ActivityKind: Sendable, Equatable {
         case .delegating: return Localized.text("agents")
         case .inBackground(let tasks): return Localized.text("%@ in background", "\(tasks)")
         case .stalled(let tasks): return Localized.text("%@ stuck", "\(tasks)")
+        case .pending: return Localized.text("pending")
         case .retrying(let attempt): return Localized.text("retry %@", "\(attempt)")
         case .compacting: return Localized.text("compacting")
         case .needsApproval: return Localized.text("needs you")
@@ -508,6 +526,10 @@ public enum ActivityKind: Sendable, Equatable {
                 : Localized.text(
                     "%@ background tasks are stuck on the machine: nothing has moved for a long time. Stop them, or wait",
                     "\(tasks)")
+        case .pending(let picksUp):
+            return picksUp
+                ? Localized.text("Paused to free memory. It goes on by itself once there is room")
+                : Localized.text("Stopped to free memory. It does not go on by itself any more")
         case .retrying(let attempt):
             return Localized.text(
                 "Waiting on the provider: attempt %@ failed and the server is trying again",
@@ -531,7 +553,7 @@ public enum ActivityKind: Sendable, Equatable {
         case .working, .thinking, .writing, .usingTool, .delegating, .inBackground, .stalled,
             .retrying, .compacting, .needsApproval, .needsAnswer:
             return true
-        case .queued, .connecting, .reconnecting, .failed, .offline:
+        case .pending, .queued, .connecting, .reconnecting, .failed, .offline:
             return false
         }
     }

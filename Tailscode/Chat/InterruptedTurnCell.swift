@@ -3,8 +3,8 @@ import UIKit
 
 /// The face of a turn the machine was pulled out from under. A card at the end of the transcript,
 /// not a bubble: nothing was said, and the point of it is the account of what the work had already
-/// done. It holds perfectly still — nothing is running — and while it is undecided it offers
-/// exactly two things to do.
+/// done. It holds perfectly still — nothing is running — but for the hourglass of a turn that waits
+/// for memory and goes on by itself, and while it is undecided it offers exactly two things to do.
 ///
 /// It also says what leaving it undecided costs, because it costs something: the server will not
 /// carry the session on by itself while the card stands, and nothing else anywhere says so.
@@ -18,6 +18,8 @@ final class InterruptedTurnCell: UICollectionViewCell {
         didSet { cardTop.constant = gapAbove }
     }
     private let icon = UIImageView()
+    private let hourglass = HourglassView(side: 20)
+    private let header = UIStackView()
     private let titleLabel = UILabel()
     private let detailLabel = UILabel()
     private let promptLabel = UILabel()
@@ -59,7 +61,7 @@ final class InterruptedTurnCell: UICollectionViewCell {
         titleLabel.textColor = Theme.Color.label
         titleLabel.numberOfLines = 0
 
-        let header = UIStackView(arrangedSubviews: [icon, titleLabel])
+        [icon, hourglass, titleLabel].forEach(header.addArrangedSubview)
         header.axis = .horizontal
         header.alignment = .firstBaseline
         header.spacing = Theme.Spacing.s
@@ -159,6 +161,12 @@ final class InterruptedTurnCell: UICollectionViewCell {
     private func draw(_ turn: InterruptedTurn) {
         self.turn = turn
         titleLabel.text = turn.title
+        let tone = turn.icon.tone.color
+        icon.isHidden = turn.pending != nil
+        hourglass.isHidden = turn.pending == nil
+        header.alignment = turn.pending == nil ? .firstBaseline : .top
+        hourglass.color = tone
+        hourglass.runs = turn.pending != nil && turn.icon.motion.isAnimated
         promptLabel.text = PeerMark.glance(turn.prompt)
         promptLabel.isHidden = turn.prompt.isEmpty
         detailLabel.text = turn.detail
@@ -175,7 +183,7 @@ final class InterruptedTurnCell: UICollectionViewCell {
         dismiss.isHidden = turn.isResumed || onDismiss == nil
         dismiss.isEnabled = turn.acceptsPress
         actions.isHidden = resume.isHidden && dismiss.isHidden
-        card.layer.borderColor = InterruptedTurn.tone.color.withAlphaComponent(0.35).cgColor
+        card.layer.borderColor = tone.withAlphaComponent(0.35).cgColor
         isAccessibilityElement = true
         accessibilityLabel = turn.spoken
         accessibilityTraits = .staticText

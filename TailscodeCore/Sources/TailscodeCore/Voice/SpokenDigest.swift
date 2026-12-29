@@ -104,6 +104,8 @@ public enum SpokenDigest {
             return tasks == 1 ? "A background task is running." : "\(tasks) background tasks are running."
         case .stalled:
             return "A background task looks stuck."
+        case .pending:
+            return "Paused until there is memory for it."
         case .retrying:
             return "Waiting on the model provider, which is retrying."
         case .compacting:

@@ -104,10 +104,11 @@ final class AgentFaceView: UIView {
     private let initialLabel = UILabel()
     private let cornerLabel = UILabel()
     private let unreadDot = UIView()
+    private var hourglass: HourglassView?
     private(set) var crest: AgentCrest?
     private var ironwit = false
     private var pose = FacePose.idle
-    private var unread = false
+    private var badge = FaceBadge.none
     private var seed: String?
     private var motion: FaceMotion
     private let power: Power?
@@ -223,7 +224,8 @@ final class AgentFaceView: UIView {
     }
 
     /// Wears `crest` acting out `icon`, or sitting at rest with the unread dot when nothing is
-    /// going on and something is new; a settled agent dozes. `seed` (a conversation's id) keeps two
+    /// going on and something is new; a settled agent dozes, and so does one that waits for memory,
+    /// with an hourglass in its corner. `seed` (a conversation's id) keeps two
     /// faces side by side from moving in step, and `finishedAt` lets one first shown done celebrate
     /// only if its agent has only just finished.
     func show(
@@ -231,17 +233,17 @@ final class AgentFaceView: UIView {
         finishedAt: Date? = nil
     ) {
         wear(
-            crest, ironwit: false, pose: FacePose.read(icon, settled: settled), unread: unread, seed: seed,
-            finishedAt: finishedAt)
+            crest, ironwit: false, pose: FacePose.read(icon, settled: settled),
+            badge: FaceBadge.read(icon, unread: unread), seed: seed, finishedAt: finishedAt)
     }
 
     /// Wears Ironwit, who keeps watch over the board, acting out `pose`.
     func showIronwit(_ pose: FacePose, seed: String = "ironwit") {
-        wear(nil, ironwit: true, pose: pose, unread: false, seed: seed, finishedAt: nil)
+        wear(nil, ironwit: true, pose: pose, badge: .none, seed: seed, finishedAt: nil)
     }
 
     private func wear(
-        _ crest: AgentCrest?, ironwit: Bool, pose: FacePose, unread: Bool, seed: String?, finishedAt: Date?
+        _ crest: AgentCrest?, ironwit: Bool, pose: FacePose, badge: FaceBadge, seed: String?, finishedAt: Date?
     ) {
         let seed = seed ?? crest?.name ?? ""
         if seed != self.seed {
@@ -250,17 +252,18 @@ final class AgentFaceView: UIView {
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
         let changed =
-            crest != self.crest || ironwit != self.ironwit || pose != self.pose || unread != self.unread
+            crest != self.crest || ironwit != self.ironwit || pose != self.pose || badge != self.badge
             || current == nil
-        if crest != self.crest || ironwit != self.ironwit || unread != self.unread { forgetAura() }
+        if crest != self.crest || ironwit != self.ironwit || badge != self.badge { forgetAura() }
         self.pose = pose
-        self.unread = unread
+        self.badge = badge
         self.ironwit = ironwit
         if crest != self.crest {
             self.crest = crest
             resolveInks()
         }
-        unreadDot.isHidden = !unread
+        unreadDot.isHidden = badge != .unread
+        turnHourglass()
         initialLabel.isHidden = ironwit || crest?.hero != nil
         initialLabel.text = crest?.initial ?? "·"
         cornerLabel.isHidden = ironwit || crest?.cornerInitial == nil
@@ -275,7 +278,27 @@ final class AgentFaceView: UIView {
         seed = nil
         current = nil
         forgetAura()
-        unread = false
+        badge = .none
+        turnHourglass()
+    }
+
+    /// Stands the hourglass in the face's corner while its chat waits for memory, made the first
+    /// time this face needs one.
+    private func turnHourglass() {
+        guard badge.isHourglass, let place = FacePainter.badge(badge, side: size.whole) else {
+            hourglass?.isHidden = true
+            hourglass?.runs = false
+            return
+        }
+        let mark = hourglass ?? HourglassView(side: place.mark)
+        if hourglass == nil {
+            hourglass = mark
+            mark.translatesAutoresizingMaskIntoConstraints = true
+            addSubview(mark)
+        }
+        mark.isHidden = false
+        mark.color = badge.tone.color
+        mark.runs = badge == .hourglass(runs: true)
     }
 
     /// A screen that is come back to brings all its faces into the window at once, in the first frame
@@ -337,11 +360,10 @@ final class AgentFaceView: UIView {
 
     private var hasCorner: Bool { !ironwit && (crest?.corner != nil || crest?.cornerInitial != nil) }
 
-    /// Where the face's square, the corner mark's disc and the unread dot's disc stand.
-    private var geometry: (box: CGRect, disc: CGRect?, dot: (side: CGFloat, disc: CGRect)) {
+    /// Where the face's square, the corner mark's disc and what stands in the lower corner are.
+    private var geometry: (box: CGRect, disc: CGRect?, badge: (mark: CGFloat, disc: CGRect)?) {
         let layout = FacePainter.layout(side: size.whole, corner: hasCorner)
-        let dot = FacePainter.dot(side: size.whole)
-        return (layout.box, layout.disc, (dot.dot, dot.disc))
+        return (layout.box, layout.disc, FacePainter.badge(badge, side: size.whole))
     }
 
     override func layoutSubviews() {
@@ -359,10 +381,13 @@ final class AgentFaceView: UIView {
         let disc = geometry.disc ?? FacePainter.layout(side: side, corner: true).disc ?? .zero
         cornerLabel.sizeToFit()
         cornerLabel.center = CGPoint(x: disc.midX, y: disc.midY)
-        let dot = geometry.dot
-        unreadDot.bounds = CGRect(x: 0, y: 0, width: dot.side, height: dot.side)
-        unreadDot.center = CGPoint(x: dot.disc.midX, y: dot.disc.midY)
-        unreadDot.layer.cornerRadius = dot.side / 2
+        if let badge = geometry.badge {
+            for mark in [unreadDot, hourglass].compactMap({ $0 }) {
+                mark.bounds = CGRect(x: 0, y: 0, width: badge.mark, height: badge.mark)
+                mark.center = CGPoint(x: badge.disc.midX, y: badge.disc.midY)
+            }
+            unreadDot.layer.cornerRadius = badge.mark / 2
+        }
         if needsPicture { paintNow() }
     }
 
@@ -522,7 +547,7 @@ final class AgentFaceView: UIView {
         let shift = CGAffineTransform(translationX: -place.minX, y: -place.minY)
         var painter = FacePainter(
             box: geometry.box.applying(shift), disc: geometry.disc?.applying(shift),
-            notches: unread ? [geometry.dot.disc.applying(shift)] : [],
+            notches: geometry.badge.map { [$0.disc.applying(shift)] } ?? [],
             ink: { [inks, plain = UIColor.label.cgColor] in inks[$0] ?? plain }, dark: dark)
         painter.heroShare = size.heroShare
         return painter

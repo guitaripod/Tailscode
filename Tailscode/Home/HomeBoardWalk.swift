@@ -179,13 +179,13 @@ struct HomeBoardWalk: Sendable {
         return (made.walk, made.base, threadTime() - began)
     }
 
-    /// The bookmarks Home shows: openable, not already on the board as a working or pinned chat,
+    /// The bookmarks Home shows: openable, not already on the board as a working, pending or pinned chat,
     /// and no more than the saved band holds.
     private static func savedPicks(seeds: [HomeRowSeed], input: Input) -> [SavedCard] {
         guard !input.saved.isEmpty else { return [] }
         let listed = Set(input.entries.map { key($0.profileID, $0.session.id) })
         let kept = Set(
-            seeds.filter { $0.state.isInFlight || $0.pinned }.map { key($0.entry.profileID, $0.entry.session.id) })
+            seeds.filter { $0.state.isInFlight || $0.state.isPending || $0.pinned }.map { key($0.entry.profileID, $0.entry.session.id) })
         return Array(
             input.saved.lazy
                 .filter { isOpenable($0, input: input, listed: listed) }

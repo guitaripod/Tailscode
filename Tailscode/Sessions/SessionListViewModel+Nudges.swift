@@ -43,4 +43,40 @@ extension SessionListViewModel {
         guard state?.carriesBackgroundWork == true, supportsBackgroundStop(entry) else { return nil }
         return BackgroundStop.action { stop(entry) }
     }
+
+    /// What can be done about a listed chat that waits for memory: go on now, or let the turn go.
+    /// None where it does not wait.
+    func pendingActions(for entry: SessionEntry, in state: SessionRowState?) -> [UIAction] {
+        guard state?.isPending == true, backend(for: entry) != nil else { return [] }
+        return [
+            UIAction(
+                title: PendingReading.resumeTitle, subtitle: String(localized: "Without waiting for more memory"),
+                image: UIImage(systemName: "play.fill")
+            ) { [weak self] _ in
+                Theme.Haptics.send()
+                Task { [weak self] in await self?.settlePending(entry) { try await $0.resumeInterruption(sessionID: $1) } }
+            },
+            UIAction(
+                title: PendingReading.dismissTitle,
+                subtitle: String(localized: "Nothing more happens until you write"), image: UIImage(systemName: "xmark")
+            ) { [weak self] _ in
+                Theme.Haptics.selection()
+                Task { [weak self] in await self?.settlePending(entry) { try await $0.dismissInterruption(sessionID: $1) } }
+            },
+        ]
+    }
+
+    /// Tells the chat's server what to do with the turn it set aside, then lists again so the row
+    /// says what came of it.
+    private func settlePending(
+        _ entry: SessionEntry, _ answer: (any CodingAgentBackend, String) async throws -> Void
+    ) async {
+        guard let backend = backend(for: entry) else { return }
+        do {
+            try await answer(backend, entry.session.id)
+        } catch {
+            onError?(Self.readable(error))
+        }
+        await load(fresh: true)
+    }
 }

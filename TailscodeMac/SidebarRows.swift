@@ -450,6 +450,7 @@ final class SidebarHeaderCell: NSView {
     private let title = NSTextField(labelWithString: "")
     private let fresh = NSTextField(labelWithString: "")
     private let count = NSTextField(labelWithString: "")
+    private let mark = ActivityBadgeView(pointSize: 11)
     private let clear = NSButton()
     private var onClear: (() -> Void)?
 
@@ -477,8 +478,13 @@ final class SidebarHeaderCell: NSView {
         addSubview(fresh)
         addSubview(count)
         addSubview(clear)
+        mark.isHidden = true
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(mark)
         NSLayoutConstraint.activate([
             title.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+            mark.leadingAnchor.constraint(equalTo: title.trailingAnchor, constant: 5),
+            mark.centerYAnchor.constraint(equalTo: title.centerYAnchor),
             title.topAnchor.constraint(equalTo: topAnchor, constant: 10),
             title.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
             fresh.leadingAnchor.constraint(equalTo: title.trailingAnchor, constant: 7),
@@ -512,13 +518,15 @@ final class SidebarHeaderCell: NSView {
     func configure(heading: SectionHeading) {
         apply(
             title: heading.title, count: heading.total, fresh: heading.freshLabel,
-            tint: heading.needsYou ? MacTheme.Color.warning : nil, onClear: nil)
+            tint: heading.needsYou ? MacTheme.Color.warning : nil, icon: heading.icon, onClear: nil)
         setAccessibilityLabel(heading.spoken)
     }
 
     private func apply(
-        title: String, count: Int?, fresh: String?, tint: NSColor?, onClear: (() -> Void)?
+        title: String, count: Int?, fresh: String?, tint: NSColor?, icon: ActivityIcon? = nil,
+        onClear: (() -> Void)?
     ) {
+        mark.show(icon, spoken: nil)
         self.title.textColor = tint ?? MacTheme.Color.secondaryLabel
         self.count.textColor = tint ?? MacTheme.Color.tertiaryLabel
         self.fresh.font = NSFont.systemFont(

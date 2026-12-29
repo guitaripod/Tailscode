@@ -100,6 +100,8 @@ public struct NeuralState: Sendable, Equatable {
         case .stalled:
             return NeuralState(
                 label: "stalled", tone: .attention, motion: .still, zone: waitingZone ?? .shell)
+        case .pending(let picksUp):
+            return NeuralState(label: "pending", tone: picksUp ? .live : .attention, motion: .still)
         case .retrying:
             return NeuralState(label: "retrying", tone: .attention, motion: .sweep)
         case .compacting:

@@ -11,7 +11,7 @@ struct NeuralStateTests {
         NeuralState.make(activity: activity, outcome: outcome, waitingZone: zone)
     }
 
-    @Test("every activity has an answer, and its tone and motion are the activity's own")
+    @Test("every activity has an answer, and its tone and motion are the activity's own; one that waits for memory rests")
     func everyActivity() {
         for kind in ActivityKind.everyState {
             let state = made(kind)
@@ -27,6 +27,7 @@ struct NeuralStateTests {
             case .breath: #expect(state.motion == .breath, "\(kind)")
             case .heartbeat: #expect(state.motion == .heartbeat, "\(kind)")
             case .sweep: #expect(state.motion == .sweep, "\(kind)")
+            case .hourglass: #expect(state.motion == .still, "\(kind)")
             }
         }
     }
@@ -53,7 +54,7 @@ struct NeuralStateTests {
     func wholeHead() {
         let kinds: [ActivityKind] = [
             .working, .inBackground(tasks: 1), .retrying(attempt: 1), .compacting, .queued(2),
-            .connecting, .reconnecting, .offline,
+            .connecting, .reconnecting, .offline, .pending(picksUp: true),
         ]
         for kind in kinds { #expect(made(kind).zone == nil, "\(kind)") }
     }

@@ -73,7 +73,7 @@ public enum ChatListFixture {
             effort: String, ago: TimeInterval, worked: TimeInterval?, since: TimeInterval? = nil,
             said: String? = nil, carrying: BackgroundWork? = nil,
             pull: (number: Int, checks: PullRequest.Checks?, review: PullRequest.Review?)? = nil,
-            found: WorkedPlace? = nil
+            found: WorkedPlace? = nil, pending: PendingWork? = nil
         ) -> SessionEntry {
             SessionEntry(
                 profileID: machine, profileName: machine, host: machine, backendType: .claudeCode,
@@ -91,7 +91,7 @@ public enum ChatListFixture {
                         ]
                     },
                     workedIn: found, projectIcon: found == nil ? iconID(of: project) : nil,
-                    workedSeconds: worked, turnStartedAt: since.map { now.addingTimeInterval(-$0) }))
+                    workedSeconds: worked, turnStartedAt: since.map { now.addingTimeInterval(-$0) }, pending: pending))
         }
         func row(
             _ entry: SessionEntry, unread: Bool = false, saved: Bool = false, pinned: Bool = false,
@@ -119,6 +119,11 @@ public enum ChatListFixture {
                     carrying: BackgroundWork(
                         tasks: 1, task: "cargo test --release", since: now.addingTimeInterval(-4 * minute))),
                 pinned: true),
+            row(
+                entry(
+                    "fx-pending", "Build the simulator for every platform", project: "acme-ios",
+                    on: "workshop", model: "claude-opus-5", effort: "xhigh", ago: 6 * minute, worked: 37 * minute,
+                    pending: PendingWork(since: now.addingTimeInterval(-6 * minute), bytes: 14_200_000_000))),
             row(
                 entry(
                     "fx-pinned", "Dark mode for the settings screen", project: "pulse-ios", on: "studio",

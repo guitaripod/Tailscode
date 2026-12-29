@@ -4,12 +4,13 @@ import UIKit
 
 enum HomeSection: Hashable {
     case status, schedule, machineNews, shelfBar, masters, glance, alerts, demoNudge, proInvitation, asks, usage
-    case needsYou, working, pinned, review, saved, recent
+    case needsYou, working, pending, pinned, review, saved, recent
 
     var band: SessionSection? {
         switch self {
         case .needsYou: return .needsYou
         case .working: return .working
+        case .pending: return .pending
         case .pinned: return .pinned
         case .review: return .review
         case .saved: return .saved
@@ -24,6 +25,7 @@ enum HomeSection: Hashable {
         switch section {
         case .needsYou: self = .needsYou
         case .working: self = .working
+        case .pending: self = .pending
         case .pinned: self = .pinned
         case .review: self = .review
         case .saved: self = .saved

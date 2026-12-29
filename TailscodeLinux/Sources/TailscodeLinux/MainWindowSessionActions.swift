@@ -292,6 +292,22 @@ extension MainWindow {
                 (Localized.text("Open"), nil,
                  { [weak self] in Gtk.onMain { [weak self] in self?.open(entry) } }))
         }
+        if row.state.isPending, let backend {
+            rows.append(
+                (PendingReading.resumeTitle, Localized.text("Without waiting for more memory"),
+                 { [weak self] in
+                     Gtk.onMain { [weak self] in
+                         self?.settlePending(entry, on: backend) { try await $0.resumeInterruption(sessionID: $1) }
+                     }
+                 }))
+            rows.append(
+                (PendingReading.dismissTitle, Localized.text("Nothing more happens until you write"),
+                 { [weak self] in
+                     Gtk.onMain { [weak self] in
+                         self?.settlePending(entry, on: backend) { try await $0.dismissInterruption(sessionID: $1) }
+                     }
+                 }))
+        }
         if !ChatNudge.turnOpen(entry) {
             for nudge in ChatNudge.all {
                 rows.append(

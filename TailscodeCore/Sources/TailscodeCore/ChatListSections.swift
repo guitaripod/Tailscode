@@ -132,6 +132,7 @@ public enum RecentBucket: Hashable, Sendable {
 public enum ChatListSection: Hashable, Sendable {
     case needsYou
     case working
+    case pending
     case pinned
     case review
     case saved
@@ -146,6 +147,7 @@ public enum ChatListSection: Hashable, Sendable {
         switch self {
         case .needsYou: return .needsYou
         case .working: return .working
+        case .pending: return .pending
         case .pinned: return .pinned
         case .review: return .review
         case .saved: return .saved
@@ -159,7 +161,7 @@ public enum ChatListSection: Hashable, Sendable {
         case .recent(let bucket): return bucket.title()
         case .archived: return Localized.text("ARCHIVED")
         case .day(let day): return ChatCalendarWords.heading(day)
-        case .needsYou, .working, .pinned, .review, .saved: return board?.title ?? ""
+        case .needsYou, .working, .pending, .pinned, .review, .saved: return board?.title ?? ""
         }
     }
 
@@ -168,6 +170,7 @@ public enum ChatListSection: Hashable, Sendable {
         switch self {
         case .needsYou: return "needs"
         case .working: return "working"
+        case .pending: return "pending"
         case .pinned: return "pinned"
         case .review: return "review"
         case .saved: return "saved"
@@ -187,7 +190,7 @@ public enum ChatListSection: Hashable, Sendable {
 /// What a section's heading says beside its name.
 ///
 /// A heading counted its rows, and "RECENT 1800" is a number nobody acts on. The sections a
-/// person steers by keep their totals, because how many agents are waiting or working, and how
+/// person steers by keep their totals, because how many agents are waiting, working or held up, and how
 /// many pull requests are out, is the reading of the whole fleet. Every other heading says only how many of its rows are new, and
 /// says nothing when none are, so a figure beside a heading always means there is something to do.
 public struct SectionHeading: Equatable, Sendable {
@@ -200,7 +203,7 @@ public struct SectionHeading: Equatable, Sendable {
         self.section = section
         self.title = section.title
         switch section {
-        case .needsYou, .working, .review:
+        case .needsYou, .working, .pending, .review:
             self.total = rows
             self.fresh = 0
         case .pinned, .saved, .recent, .archived, .day:
@@ -217,6 +220,9 @@ public struct SectionHeading: Equatable, Sendable {
     }
 
     public var needsYou: Bool { section == .needsYou }
+
+    /// The mark that follows the heading's name: the running hourglass over the chats that wait for memory.
+    public var icon: ActivityIcon? { section == .pending ? ActivityKind.pending(picksUp: true).icon : nil }
 
     /// "2 new", or nil when the heading has nothing new under it.
     public var freshLabel: String? {
@@ -260,7 +266,7 @@ public struct ChatListGrouping: Equatable, Sendable {
 
 /// The full chat list in the order it is drawn: `groupIntoSections`, with RECENT filed by when.
 ///
-/// Home's board keeps the five bands and its own limits; this is for a list that holds every chat.
+/// Home's board keeps its bands and its own limits; this is for a list that holds every chat.
 /// Rows keep the order the listing gave them inside each landmark, which is newest first, so a
 /// chat never moves between two draws unless it moved. Oldest first turns RECENT round, the
 /// landmarks and the rows under each, and leaves the sections above it as they are: what is
@@ -276,6 +282,7 @@ public func groupIntoListSections(
         switch section {
         case .needsYou: out.append((.needsYou, members))
         case .working: out.append((.working, members))
+        case .pending: out.append((.pending, members))
         case .pinned: out.append((.pinned, members))
         case .review: out.append((.review, members))
         case .saved: out.append((.saved, members))

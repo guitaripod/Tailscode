@@ -146,6 +146,7 @@ extension MatrixStylesheet {
         .clean-receipt-icon { color: \(accent); }
         .clean-receipt-words { font-size: 20px; font-weight: 800; font-feature-settings: "tnum"; }
         .card-interrupted { border-left: 2px solid \(warn); }
+        .card-interrupted.card-waiting { border-left-color: \(accent); }
         .card-retry { border-left: 2px solid \(warn); }
         .card-revert { border-left: 2px solid \(warn); }
         .card-background { border-left: 2px solid \(accent); }
