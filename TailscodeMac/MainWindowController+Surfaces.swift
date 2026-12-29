@@ -57,7 +57,9 @@ extension MainWindowController {
         case "updates": presentUpdates()
         case "model-setup": YourModelSetupSheet.present(on: window)
         case "preferences", "prefs":
-            presentPreferences(page: parts.count > 1 ? PreferencesWindow.page(named: parts[1]) : nil)
+            let place = parts.dropFirst().first?.split(separator: ":", maxSplits: 1).map(String.init) ?? []
+            presentPreferences(page: place.first.flatMap(PreferencesWindow.page(named:)))
+            preferencesWindow?.picturedRow = place.count > 1 ? place[1] : nil
         case "icons": openAvatarsFixture(parts.count > 1 ? parts[1] : "")
         case "typesize", "type": presentPreferences(typeSize: true)
         case "analytics": presentAnalytics()

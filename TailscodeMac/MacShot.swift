@@ -141,7 +141,10 @@ enum MacShot {
                 try? await Task.sleep(for: .milliseconds(500))
             }
             if let treePath { dumpTree(to: treePath) }
-            for window in NSApp.windows { (window.windowController as? JournalWindowController)?.sitForPicture(scale: max(scale, 2)) }
+            for window in NSApp.windows {
+                (window.windowController as? JournalWindowController)?.sitForPicture(scale: max(scale, 2))
+                (window.windowController as? PreferencesWindow)?.sitForPicture()
+            }
             if let path { capture(to: path) }
             exit(0)
         }

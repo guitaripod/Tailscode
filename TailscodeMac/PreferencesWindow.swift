@@ -57,6 +57,9 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     weak var typeSection: TypeSettingsView?
     weak var chatListSection: NSStackView?
     private var shell: SettingsShell?
+    /// The row or section a picture is of, by the words on it, so a page taller than the screen can
+    /// be photographed anywhere: `--open "preferences:conversation:Transcript"`.
+    var picturedRow: String?
     /// The page being drawn, so its sections are remembered folded under its own name.
     var buildingPane: String?
     let watchAccounts = NSStackView()
@@ -201,6 +204,24 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         window?.contentView?.layoutSubtreeIfNeeded()
         guard let typeSection else { return }
         typeSection.scrollToVisible(typeSection.bounds)
+    }
+
+    /// Puts ``picturedRow`` at the top of the open page once the window has its final size, since
+    /// a page flows its sections again at each width.
+    func sitForPicture() {
+        guard let picturedRow, let content = window?.contentView else { return }
+        content.layoutSubtreeIfNeeded()
+        guard let label = Self.label(saying: picturedRow, in: content),
+            let page = label.enclosingScrollView?.documentView
+        else { return }
+        let row = label.convert(label.bounds, to: page)
+        page.scroll(NSPoint(x: 0, y: page.isFlipped ? row.minY : row.maxY))
+        content.layoutSubtreeIfNeeded()
+    }
+
+    private static func label(saying words: String, in view: NSView) -> NSTextField? {
+        if let label = view as? NSTextField, label.stringValue == words { return label }
+        return view.subviews.lazy.compactMap { Self.label(saying: words, in: $0) }.first
     }
 
     /// Puts freshly made pages in the window without moving the window: replacing a window's
