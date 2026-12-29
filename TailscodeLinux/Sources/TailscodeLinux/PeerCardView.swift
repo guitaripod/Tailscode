@@ -19,15 +19,23 @@ enum PeerCardView {
         return stack(runs, key: key, context: context)
     }
 
-    /// The runs this page of the transcript has no call for, after its last message.
+    /// The runs this page of the transcript has no call for: the ones begun in the turn a row stands
+    /// at the end of, or after the last message.
     static func unseated(key: String, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
-        stack(context.peerSeating.unseated, key: key, context: context)
+        stack(unseatedRuns(key, in: context.peerSeating), key: key, context: context)
+    }
+
+    static let unseatedKey = "peers:unseated"
+
+    static func unseatedRuns(_ key: String, in seating: PeerSeating) -> [PeerRun] {
+        key == unseatedKey ? seating.unseated : seating.placed(at: key)
     }
 
     private static func stack(_ runs: [PeerRun], key: String, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
-        let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
+        let lines = runs.allSatisfy { PeerReading.isLine($0, open: context.isExpanded(key + ":" + $0.run)) }
+        let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: lines ? 0 : 6)
         Gtk.addClass(column, "peer-stack")
-        Gtk.margins(column, top: 4, bottom: 4)
+        if !lines { Gtk.margins(column, top: 4, bottom: 4) }
         guard runs.count > inlineLimit else {
             for run in runs { gtk_box_append(ptr(column), card(run, key: key, context: context)) }
             return column
@@ -71,12 +79,11 @@ enum PeerCardView {
 
     /// One run: the header and its one line, opening to its last steps, its answer and its files.
     static func card(_ run: PeerRun, key: String, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
-        let settled = run.state.isSettled
+        guard !run.state.isSettled else { return outcome(run, key: key, context: context) }
         let cardKey = key + ":" + run.run
         let box = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
         Gtk.addClass(box, "peer-card")
         if run.state == .waitsForPerson { Gtk.addClass(box, "peer-card-waits") }
-        if settled { Gtk.addClass(box, "peer-card-settled") }
         gtk_widget_set_name(box, "peer-card:" + run.run)
         let header = self.header(run, context: context)
         let toggle = context.onToggle
@@ -97,6 +104,106 @@ enum PeerCardView {
         if let question = run.question, !question.isEmpty { gtk_box_append(ptr(box), quoted(question)) }
         if let line = line(run, context: context) { gtk_box_append(ptr(box), line) }
         return box
+    }
+
+    /// A run that is over, in one flat line: its face, its name, what came of it and how long it took,
+    /// with the change it handed in under that. Opened, it is the card again.
+    private static func outcome(_ run: PeerRun, key: String, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
+        let cardKey = key + ":" + run.run
+        let expanded = context.isExpanded(cardKey)
+        let box = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        Gtk.addClass(box, "peer-card-settled")
+        gtk_widget_set_name(box, "peer-card:" + run.run)
+        let parts = outcomeHeader(run, context: context)
+        let dress = OutcomeDress(box: UInt(bitPattern: box), folded: parts.folded, opened: parts.opened)
+        dress.wear(open: expanded)
+        let toggle = context.onToggle
+        let reveal = context.revealRow
+        let request = context.requestPeerSteps
+        let disclosure = Gtk.disclosure(
+            header: parts.row, expanded: expanded,
+            onToggle: { open, bits in
+                dress.wear(open: open)
+                toggle?(cardKey, open)
+                if open { reveal?(bits) }
+                if open, context.peerSteps[run.run] == nil { request?(run) }
+            }
+        ) {
+            if context.isExpanded(cardKey), context.peerSteps[run.run] == nil { request?(run) }
+            let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
+            if let question = run.question, !question.isEmpty { gtk_box_append(ptr(column), quoted(question)) }
+            if let words = PeerReading.line(run, now: context.liveNow), !words.isEmpty {
+                let label = Gtk.label(words, css: run.state == .failed ? "peer-failure" : "peer-headline", wrap: true)
+                gtk_box_append(ptr(column), label)
+            }
+            gtk_box_append(ptr(column), body(run, context: context))
+            return column
+        }
+        gtk_box_append(ptr(box), disclosure)
+        if let facts = facts(run, context: context) {
+            Gtk.margins(facts, leading: 42)
+            gtk_box_append(ptr(box), facts)
+        }
+        return box
+    }
+
+    /// The parts of a finished run's line that change as it opens, by their addresses: the words that
+    /// fold away and the machine and role a card has.
+    private struct OutcomeDress: Sendable {
+        let box: UInt
+        let folded: [UInt]
+        let opened: [UInt]
+
+        func wear(open: Bool) {
+            for (bits, shows) in folded.map({ ($0, !open) }) + opened.map({ ($0, open) }) {
+                guard let raw = UnsafeMutableRawPointer(bitPattern: bits) else { continue }
+                gtk_widget_set_visible(ptr(raw), shows ? 1 : 0)
+            }
+            guard let raw = UnsafeMutableRawPointer(bitPattern: box) else { return }
+            if open {
+                gtk_widget_add_css_class(ptr(raw), "peer-card")
+            } else {
+                gtk_widget_remove_css_class(ptr(raw), "peer-card")
+            }
+        }
+    }
+
+    private static func outcomeHeader(_ run: PeerRun, context: TranscriptContext) -> (
+        row: UnsafeMutablePointer<GtkWidget>, folded: [UInt], opened: [UInt]
+    ) {
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        gtk_box_append(ptr(row), face(run))
+        let name = Gtk.label(run.name, css: "peer-name", selectable: false)
+        if run.chat != nil {
+            gtk_label_set_max_width_chars(op(name), 36)
+            Tip.set(name, run.name)
+        }
+        gtk_box_append(ptr(row), name)
+        let away = run.server != context.peerHome
+        var opened: [UInt] = []
+        if away || run.chat == nil {
+            let machine = Gtk.label(run.machine, css: "peer-machine", selectable: false)
+            gtk_box_append(ptr(row), machine)
+            if !away { opened.append(UInt(bitPattern: machine)) }
+        }
+        if run.chat == nil {
+            let role = Gtk.label(PeerReading.role(run.role).uppercased(), css: "peer-role", selectable: false)
+            gtk_widget_set_valign(role, GTK_ALIGN_CENTER)
+            gtk_box_append(ptr(row), role)
+            opened.append(UInt(bitPattern: role))
+        }
+        let words = PeerReading.outcome(run, now: context.liveNow)
+        let said = Gtk.label(words, css: "peer-outcome", selectable: false)
+        if run.state == .failed { Gtk.addClass(said, "peer-outcome-failed") }
+        gtk_widget_set_hexpand(said, 1)
+        Tip.set(said, words)
+        gtk_box_append(ptr(row), said)
+        let spacer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        gtk_widget_set_hexpand(spacer, 1)
+        gtk_box_append(ptr(row), spacer)
+        opened.append(UInt(bitPattern: spacer))
+        gtk_box_append(ptr(row), Gtk.word(clockWords(run, now: context.liveNow), css: "peer-clock"))
+        return (row, [UInt(bitPattern: said)], opened)
     }
 
     /// What was asked, set off by a rule: up to three lines, and the whole of it for a pointer that
@@ -186,10 +293,6 @@ enum PeerCardView {
             return ask(run, context: context)
         case .working:
             return working(run, context: context)
-        case .done:
-            return done(run, context: context)
-        case .failed:
-            return PeerReading.line(run, now: context.liveNow).map { Gtk.label($0, css: "peer-failure", selectable: true) }
         default:
             return PeerReading.line(run, now: context.liveNow).map { Gtk.label($0, css: "peer-line", selectable: false) }
         }
@@ -248,14 +351,8 @@ enum PeerCardView {
         return column
     }
 
-    /// The headline, then the change, each check, and what applying it did.
-    private static func done(_ run: PeerRun, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget>? {
-        let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
-        if let headline = run.headline, !headline.isEmpty {
-            let label = Gtk.label(headline, css: "peer-headline", selectable: true)
-            gtk_label_set_wrap(op(label), 1)
-            gtk_box_append(ptr(column), label)
-        }
+    /// The change, each check, and what applying it did, on one line; nil for a run with none of them.
+    private static func facts(_ run: PeerRun, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget>? {
         let facts = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
         if let files = run.files, !files.files.isEmpty {
             gtk_box_append(ptr(facts), Gtk.label("+\(files.added)", css: "peer-added", selectable: false))
@@ -276,8 +373,7 @@ enum PeerCardView {
         if let ran = PeerReading.ran(run) {
             gtk_box_append(ptr(facts), Gtk.label(ran, css: "peer-line", selectable: false))
         }
-        if gtk_widget_get_first_child(facts) != nil { gtk_box_append(ptr(column), facts) }
-        return gtk_widget_get_first_child(column) == nil ? nil : column
+        return gtk_widget_get_first_child(facts) == nil ? nil : facts
     }
 
     private static func verdictMark(_ check: PeerCheck) -> String {

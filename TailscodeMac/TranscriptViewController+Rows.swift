@@ -85,7 +85,8 @@ extension TranscriptViewController {
         rowViews.removeSubrange(index...)
         renderedRows.removeSubrange(index...)
         let limit = rowLimit
-        let rows = lastState.map { docked(echoed(lastFullRows), state: $0) } ?? echoed(lastFullRows)
+        let own = withPeerRows(lastFullRows)
+        let rows = lastState.map { docked(echoed(own), state: $0) } ?? echoed(own)
         applyRows(rows.count > limit ? Array(rows.suffix(limit)) : rows)
     }
 
@@ -137,7 +138,7 @@ extension TranscriptViewController {
                         self.apply(state: state, rows: self.lastFullRows)
                     } else {
                         let limit = self.rowLimit
-                        let rows = self.echoed(self.lastFullRows)
+                        let rows = self.echoed(self.withPeerRows(self.lastFullRows))
                         self.applyRows(rows.count > limit ? Array(rows.suffix(limit)) : rows)
                     }
                 }

@@ -28,6 +28,10 @@ extension DemoWorld {
                 lastWords: "Parsing the tile table twice was most of it: the loader is 3.1× faster now.",
                 askedBy: PeerAskedBy(
                     machine: "studio", sessionID: swarmSessionID, title: swarmTitle, model: swarmLead, run: "astra#1")),
+            AgentSession(
+                id: swarmPastID, agentType: .claudeCode, title: "Dictation drops the last word",
+                directory: "/Users/demo/dev/pulse-server", createdAt: ago(3_000), updatedAt: ago(60),
+                model: "claude-sonnet-5", reasoningEffort: "medium", lastWords: "The flag is gone and the last word is back."),
         ]
     }
 
@@ -35,6 +39,7 @@ extension DemoWorld {
         guard swarmDemoEnabled else { return [:] }
         return [
             swarmSessionID: swarmLeadScript,
+            swarmPastID: swarmPastScript,
             "demo-swarm-astra": [
                 step(user("c7p1", .claudeCode, swarmPeerTask, at: ago(1_150))),
                 step(assistant("c7p2", .claudeCode, at: ago(700), model: "claude-sonnet-5", parts: [
@@ -107,6 +112,51 @@ extension DemoWorld {
         ]
     }
 
+    /// A chat whose runs are long over, with two messages of the person's since: what a run leaves
+    /// behind once the talk has moved on. Two were begun by a tool of another name, as an agent that
+    /// reaches its tools through one of its own begins them, and no call names the third.
+    public static let swarmPastID = "demo-swarm-past"
+
+    private static var swarmPastScript: [MockScriptStep] {
+        func said(_ id: String, _ seconds: TimeInterval, _ words: String) -> MockScriptStep {
+            step(assistant(id, .claudeCode, at: ago(seconds), model: "claude-sonnet-5", parts: [
+                MessagePart(id: "t", kind: .text(words))
+            ]))
+        }
+        return [
+            step(user("c8u1", .claudeCode, "Dictation drops the last word since yesterday. Have two of Opus look into it.", at: ago(2_900))),
+            step(assistant("c8a1", .claudeCode, at: ago(2_890), model: "claude-sonnet-5", parts: [
+                MessagePart(id: "s", kind: .tool(ToolCall(
+                    id: "c8start", name: "Bash", status: .completed,
+                    input: .object(["command": .string("Starting diagnosis peer runs")]),
+                    output: "opus#1 started on homelab (work).\nopus#2 started on homelab (work).\nResults come back by themselves."))),
+                MessagePart(id: "t", kind: .text(
+                    "Both point at the same flag: `-vsync` was passed twice, so the last buffer never left the recorder.")),
+            ])),
+            step(user("c8u2", .claudeCode, "Is anything else reading that buffer?", at: ago(1_900))),
+            said("c8a2", 1_890, "Only the level meter, and it copies what it needs before the recorder lets go."),
+            step(user("c8u3", .claudeCode, "Then take the flag out.", at: ago(900))),
+            said("c8a3", 890, "The flag is gone and the last word is back. The recorder's tests pass."),
+        ]
+    }
+
+    static var swarmPastRuns: [SubagentSummary] {
+        func opus(_ run: String, _ seconds: TimeInterval, _ headline: String) -> PeerRun {
+            PeerRun(
+                run: run, handle: "opus", name: "Opus", role: .work, model: "claude-opus-4-8", machine: "homelab",
+                server: "demo-opencode", state: .done, headline: headline, spendUSD: 0.32, startedAt: ago(2_885),
+                settledAt: ago(2_885 - seconds))
+        }
+        let haiku = PeerRun(
+            run: "haiku#1", handle: "haiku", name: "Haiku", role: .ask, model: "claude-haiku-4-5", machine: "studio",
+            server: "demo-claude", state: .done, headline: "The level meter is the only other reader.", spendUSD: 0.01,
+            startedAt: ago(1_880), settledAt: ago(1_850))
+        return summaries([
+            opus("opus#1", 128, "The recorder is what drops it: `-vsync` is passed twice and the last buffer is never flushed."),
+            opus("opus#2", 91, "The words are whole until the recorder, so the model is not at fault."), haiku,
+        ])
+    }
+
     static var swarmRuns: [SubagentSummary] {
         let lead = ago(1_190)
         let later = ago(300)
@@ -156,7 +206,11 @@ extension DemoWorld {
                 run: "neon#2", handle: "neon", name: "Neon", role: .check, model: "opencode/opencode/neon", machine: "studio",
                 server: "demo-claude", state: .waitingForChange, startedAt: later),
         ]
-        return runs.map { run in
+        return summaries(runs)
+    }
+
+    private static func summaries(_ runs: [PeerRun]) -> [SubagentSummary] {
+        runs.map { run in
             SubagentSummary(
                 id: "peer:" + run.run, title: run.name, agentType: "peer", updatedAt: run.settledAt ?? now,
                 isActive: !run.state.isSettled, isCompleted: run.state == .done, startedAt: run.startedAt,

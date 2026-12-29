@@ -6,15 +6,62 @@ import Foundation
 /// told its call's id, so the transcript is read for it: a finished call names its runs in its
 /// answer (`astra#1 started on arch (work).`), and a run no answer names yet belongs to the newest
 /// call still going that begins its kind. A question to another chat sits at its `chat_ask` call the
-/// same way (docs/chat-links.md). A run no call here names, while no call is going, began at a call this page
-/// of the transcript does not hold.
+/// same way (docs/chat-links.md). An agent that reaches its tools through one of its own (Oh My Pi writes
+/// to `xd://mcp__tailscode_peer_start`) sends the call under that tool's name, so a call is known by what
+/// it answered as well.
+///
+/// A run no call here names stands at the end of the turn it began in, so nothing a person says later
+/// has it under it. One that began before this page of the transcript is on the page that holds it.
 public struct PeerSeating: Sendable, Hashable {
     /// The runs each `peer_start` call began, in the order the call started them.
     public var byCall: [String: [PeerRun]]
-    /// Runs whose call this transcript does not hold, drawn after the last message.
+    /// Runs no call here names, by the person's message that came after the turn they began in, each
+    /// drawn over that message.
+    public var beforePrompt: [String: [PeerRun]]
+    /// The ones that belong after the last message: begun in the turn that is the newest, or waiting
+    /// for the person.
     public var unseated: [PeerRun]
 
-    public static let empty = PeerSeating(byCall: [:], unseated: [])
+    public init(byCall: [String: [PeerRun]] = [:], beforePrompt: [String: [PeerRun]] = [:], unseated: [PeerRun] = []) {
+        self.byCall = byCall
+        self.beforePrompt = beforePrompt
+        self.unseated = unseated
+    }
+
+    public static let empty = PeerSeating()
+
+    /// The key of the row the runs of `beforePrompt` stand in, and the id of its stand-in call.
+    public static func key(before prompt: String) -> String { placedKey + prompt }
+
+    /// The runs a stand-in call's row draws.
+    public func placed(at key: String) -> [PeerRun] {
+        guard key.hasPrefix(Self.placedKey) else { return [] }
+        return beforePrompt[String(key.dropFirst(Self.placedKey.count))] ?? []
+    }
+
+    /// `rows` with a row for each run that stands over a person's message, wherever that message is
+    /// among them, and over the rule or the heading that opens its turn. Rows it put there before are
+    /// taken out first, so the same rows can come again.
+    public func placing<Row>(in rows: [Row], key: (Row) -> String, make: (String) -> Row) -> [Row] {
+        let bare = rows.contains { key($0).hasPrefix(Self.placedKey) } ? rows.filter { !key($0).hasPrefix(Self.placedKey) } : rows
+        guard !beforePrompt.isEmpty else { return bare }
+        var left = Set(beforePrompt.keys)
+        var placed: [Row] = []
+        placed.reserveCapacity(bare.count + left.count)
+        for row in bare {
+            if !left.isEmpty {
+                let own = key(row)
+                if let message = left.first(where: { own.hasPrefix($0 + ":") || own.hasSuffix(":" + $0) }) {
+                    left.remove(message)
+                    placed.append(make(Self.key(before: message)))
+                }
+            }
+            placed.append(row)
+        }
+        return placed
+    }
+
+    private static let placedKey = "peers:before:"
 }
 
 public enum PeerSeat {
@@ -30,8 +77,34 @@ public enum PeerSeat {
         return tools.first { lowered == $0 || lowered.hasSuffix("_" + $0) }
     }
 
-    /// Whether a call starts peer runs or asks another chat, so a card sits under it.
-    public static func starts(_ call: ToolCall) -> Bool { startsRuns(tool(call.name)) }
+    /// Whether a call starts peer runs or asks another chat, so a card sits under it. Asked of every
+    /// call in a transcript, so an answer is read no further than its opening.
+    public static func starts(_ call: ToolCall) -> Bool { startsRuns(tool(call.name)) || !begun(by: call).isEmpty }
+
+    /// The runs a call says it started, a line each and first of all: `astra#1 started on arch (work).`
+    /// A log or a transcript that quotes such a line does not open with it.
+    static func begun(by call: ToolCall) -> [String] {
+        guard let output = call.output, output.utf8.prefix(80).contains(UInt8(ascii: "#")) else { return [] }
+        var runs: [String] = []
+        for line in String(output.prefix(1_200)).split(separator: "\n") {
+            guard let run = begun(in: line) else { break }
+            runs.append(run)
+        }
+        return runs
+    }
+
+    private static func begun(in line: Substring) -> String? {
+        guard let space = line.firstIndex(of: " ") else { return nil }
+        let run = line[..<space]
+        let says = line[space...]
+        guard let mark = run.lastIndex(of: "#"), mark != run.startIndex, mark != run.index(before: run.endIndex),
+            run[run.index(after: mark)...].allSatisfy(\.isNumber),
+            run[..<mark].allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "." || $0 == "_" })
+        else { return nil }
+        let started = says.hasPrefix(" started on ") && says.hasSuffix(").")
+        guard started || says.hasPrefix(" could not start: ") || says.hasPrefix(" waits for ") else { return nil }
+        return String(run)
+    }
 
     private static func startsRuns(_ tool: String?) -> Bool { tool == "peer_start" || tool == "chat_ask" }
 
@@ -85,15 +158,17 @@ public enum PeerSeat {
         Set(runs.filter { $0.speaks == true && $0.state == .waitsForPerson }.map(\.run))
     }
 
-    /// Each run seated at its call, from the calls in transcript order.
-    public static func seat(_ runs: [PeerRun], calls: [ToolCall]) -> PeerSeating {
-        let starts = calls.filter(starts)
+    /// Each run seated at its call, from the calls in transcript order, and a run no call names in the
+    /// turn of `messages` it began in.
+    public static func seat(_ runs: [PeerRun], calls: [ToolCall], in messages: [ChatMessage] = []) -> PeerSeating {
         guard !runs.isEmpty else { return .empty }
-        guard !starts.isEmpty else { return PeerSeating(byCall: [:], unseated: runs) }
+        let starts = calls.filter(starts)
+        let begun = Dictionary(
+            starts.flatMap { call in self.begun(by: call).map { ($0, call) } }, uniquingKeysWith: { first, _ in first })
         var seating = PeerSeating.empty
         var waiting: [PeerRun] = []
         for run in runs {
-            if let call = starts.last(where: { names($0, run.run) }) {
+            if let call = begun[run.run] ?? starts.last(where: { names($0, run.run) }) {
                 seating.byCall[call.id, default: []].append(run)
             } else {
                 waiting.append(run)
@@ -104,13 +179,42 @@ public enum PeerSeat {
             if let call = going.last(where: { takes($0, run) }) {
                 seating.byCall[call.id, default: []].append(run)
             } else {
-                seating.unseated.append(run)
+                place(run, among: messages, in: &seating)
             }
         }
         for (call, seated) in seating.byCall {
             seating.byCall[call] = seated.sorted { ($0.startedAt, $0.run) < ($1.startedAt, $1.run) }
         }
         return seating
+    }
+
+    /// Puts a run no call names where it began. One that waits for the person stays at the end, where
+    /// the person is, and so does a guest, which is only carded while something keeps it.
+    private static func place(_ run: PeerRun, among messages: [ChatMessage], in seating: inout PeerSeating) {
+        guard run.speaks != true, !PeerReading.floats(run), let first = messages.first else {
+            return seating.unseated.append(run)
+        }
+        guard run.startedAt >= first.createdAt else {
+            if !run.state.isSettled { seating.unseated.append(run) }
+            return
+        }
+        if let next = messages.first(where: { $0.createdAt > run.startedAt && isPrompt($0) }) {
+            seating.beforePrompt[next.id, default: []].append(run)
+        } else {
+            seating.unseated.append(run)
+        }
+    }
+
+    /// Whether a message is one of the person's that a transcript draws, so a row can stand over it.
+    private static func isPrompt(_ message: ChatMessage) -> Bool {
+        guard message.role == .user, !message.handsFloorOver else { return false }
+        return message.parts.contains { part in
+            switch part.kind {
+            case .text(let words): return words.contains { !$0.isWhitespace }
+            case .file: return true
+            default: return false
+            }
+        }
     }
 
     /// Whether a call still going may be the one that began a run: a question belongs to the ask

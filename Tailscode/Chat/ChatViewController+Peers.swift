@@ -14,7 +14,8 @@ extension ChatViewController {
         let runs = PeerSeat.carded(agents.compactMap(\.peer))
         composer.leadName = runs.isEmpty ? nil : leadWord
         guard !runs.isEmpty else { return }
-        placement.peers = PeerSeat.seat(runs, calls: segmentMemo.scans.peerStarts(in: messages))
+        placement.peers = PeerSeat.seat(
+            runs, calls: segmentMemo.scans.peerStarts(in: messages), in: messages)
         let lead = leadWord
         let leadModel = viewModel.displayedModel?.modelID ?? ""
         for agent in agents {

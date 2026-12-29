@@ -193,6 +193,10 @@ extension SelfTest {
                 if !Gtk.hasDisplay { report("guests: no display"); exit(2) }
                 MatrixTheme.install()
                 report("guests: \(try checkGuests()) claims hold")
+            case "peers":
+                if !Gtk.hasDisplay { report("peers: no display"); exit(2) }
+                MatrixTheme.install()
+                report("peers: \(try checkPeers()) claims hold")
             case "paste": report("folded paste: \(try checkFoldedPaste()) claims hold")
             case "send": report("send moment: \(try checkSendMoment()) claims hold")
             case "workflow":

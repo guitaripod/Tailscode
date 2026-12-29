@@ -12,7 +12,8 @@ enum PeerRowView {
     static let unseatedID = "peers:unseated"
 
     static func make(_ call: ToolCall, key: String, context: TranscriptContext) -> NSView {
-        let runs = call.id == unseatedID ? context.peerSeating.unseated : (context.peerSeating.byCall[call.id] ?? [])
+        let runs = self.runs(of: call.id, in: context.peerSeating)
+        if runs.isEmpty, PeerSeat.tool(call.name) == nil { return ToolRowView.make(call, key: key, context: context) }
         let stack = FillingStack()
         stack.spacing = MacTheme.Spacing.xs
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -22,6 +23,10 @@ enum PeerRowView {
         }
         for view in cards(runs, groupKey: call.id, context: context) { stack.addArrangedSubview(view) }
         return stack
+    }
+
+    private static func runs(of id: String, in seating: PeerSeating) -> [PeerRun] {
+        id == unseatedID ? seating.unseated : seating.byCall[id] ?? seating.placed(at: id)
     }
 
     /// The cards in their order, the group row standing for the ones that do not float when there
@@ -128,7 +133,8 @@ final class PeerGroupView: NSView {
 /// One run's card: who it is and where, what it is doing in one line, and what came of it, at one
 /// height while it works so the transcript does not jump (docs/model-swarm.md §7.1). A question to
 /// another of the person's chats is the same card, with both chats' faces joined by a thread and the
-/// question over its line (docs/chat-links.md §4.3).
+/// question over its line (docs/chat-links.md §4.3). A run that is over is one flat line, its face,
+/// its name and what came of it, and opens to the card.
 @MainActor
 final class PeerCardView: NSView {
     let run: PeerRun
@@ -140,9 +146,67 @@ final class PeerCardView: NSView {
     init(run: PeerRun, context: TranscriptContext) {
         self.run = run
         self.context = context
-        mark = PeerInk.mark(model: run.model, name: run.faceName, side: 18)
+        mark = PeerInk.mark(model: run.model, name: run.faceName, side: Self.side)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
+        setAccessibilityElement(true)
+        setAccessibilityRole(.group)
+        setAccessibilityLabel(spoken)
+        if PeerReading.isLine(run, open: context.openPeers.contains(run.run)) {
+            hold(outcome())
+        } else {
+            hold(card(in: context))
+        }
+    }
+
+    private func hold(_ view: NSView) {
+        addSubview(view)
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: trailingAnchor),
+            view.topAnchor.constraint(equalTo: topAnchor),
+            view.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+    }
+
+    /// The run in one flat line, and under it the change it handed in, where it did.
+    private func outcome() -> NSView {
+        let name = RowKit.label(run.name, font: MacTheme.Ramp.font(.cardTitle), color: MacTheme.Color.label)
+        name.toolTip = run.name
+        let words = PeerReading.outcome(run, now: Date())
+        let said = RowKit.label(
+            words, font: MacTheme.Ramp.font(.cardBody),
+            color: run.state == .failed ? MacTheme.Color.danger : MacTheme.Color.secondaryLabel)
+        said.toolTip = words
+        said.setContentHuggingPriority(.defaultLow - 1, for: .horizontal)
+        said.setContentCompressionResistancePriority(.defaultLow - 1, for: .horizontal)
+        clock.stringValue = clockWords
+        clock.font = MacTheme.Ramp.font(.rowMeta)
+        clock.textColor = MacTheme.Color.tertiaryLabel
+        var views: [NSView] = [mark, name]
+        if run.server != context?.peerHome {
+            views.append(RowKit.label(run.machine, font: MacTheme.Ramp.font(.rowMeta), color: MacTheme.Color.secondaryLabel))
+        }
+        let line = NSStackView(views: views + [said, clock])
+        line.orientation = .horizontal
+        line.alignment = .centerY
+        line.spacing = MacTheme.Spacing.s
+        line.translatesAutoresizingMaskIntoConstraints = false
+        if run.chat != nil { name.widthAnchor.constraint(lessThanOrEqualTo: line.widthAnchor, multiplier: 0.45).isActive = true }
+        let press = PressSurface(content: line, minHeight: Self.lineHeight)
+        press.onPress = { [weak self] in self?.toggle() }
+        guard let facts = factsLine() else { return press }
+        let column = FillingStack()
+        column.spacing = 0
+        column.addArrangedSubview(press)
+        column.addArrangedSubview(RowKit.inset(facts, leading: Self.side + MacTheme.Spacing.s))
+        return column
+    }
+
+    private static let side: CGFloat = 18
+    private static let lineHeight: CGFloat = 26
+
+    private func card(in context: TranscriptContext) -> NSView {
         let body = FillingStack()
         body.spacing = 6
         body.edgeInsets = NSEdgeInsets(top: 9, left: 11, bottom: 10, right: 11)
@@ -158,16 +222,7 @@ final class PeerCardView: NSView {
             around: body, cornerRadius: CGFloat(ChatChrome.Radius.card), fill: MacTheme.Color.subagentBackground,
             edge: waits ? MacTheme.Color.warning : nil)
         if waits { card.layer?.borderWidth = 1.5 }
-        addSubview(card)
-        NSLayoutConstraint.activate([
-            card.leadingAnchor.constraint(equalTo: leadingAnchor),
-            card.trailingAnchor.constraint(equalTo: trailingAnchor),
-            card.topAnchor.constraint(equalTo: topAnchor),
-            card.bottomAnchor.constraint(equalTo: bottomAnchor),
-        ])
-        setAccessibilityElement(true)
-        setAccessibilityRole(.group)
-        setAccessibilityLabel(spoken)
+        return card
     }
 
     @available(*, unavailable)
@@ -180,7 +235,7 @@ final class PeerCardView: NSView {
             return [PeerReading.asking(run), run.question, PeerReading.line(run, now: Date())].compactMap { $0 }
                 .joined(separator: ". ")
         }
-        return         [run.name, run.machine, PeerReading.role(run.role), PeerReading.line(run, now: Date())].compactMap { $0 }
+        return [run.name, run.machine, PeerReading.role(run.role), PeerReading.line(run, now: Date())].compactMap { $0 }
             .joined(separator: ", ")
     }
 
@@ -336,7 +391,7 @@ final class PeerCardView: NSView {
             return asking()
         case .done:
             var views: [NSView] = []
-            if let headline = run.headline {
+            if let headline = PeerReading.headline(run) {
                 let label = RowKit.wrapping(headline, font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.label)
                 label.maximumNumberOfLines = 2
                 label.lineBreakMode = .byTruncatingTail

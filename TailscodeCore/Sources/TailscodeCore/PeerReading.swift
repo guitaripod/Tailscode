@@ -63,7 +63,7 @@ public enum PeerReading {
         case .checking:
             return Localized.text("With its checkers")
         case .done:
-            return run.headline
+            return headline(run)
         case .failed:
             if let refusal = run.refusal, refusal.kind != .other {
                 return Self.refusal(refusal, machine: run.machine, now: now)
@@ -72,6 +72,21 @@ public enum PeerReading {
         case .stopped:
             return run.failure ?? Localized.text("Stopped")
         }
+    }
+
+    /// What came of a run, as words: its answer is markdown and a card's line is not.
+    public static func headline(_ run: PeerRun) -> String? {
+        guard let headline = run.headline.map(NoticeWords.plain), !headline.isEmpty else { return nil }
+        return headline
+    }
+
+    /// Whether a run's card is one line: a run that is over is news once, and after that a place to
+    /// open. A change it handed in keeps a second line, because that is still to be used or refused.
+    public static func isLine(_ run: PeerRun, open: Bool) -> Bool { run.state.isSettled && !open }
+
+    /// The words beside the name on that line: what came of it, and how it ended where it said nothing.
+    public static func outcome(_ run: PeerRun, now: Date) -> String {
+        line(run, now: now) ?? Localized.text("Done")
     }
 
     /// "+212 −18 · 4 files", nil for a run that changed nothing.

@@ -7,10 +7,19 @@ import UIKit
 /// maker, with a ring round it while the chat is at work.
 final class ChatFaceView: UIView {
     static let side: CGFloat = 26
+    /// The room round the character that its ring takes.
+    static let air: CGFloat = 4
 
     private let picture = UIImageView()
     private let ball = PeerBallView()
     private var worn: (look: MarkLook?, working: Bool)?
+    /// A run that works rises and falls once every two seconds, and one that is over is still.
+    var breathes = false {
+        didSet {
+            guard breathes != oldValue else { return }
+            breathe()
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -24,8 +33,8 @@ final class ChatFaceView: UIView {
             NSLayoutConstraint.activate([
                 view.centerXAnchor.constraint(equalTo: centerXAnchor),
                 view.centerYAnchor.constraint(equalTo: centerYAnchor),
-                view.widthAnchor.constraint(equalToConstant: Self.side - 8),
-                view.heightAnchor.constraint(equalToConstant: Self.side - 8),
+                view.widthAnchor.constraint(equalToConstant: Self.side - Self.air * 2),
+                view.heightAnchor.constraint(equalToConstant: Self.side - Self.air * 2),
             ])
         }
         NSLayoutConstraint.activate([
@@ -45,13 +54,33 @@ final class ChatFaceView: UIView {
         picture.isHidden = look == nil
         ball.isHidden = look != nil
         if let look {
-            picture.image = BrandMarkImage.image(look, side: Self.side - 8)
+            picture.image = BrandMarkImage.image(look, side: Self.side - Self.air * 2)
             picture.tintColor = Theme.Color.brandMark(look.mark)
         } else {
             ball.hue = Theme.Color.modelIdentity(ModelChip(name: name, family: ModelTint.family(model), effort: nil))
         }
         worn = (look, working)
         paintRing()
+    }
+
+    /// An animation ends with the window it ran in, so a face that comes back starts it again.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        breathe()
+    }
+
+    private func breathe() {
+        layer.removeAnimation(forKey: "breathe")
+        guard breathes, window != nil, !UIAccessibility.isReduceMotionEnabled else { return }
+        let pulse = CABasicAnimation(keyPath: "transform.scale")
+        pulse.preferredFrameRateRange = MidgarFrameRate.ambient.range()
+        pulse.fromValue = 0.86
+        pulse.toValue = 1.0
+        pulse.duration = 1
+        pulse.autoreverses = true
+        pulse.repeatCount = .infinity
+        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        layer.add(pulse, forKey: "breathe")
     }
 
     private func paintRing() {

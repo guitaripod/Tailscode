@@ -538,6 +538,100 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
     }
 }
 
+/// Runs whose call goes by another tool's name, and runs no call names at all: neither may stand under
+/// everything the person says from then on.
+@Suite struct PeerPlacementTests {
+    private func call(_ id: String, _ name: String, _ output: String?) -> ToolCall {
+        ToolCall(id: id, name: name, status: .completed, output: output)
+    }
+
+    private func run(_ id: String, at seconds: TimeInterval, _ state: PeerRunState = .done, speaks: Bool? = nil) -> PeerRun {
+        var run = PeerRun(
+            run: id, handle: String(id.split(separator: "#")[0]), name: "Opus", role: .work, model: "claude-opus-4-8",
+            machine: "arch", server: "arch-id", state: state, startedAt: Date(timeIntervalSince1970: seconds))
+        run.speaks = speaks
+        return run
+    }
+
+    private func said(_ id: String, _ role: MessageRole, at seconds: TimeInterval, _ words: String = "words") -> ChatMessage {
+        ChatMessage(
+            id: id, role: role, agentType: .omp, parts: [MessagePart(id: "t", kind: .text(words))],
+            createdAt: Date(timeIntervalSince1970: seconds))
+    }
+
+    private var talk: [ChatMessage] {
+        [
+            said("u1", .user, at: 10), said("a1", .assistant, at: 11), said("blank", .user, at: 30, " \n"),
+            said("u2", .user, at: 40), said("a2", .assistant, at: 41), said("u3", .user, at: 60),
+        ]
+    }
+
+    @Test func aStartIsKnownByItsAnswerWhateverTheToolIsCalled() {
+        let written = call(
+            "w", "Bash",
+            "opus#1 started on arch (work).\nopus#2 started on arch (work).\nResults come back by themselves.")
+        #expect(PeerSeat.starts(written))
+        let seating = PeerSeat.seat([run("opus#1", at: 12), run("opus#2", at: 12)], calls: [written], in: talk)
+        #expect(seating.byCall["w"]?.map(\.run) == ["opus#1", "opus#2"])
+        #expect(seating.beforePrompt.isEmpty && seating.unseated.isEmpty)
+        #expect(PeerSeat.starts(call("f", "write", "opus-4.8#2 could not start: arch has no such model.")))
+        #expect(PeerSeat.starts(call("f", "write", "opus#2 waits for arch, which does not answer; it starts by itself.")))
+    }
+
+    @Test func wordsThatQuoteAStartAreNoStart() {
+        for output in [
+            "log:\nopus#1 started on arch (work).", "12: opus#1 started on arch (work).", "opus#1", "# opus started on arch",
+            "#1 started on arch (work).", "opus#one started on arch (work).", "opus#1 started on arch", "", "a b#1 started on arch (work).",
+        ] {
+            #expect(!PeerSeat.starts(call("b", "Bash", output)), "\(output)")
+        }
+        #expect(!PeerSeat.starts(call("b", "Bash", nil)))
+    }
+
+    @Test func aRunNoCallNamesStaysInTheTurnItBeganIn() {
+        let seating = PeerSeat.seat(
+            [run("a#1", at: 12), run("b#1", at: 45), run("c#1", at: 70), run("d#1", at: 50, .working)], calls: [], in: talk)
+        #expect(seating.beforePrompt["u2"]?.map(\.run) == ["a#1"])
+        #expect(seating.beforePrompt["u3"]?.map(\.run) == ["b#1", "d#1"])
+        #expect(seating.unseated.map(\.run) == ["c#1"])
+    }
+
+    @Test func whatWaitsForThePersonStaysWhereThePersonIs() {
+        let seating = PeerSeat.seat(
+            [run("a#1", at: 12, .waitsForPerson), run("g#1", at: 12, .waitsForPerson, speaks: true)], calls: [], in: talk)
+        #expect(seating.unseated.map(\.run) == ["a#1", "g#1"] && seating.beforePrompt.isEmpty)
+    }
+
+    @Test func aRunOlderThanThePageIsOnThePageThatHoldsIt() {
+        let seating = PeerSeat.seat([run("a#1", at: 1), run("b#1", at: 1, .working)], calls: [], in: talk)
+        #expect(seating.beforePrompt.isEmpty && seating.byCall.isEmpty)
+        #expect(seating.unseated.map(\.run) == ["b#1"])
+    }
+
+    @Test func placingPutsEachRowOverItsTurnOnceHoweverOftenItIsAsked() {
+        let seating = PeerSeat.seat([run("a#1", at: 12), run("b#1", at: 45)], calls: [], in: talk)
+        let rows = ["u1:t", "a1:t", "break:u2", "u2:t", "u2:v", "a2:t", "u3:t"]
+        let over2 = PeerSeating.key(before: "u2"), over3 = PeerSeating.key(before: "u3")
+        let placed = seating.placing(in: rows, key: { $0 }, make: { $0 })
+        #expect(placed == ["u1:t", "a1:t", over2, "break:u2", "u2:t", "u2:v", "a2:t", over3, "u3:t"])
+        #expect(seating.placing(in: placed, key: { $0 }, make: { $0 }) == placed)
+        #expect(PeerSeating.empty.placing(in: placed, key: { $0 }, make: { $0 }) == rows)
+        #expect(seating.placed(at: over2).map(\.run) == ["a#1"])
+        #expect(seating.placed(at: "peers:unseated").isEmpty)
+    }
+
+    @Test func aFinishedRunIsALineOfPlainWords() {
+        var finished = run("a#1", at: 0)
+        finished.headline = "One last check on where the `-vsync` flag **goes**."
+        #expect(PeerReading.isLine(finished, open: false) && !PeerReading.isLine(finished, open: true))
+        #expect(PeerReading.outcome(finished, now: Date()) == "One last check on where the -vsync flag goes.")
+        finished.headline = nil
+        #expect(!PeerReading.outcome(finished, now: Date()).isEmpty)
+        #expect(!PeerReading.isLine(run("a#1", at: 0, .working), open: false))
+        #expect(!PeerReading.isLine(run("a#1", at: 0, .waitsForPerson), open: false))
+    }
+}
+
 @Suite struct PeerCandidatesTests {
     private let opus = ModelInfo(id: "claude-opus-4-8", name: "Opus 4.8", providerID: "anthropic")
     private let qwenModel = ModelInfo(

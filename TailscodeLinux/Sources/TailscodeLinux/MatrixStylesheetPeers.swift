@@ -13,7 +13,6 @@ extension MatrixStylesheet {
             padding: 8px 12px 10px 10px;
         }
         .peer-card-waits { border: 2px solid \(warn); }
-        .peer-card-settled .peer-name { color: \(text); }
         .peer-face-live { animation: peer-breathe 1400ms ease-in-out infinite alternate; }
         @keyframes peer-breathe {
             from { opacity: 0.55; }
@@ -84,6 +83,8 @@ extension MatrixStylesheet {
         .peer-stop:hover { color: \(danger); background-color: alpha(\(danger), 0.14); }
         .peer-line { color: \(textDim); \(t(.toolDetail)) }
         .peer-failure { color: \(danger); \(t(.toolDetail)) }
+        .peer-outcome { color: \(textDim); \(t(.panelDetail)) }
+        .peer-outcome-failed { color: \(danger); }
         .peer-headline { color: \(text); \(t(.cardBody)) }
         .peer-todo { color: \(textDim); \(t(.panelDetail)) }
         .peer-todo-bar block.filled { background-color: \(accent); }

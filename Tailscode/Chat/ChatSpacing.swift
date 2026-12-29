@@ -31,8 +31,10 @@ enum ChatSpacing {
         case .file:
             return row.role == .user ? .prompt : .furniture
         case .code, .table, .tableDraft, .subagent, .workflow, .taskBoard, .designBoard, .failed,
-            .answerless, .peer:
+            .answerless:
             return .code
+        case .peer(let card):
+            return card.isLine ? .furniture : .code
         case .brain(let brain):
             return brain.isOpen ? .code : .furniture
         case .activity, .subagentGroup, .workflowGroup, .peerGroup, .timestamp, .responseStats, .pictureFeed:

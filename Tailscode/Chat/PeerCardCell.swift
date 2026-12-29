@@ -1,12 +1,12 @@
 import CodingAgentKit
-import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// One peer run as the lead's transcript draws it (docs/model-swarm.md §7.2): the house ball, the
+/// One peer run as the lead's transcript draws it (docs/model-swarm.md §7.2): the maker's creature, the
 /// name, the machine, the role, the clock and the spend over one line that says where it is. A
 /// question to another of the person's chats is the same card with both chats' faces joined by a
-/// thread, and the question over its line (docs/chat-links.md §4.3).
+/// thread, and the question over its line (docs/chat-links.md §4.3). A run that is over is one flat
+/// line, its face, its name and what came of it, and opens to the card.
 struct PeerCardRow: Hashable {
     let run: PeerRun
     /// The lead's model word, for "Applied by Opus".
@@ -22,6 +22,7 @@ struct PeerCardRow: Hashable {
     var todosTotal: Int?
     var currentTodo: String?
     var agentID: String { "peer:" + run.run }
+    var isLine: Bool { PeerReading.isLine(run, open: expanded) }
 }
 
 /// More than three runs one call started, folded behind one row.
@@ -43,13 +44,6 @@ struct PeerCardActions {
 final class PeerBallView: UIView {
     private let gradient = CAGradientLayer()
     var hue: UIColor = Theme.Color.accent { didSet { paint() } }
-    var breathes = false {
-        didSet {
-            guard breathes != oldValue else { return }
-            breathe()
-        }
-    }
-
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
@@ -78,21 +72,6 @@ final class PeerBallView: UIView {
         ]
         gradient.locations = [0, 0.55, 1]
     }
-
-    /// A live run's ball rises and falls once every two seconds; a settled one is still.
-    private func breathe() {
-        layer.removeAnimation(forKey: "breathe")
-        guard breathes, !UIAccessibility.isReduceMotionEnabled else { return }
-        let pulse = CABasicAnimation(keyPath: "transform.scale")
-        pulse.preferredFrameRateRange = MidgarFrameRate.ambient.range()
-        pulse.fromValue = 0.86
-        pulse.toValue = 1.0
-        pulse.duration = 1
-        pulse.autoreverses = true
-        pulse.repeatCount = .infinity
-        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        layer.add(pulse, forKey: "breathe")
-    }
 }
 
 final class PeerCardCell: UICollectionViewCell, PaneCell {
@@ -100,7 +79,7 @@ final class PeerCardCell: UICollectionViewCell, PaneCell {
 
     let pane = CardPaneView()
     private let container = UIView()
-    private let ball = PeerBallView()
+    private let face = ChatFaceView()
     private let pair = ChatPairView()
     private let nameLabel = UILabel()
     private let machineLabel = UILabel()
@@ -108,6 +87,8 @@ final class PeerCardCell: UICollectionViewCell, PaneCell {
     /// for a chat, whose name is a title and wants the width.
     private let titles = UIStackView()
     private let roleTag = PaddedLabel()
+    /// What came of a run that is over, beside its name.
+    private let outcomeLabel = UILabel()
     private let clockLabel = UILabel()
     private let stopButton = UIButton(type: .system)
     private let body = UIStackView()
@@ -117,6 +98,12 @@ final class PeerCardCell: UICollectionViewCell, PaneCell {
     private var actions: PeerCardActions?
     private var asks: [PeerAsk] = []
     private var containerTop: NSLayoutConstraint!
+    private var cardLayout: [NSLayoutConstraint] = []
+    private var lineLayout: [NSLayoutConstraint] = []
+    /// Where the header stops: at the stop button of a run that goes, else at the card's own edge.
+    private var headerEnd: NSLayoutConstraint!
+    /// A chat's name is a title: on a line it leaves room for what the chat answered.
+    private var titleShare: NSLayoutConstraint!
 
     var gapAbove: CGFloat = 0 {
         didSet { containerTop.constant = gapAbove }
@@ -144,6 +131,11 @@ final class PeerCardCell: UICollectionViewCell, PaneCell {
         roleTag.layer.cornerRadius = 5
         roleTag.layer.cornerCurve = .continuous
         roleTag.setContentCompressionResistancePriority(.required, for: .horizontal)
+        outcomeLabel.font = Theme.Ramp.font(.panelDetail)
+        outcomeLabel.adjustsFontForContentSizeCategory = true
+        outcomeLabel.lineBreakMode = .byTruncatingTail
+        outcomeLabel.setContentHuggingPriority(.defaultLow - 1, for: .horizontal)
+        outcomeLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         clockLabel.font = UIFont.monospacedDigitSystemFont(
             ofSize: Theme.Ramp.font(.rowDetail).pointSize, weight: .regular)
         clockLabel.textColor = Theme.Color.tertiaryLabel
@@ -162,10 +154,12 @@ final class PeerCardCell: UICollectionViewCell, PaneCell {
         stopButton.setContentHuggingPriority(.required, for: .horizontal)
         stopButton.translatesAutoresizingMaskIntoConstraints = false
 
-        ball.translatesAutoresizingMaskIntoConstraints = false
+        face.translatesAutoresizingMaskIntoConstraints = false
         titles.addArrangedSubview(nameLabel)
         titles.addArrangedSubview(machineLabel)
-        let header = UIStackView(arrangedSubviews: [ball, pair, titles, roleTag, UIView(), clockLabel])
+        let gap = UIView()
+        gap.setContentHuggingPriority(UILayoutPriority(1), for: .horizontal)
+        let header = UIStackView(arrangedSubviews: [face, pair, titles, roleTag, outcomeLabel, gap, clockLabel])
         header.axis = .horizontal
         header.alignment = .center
         header.spacing = Theme.Spacing.s
@@ -192,28 +186,46 @@ final class PeerCardCell: UICollectionViewCell, PaneCell {
             pane.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             containerTop,
             container.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
-            container.leadingAnchor.constraint(
-                equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l + Theme.Spacing.m),
             container.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Theme.Spacing.l),
-            ball.widthAnchor.constraint(equalToConstant: 20),
-            ball.heightAnchor.constraint(equalToConstant: 20),
-            header.topAnchor.constraint(equalTo: container.topAnchor, constant: Theme.Spacing.m),
-            header.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: Theme.Spacing.m),
-            header.trailingAnchor.constraint(equalTo: stopButton.leadingAnchor, constant: -Theme.Spacing.s),
             stopButton.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -Theme.Spacing.s),
             stopButton.centerYAnchor.constraint(equalTo: header.centerYAnchor),
-            stopButton.widthAnchor.constraint(equalToConstant: 32),
-            stopButton.heightAnchor.constraint(equalToConstant: 32),
-            body.topAnchor.constraint(equalTo: header.bottomAnchor, constant: Theme.Spacing.s),
-            body.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: Theme.Spacing.m),
-            body.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -Theme.Spacing.m),
-            body.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -Theme.Spacing.m),
+            stopButton.widthAnchor.constraint(equalToConstant: Self.stopSide),
+            stopButton.heightAnchor.constraint(equalToConstant: Self.stopSide),
             toggle.topAnchor.constraint(equalTo: container.topAnchor),
             toggle.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             toggle.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             toggle.bottomAnchor.constraint(equalTo: container.bottomAnchor),
         ])
+        headerEnd = header.trailingAnchor.constraint(equalTo: container.trailingAnchor)
+        cardLayout = [
+            container.leadingAnchor.constraint(
+                equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l + Theme.Spacing.m),
+            header.topAnchor.constraint(equalTo: container.topAnchor, constant: Theme.Spacing.m),
+            header.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: Theme.Spacing.m),
+            body.topAnchor.constraint(equalTo: header.bottomAnchor, constant: Theme.Spacing.s),
+            body.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: Theme.Spacing.m),
+            body.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -Theme.Spacing.m),
+            body.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -Theme.Spacing.m),
+        ]
+        lineLayout = [
+            container.leadingAnchor.constraint(
+                equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l - ChatFaceView.air),
+            header.topAnchor.constraint(equalTo: container.topAnchor, constant: Self.lineAir),
+            header.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            body.topAnchor.constraint(equalTo: header.bottomAnchor),
+            body.leadingAnchor.constraint(
+                equalTo: container.leadingAnchor, constant: ChatFaceView.side + Theme.Spacing.s),
+            body.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            body.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -Self.lineAir),
+        ]
+        titleShare = titles.widthAnchor.constraint(lessThanOrEqualTo: header.widthAnchor, multiplier: 0.45)
+        NSLayoutConstraint.activate(cardLayout + [headerEnd])
     }
+
+    /// The air over and under a line's face, which makes the row tall enough for a thumb.
+    private static let lineAir: CGFloat = 5
+    private static let stopSide: CGFloat = 32
+    private static var stopRoom: CGFloat { stopSide + Theme.Spacing.s * 2 }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
@@ -223,39 +235,70 @@ final class PeerCardCell: UICollectionViewCell, PaneCell {
         renderer.onToolTap = nil
         let run = card.run
         asks = run.asks ?? []
-        let asks = run.chat != nil
-        ball.isHidden = asks
-        pair.isHidden = !asks
-        roleTag.isHidden = asks
-        machineLabel.isHidden = asks && !card.isAway
-        titles.axis = asks ? .vertical : .horizontal
-        titles.alignment = asks ? .leading : .center
-        titles.spacing = asks ? 0 : Theme.Spacing.xs
-        nameLabel.numberOfLines = asks ? 2 : 1
-        nameLabel.setContentCompressionResistancePriority(asks ? .defaultLow + 1 : .required, for: .horizontal)
-        if asks { pair.show(run, lead: card.lead, leadModel: card.leadModel) }
-        ball.hue = Theme.Color.modelIdentity(PeerReading.chip(run))
-        ball.breathes = !asks && !run.state.isSettled
-        nameLabel.text = run.name
-        machineLabel.text = run.machine
-        stopButton.accessibilityLabel = PeerReading.stops(run)
-        roleTag.text = PeerReading.role(run.role).uppercased()
-        clockLabel.text = Self.clock(run, now: now)
-        clockLabel.textColor = run.state == .waitsForPerson ? Theme.Color.warning : Theme.Color.tertiaryLabel
-        stopButton.isHidden = run.state.isSettled
+        let isLine = card.isLine
+        lay(asLine: isLine)
+        showHeader(card, now: now)
         body.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if !card.expanded { renderer.clear(stepStack) }
-        if let question = run.question, !question.isEmpty { body.addArrangedSubview(Self.quoted(question)) }
-        for view in lineViews(run, lead: card.lead, now: now) { body.addArrangedSubview(view) }
-        if run.state == .working, let todos = Self.todos(card) { body.addArrangedSubview(todos) }
-        if card.expanded { addExpanded(card) }
+        if isLine {
+            if let meta = Self.doneMeta(run, lead: card.lead) { body.addArrangedSubview(meta) }
+        } else {
+            if let question = run.question, !question.isEmpty { body.addArrangedSubview(Self.quoted(question)) }
+            for view in lineViews(run, lead: card.lead, now: now) { body.addArrangedSubview(view) }
+            if run.state == .working, let todos = Self.todos(card) { body.addArrangedSubview(todos) }
+            if card.expanded { addExpanded(card) }
+        }
         body.isHidden = body.arrangedSubviews.isEmpty
         isAccessibilityElement = false
-        toggle.accessibilityLabel = asks
+        toggle.accessibilityLabel = run.chat != nil
             ? [PeerReading.asking(run), run.question].compactMap { $0 }.joined(separator: ". ")
             : String(localized: "Peer: \(run.name) on \(run.machine)")
         toggle.accessibilityValue = [PeerReading.clock(run, now: now), PeerReading.line(run, now: now)]
             .compactMap { $0 }.joined(separator: ". ")
+    }
+
+    private func lay(asLine isLine: Bool) {
+        pane.isHidden = isLine
+        guard isLine != lineLayout[0].isActive else { return }
+        NSLayoutConstraint.deactivate(isLine ? cardLayout : lineLayout)
+        NSLayoutConstraint.activate(isLine ? lineLayout : cardLayout)
+    }
+
+    /// Who runs it, where and for how long. A line has what came of the run in the place of its role,
+    /// and names the machine only when it is not this chat's own.
+    private func showHeader(_ card: PeerCardRow, now: Date) {
+        let run = card.run
+        let isLine = card.isLine
+        let asks = run.chat != nil
+        let paired = asks && !isLine
+        face.isHidden = paired
+        pair.isHidden = !paired
+        if paired {
+            pair.show(run, lead: card.lead, leadModel: card.leadModel)
+        } else {
+            face.show(model: run.model, name: run.faceName, working: false)
+        }
+        face.breathes = !paired && !run.state.isSettled
+        roleTag.isHidden = asks || isLine
+        roleTag.text = PeerReading.role(run.role).uppercased()
+        machineLabel.isHidden = (asks || isLine) && !card.isAway
+        machineLabel.text = run.machine
+        titles.axis = paired ? .vertical : .horizontal
+        titles.alignment = paired ? .leading : .center
+        titles.spacing = paired ? 0 : Theme.Spacing.xs
+        titleShare.isActive = asks && isLine
+        nameLabel.numberOfLines = paired ? 2 : 1
+        nameLabel.setContentCompressionResistancePriority(asks ? .defaultLow + 1 : .required, for: .horizontal)
+        nameLabel.text = run.name
+        outcomeLabel.isHidden = !isLine
+        outcomeLabel.text = isLine ? PeerReading.outcome(run, now: now) : nil
+        outcomeLabel.textColor = run.state == .failed ? Theme.Color.danger : Theme.Color.secondaryLabel
+        clockLabel.text = isLine ? PeerReading.clock(run, now: now) : Self.clock(run, now: now)
+        clockLabel.textColor = run.state == .waitsForPerson ? Theme.Color.warning : Theme.Color.tertiaryLabel
+        clockLabel.setContentCompressionResistancePriority(isLine ? .required : .defaultHigh, for: .horizontal)
+        stopButton.isHidden = run.state.isSettled
+        headerEnd.constant = isLine ? 0 : run.state.isSettled ? -Theme.Spacing.m : -Self.stopRoom
+        stopButton.accessibilityLabel = PeerReading.stops(run)
     }
 
     /// The header's time and spend: "1:12 · ~$0.08", "3:40 · free", "waits for you".
@@ -277,9 +320,8 @@ final class PeerCardCell: UICollectionViewCell, PaneCell {
             return askViews(run)
         case .done:
             var views: [UIView] = []
-            if let headline = run.headline { views.append(Self.prose(headline)) }
+            if let headline = PeerReading.headline(run) { views.append(Self.prose(headline)) }
             if let meta = Self.doneMeta(run, lead: lead) { views.append(meta) }
-            if let ran = PeerReading.ran(run) { views.append(Self.quiet(ran, symbol: nil)) }
             return views
         case .failed:
             let label = Self.quiet(PeerReading.line(run, now: now) ?? "", symbol: "exclamationmark.triangle")
@@ -345,13 +387,14 @@ final class PeerCardCell: UICollectionViewCell, PaneCell {
         return [box, buttons]
     }
 
-    /// "+212 −18 · 4 files", each checker's word and what applying did, on one wrapping line.
+    /// "+212 −18 · 4 files", each checker's word and what applying did, on one line that breaks only between them.
     private static func doneMeta(_ run: PeerRun, lead: String) -> UIView? {
         let line = NSMutableAttributedString()
-        let font = Theme.Ramp.font(.rowDetail)
+        let font = Theme.Ramp.font(.panelDetail)
         func add(_ text: String, _ color: UIColor) {
             if line.length > 0 { line.append(NSAttributedString(string: "   ", attributes: [.font: font])) }
-            line.append(NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color]))
+            let whole = text.replacingOccurrences(of: " ", with: "\u{00A0}")
+            line.append(NSAttributedString(string: whole, attributes: [.font: font, .foregroundColor: color]))
         }
         if let files = run.files, !files.files.isEmpty {
             let piece = NSMutableAttributedString(
@@ -378,6 +421,7 @@ final class PeerCardCell: UICollectionViewCell, PaneCell {
             let full = run.applied.map { $0.refused == nil && $0.conflicts.isEmpty } ?? false
             add(applied, full ? Theme.Color.success : Theme.Color.secondaryLabel)
         }
+        if let ran = PeerReading.ran(run) { add(ran, Theme.Color.secondaryLabel) }
         guard line.length > 0 else { return nil }
         let label = UILabel()
         label.numberOfLines = 0
@@ -501,7 +545,7 @@ final class PeerCardCell: UICollectionViewCell, PaneCell {
 final class PeerGroupCell: UICollectionViewCell {
     static let reuseID = "PeerGroupCell"
 
-    private let balls = UIStackView()
+    private let faces = UIStackView()
     private let label = UILabel()
     private let chevron = UIImageView()
     private let toggle = UIButton(type: .system)
@@ -509,20 +553,21 @@ final class PeerGroupCell: UICollectionViewCell {
     private var containerTop: NSLayoutConstraint!
 
     var gapAbove: CGFloat = 0 {
-        didSet { containerTop.constant = gapAbove }
+        didSet { containerTop.constant = gapAbove + Theme.Spacing.xs }
     }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        balls.axis = .horizontal
-        balls.spacing = -6
+        faces.axis = .horizontal
+        faces.spacing = -8
         label.font = Theme.Ramp.font(.cardTitle)
         label.textColor = Theme.Color.label
         label.numberOfLines = 0
         label.adjustsFontForContentSizeCategory = true
         chevron.tintColor = Theme.Color.tertiaryLabel
         chevron.setContentHuggingPriority(.required, for: .horizontal)
-        let row = UIStackView(arrangedSubviews: [balls, label, UIView(), chevron])
+        chevron.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let row = UIStackView(arrangedSubviews: [faces, label, UIView(), chevron])
         row.axis = .horizontal
         row.alignment = .center
         row.spacing = Theme.Spacing.s
@@ -537,7 +582,8 @@ final class PeerGroupCell: UICollectionViewCell {
         NSLayoutConstraint.activate([
             containerTop,
             row.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Theme.Spacing.s),
-            row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l + Theme.Spacing.m),
+            row.leadingAnchor.constraint(
+                equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l - ChatFaceView.air),
             row.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Theme.Spacing.l),
             toggle.topAnchor.constraint(equalTo: contentView.topAnchor),
             toggle.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
@@ -551,19 +597,11 @@ final class PeerGroupCell: UICollectionViewCell {
 
     func configure(_ group: PeerGroupRow, onToggle: @escaping () -> Void) {
         self.onToggle = onToggle
-        balls.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        faces.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for run in group.runs.prefix(4) {
-            guard run.chat == nil else {
-                let face = ChatFaceView()
-                face.show(model: run.model, name: run.faceName, working: false)
-                balls.addArrangedSubview(face)
-                continue
-            }
-            let ball = PeerBallView()
-            ball.hue = Theme.Color.modelIdentity(PeerReading.chip(run))
-            ball.widthAnchor.constraint(equalToConstant: 20).isActive = true
-            ball.heightAnchor.constraint(equalToConstant: 20).isActive = true
-            balls.addArrangedSubview(ball)
+            let face = ChatFaceView()
+            face.show(model: run.model, name: run.faceName, working: false)
+            faces.addArrangedSubview(face)
         }
         label.text = PeerReading.group(group.runs)
         chevron.image = UIImage(

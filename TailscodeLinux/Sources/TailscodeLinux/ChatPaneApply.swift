@@ -132,7 +132,7 @@ extension ChatPane {
     private func fullRows(from rows: [TranscriptRow], state: ConversationState) -> [TranscriptRow] {
         let held = holdsPaintedRows(whenTold: rows, by: state)
         var rows = Self.withoutDocked(held ? lastFullRows : rows)
-        dockUnseatedPeers(&rows)
+        seatUnnamedPeers(&rows)
         dockRevert(&rows, state: state)
         settleSends(with: state)
         armResumeForWalledTurn(state)

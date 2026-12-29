@@ -20,7 +20,7 @@ extension TranscriptViewController {
         for run in agents.compactMap(\.peer) where context.openPeers.contains(run.run) && !run.state.isSettled {
             fetchPeerSteps(PeerCardView.stepsKey(run))
         }
-        if moved.unseated, let state = lastState {
+        if moved.apart, let state = lastState {
             apply(state: state, rows: lastFullRows)
         }
         redrawPeerStacks(moved.calls)
@@ -29,17 +29,18 @@ extension TranscriptViewController {
     /// Seats runs at their `peer_start` and `chat_ask` calls in the transcript as it stands, with the
     /// lead's calls about each run gathered for its card, and answers the calls whose runs changed. The
     /// runs can be told before the words that hold their calls, so every newer transcript asks again.
-    func seatPeerRuns(_ agents: [SubagentSummary]) -> (calls: Set<String>, unseated: Bool) {
+    func seatPeerRuns(_ agents: [SubagentSummary]) -> (calls: Set<String>, apart: Bool) {
         let all = agents.compactMap(\.peer)
         rowBuilder.waitingGuests = PeerSeat.waiting(all)
         let runs = PeerSeat.carded(all)
         let before = context.peerSeating
         guard !runs.isEmpty || before != .empty else { return ([], false) }
-        let calls = (lastState?.messages ?? []).flatMap(\.parts).compactMap { part -> ToolCall? in
+        let messages = lastState?.messages ?? []
+        let calls = messages.flatMap(\.parts).compactMap { part -> ToolCall? in
             if case .tool(let call) = part.kind { return call }
             return nil
         }
-        let seating = PeerSeat.seat(runs, calls: calls)
+        let seating = PeerSeat.seat(runs, calls: calls, in: messages)
         var about: [String: [ToolCall]] = [:]
         for call in calls {
             if let run = PeerSeat.run(of: call) { about[run, default: []].append(call) }
@@ -51,7 +52,11 @@ extension TranscriptViewController {
         }
         let unseated = seating.unseated != before.unseated
         if unseated { changed.insert(PeerRowView.unseatedID) }
-        return (changed, unseated)
+        let placed = Set(seating.beforePrompt.keys).union(before.beforePrompt.keys).filter {
+            seating.beforePrompt[$0] != before.beforePrompt[$0]
+        }
+        changed.formUnion(placed.map(PeerSeating.key(before:)))
+        return (changed, unseated || !placed.isEmpty)
     }
 
     func redrawPeerStacks(_ calls: Set<String>) {
@@ -62,12 +67,17 @@ extension TranscriptViewController {
         }
     }
 
-    /// The row the runs no call here names stand in, after the last message.
-    var peerUnseatedRow: TranscriptRow? {
-        guard !context.peerSeating.unseated.isEmpty else { return nil }
-        return TranscriptRow(
-            key: "peers:unseated",
-            kind: .peers(ToolCall(id: PeerRowView.unseatedID, name: "peer_start", status: .completed)))
+    /// The rows with the ones the runs no call here names stand in: over the message that came after
+    /// the turn they began in, and after the last one for the turn that is the newest.
+    func withPeerRows(_ rows: [TranscriptRow]) -> [TranscriptRow] {
+        let seating = context.peerSeating
+        var rows = seating.placing(in: rows, key: \.key, make: Self.peerRow)
+        if !seating.unseated.isEmpty { rows.append(Self.peerRow(PeerRowView.unseatedID)) }
+        return rows
+    }
+
+    private static func peerRow(_ id: String) -> TranscriptRow {
+        TranscriptRow(key: id, kind: .peers(ToolCall(id: id, name: "peer_start", status: .completed)))
     }
 
     /// The lead's model as a card names it: "Applied by Opus".

@@ -55,11 +55,12 @@ extension ChatPane {
     /// Seats the runs again at their calls and redraws exactly the stacks whose runs changed. A
     /// state being applied redraws by itself, so it asks without `redraw`.
     func refreshPeerSeating(redraw: Bool = true) {
-        let calls = (lastState?.messages ?? []).flatMap(\.parts).compactMap { part -> ToolCall? in
+        let messages = lastState?.messages ?? []
+        let calls = messages.flatMap(\.parts).compactMap { part -> ToolCall? in
             if case .tool(let call) = part.kind, PeerSeat.starts(call) { return call }
             return nil
         }
-        let seating = PeerSeat.seat(PeerSeat.carded(peerRuns), calls: calls)
+        let seating = PeerSeat.seat(PeerSeat.carded(peerRuns), calls: calls, in: messages)
         if rowBuilder.setWaitingGuests(PeerSeat.waiting(peerRuns)), let lastState { feed.rebuild(lastState) }
         refreshPeerPlaceholder()
         refreshAskedByLine()
@@ -77,23 +78,28 @@ extension ChatPane {
         let stale = Set(seating.byCall.keys).union(old.byCall.keys).filter { call in
             summariesChanged || seating.byCall[call] != old.byCall[call]
         }
-        let unseatedChanged = summariesChanged || seating.unseated != old.unseated
-        if redraw, old.unseated.isEmpty != seating.unseated.isEmpty, let state = lastState {
+        let moved = old.unseated.isEmpty != seating.unseated.isEmpty || old.beforePrompt.keys != seating.beforePrompt.keys
+        if redraw, moved, let state = lastState {
             apply(state: state, rows: lastFullRows)
         }
         replaceRows {
             switch $0.kind {
             case .peerStart(let call): return stale.contains(call.id)
-            case .peerUnseated: return unseatedChanged
+            case .peerUnseated:
+                return summariesChanged
+                    || PeerCardView.unseatedRuns($0.key, in: seating) != PeerCardView.unseatedRuns($0.key, in: old)
             default: return false
             }
         }
     }
 
-    /// The runs no call on this page names, docked after the last message.
-    func dockUnseatedPeers(_ rows: inout [TranscriptRow]) {
+    /// The runs no call on this page names: over the message that came after the turn they began in,
+    /// and docked after the last one for the turn that is the newest.
+    func seatUnnamedPeers(_ rows: inout [TranscriptRow]) {
+        rows = context.peerSeating.placing(
+            in: rows, key: \.key, make: { TranscriptRow(key: $0, kind: .peerUnseated) })
         guard !context.peerSeating.unseated.isEmpty else { return }
-        rows.append(TranscriptRow(key: "peers:unseated", kind: .peerUnseated))
+        rows.append(TranscriptRow(key: PeerCardView.unseatedKey, kind: .peerUnseated))
     }
 
     /// Moves every live card's clock to the pane's current moment.

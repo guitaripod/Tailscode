@@ -83,6 +83,11 @@ enum ChatRowBuilder {
             case .system:
                 if message.handsFloorOver { brain = nil }
             }
+            if let begun = agents.peers.beforePrompt[message.id] {
+                rows.append(
+                    contentsOf: Self.peerRows(
+                        begun, groupID: "before:" + message.id, agents: agents, messageID: "peers", role: .assistant))
+            }
             if updates.hidden.contains(message.id) || message.handsFloorOver { continue }
             if message.role == .user, let heading = headings[message.id] {
                 rows.append(ChatRow(

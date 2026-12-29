@@ -84,11 +84,10 @@ extension TranscriptViewController {
             confirmed.removeAll { $0.key.hasPrefix("echo:") }
         }
         lastFullRows = confirmed
-        if let unseated = peerUnseatedRow { confirmed.append(unseated) }
         if let entry {
             rememberRows(confirmed, for: SessionPinStore.key(entry.profileID, entry.session.id))
         }
-        let shown = docked(echoed(confirmed), state: state)
+        let shown = docked(echoed(withPeerRows(confirmed)), state: state)
         let limit = rowLimit
         let windowed = shown.count > limit ? Array(shown.suffix(limit)) : shown
         let hiddenCount = shown.count - windowed.count

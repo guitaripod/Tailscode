@@ -165,7 +165,7 @@ extension DemoWorld {
                     agentType: "general-purpose", toolUseID: "task-2", updatedAt: ago(3350),
                     isCompleted: true),
             ],
-        ].merging(swarmDemoEnabled ? [swarmSessionID: swarmRuns] : [:]) { current, _ in current }
+        ].merging(swarmDemoEnabled ? [swarmSessionID: swarmRuns, swarmPastID: swarmPastRuns] : [:]) { current, _ in current }
             .merging(linkRuns) { current, _ in current }
             .merging(guestsRuns) { current, _ in current },
         subagentScripts: [

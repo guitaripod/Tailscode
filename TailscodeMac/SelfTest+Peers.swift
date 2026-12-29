@@ -1,5 +1,6 @@
 import AppKit
 import CodingAgentKit
+import CodingAgentKitApple
 import TailscodeCore
 
 /// Model peers through a real pane over the demo swarm (`TAILSCODE_DEMO_SWARM=1`): every run seated
@@ -41,7 +42,8 @@ extension SelfTest {
         try expect(
             runs.count >= 9,
             "the swarm's runs reached the pane: \(runs.count), loaded \(pane.lastState?.hasLoadedTranscript == true), \(pane.lastState?.messages.count ?? -1) messages, \(pane.renderedRows.count) rows")
-        let seated = pane.context.peerSeating.byCall.values.flatMap { $0 }.count + pane.context.peerSeating.unseated.count
+        let seating = pane.context.peerSeating
+        let seated = (Array(seating.byCall.values) + Array(seating.beforePrompt.values)).joined().count + seating.unseated.count
         try expect(seated == runs.count, "every run is seated once: \(seated) of \(runs.count)")
         let peerRows = pane.renderedRows.filter { if case .peers = $0.kind { return true } else { return false } }
         try expect(!peerRows.isEmpty, "the cards stand at their peer_start calls")
@@ -55,6 +57,7 @@ extension SelfTest {
             "the header counts the peers: \(pane.identityLabel.stringValue)")
         try expect(pane.statusBand.peersSpend == PeerReading.peersSpend(runs), "the spend line adds the peers' share")
         SelfTest.picture(MacShot.png(of: pane.view, over: .windowBackgroundColor), named: "peers")
+        claims += try await checkPastPeers(sessions, on: backend, profile: profile)
 
         let composer = pane.composer
         let chip = PeerChip(name: "Astra", model: "codex/gpt-6.3-astra", label: "GPT-6.3 Astra via Codex", server: PeerServerRef(id: profile.id, name: profile.name))
@@ -83,6 +86,65 @@ extension SelfTest {
         let marked = PeerPrompt.marked(TranscriptRow.promptRows(read.words, key: "m1", messageID: "m1"), roster: read.roster)
         try expect(read.words == "Have @astra look", "the roster leaves the sent words")
         try expect(PeerPrompt.chips(marked[0]).map(\.handle) == ["astra"], "the sent chip is found again")
+        return claims
+    }
+
+    /// Runs that are over, with the talk moved on since: each is one line in the turn it began in,
+    /// whatever tool began it, nothing stands under the newest message, the same rows asked for again
+    /// are the same rows, and a line opens to its card. Writes `peers-past.png` and `peers-past-open.png`.
+    private static func checkPastPeers(
+        _ sessions: [AgentSession], on backend: any CodingAgentBackend, profile: ConnectionProfile
+    ) async throws -> Int {
+        var claims = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("peers that are over: " + label) }
+            claims += 1
+        }
+        guard let session = sessions.first(where: { $0.id == DemoWorld.swarmPastID }) else {
+            throw SelfTestFailure("peers that are over: the chat is not listed")
+        }
+        let pane = TranscriptViewController()
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 920, height: 900), styleMask: [.titled], backing: .buffered, defer: true)
+        window.contentView = pane.view
+        pane.open(
+            SessionEntry(
+                profileID: profile.id, profileName: profile.name, host: "", backendType: profile.backend, session: session),
+            backend: backend)
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline, pane.lastState?.hasLoadedTranscript != true || pane.context.peerSeating == .empty {
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        let seating = pane.context.peerSeating
+        try expect(seating.byCall["c8start"]?.map(\.run) == ["opus#1", "opus#2"], "two sit at the call that began them")
+        try expect(seating.beforePrompt["c8u3"]?.map(\.run) == ["haiku#1"], "the one no call names stays in its turn")
+        try expect(seating.unseated.isEmpty, "and none stands under the talk")
+        let keys = pane.renderedRows.map(\.key)
+        let place = PeerSeating.key(before: "c8u3")
+        try expect(keys.filter { $0 == place }.count == 1, "it is drawn once: \(keys)")
+        try expect(
+            keys.firstIndex(of: place).map { keys[$0 + 1] } == "break:c8u3", "over the rule of the next message: \(keys)")
+        if let state = pane.lastState { pane.apply(state: state, rows: pane.lastFullRows) }
+        try expect(pane.renderedRows.map(\.key) == keys, "asked again, the rows are the same")
+        func cards() -> [PeerCardView] {
+            pane.view.layoutSubtreeIfNeeded()
+            var found: [PeerCardView] = []
+            var left: [NSView] = [pane.view]
+            while let view = left.popLast() {
+                if let card = view as? PeerCardView { found.append(card) }
+                left += view.subviews
+            }
+            return found
+        }
+        let lines = cards()
+        try expect(lines.count == 3, "three lines are drawn: \(lines.count)")
+        try expect(lines.allSatisfy { $0.frame.height <= 30 }, "each one line tall: \(lines.map(\.frame.height))")
+        SelfTest.picture(MacShot.png(of: pane.view, over: .windowBackgroundColor), named: "peers-past")
+        pane.context.openPeers.insert("opus#1")
+        pane.context.peerToggled?("opus#1")
+        try expect(cards().contains { $0.run.run == "opus#1" && $0.frame.height > 60 }, "a line opens to its card")
+        SelfTest.picture(MacShot.png(of: pane.view, over: .windowBackgroundColor), named: "peers-past-open")
+        withExtendedLifetime(window) {}
         return claims
     }
 

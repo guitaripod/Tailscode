@@ -258,17 +258,20 @@ You are working for another model. Your folder is a worktree made for this task;
 
 ### 7.1 The peer card (mock 3)
 
-The card sits at the `peer_start` call that began the run (matched by the tool call id and the run's index), as `SubagentCard` does. It keeps one height while it works, so the transcript does not jump.
+The card sits at the call that began the run, as `SubagentCard` does. It keeps one height while it works, so the transcript does not jump.
+
+- **Which call that was** is read from what the call answered (`opus#1 started on arch (work).` as its opening lines), and the tool's name only says it before there is an answer. Oh My Pi reaches its tools through its own `write`, so its `peer_start` arrives under another name (`PeerSeat.begun`).
+- **A run no call names** stands at the end of the turn it began in, over the next message of the person's (`PeerSeating.beforePrompt`), so nothing said later has it underneath. It stays after the last message only while its turn is the newest or while it waits for the person, and one that ended before the loaded page began is on the page that holds it.
 
 - **Header:** its maker's creature (breathing while it works, still when settled, as `ActivityMotion` says), the name, the machine, the role tag, the elapsed time, the spend (`free` for a local model), and a ■ that stops this run alone.
 - **While working:** one line for the current step in plain words (`AgentFacts`, the board's reading, never a raw tool name), and, when the peer keeps a todo list, a progress bar in its house tint with "3 of 7 · current todo".
 - **Needs you:** a ring in the needs-you tone, the whole command, Deny and Allow. "waits for you" replaces the time.
 - **Waiting:** a Check peer before any change has arrived, or a peer whose machine is away ("Waiting for arch · 2:10 of 10:00").
-- **Settled:**
-  - a headline (the first sentence of the peer's answer, up to two lines)
-  - the patch line: `+212 −18 · 4 files`, each check's verdict as a chip, and the apply state
-  - an expansion that shows the answer, the files, and **Open chat**
-- **Failed:** one line in the danger tone with the reason, said as words: "Codex is out of quota until 14:00", "arch went quiet for 10 minutes", "Qwen stopped: the model ran out of room". Its handle stays valid for `peer_send` to try again.
+- **Settled:** one flat line with no card around it (`PeerReading.isLine`): the creature, the name, what came of it, and the time. The machine is named only when it is not this chat's own, and the role is not named.
+  - what came of it is the first sentence of the words the run closed on, as plain words, cut to the line
+  - under it, only for a run that has one, the patch line: `+212 −18 · 4 files`, each check's verdict as a chip, and the apply state
+  - pressed, it is the card again: the role, the machine, the headline whole, the steps, the files, and **Open chat**
+- **Failed:** the same line in the danger tone with the reason, said as words: "Codex is out of quota until 14:00", "arch went quiet for 10 minutes", "Qwen stopped: the model ran out of room". Its handle stays valid for `peer_send` to try again.
 - **Expanding in place** shows the last six steps live, then the answer. On the desktops, hovering the machine shows the folder and worktree.
 
 ### 7.2 Many peers
