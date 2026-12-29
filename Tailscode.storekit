@@ -35,6 +35,51 @@
     {
       "displayPrice" : "2.99",
       "familyShareable" : false,
+      "internalID" : "pictures-10",
+      "localizations" : [
+        {
+          "description" : "10 pictures painted in the cloud. They never expire.",
+          "displayName" : "10 Cloud Pictures",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.guitaripod.tailscode.pictures.10",
+      "referenceName" : "10 Cloud Pictures",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "pictures-40",
+      "localizations" : [
+        {
+          "description" : "40 pictures painted in the cloud. They never expire.",
+          "displayName" : "40 Cloud Pictures",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.guitaripod.tailscode.pictures.40",
+      "referenceName" : "40 Cloud Pictures",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "24.99",
+      "familyShareable" : false,
+      "internalID" : "pictures-120",
+      "localizations" : [
+        {
+          "description" : "120 pictures painted in the cloud. They never expire.",
+          "displayName" : "120 Cloud Pictures",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.guitaripod.tailscode.pictures.120",
+      "referenceName" : "120 Cloud Pictures",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
       "internalID" : "tip-small",
       "localizations" : [
         {

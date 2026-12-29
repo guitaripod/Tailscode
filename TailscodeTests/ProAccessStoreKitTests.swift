@@ -29,6 +29,17 @@ struct ProAccessStoreKitTests {
         #expect(file.subscriptionGroups.flatMap(\.subscriptions).map(\.productID) == [ProPlans.yearlyID, ProPlans.monthlyID])
     }
 
+    @Test func aPackOfCloudPicturesIsSoldAtItsPriceAndIsNotPro() async throws {
+        let harness = try StoreHarness()
+        await harness.access.refreshEntitlements()
+
+        #expect(try await harness.buy(CloudPlans.Pack.ten.rawValue) == .success)
+
+        #expect(!harness.access.isPro)
+        #expect(harness.access.standing == ProPlans.Standing())
+        await harness.store.stop()
+    }
+
     @Test func theYearlyPlanGrantsProAndStandsAsItsFirstPayment() async throws {
         let harness = try StoreHarness()
         await harness.access.refreshEntitlements()
