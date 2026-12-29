@@ -39,7 +39,7 @@ public struct ForgeRewriteContext: Sendable, Equatable {
     public func ask(_ brief: String) -> ImageGenRewriteAsk {
         ImageGenRewriteAsk(
             system: ForgeBrief.system, user: ForgeBrief.ask(brief, context: self),
-            instruction: instruction)
+            instruction: instruction, device: DeviceBrief(brief: brief, context: self))
     }
 }
 

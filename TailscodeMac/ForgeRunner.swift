@@ -247,6 +247,7 @@ final class ForgeRunner {
 
     func describe(_ words: String) {
         board.describe(words)
+        BriefWriters.expect(inCloud: false)
         keepDraft()
         changed()
     }

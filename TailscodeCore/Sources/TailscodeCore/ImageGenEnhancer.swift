@@ -62,6 +62,7 @@ public struct ImageGenHelper: Sendable, Equatable, Codable {
     public var host: String { URLComponents(string: address)?.host ?? address }
 
     public var displayHost: String {
+        if isOnDevice { return BriefDevice.model?.place ?? NeuralGistDeviceWords.appleIntelligence }
         guard let parts = URLComponents(string: address), let host = parts.host else {
             return address
         }
@@ -386,6 +387,7 @@ public struct ImageGenEnhancer: Sendable {
     public func stream(
         _ ask: ImageGenRewriteAsk, onText: @escaping @Sendable (String) -> Void
     ) async throws -> (prompt: String, aspect: ImageGenAspect?) {
+        if helper.isOnDevice { return try await writeOnDevice(ask, onText: onText) }
         guard let url = URL(string: helper.address + "/v1/chat/completions") else {
             throw Failure.unreachable
         }
@@ -427,6 +429,22 @@ public struct ImageGenEnhancer: Sendable {
         }
         return read
     }
+
+    /// The same from the model inside this device, which is asked in its own way and never over a network.
+    private func writeOnDevice(
+        _ ask: ImageGenRewriteAsk, onText: @escaping @Sendable (String) -> Void
+    ) async throws -> (prompt: String, aspect: ImageGenAspect?) {
+        guard let model = BriefDevice.model, let brief = ask.device else { throw Failure.unreachable }
+        do {
+            return try await DeviceBriefWriter(model: model).write(brief, onText: onText)
+        } catch let failure as BriefDeviceFailure {
+            throw Failure.refused(failure.reason)
+        } catch is CancellationError {
+            throw Failure.cancelled
+        } catch {
+            throw Failure.refused(BriefDeviceFailure.silent.reason)
+        }
+    }
 }
 
 /// One question to the helper: the rules it writes to and the brief with everything around it.
@@ -438,18 +456,21 @@ public struct ImageGenRewriteAsk: Sendable, Equatable {
     /// What the person asked to change, when the ask is a revision of a paragraph already
     /// written; carried so the card can say so.
     public let instruction: String?
+    /// The same question for the model inside the device.
+    public let device: DeviceBrief?
 
-    public init(system: String, user: String, instruction: String? = nil) {
+    public init(system: String, user: String, instruction: String? = nil, device: DeviceBrief? = nil) {
         self.system = system
         self.user = user
         self.instruction = instruction
+        self.device = device
     }
 
     public init(brief: String, context: ImageGenRewriteContext) {
         self.init(
             system: ImageGenBrief.expansionSystem,
             user: ImageGenBrief.expansionAsk(brief, context: context),
-            instruction: context.instruction)
+            instruction: context.instruction, device: DeviceBrief(brief: brief, context: context))
     }
 }
 

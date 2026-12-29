@@ -718,7 +718,7 @@ extension ForgeRunner {
             previous: previous)
         let near = board.endpoint.map { ImageGenEndpoint(host: $0.host, port: $0.port) }
         rewriter.start(
-            brief: brief, ask: context.ask(brief), filed: helper, near: near,
+            brief: brief, ask: context.ask(brief), writers: helper.map { [$0] } ?? [], near: near,
             onHelper: { found in
                 ImageGenStore.remember(helper: found)
                 SettingsFile.capture()

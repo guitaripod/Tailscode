@@ -18,6 +18,7 @@ public enum ImageGenStore {
     static let healthKey = "tailscode.image.health"
     static let cloudKey = "tailscode.image.cloud"
     static let cloudCatalogKey = "tailscode.image.cloud.catalog"
+    static let writerKey = "tailscode.image.writer"
     static let cloudStandingKey = "tailscode.image.cloud.standing"
     public static let didChange = Notification.Name("tailscode.image.didChange")
 
@@ -77,7 +78,21 @@ public enum ImageGenStore {
         return try? JSONDecoder().decode(ImageGenHelper.self, from: data)
     }
 
+    /// Who the person chose to write their briefs, the model inside the device or one on a machine. Nil until
+    /// they have.
+    public static func writerChoice() -> BriefWriters.Choice? {
+        defaults.string(forKey: writerKey).flatMap(BriefWriters.Choice.init(rawValue:))
+    }
+
+    public static func remember(writer choice: BriefWriters.Choice?) {
+        defaults.set(choice?.rawValue, forKey: writerKey)
+        StoreNotice.post(didChange)
+    }
+
+    /// Files the person's own model. The one inside the device is nobody's to file: this one is asked by other
+    /// parts of the app as well, over a network it has to have an address on.
     public static func remember(helper: ImageGenHelper?) {
+        if helper?.isOnDevice == true { return }
         guard let helper else {
             defaults.removeObject(forKey: helperKey)
             StoreNotice.post(didChange)

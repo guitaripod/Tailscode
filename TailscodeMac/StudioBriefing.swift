@@ -17,6 +17,7 @@ protocol StudioWriting: AnyObject {
     func dismissRewrite()
     func surveyHelpers()
     func setHelper(_ helper: ImageGenHelper?)
+    func writeOnDevice()
     func toggleHelper()
 }
 

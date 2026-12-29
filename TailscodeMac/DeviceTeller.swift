@@ -23,6 +23,8 @@ enum DeviceTeller {
         let journalist = AppleJournalWriter(model: model)
         JournalDesk.shared.use(journalist)
         JournalDesk.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
+        let writer = AppleBriefModel(place: NeuralGistDeviceWords.thisMac)
+        BriefDevice.use(writer)
         let chat = AppleChatModel()
         DeviceChatWords.setDevice(NeuralGistDeviceWords.thisMac, stopsBehind: false)
         #if DEBUG
@@ -34,6 +36,7 @@ enum DeviceTeller {
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { _ in
             chat.refresh()
+            writer.refresh()
             journalist.refresh()
         }
         NotificationCenter.default.addObserver(

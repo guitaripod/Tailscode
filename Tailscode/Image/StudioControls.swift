@@ -365,6 +365,11 @@ extension UIView {
 /// studio and the video forge alike, so the menu lives here once.
 enum StudioHelperMenu {
     @MainActor
+    private static var deviceSymbol: String {
+        UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
+    }
+
+    @MainActor
     static func make() -> UIMenu {
         let studio = ImageStudio.shared
         let current = studio.helper
@@ -401,13 +406,20 @@ enum StudioHelperMenu {
             }
         }
         var children: [UIMenuElement] = [models]
+        if let device = BriefDevice.helper {
+            let row = UIAction(
+                title: device.name, subtitle: BriefDeviceWords.staysHere, image: UIImage(systemName: deviceSymbol),
+                state: current?.isOnDevice == true ? .on : .off
+            ) { _ in studio.writeOnDevice() }
+            children.insert(UIMenu(options: .displayInline, children: [row]), at: 0)
+        }
         children.append(
             UIAction(
                 title: ImageGenRewriteWords.lookAgainTitle,
                 subtitle: ImageGenRewriteWords.lookAgainHint,
                 image: UIImage(systemName: "arrow.clockwise")
             ) { _ in studio.surveyHelpers() })
-        if let current {
+        if let current, !current.isOnDevice {
             children.append(
                 UIAction(
                     title: current.enabled

@@ -50,13 +50,11 @@ extension VideoForgeViewController {
             switch result {
             case .success(let written):
                 self.beforeEnhance = brief
-                self.runner.followWriter(aspect: written.1)
-                self.setPrompt(written.0)
+                self.runner.followWriter(aspect: written.aspect)
+                self.setPrompt(written.words)
                 self.takePenBack(toWrite: false)
-                self.runner.describe(written.0)
-                if let helper = self.runner.helper {
-                    self.notice(ImageGenWords.enhancedNotice(helper))
-                }
+                self.runner.describe(written.words)
+                self.notice(ImageGenWords.enhancedNotice(written.helper))
                 Theme.Haptics.success()
             case .failure(let failure):
                 self.takePenBack(toWrite: true)

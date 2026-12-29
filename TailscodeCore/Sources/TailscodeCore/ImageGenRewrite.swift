@@ -152,27 +152,14 @@ public final class ImageGenRewriter: @unchecked Sendable {
 
     deinit { task?.cancel() }
 
-    /// Starts one rewrite. `filed` is the helper this device knows, if any; with none, or one
-    /// switched off, the machines near `endpoint` are surveyed and the best writer is filed for
-    /// next time. `onChange` fires with the draft each time it changes, ending on `.landed` or
+    /// Starts one rewrite. `writers` are asked in their order: one that does not answer, or will not write
+    /// this, leaves it to the next. With none the machines near `endpoint` are surveyed and the best writer is
+    /// filed for next time. `onChange` fires with the draft each time it changes, ending on `.landed` or
     /// `.failed`; `onHelper` fires once when a helper was found rather than filed.
+    ///
+    /// Any ask will do: the video forge composes its own brief and reads the same paragraph back.
     public func start(
-        brief: String, context: ImageGenRewriteContext, filed: ImageGenHelper?,
-        near endpoint: ImageGenEndpoint?, session: URLSession = .shared,
-        onHelper: @escaping @Sendable (ImageGenHelper) -> Void,
-        onChange: @escaping @Sendable (ImageGenRewriteDraft?) -> Void
-    ) {
-        let original = brief.trimmingCharacters(in: .whitespacesAndNewlines)
-        start(
-            brief: original, ask: ImageGenRewriteAsk(brief: original, context: context), filed: filed,
-            near: endpoint, session: session, onHelper: onHelper, onChange: onChange)
-    }
-
-    /// The same rewrite for any ask — the video forge composes its own brief and reads the
-    /// same paragraph back. `near` is the machine whose neighbours are surveyed for a helper
-    /// when none is filed.
-    public func start(
-        brief: String, ask: ImageGenRewriteAsk, filed: ImageGenHelper?,
+        brief: String, ask: ImageGenRewriteAsk, writers: [ImageGenHelper],
         near endpoint: ImageGenEndpoint?, session: URLSession = .shared,
         onHelper: @escaping @Sendable (ImageGenHelper) -> Void,
         onChange: @escaping @Sendable (ImageGenRewriteDraft?) -> Void
@@ -186,40 +173,73 @@ public final class ImageGenRewriter: @unchecked Sendable {
             }
         }
         let work = Task.detached { [weak self, home] in
-            var using = filed
-            if using == nil || using?.enabled == false {
+            var writers = writers.filter(\.enabled)
+            if writers.isEmpty {
                 let servers = await ImageGenHelperFinder.survey(near: endpoint, session: session)
                 if let found = ImageGenHelperFinder.preferred(across: servers) {
-                    using = found
+                    writers = [found]
                     home { onHelper(found) }
                 }
             }
-            guard self?.isTurn(turn) == true else { return }
-            guard let using, using.enabled else { return tell(nil) }
-            let held = Held(
-                ImageGenRewriteDraft(original: original, helper: using, instruction: ask.instruction))
-            tell(held.value)
-            do {
-                let pace = Pace()
-                let read = try await ImageGenEnhancer(helper: using, session: session).stream(ask) {
-                    text in
-                    let draft = held.revise { $0.written = text }
-                    if pace.isDue() { tell(draft) }
+            guard !writers.isEmpty else { return tell(nil) }
+            for (index, writer) in writers.enumerated() {
+                guard self?.isTurn(turn) == true else { return }
+                let isLast = index == writers.count - 1
+                if !isLast, !writer.isOnDevice,
+                    await ImageGenHelperFinder.server(at: writer.address, session: session) == nil
+                {
+                    continue
                 }
-                tell(
-                    held.revise {
-                        $0.written = read.prompt
-                        $0.aspect = read.aspect
-                        $0.phase = .landed
-                    })
-            } catch ImageGenEnhancer.Failure.cancelled {
-                return
-            } catch {
-                let failure = error as? ImageGenEnhancer.Failure ?? .unreachable
-                tell(held.revise { $0.phase = .failed(failure.reason) })
+                let isDone = await Self.write(ask, over: original, with: writer, session: session) { draft in
+                    if case .failed = draft.phase, !isLast { return }
+                    tell(draft)
+                }
+                if isDone { return }
             }
         }
         lock.withLock { if self.turn == turn { task = work } else { work.cancel() } }
+    }
+
+    /// A picture's brief written by the one helper this device knows, or by one that is found.
+    public func start(
+        brief: String, context: ImageGenRewriteContext, filed: ImageGenHelper?,
+        near endpoint: ImageGenEndpoint?, session: URLSession = .shared,
+        onHelper: @escaping @Sendable (ImageGenHelper) -> Void,
+        onChange: @escaping @Sendable (ImageGenRewriteDraft?) -> Void
+    ) {
+        let original = brief.trimmingCharacters(in: .whitespacesAndNewlines)
+        start(
+            brief: original, ask: ImageGenRewriteAsk(brief: original, context: context),
+            writers: filed.map { [$0] } ?? [], near: endpoint, session: session, onHelper: onHelper, onChange: onChange)
+    }
+
+    /// Has one writer write, and answers whether that was the end of it: landed, or stopped by the person.
+    private static func write(
+        _ ask: ImageGenRewriteAsk, over original: String, with writer: ImageGenHelper, session: URLSession,
+        tell: @escaping @Sendable (ImageGenRewriteDraft) -> Void
+    ) async -> Bool {
+        let held = Held(ImageGenRewriteDraft(original: original, helper: writer, instruction: ask.instruction))
+        tell(held.value)
+        do {
+            let pace = Pace()
+            let read = try await ImageGenEnhancer(helper: writer, session: session).stream(ask) { text in
+                let draft = held.revise { $0.written = text }
+                if pace.isDue() { tell(draft) }
+            }
+            tell(
+                held.revise {
+                    $0.written = read.prompt
+                    $0.aspect = read.aspect
+                    $0.phase = .landed
+                })
+            return true
+        } catch ImageGenEnhancer.Failure.cancelled {
+            return true
+        } catch {
+            let failure = error as? ImageGenEnhancer.Failure ?? .unreachable
+            tell(held.revise { $0.phase = .failed(failure.reason) })
+            return false
+        }
     }
 
     public func cancel() { _ = takeTurn() }

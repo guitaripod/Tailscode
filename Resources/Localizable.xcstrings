@@ -900176,6 +900176,511 @@
           }
         }
       }
+    },
+    "Apple's model does not read this language yet. Your own words can be painted as they are.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple's model does not read this language yet. Your own words can be painted as they are."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples Modell liest diese Sprache noch nicht. Deine eigenen Worte lassen sich so malen, wie sie sind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo de Apple aún no lee este idioma. Tus propias palabras se pueden pintar tal como están."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle d’Apple ne lit pas encore cette langue. Tes propres mots peuvent être peints tels quels."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello di Apple non legge ancora questa lingua. Le tue parole si possono dipingere così come sono."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple のモデルはまだこの言語を読めません。書いた言葉のまま描けます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 모델은 아직 이 언어를 읽지 못합니다. 쓴 말 그대로 그릴 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model Apple nie czyta jeszcze tego języka. Twoje własne słowa można namalować bez zmian."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O modelo da Apple ainda não lê este idioma. Suas próprias palavras podem ser pintadas como estão."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的模型还读不懂这种语言。可以直接用你自己的话来画。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的模型還讀不懂這種語言。可以直接用你自己的話來畫。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples modell läser inte det här språket ännu. Dina egna ord kan målas som de är."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples model læser ikke dette sprog endnu. Dine egne ord kan males, som de er."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples modell leser ikke dette språket ennå. Dine egne ord kan males som de er."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applen malli ei lue tätä kieltä vielä. Omat sanasi voi maalata sellaisinaan."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Líkan Apple les ekki þetta tungumál enn. Þín eigin orð má mála eins og þau eru."
+          }
+        }
+      }
+    },
+    "Apple's model gave no answer. Your own words are still here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple's model gave no answer. Your own words are still here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples Modell hat nicht geantwortet. Deine eigenen Worte sind noch da."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo de Apple no respondió. Tus propias palabras siguen aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle d’Apple n’a pas répondu. Tes propres mots sont toujours là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello di Apple non ha risposto. Le tue parole sono ancora qui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple のモデルから答えがありませんでした。書いた言葉はそのまま残っています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 모델이 답하지 않았습니다. 쓴 말은 그대로 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model Apple nie odpowiedział. Twoje własne słowa nadal tu są."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O modelo da Apple não respondeu. Suas próprias palavras continuam aqui."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的模型没有回答。你自己的话还在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的模型沒有回答。你自己的話還在這裡。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples modell svarade inte. Dina egna ord finns kvar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples model svarede ikke. Dine egne ord er her stadig."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples modell svarte ikke. Dine egne ord er her fortsatt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applen malli ei vastannut. Omat sanasi ovat yhä tallessa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Líkan Apple svaraði ekki. Þín eigin orð eru hér enn."
+          }
+        }
+      }
+    },
+    "Apple's safety rules stopped this rewrite. Your own words are still here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple's safety rules stopped this rewrite. Your own words are still here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples Sicherheitsregeln haben diese Neufassung gestoppt. Deine eigenen Worte sind noch da."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las reglas de seguridad de Apple detuvieron esta reescritura. Tus propias palabras siguen aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les règles de sécurité d’Apple ont arrêté cette réécriture. Tes propres mots sont toujours là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le regole di sicurezza di Apple hanno fermato questa riscrittura. Le tue parole sono ancora qui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple の安全ルールによりこの書き直しは止まりました。書いた言葉はそのまま残っています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple의 안전 규칙이 이 다시 쓰기를 멈췄습니다. 쓴 말은 그대로 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zasady bezpieczeństwa Apple zatrzymały to przepisanie. Twoje własne słowa nadal tu są."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As regras de segurança da Apple pararam esta reescrita. Suas próprias palavras continuam aqui."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的安全规则停止了这次改写。你自己的话还在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的安全規則停止了這次改寫。你自己的話還在這裡。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples säkerhetsregler stoppade omskrivningen. Dina egna ord finns kvar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples sikkerhedsregler stoppede omskrivningen. Dine egne ord er her stadig."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples sikkerhetsregler stoppet omskrivingen. Dine egne ord er her fortsatt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applen turvasäännöt pysäyttivät uudelleenkirjoituksen. Omat sanasi ovat yhä tallessa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öryggisreglur Apple stöðvuðu endurskrifin. Þín eigin orð eru hér enn."
+          }
+        }
+      }
+    },
+    "Nothing leaves this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing leaves this device"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts verlässt dieses Gerät"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada sale de este dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien ne quitte cet appareil"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nulla esce da questo dispositivo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データはこの機器から外に出ません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아무것도 이 기기를 떠나지 않습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic nie opuszcza tego urządzenia"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada sai deste aparelho"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容不会离开这台设备"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內容不會離開這台裝置"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget lämnar enheten"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intet forlader denne enhed"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingenting forlater denne enheten"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikään ei poistu tältä laitteelta"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekkert fer úr þessu tæki"
+          }
+        }
+      }
+    },
+    "Enhance can write with Apple's model inside this device. It adds place, light and detail, but it knows few facts and reads only some languages.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enhance can write with Apple's model inside this device. It adds place, light and detail, but it knows few facts and reads only some languages."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verfeinern kann mit Apples Modell in diesem Gerät schreiben. Es ergänzt Ort, Licht und Einzelheiten, kennt aber wenige Fakten und liest nur einige Sprachen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejorar puede escribir con el modelo de Apple dentro de este dispositivo. Añade lugar, luz y detalle, pero sabe pocos datos y solo lee algunos idiomas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiner peut écrire avec le modèle d’Apple dans cet appareil. Il ajoute le lieu, la lumière et des détails, mais il connaît peu de faits et ne lit que certaines langues."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rifinisci può scrivere con il modello di Apple dentro questo dispositivo. Aggiunge luogo, luce e dettagli, ma conosce pochi fatti e legge solo alcune lingue."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「推敲」はこの機器の中にある Apple のモデルで書けます。場所や光、細部を足しますが、知っている事実は少なく、読める言語も限られます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다듬기는 이 기기 안의 Apple 모델로 쓸 수 있습니다. 장소와 빛, 세부를 더하지만 아는 사실이 적고 일부 언어만 읽습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ulepsz może pisać z modelem Apple w tym urządzeniu. Dodaje miejsce, światło i szczegóły, ale zna mało faktów i czyta tylko niektóre języki."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refinar pode escrever com o modelo da Apple dentro deste aparelho. Ele acrescenta lugar, luz e detalhes, mas sabe poucos fatos e lê só alguns idiomas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“润色”可以用这台设备里的 Apple 模型来写。它会补上地点、光线和细节，但知道的事实不多，也只读得懂部分语言。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「潤飾」可以用這台裝置裡的 Apple 模型來寫。它會補上地點、光線和細節，但知道的事實不多，也只讀得懂部分語言。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förbättra kan skriva med Apples modell i den här enheten. Den lägger till plats, ljus och detaljer, men kan få fakta och läser bara vissa språk."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forfin kan skrive med Apples model i denne enhed. Den tilføjer sted, lys og detaljer, men kender få fakta og læser kun nogle sprog."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forbedre kan skrive med Apples modell i denne enheten. Den legger til sted, lys og detaljer, men kan få fakta og leser bare noen språk."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paranna voi kirjoittaa Applen mallilla tässä laitteessa. Se lisää paikan, valon ja yksityiskohtia, mutta tietää vähän faktoja ja lukee vain joitakin kieliä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betrumbæta getur skrifað með líkani Apple í þessu tæki. Það bætir við stað, birtu og smáatriðum en þekkir fáar staðreyndir og les aðeins sum tungumál."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

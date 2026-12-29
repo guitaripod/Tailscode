@@ -438,6 +438,7 @@ final class ForgeRunner {
 
     func describe(_ words: String) {
         board.describe(words)
+        BriefWriters.expect(inCloud: false)
         keepDraft()
         announceOnceTypingRests()
     }
@@ -462,7 +463,7 @@ final class ForgeRunner {
 
     /// The small model that writes the caption, shared with the image studio: one helper on this
     /// device, filed once, offered in both places.
-    var helper: ImageGenHelper? { ImageGenStore.helper() }
+    var helper: ImageGenHelper? { BriefWriters.shown(inCloud: false) }
 
     /// Asks the helper to write the words out as the caption of the clip. The answer carries the
     /// paragraph and the shape it asked for; the caller decides what to do with both, because the
@@ -485,7 +486,8 @@ final class ForgeRunner {
     func write(_ brief: String, completion: @escaping @MainActor @Sendable (StudioWriter.Written) -> Void) {
         let context = ForgeRewriteContext(recipe: board.recipe, sizeChosen: board.sizeChosen)
         StudioWriter.write(
-            brief, as: context.ask(brief), near: board.endpoint.map { ImageGenEndpoint(sharing: $0) },
+            brief, as: context.ask(brief), by: BriefWriters.now(inCloud: false),
+            near: board.endpoint.map { ImageGenEndpoint(sharing: $0) },
             completion: completion)
     }
 

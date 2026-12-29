@@ -39,6 +39,9 @@
             case "generate": renderTapped()
             case "stop": studio.stop()
             case "recall": enhancePressed()
+            case "write":
+                let briefs = ProcessInfo.processInfo.environment["TAILSCODE_IMAGE_BRIEFS"] ?? "cat astronaut"
+                Task { await writeOut(briefs.split(separator: "|").map(String.init)) }
             case "drop": dropVeil.show(true)
             case "sideways":
                 view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) {
@@ -47,6 +50,26 @@
             case "toast": notice(ImageGenLibraryWords.hiddenNotice, offer: StudioOffer(title: ImageGenWords.undoTitle) {})
             default: break
             }
+        }
+
+        /// Has each of `TAILSCODE_IMAGE_BRIEFS`, parted by a bar, written out through the button a person
+        /// presses, and logs what came of it and how long it took.
+        private func writeOut(_ briefs: [String]) async {
+            for brief in briefs {
+                beforeEnhance = nil
+                setPrompt(brief)
+                studio.rememberDraft(brief)
+                try? await Task.sleep(for: .seconds(2))
+                let began = ContinuousClock.now
+                enhancePressed()
+                while studio.enhancing { try? await Task.sleep(for: .milliseconds(20)) }
+                try? await Task.sleep(for: .milliseconds(200))
+                MidgarLog.info(
+                    "WRITTEN [\(began.duration(to: .now))] [\(studio.helper?.name ?? "nobody")] \(brief) => \(promptView.text ?? "")",
+                    category: .ui)
+                try? await Task.sleep(for: .seconds(2))
+            }
+            MidgarLog.info("WRITTEN_END", category: .ui)
         }
     }
 #endif

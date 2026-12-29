@@ -382,6 +382,13 @@ final class StudioDockView: NSView, StudioDocking {
         if brief.helperServers.isEmpty, !brief.surveying { brief.surveyHelpers() }
         let menu = NSMenu()
         let current = brief.helper
+        if let device = BriefDevice.helper {
+            let item = ClosureMenuItem(title: device.name) { [weak self] in self?.brief.writeOnDevice() }
+            item.subtitle = BriefDeviceWords.staysHere
+            item.state = current?.isOnDevice == true ? .on : .off
+            menu.addItem(item)
+            menu.addItem(.separator())
+        }
         for server in brief.helperServers {
             let heading = NSMenuItem(title: server.heading, action: nil, keyEquivalent: "")
             heading.isEnabled = false
@@ -413,7 +420,7 @@ final class StudioDockView: NSView, StudioDocking {
             again.toolTip = ImageGenRewriteWords.lookAgainHint
             menu.addItem(again)
         }
-        if let current {
+        if let current, !current.isOnDevice {
             let toggle = ClosureMenuItem(
                 title: current.enabled ? ImageGenRewriteWords.offTitle : ImageGenRewriteWords.onTitle
             ) { [weak self] in

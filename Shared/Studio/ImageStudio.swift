@@ -343,7 +343,8 @@ extension ImageStudio {
         return !sighting.available(slot.engine)
     }
 
-    var helper: ImageGenHelper? { ImageGenStore.helper() }
+    /// Who would write the brief out: the model inside this device, or the person's own.
+    var helper: ImageGenHelper? { BriefWriters.shown(inCloud: slot.paintsInCloud) }
 
     /// What the next press should cost, going by what pictures like it have taken here. Nil until one
     /// has been timed.
@@ -448,6 +449,7 @@ extension ImageStudio {
     func rememberDraft(_ words: String) {
         guard words != desk.slot.promptDraft else { return }
         desk.slot.promptDraft = words
+        BriefWriters.expect(inCloud: slot.paintsInCloud)
         keepDraftSoon()
     }
 
@@ -657,7 +659,8 @@ extension ImageStudio {
         let context = slot.rewriteContext(
             aspectChosen: aspectChosen, instruction: instruction, previous: previous)
         rewriter.start(
-            brief: words, context: context, filed: helper, near: slot.endpoint,
+            brief: words, ask: ImageGenRewriteAsk(brief: words, context: context),
+            writers: BriefWriters.now(inCloud: slot.paintsInCloud), near: slot.endpoint,
             onHelper: { ImageGenStore.remember(helper: $0) },
             onChange: { [weak self] draft in MainThread.call { self?.follow(draft) } })
         draft = nil
@@ -710,7 +713,7 @@ extension ImageStudio {
             self.surveying = false
             self.helperServers = servers
             if let found = ImageGenHelperFinder.preferred(across: servers),
-                self.helper?.yields(to: found) ?? true
+                ImageGenStore.helper()?.yields(to: found) ?? true
             {
                 ImageGenStore.remember(helper: found)
             }
@@ -725,11 +728,18 @@ extension ImageStudio {
         var chosen = helper
         chosen?.chosenByHand = true
         ImageGenStore.remember(helper: chosen)
+        ImageGenStore.remember(writer: .machine)
+        changed()
+    }
+
+    /// Has the model inside this device write from now on.
+    func writeOnDevice() {
+        ImageGenStore.remember(writer: .device)
         changed()
     }
 
     func toggleHelper() {
-        guard var current = helper else { return }
+        guard var current = ImageGenStore.helper() else { return }
         current.enabled.toggle()
         ImageGenStore.remember(helper: current)
         changed()

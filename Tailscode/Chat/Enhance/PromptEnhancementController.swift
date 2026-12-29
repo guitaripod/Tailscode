@@ -18,9 +18,8 @@ final class PromptEnhancementController {
         case unavailable(String)
     }
 
-    /// What the words are for. A coding brief is sharpened by the on-device model; a picture brief
-    /// is written out by the helper on the machine that paints, the same one the studio's
-    /// Enhance chip asks. Switching drops what was cached, because a rewrite is for one purpose.
+    /// What the words are for. A coding brief is sharpened by the on-device model; a picture brief is written
+    /// out by whoever the studio's Enhance chip asks (`BriefWriters`). Switching drops what was cached, because a rewrite is for one purpose.
     enum Mode: Equatable {
         case coding
         case image
@@ -147,22 +146,19 @@ final class PromptEnhancementController {
         let writing = mode
         status = .generating
         let helper = writing == .video ? ForgeRunner.shared.helper : ImageStudio.shared.helper
-        let handle: @MainActor @Sendable (Result<(String, ImageGenAspect?), ImageGenEnhancer.Failure>) -> Void = {
+        let handle: @MainActor @Sendable (StudioWriter.Written) -> Void = {
             [weak self] result in
             guard let self, self.mode == writing else { return }
             switch result {
             case .success(let written):
-                guard !written.0.isEmpty else {
+                guard !written.words.isEmpty else {
                     self.status = .failed
                     return
                 }
                 self.generatedInput = text
                 self.status = .ready([
                     EnhancedPrompt(
-                        id: 0,
-                        label: helper?.name
-                            ?? (writing == .video ? ForgeSurface.title : ImageGenSurface.title),
-                        text: written.0, aspect: written.1)
+                        id: 0, label: written.helper.name, text: written.words, aspect: written.aspect)
                 ])
             case .failure(let failure):
                 self.generatedInput = nil

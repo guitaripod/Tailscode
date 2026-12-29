@@ -175,7 +175,7 @@ final class VideoBrief: StudioBriefing {
         runner.stop()
     }
 
-    var helper: ImageGenHelper? { ImageGenStore.helper() }
+    var helper: ImageGenHelper? { BriefWriters.shown(inCloud: false) }
 
     var enhancing: Bool { draft?.isWriting == true }
 
@@ -188,7 +188,7 @@ final class VideoBrief: StudioBriefing {
             previous: previous)
         let near = runner.endpoint.map { ImageGenEndpoint(sharing: $0) }
         rewriter.start(
-            brief: words, ask: context.ask(words), filed: helper, near: near,
+            brief: words, ask: context.ask(words), writers: BriefWriters.now(inCloud: false), near: near,
             onHelper: { ImageGenStore.remember(helper: $0) },
             onChange: { [weak self] draft in MainThread.call { self?.follow(draft) } })
         draft = nil
@@ -231,7 +231,7 @@ final class VideoBrief: StudioBriefing {
             self.surveying = false
             self.helperServers = servers
             if let found = ImageGenHelperFinder.preferred(across: servers),
-                self.helper?.yields(to: found) ?? true
+                ImageGenStore.helper()?.yields(to: found) ?? true
             {
                 ImageGenStore.remember(helper: found)
             }
@@ -243,11 +243,17 @@ final class VideoBrief: StudioBriefing {
         var chosen = helper
         chosen?.chosenByHand = true
         ImageGenStore.remember(helper: chosen)
+        ImageGenStore.remember(writer: .machine)
+        onChange?(.state)
+    }
+
+    func writeOnDevice() {
+        ImageGenStore.remember(writer: .device)
         onChange?(.state)
     }
 
     func toggleHelper() {
-        guard var current = helper else { return }
+        guard var current = ImageGenStore.helper() else { return }
         current.enabled.toggle()
         ImageGenStore.remember(helper: current)
         onChange?(.state)

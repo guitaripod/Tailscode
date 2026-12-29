@@ -34,6 +34,8 @@ enum DeviceTeller {
         let journalist = AppleJournalWriter(model: model)
         JournalDesk.shared.use(journalist)
         JournalDesk.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
+        let writer = AppleBriefModel(place: place)
+        BriefDevice.use(writer)
         let chat = AppleChatModel()
         DeviceChatWords.setDevice(place, stopsBehind: true)
         ConnectionController.shared.watchDeviceChat()
@@ -49,6 +51,7 @@ enum DeviceTeller {
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             model.setInFront(true)
             chat.refresh()
+            writer.refresh()
             journalist.refresh()
         }
         center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
