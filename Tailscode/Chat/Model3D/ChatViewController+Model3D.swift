@@ -5,7 +5,7 @@ import UIKit
 
 extension ChatViewController: Model3DHosting {
     var modelBackend: (any CodingAgentBackend)? { viewModel.backend }
-    var modelDraft: String { composer.currentText }
+    var modelDraft: String { composer.rawText }
 
     var modelFiles: [FileReference] {
         orderedIDs.compactMap { id in
@@ -20,14 +20,14 @@ extension ChatViewController: Model3DHosting {
     func modelSettled(_ key: String) {}
 
     func putInDraft(part: String) {
-        let text = composer.currentText
+        let text = composer.rawText
         let before = text.utf16.index(text.startIndex, offsetBy: composer.caretOffset, limitedBy: text.endIndex)
             .flatMap { $0 > text.startIndex ? text[..<$0].last : nil }
         composer.insertText(Model3DMention.insertion(of: part, after: before))
     }
 
     func takeFromDraft(part: String) {
-        let text = composer.currentText
+        let text = composer.rawText
         guard let range = Model3DMention.range(of: part, in: text) else { return }
         let start = text.utf16.distance(from: text.startIndex, to: range.lowerBound)
         composer.replace(start..<start + text.utf16.distance(from: range.lowerBound, to: range.upperBound), with: "")
