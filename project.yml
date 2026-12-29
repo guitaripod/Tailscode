@@ -14,7 +14,7 @@ packages:
     path: TailscodeMetal
   MidgarKit:
     url: https://github.com/guitaripod/MidgarKit
-    exactVersion: 4.36.0
+    exactVersion: 4.37.0
 targetTemplates:
   MacApp:
     type: application
@@ -180,6 +180,10 @@ targets:
       - path: Shared/Studio
       - path: Resources/Neural/ntex
         type: folder
+        buildPhase: resources
+      - path: Resources/Sidebar/SidebarIcon.webp
+        buildPhase: resources
+      - path: Resources/Sidebar/SidebarIconTurn.webp
         buildPhase: resources
       - path: Resources/Handoff
         type: folder
