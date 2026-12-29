@@ -290,6 +290,9 @@ final class CascadePainter {
     /// How often the wave wants a frame right now.
     var tempo: CascadeTempo { live.tempo }
 
+    /// Names the rows that were already on the page, so none of them is written out again.
+    func found(_ ids: [String]) { live.found(ids) }
+
     func release() {
         live.focus(nil, rendered: "", sealed: true, at: CACurrentMediaTime())
         stop()

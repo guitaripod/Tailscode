@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import CodingAgentKit
 import UIKit
@@ -172,8 +173,9 @@ extension ChatViewController {
         let safe = cascade.renderable(
             row: live.id, source, sealed: sealed, markdown: live.streamsMarkdown)
         let row = safe == source ? live : live.held(to: safe)
+        let length = renderedLength(of: row)
         cascade.focus(
-            row.id, length: renderedLength(of: row), sealed: sealed, ultracode: cascadeUltracode,
+            row.id, length: length, sealed: sealed, ultracode: cascadeUltracode,
             source: row.streamedText, write: writing)
         guard cascade.key == row.id else {
             if writing {
@@ -190,6 +192,9 @@ extension ChatViewController {
         }
         wholeCascadeRow = live
         rowsByID[row.id] = row
+        if released != row.id {
+            MidgarLog.info("cascade writes row=\(row.id) from=\(cascade.revealed) of=\(length)", category: .chat)
+        }
         if let released, released != cascade.key { settledCascadeRows.insert(released) }
         settleDrainedCascade()
     }

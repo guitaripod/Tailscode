@@ -27,6 +27,7 @@ extension ChatChecks {
         try await heldAcrossARestart(expect)
         try await heldBehindATurn(expect)
         try await sentAgainDuringATurn(expect)
+        try foundRowsAreNeverWritten(expect)
         return checks
     }
 
@@ -90,11 +91,14 @@ extension ChatChecks {
             ChatChecks.windows.removeAll { $0 === window }
         }
 
-        func show(_ messages: [ChatMessage], running: Bool = false, connection: ConnectionPhase = .live) {
+        func show(
+            _ messages: [ChatMessage], running: Bool = false, connection: ConnectionPhase = .live,
+            catchUps: Int = 0
+        ) {
             pane.show(
                 state: ConversationState(
                     messages: messages, status: running ? .running : .idle,
-                    connection: connection, hasLoadedTranscript: true))
+                    connection: connection, hasLoadedTranscript: true, catchUps: catchUps))
             pane.view.layoutSubtreeIfNeeded()
         }
 
@@ -128,6 +132,28 @@ extension ChatChecks {
 
     private static func answer(_ id: String, _ text: String) -> ChatMessage {
         message(id, .assistant, [MessagePart(id: "t", kind: .text(text))])
+    }
+
+    /// A turn left open by background work keeps its last message as the row being written, so a
+    /// pane that opens on it, or reads what it missed, shows that message whole, while the words
+    /// that come after are written.
+    private static func foundRowsAreNeverWritten(_ expect: (Bool, String) throws -> Void) throws {
+        let bench = Bench()
+        defer { bench.close() }
+        guard bench.pane.revealsAnswers else { return }
+        let asked = prompt("u1", "Run the suite")
+        let first = answer("a1", "The suite is running in the background.")
+        let second = answer("a2", "All green, every one of them.")
+        let third = answer("a3", "The flaky one passed as well.")
+        bench.show([asked, first], running: true, catchUps: 1)
+        try expect(bench.pane.cascade.key == nil, "a message the pane opened on is not written again")
+        bench.show([asked, first, second], running: true, catchUps: 1)
+        let written = bench.pane.cascade.key
+        try expect(written != nil, "a message that arrives while the pane watches is written")
+        bench.show([asked, first, second, third], running: true, catchUps: 2)
+        try expect(
+            bench.pane.cascade.key == nil || bench.pane.cascade.key == written,
+            "a message a catch-up brought is not written")
     }
 
     private static func pressAndEcho(_ expect: (Bool, String) throws -> Void) async throws {

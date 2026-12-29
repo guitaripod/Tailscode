@@ -190,6 +190,7 @@ extension ChatPane {
                 showPlaceholder(Localized.text("Loading…"))
             }
         } else {
+            noteStandingRows(windowed, in: state)
             applyRows(pacedByCascade(windowed, running: turnOpen), appended: appended)
             settleStreamedTail(in: windowed)
             paintCascade()

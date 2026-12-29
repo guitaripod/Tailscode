@@ -103,6 +103,7 @@ extension TranscriptViewController {
                     ? ChatSuggestion.headline : Localized.text("Loading…"),
                 starting: state.hasLoadedTranscript)
         } else {
+            noteStandingRows(windowed, in: state)
             applyRows(
                 pacedByCascade(
                     windowed, running: pending.turnIsOpen(running: state.status == .running)))

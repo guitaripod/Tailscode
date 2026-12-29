@@ -59,8 +59,17 @@ extension ChatPane {
             return rows
         }
         lastStreamedKey = row.key
+        if released != row.key { Trace.mark("cascade writes \(row.key) from=\(cascade.revealed)") }
         if let released, released != cascade.key { handOver(released, in: paced) }
         return paced
+    }
+
+    /// Names the rows this pane did not see being written: the ones it opened on, the ones a read
+    /// brought after the stream had been away, and the ones it showed as they came while another
+    /// pane had the focus.
+    func noteStandingRows(_ rows: [TranscriptRow], in state: ConversationState) {
+        guard standingRows.areFound(catchUps: state.catchUps, writes: revealsHere) else { return }
+        cascade.found(rows.map(\.key))
     }
 
     /// A tidied row the hand has finished. Its label is handed over whole and the next row of that

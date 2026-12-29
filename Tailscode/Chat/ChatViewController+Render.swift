@@ -160,11 +160,13 @@ extension ChatViewController {
         return true
     }
 
-    /// The picture over the chat is gone: everything it held back is drawn at once.
+    /// The picture over the chat is gone: everything it held back is drawn at once, and shown whole,
+    /// because it was written while the picture stood over it.
     @objc func coverLifted() {
         guard hasPainted, !isCovered else { return }
         guard heldUnderCover else { return refreshBrainCells() }
         heldUnderCover = false
+        standingRows.reopen()
         offer(viewModel.state)
     }
 
@@ -543,6 +545,9 @@ extension ChatViewController {
         pictureSource = (reading.messages, reading.running)
         refreshPictureFeed()
         seamCount = uniqueRows.count(where: { Self.isSeam($0) })
+        if standingRows.areFound(catchUps: state.catchUps, writes: CascadeDriver.motionAllowed) {
+            cascade.found(orderedIDs)
+        }
         paceCascade(uniqueRows)
         streamingActivityID = orderedIDs.last(where: { id in
             guard let content = rowsByID[id]?.content else { return false }

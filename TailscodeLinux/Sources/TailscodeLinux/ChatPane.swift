@@ -35,6 +35,8 @@ final class ChatPane: @unchecked Sendable {
     var abandoned: String?
     /// Tidied rows the cascade has already written.
     var cleanWriteDone = CleanWriteLedger()
+    /// Tells the words this pane was opened on, or caught up with, from the ones being written.
+    var standingRows = StandingRows()
     /// The window the last pace saw, so a finished row can reveal the next without a new state.
     var cleanWriteRows: [TranscriptRow] = []
     var cleanWriteRunning = false

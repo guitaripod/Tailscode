@@ -156,6 +156,8 @@ final class ChatViewController: UIViewController {
     /// Tidied rows the cascade has already written, so the next one is taken up rather than this
     /// one again.
     var cleanWriteDone = CleanWriteLedger()
+    /// Tells the words this chat was opened on, or caught up with, from the ones being written.
+    var standingRows = StandingRows()
     var advancingCleanWrite = false
     var answeredQuestionIDs: Set<String> = []
     var lastNotifiedQuestionID: String?

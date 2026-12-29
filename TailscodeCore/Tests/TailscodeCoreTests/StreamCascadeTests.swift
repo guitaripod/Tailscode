@@ -515,6 +515,89 @@ struct StreamCascadeTests {
         #expect(live.revealed == 0)
     }
 
+    @Test("a short row that was there when the chat opened is whole at once, however often it is entered")
+    func standingRowIsNeverWrittenAgain() {
+        let text = "The corrected final is rendering now and should be done in about 10 minutes."
+        #expect(text.count < LiveCascade.adoptLimit)
+        for _ in 0..<3 {
+            var live = LiveCascade()
+            live.found(["prompt", "answer"])
+            for step in 0..<40 {
+                live.focus("answer", rendered: text, sealed: false, at: Double(step) / 10)
+                #expect(!live.isActive)
+                #expect(!live.owes)
+            }
+        }
+    }
+
+    @Test("only the words added to a row that was already there are written")
+    func standingRowGrowsFromWhereItStood() {
+        var live = LiveCascade()
+        live.found(["answer"])
+        live.focus("answer", length: 80, sealed: false, at: 0)
+        live.focus("answer", length: 140, sealed: false, at: 0.1)
+        #expect(live.isActive)
+        #expect(live.revealed == 80)
+        _ = write(&live, from: 0.1)
+        #expect(live.revealed == 140)
+
+        live.focus("next", length: 60, sealed: false, at: 9)
+        #expect(live.isActive)
+        #expect(live.revealed == 0)
+    }
+
+    @Test("a row that was already there is shown past a marker that never closes")
+    func standingRowIsNotGated() {
+        var live = LiveCascade()
+        let text = "Root cause is deeper: any *frame"
+        live.found(["answer"])
+        #expect(live.renderable(row: "answer", text, sealed: false, at: 0) == text)
+        live.focus("answer", rendered: text, sealed: false, at: 0)
+        #expect(!live.isActive)
+        #expect(live.renderable(row: "answer", text, sealed: false, at: 0.1) == text)
+        live.focus("answer", rendered: text, sealed: false, at: 0.1)
+        #expect(!live.isActive)
+    }
+
+    @Test("a read that lands mid-sentence leaves the row being written to finish")
+    func findingRowsLeavesTheLiveOne() {
+        var live = LiveCascade()
+        live.focus("answer", length: 120, sealed: false, at: 0)
+        for step in 1...20 { live.advance(to: Double(step) / 120) }
+        let reached = live.revealed
+        #expect(reached > 0 && reached < 120)
+        live.found(["prompt", "answer"])
+        live.focus("answer", length: 120, sealed: false, at: 0.2)
+        #expect(live.isActive)
+        #expect(live.revealed == reached)
+    }
+
+    @Test("a tidied reply is written even where its row was found")
+    func tidiedReplyOutranksStanding() {
+        var live = LiveCascade()
+        live.found(["answer"])
+        live.focus("answer", length: 90, sealed: true, at: 0, write: true)
+        #expect(live.isActive)
+        #expect(live.revealed == 0)
+    }
+
+    @Test("rows are found on opening, on catching up and on beginning to write, and never between")
+    func whenRowsAreFound() {
+        var standing = StandingRows()
+        var answers: [Bool] = []
+        answers.append(standing.areFound(catchUps: 0, writes: true))
+        answers.append(standing.areFound(catchUps: 0, writes: true))
+        answers.append(standing.areFound(catchUps: 1, writes: true))
+        answers.append(standing.areFound(catchUps: 1, writes: true))
+        answers.append(standing.areFound(catchUps: 1, writes: false))
+        answers.append(standing.areFound(catchUps: 1, writes: false))
+        answers.append(standing.areFound(catchUps: 1, writes: true))
+        answers.append(standing.areFound(catchUps: 1, writes: true))
+        standing.reopen()
+        answers.append(standing.areFound(catchUps: 1, writes: true))
+        #expect(answers == [true, false, true, false, false, false, true, false, true])
+    }
+
     @Test("a row that grew while the wave was off it resumes rather than restarts")
     func grownRowResumes() {
         var live = LiveCascade()

@@ -262,6 +262,9 @@ final class CascadeDriver {
         watch()
     }
 
+    /// Names the rows that were already on the page, so none of them is written out again.
+    func found(_ ids: [String]) { live.found(ids) }
+
     func release() {
         live.focus(nil, rendered: "", sealed: true, at: Self.clock())
         stop()
