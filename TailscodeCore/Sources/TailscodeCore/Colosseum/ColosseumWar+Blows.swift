@@ -340,16 +340,16 @@ extension ColosseumWar {
         if shakes.count > 8 { shakes.removeFirst(shakes.count - 8) }
     }
 
-    /// The face of a fighter, and of one of its helpers, at `time`.
-    mutating func face(_ index: Int, at time: Double, dark: Bool) -> FaceFrame {
+    /// The face of a fighter, and of one of its helpers, at `time`, whoever `cast` has a page of standing as that.
+    mutating func face(_ index: Int, at time: Double, dark: Bool, from cast: ColosseumCast) -> FaceFrame {
         let pose: FacePose = fighters[index].act.move == .backfire ? .error : fighters[index].stance.pose
         let crest = fighters[index].guise.crest?.wearing(.rest)
-        return fighters[index].motion.frame(at: time, pose: pose, crest: crest, dark: dark, reduceMotion: isStill, light: fighters[index].guise.tier)
+        return fighters[index].motion.frame(at: time, pose: pose, crest: crest, dark: dark, reduceMotion: isStill, light: fighters[index].guise.tier, stands: cast.has)
     }
 
-    mutating func face(_ index: Int, helper: Int, at time: Double, dark: Bool) -> FaceFrame {
+    mutating func face(_ index: Int, helper: Int, at time: Double, dark: Bool, from cast: ColosseumCast) -> FaceFrame {
         let pose = fighters[index].helpers[helper].pose
         let crest = fighters[index].guise.crest?.wearing(.rest).bareheaded
-        return fighters[index].helpers[helper].motion.frame(at: time, pose: pose, crest: crest, dark: dark, reduceMotion: isStill, light: fighters[index].guise.tier)
+        return fighters[index].helpers[helper].motion.frame(at: time, pose: pose, crest: crest, dark: dark, reduceMotion: isStill, light: fighters[index].guise.tier, stands: cast.has)
     }
 }

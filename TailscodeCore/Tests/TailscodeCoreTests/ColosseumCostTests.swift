@@ -110,6 +110,25 @@ struct ColosseumCostTests {
         }
     }
 
+    @Test("a character that is stood up from its sculpture stands as it would have been drawn, without the drawing", arguments: [false, true])
+    func aStoodFaceIsTheSameFace(standsCorner: Bool) {
+        let crest = AgentCrest(agent: .claudeCode, name: "Claude Code", maker: .claude, dress: MarkDress(hero: .hermes, corner: .mark(.byteDance)))
+        var drawn = FaceMotion(seed: "a", bare: true), stood = drawn
+        for n in 0..<240 {
+            let pose = FacePose.allCases[n / 40 % FacePose.allCases.count], time = Double(n) / 30
+            let one = drawn.frame(at: time, pose: pose, crest: crest, dark: true)
+            let other = stood.frame(at: time, pose: pose, crest: crest, dark: true, stands: { standsCorner || $0 == .hermes })
+            #expect(one.sculpt == other.sculpt && one.cornerSculpt == other.cornerSculpt && one.sparks.count == other.sparks.count)
+            for (drawn, stood) in zip(one.sparks, other.sparks) {
+                #expect(drawn.ink == stood.ink && drawn.alpha == stood.alpha && (stood.round != nil || drawn.outline == stood.outline))
+                guard let round = stood.round, case .move(let x, let y) = drawn.outline.steps.first else { continue }
+                #expect(abs(x - round.x) < 1e-9 && abs(y - (round.y - round.z)) < 1e-9)
+            }
+            #expect(other.hero.isEmpty && other.corner.isEmpty == standsCorner)
+            #expect(standsCorner || one.corner == other.corner)
+        }
+    }
+
     @Test("while it is drawn sixty times a second nobody in it moves far between two frames", arguments: [1, 2, 3])
     func onlyWhatIsSlowIsDrawnAtSixty(agents: Int) {
         let screen = ColosseumScreen(width: 393, height: 852, scale: 3, insets: .init(top: 59, bottom: 34), touch: true)

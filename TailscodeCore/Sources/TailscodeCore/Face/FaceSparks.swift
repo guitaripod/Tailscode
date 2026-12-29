@@ -6,13 +6,14 @@ import Foundation
 /// wizard. They rise on the side away from the corner mark, so the corner never covers them.
 enum FaceSparks {
     /// The hero's posed top and middle, and `away`, the side free of a corner mark: `1` right, `-1`
-    /// left.
+    /// left. Round ones round a character that `isStood` come without an outline.
     static func make(
-        _ scene: FaceScene, hero: BrandMark?, top: Double, x cx: Double, away: Double, thinkingDots: Bool = true
+        _ scene: FaceScene, hero: BrandMark?, top: Double, x cx: Double, away: Double, thinkingDots: Bool = true, isStood: Bool = false
     ) -> [FaceSpark] {
         var sparks: [FaceSpark] = []
-        if thinkingDots { thinking(scene, top: top, x: cx, away: away, into: &sparks) }
-        working(scene, top: top, into: &sparks)
+        sparks.reserveCapacity(12)
+        if thinkingDots { thinking(scene, top: top, x: cx, away: away, isStood: isStood, into: &sparks) }
+        working(scene, top: top, isStood: isStood, into: &sparks)
         waiting(scene, top: top, away: away, into: &sparks)
         done(scene, top: top, x: cx, into: &sparks)
         error(scene, top: top, away: away, into: &sparks)
@@ -20,18 +21,23 @@ enum FaceSparks {
         if let hero {
             let character = MarkCharacter.of(hero)
             if let spout = character.spout {
-                puffing(scene, from: spout, lift: top - MarkAnatomy.of(hero).minY, into: &sparks)
+                puffing(scene, from: spout, lift: top - MarkAnatomy.of(hero).minY, isStood: isStood, into: &sparks)
             }
             if character.twinkle { twinkling(scene, into: &sparks) }
         }
         return sparks
     }
 
+    private static let nothing = BrandOutline(steps: [])
+
     /// A round bead `s` across.
     private static func bead(
-        _ x: Double, _ y: Double, _ s: Double, _ ink: FaceInk, _ alpha: Double, into sparks: inout [FaceSpark]
+        _ x: Double, _ y: Double, _ s: Double, _ ink: FaceInk, _ alpha: Double, isStood: Bool, into sparks: inout [FaceSpark]
     ) {
         guard alpha > 0.01, s > 0.01 else { return }
+        guard !isStood else {
+            return sparks.append(FaceSpark(outline: nothing, ink: ink, alpha: min(1, alpha), round: SIMD3(x, y, s / 2)))
+        }
         var pen = FacePen()
         pen.roundRect(x - s / 2, y - s / 2, s, s, radius: s / 2)
         add(pen, ink, alpha, into: &sparks)
@@ -44,7 +50,7 @@ enum FaceSparks {
 
     /// Three beads gathering over the head on the side it looks to, or away from what stands in its corner.
     private static func thinking(
-        _ scene: FaceScene, top: Double, x cx: Double, away: Double, into sparks: inout [FaceSpark]
+        _ scene: FaceScene, top: Double, x cx: Double, away: Double, isStood: Bool, into sparks: inout [FaceSpark]
     ) {
         let weight = scene.w(.thinking)
         guard weight > 0.02 else { return }
@@ -54,11 +60,11 @@ enum FaceSparks {
         for (index, dot) in [(3.4, -1.3, 0.95), (5.7, -3.0, 1.3), (8.4, -5.0, 1.75)].enumerated() {
             let alpha = FaceScene.bump(phase, Double(index) * 0.16, 0.92, 0.1) * weight
             let y = top + dot.1 - 0.25 * sin(2 * .pi * t * 0.8 + Double(index))
-            bead(cx + side * dot.0, y, dot.2, .accentDim, alpha, into: &sparks)
+            bead(cx + side * dot.0, y, dot.2, .accentDim, alpha, isStood: isStood, into: &sparks)
         }
     }
 
-    private static func working(_ scene: FaceScene, top: Double, into sparks: inout [FaceSpark]) {
+    private static func working(_ scene: FaceScene, top: Double, isStood: Bool, into sparks: inout [FaceSpark]) {
         let weight = scene.w(.working)
         guard weight > 0.02 else { return }
         for k in 0..<6 {
@@ -68,7 +74,7 @@ enum FaceSparks {
             let x = 5 + FaceScene.unit(scene.seed, 11, index) * 14
             let drift = (FaceScene.unit(scene.seed, 12, index) - 0.5) * 3
             let alpha = (1 - phase) * FaceScene.smooth(phase / 0.12) * weight
-            bead(x + drift * phase, top - 0.8 - phase * 6.5, 1.15 * (1 - phase * 0.45), .accent, alpha, into: &sparks)
+            bead(x + drift * phase, top - 0.8 - phase * 6.5, 1.15 * (1 - phase * 0.45), .accent, alpha, isStood: isStood, into: &sparks)
         }
     }
 
@@ -156,7 +162,7 @@ enum FaceSparks {
     /// Steam, bubbles or embers puffed up from a point of the character's own: beads that swell as
     /// they rise and sway, while it works, when it is done, and now and then at rest.
     private static func puffing(
-        _ scene: FaceScene, from spout: MarkCharacter.Spout, lift: Double, into sparks: inout [FaceSpark]
+        _ scene: FaceScene, from spout: MarkCharacter.Spout, lift: Double, isStood: Bool, into sparks: inout [FaceSpark]
     ) {
         let now = FaceScene.bump(scene.event(7, every: 5).age, 0, 1.2, 0.2)
         let weight = max(scene.w(.working), scene.w(.done) * scene.glee, (scene.w(.idle) + scene.w(.done)) * now)
@@ -164,7 +170,7 @@ enum FaceSparks {
         for k in 0..<5 {
             let q = (scene.t * 0.8 + Double(k) / 5).truncatingRemainder(dividingBy: 1)
             let x = spout.x + (Double(k % 3) - 1) * 1.3 * q + 0.5 * sin(6 * q + Double(k))
-            bead(x, spout.y + lift - 6.5 * q, 0.7 + 0.9 * q, spout.ink, (1 - q) * weight * 0.85, into: &sparks)
+            bead(x, spout.y + lift - 6.5 * q, 0.7 + 0.9 * q, spout.ink, (1 - q) * weight * 0.85, isStood: isStood, into: &sparks)
         }
     }
 

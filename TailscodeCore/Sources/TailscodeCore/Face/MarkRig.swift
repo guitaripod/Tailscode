@@ -129,9 +129,10 @@ enum MarkRig {
     }
 
     /// Lays `mark` down posed by `d`, a corner mark at half the swing, and answers where its top
-    /// stands, for what floats above it, and how a sculpture of it stands the same way.
+    /// stands, for what floats above it, and how a sculpture of it stands the same way. One that `isStood` is drawn from
+    /// its sculpture alone, so its outline is left out.
     static func draw(
-        _ mark: BrandMark, _ d: Dials, open: Double, scene: FaceScene, minor: Bool, into pen: inout FacePen
+        _ mark: BrandMark, _ d: Dials, open: Double, scene: FaceScene, minor: Bool, isStood: Bool = false, into pen: inout FacePen
     ) -> (top: Double, sculpt: SculptPose) {
         let anatomy = MarkAnatomy.of(mark)
         let character = MarkCharacter.of(mark)
@@ -154,7 +155,7 @@ enum MarkRig {
             sx: 1 + (d.sx - 1) * scale * character.give, sy: 1 + (d.sy - 1) * scale * character.give
         ).then(pen.map)
         var steps: [BrandOutline.Step] = []
-        steps.reserveCapacity(anatomy.steps)
+        if !isStood { steps.reserveCapacity(anatomy.steps) }
         var sculpt = SculptPose(mark: mark, runs: [], bend: warp, body: body)
         sculpt.turn = SIMD2(Float(d.lx * character.reach), Float(d.ly * character.reach))
         if character.light != nil { sculpt.glow = SculptGlow.of(scene) }
@@ -165,7 +166,7 @@ enum MarkRig {
             if let own = joints[index] { map = map.then(own) }
             if part.root != index, let held = joints[part.root] { map = map.then(held) }
             sculpt.runs.append(map)
-            if mood >= 0.5, eyes.contains(index) { continue }
+            if isStood || (mood >= 0.5 && eyes.contains(index)) { continue }
             func at(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
                 let p = map.apply(x, y)
                 let w = warp?.apply(p.x, p.y) ?? (p.x, p.y)
@@ -187,7 +188,7 @@ enum MarkRig {
                 }
             }
         }
-        pen.shapes.append(FaceShape(outline: BrandOutline(steps: steps), role: .ink, evenOdd: true))
+        if !isStood { pen.shapes.append(FaceShape(outline: BrandOutline(steps: steps), role: .ink, evenOdd: true)) }
         if mood >= 0.5 {
             let kept = pen.map
             pen.map = body
@@ -196,7 +197,7 @@ enum MarkRig {
                 let held = joints[part.root] ?? .identity
                 let at = held.apply(part.cx + d.lx * character.reach, part.cy + d.ly * character.reach)
                 let r = max(part.width, part.height) / 2 * (mood - 0.5) * 2
-                feeling(d, x: at.x, y: at.y, radius: r, role: anatomy.isHole(index) ? .cut : .over, into: &pen)
+                if !isStood { feeling(d, x: at.x, y: at.y, radius: r, role: anatomy.isHole(index) ? .cut : .over, into: &pen) }
                 sculpt.moods.append(turned(anatomy, index, to: at, by: (mood - 0.5) * 2))
             }
             sculpt.mood = d.cross > d.happy ? .crossed : .glad

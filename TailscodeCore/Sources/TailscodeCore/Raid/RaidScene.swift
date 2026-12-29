@@ -132,7 +132,7 @@ struct RaidScene {
             let isHurt = time - battle.heroes[index].hurt < 0.9 && time >= battle.heroes[index].hurt
             let pose: FacePose = isHurt ? .error : battle.heroes[index].stance.pose
             let frame = battle.heroes[index].motion.frame(
-                at: time, pose: pose, crest: crest?.wearing(.rest), dark: true, reduceMotion: isStill, light: battle.heroes[index].guise.tier)
+                at: time, pose: pose, crest: crest?.wearing(.rest), dark: true, reduceMotion: isStill, light: battle.heroes[index].guise.tier, stands: cast.has)
             outliner.face(frame, in: sheet.cell(battle.heroes[index].slot), inks: &inks[key, default: ColosseumOutliner.Inks(crest: crest, palette: board.source)],
                 casting: &casting, from: cast)
         }

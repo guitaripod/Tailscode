@@ -69,10 +69,13 @@ public struct SculptPose: Sendable, Equatable {
     private func lay(_ layer: CastSculpt.Layer, of sculpt: CastSculpt, by map: FaceAffine, heart: SIMD2<Float>?, into net: inout SculptNet) {
         let base = net.points.count - layer.corners.lowerBound, shines = layer.kind == .vein
         net.extend(by: layer.cells.count, shines: shines)
+        let turned = turn * Self.turns, whole = bend == nil ? map.then(body) : map
         for corner in sculpt.corners[layer.corners] {
-            let p = map.apply(Double(corner.x + turn.x * Self.turns * corner.z), Double(corner.y + turn.y * Self.turns * corner.z))
-            let bent = bend?.apply(p.x, p.y) ?? (p.x, p.y)
-            let at = body.apply(bent.0, bent.1)
+            var at = whole.apply(Double(corner.x + turned.x * corner.z), Double(corner.y + turned.y * corner.z))
+            if let bend {
+                let bent = bend.apply(at.x, at.y)
+                at = body.apply(bent.0, bent.1)
+            }
             net.points.append(Point(x: Float(at.x), y: Float(at.y), u: corner.u, v: corner.v, light: shines ? glow.strength(at: corner.x, corner.y, from: heart) : 0))
         }
         for cell in sculpt.cells[layer.cells] {

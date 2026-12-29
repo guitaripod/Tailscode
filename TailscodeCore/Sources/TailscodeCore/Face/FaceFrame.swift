@@ -104,6 +104,8 @@ public struct FaceSpark: Sendable, Equatable {
     public var outline: BrandOutline
     public var ink: FaceInk
     public var alpha: Double
+    /// Where the middle of a round one is and how far it reaches, in place of its outline, for whoever draws it from that.
+    var round: SIMD3<Double>?
 }
 
 /// An aura at one instant, in the hero's 24-unit box: the glow it throws, its layers of flame
@@ -221,6 +223,7 @@ struct FacePen {
         guard r > 0.001 else { return rect(x, y, w, h, role) }
         let k = r * 0.5523
         var steps: [BrandOutline.Step] = []
+        steps.reserveCapacity(10)
         func at(_ px: Double, _ py: Double) -> (x: Double, y: Double) { map.apply(px, py) }
         func line(_ px: Double, _ py: Double) {
             let p = at(px, py)

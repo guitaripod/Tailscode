@@ -18,13 +18,13 @@ enum FaceRigs {
         FaceAffine.move(-pivotX, -pivotY).then(.scale(sx, sy)).then(.turn(rot)).then(.move(pivotX + x, pivotY + y))
     }
 
-    static func pose(_ mark: BrandMark, scene: FaceScene, minor: Bool, start: FaceAffine = .identity) -> Posed {
+    static func pose(_ mark: BrandMark, scene: FaceScene, minor: Bool, start: FaceAffine = .identity, isStood: Bool = false) -> Posed {
         var pen = FacePen()
         pen.map = start
         let blink = scene.blink()
         let awake = (1 - scene.w(.asleep)) * (1 - scene.w(.done))
         let d = MarkRig.dials(scene)
-        let laid = MarkRig.draw(mark, d, open: d.open * (1 - blink * awake), scene: scene, minor: minor, into: &pen)
+        let laid = MarkRig.draw(mark, d, open: d.open * (1 - blink * awake), scene: scene, minor: minor, isStood: isStood, into: &pen)
         return Posed(shapes: pen.shapes, top: laid.top, x: MarkAnatomy.of(mark).cx + d.x, sculpt: laid.sculpt)
     }
 

@@ -121,6 +121,9 @@ final class ColosseumCast {
     /// The GPU lost everything.
     func lose() { slots = Array(repeating: nil, count: slots.count) }
 
+    /// Whether there is a page of `mark` to stand it up from.
+    func has(_ mark: BrandMark) -> Bool { slots.contains { $0.map { $0.isWhole && $0.key.mark == mark } ?? false } }
+
     /// The page `mark` is drawn from now, the finest there is; nil while there is none.
     func page(of mark: BrandMark) -> Page? {
         var best: Page?, level = Int.max
@@ -267,23 +270,26 @@ struct ColosseumCasting {
     mutating func add(_ face: FaceFrame, in cell: Cell, map: ColosseumOutliner.Map, from cast: ColosseumCast) -> (hero: Bool, corner: Bool) {
         guard let pose = face.sculpt, let page = cast.page(of: pose.mark) else { return (false, false) }
         shares[SIMD2(Int32(cell.x), Int32(cell.y))] = Float(face.opacity * face.heroAlpha)
-        lay(pose, of: page, map: map, into: \.heroes)
-        guard !face.corner.isEmpty else { return (true, false) }
+        Self.lay(pose, of: page, map: map, on: size, by: &net, into: &heroes[page.slot])
+        guard face.cornerSculpt != nil else { return (true, false) }
         typealias Corner = ColosseumOutliner.Corner
         let round = Corner.round * map.sx, x = map.x + Corner.x * map.sx, y = map.y + Corner.y * map.sy
         holes.append(hole(x: x, y: y, round: round))
         guard let small = face.cornerSculpt, let other = cast.page(of: small.mark) else { return (true, false) }
         let unit = map.sx * Self.shoulder
-        lay(small, of: other, map: ColosseumOutliner.Map(sx: unit, sy: unit, x: x - 12 * unit, y: y - 12 * unit), into: \.corners)
+        Self.lay(small, of: other, map: ColosseumOutliner.Map(sx: unit, sy: unit, x: x - 12 * unit, y: y - 12 * unit), on: size, by: &net, into: &corners[other.slot])
         return (true, true)
     }
 
     /// Has `spark` fly round somebody who was stood here; false for one that has to be drawn as an outline.
     mutating func add(_ spark: FaceSpark, map: ColosseumOutliner.Map, color: SIMD3<Float>, alpha: Float) -> Bool {
-        motes.take(spark.outline, map: map, color: color, alpha: alpha, on: size)
+        if let round = spark.round { return motes.take(round, map: map, color: color, alpha: alpha, on: size) }
+        return motes.take(spark.outline, map: map, color: color, alpha: alpha, on: size)
     }
 
-    private mutating func lay(_ pose: SculptPose, of page: ColosseumCast.Page, map: ColosseumOutliner.Map, into stack: WritableKeyPath<Self, [[ColosseumQuad]]>) {
+    private static func lay(
+        _ pose: SculptPose, of page: ColosseumCast.Page, map: ColosseumOutliner.Map, on size: SIMD2<Float>, by net: inout SculptNet, into quads: inout [ColosseumQuad]
+    ) {
         pose.lay(page.sculpt, into: &net)
         let tall = Float(CastSculpt.tall) / Float(page.sculpt.height)
         let scale = SIMD2(Float(map.sx), Float(map.sy)) / size, shift = SIMD2(Float(map.x), Float(map.y)) / size
@@ -297,10 +303,10 @@ struct ColosseumCasting {
             guard let ink else { continue }
             for cell in net.cells[stretch.cells] {
                 let a = net.points[Int(cell.0)], b = net.points[Int(cell.1)], c = net.points[Int(cell.2)], d = net.points[Int(cell.3)]
-                self[keyPath: stack][page.slot].append(
+                quads.append(
                     ColosseumQuad(
                         rect: SIMD4(a.u, a.v * tall, d.u, d.v * tall), m: SIMD4(a.x, a.y, b.x, b.y), color: SIMD4(ink, stretch.shines ? burns : 0), a: SIMD4(c.x, c.y, d.x, d.y),
-                        b: stretch.shines ? SIMD4(Self.ember - a.light, b.light, c.light, d.light) : SIMD4()))
+                        b: stretch.shines ? SIMD4(ember - a.light, b.light, c.light, d.light) : SIMD4()))
             }
         }
     }

@@ -8,6 +8,8 @@ struct ColosseumMotes {
     private(set) var quads: [ColosseumQuad] = []
     /// The rim of the outline that is being cut, once round.
     private var rim: [SIMD2<Float>] = []
+    /// How far each point of it is from its middle.
+    private var far: [Float] = []
 
     /// How a program tells a slice and a bead from a part of somebody.
     private static let slice: Float = 2, bead: Float = 3
@@ -20,8 +22,15 @@ struct ColosseumMotes {
     mutating func take(_ outline: BrandOutline, map: ColosseumOutliner.Map, color: SIMD3<Float>, alpha: Float, on size: SIMD2<Float>) -> Bool {
         guard alpha > 0.004 else { return true }
         guard walk(outline, map: map), rim.count > 2 else { return false }
-        let middle = rim.reduce(SIMD2(), +) / Float(rim.count), ink = SIMD4(color.x, color.y, color.z, min(1, alpha))
-        let far = rim.map { Self.length($0 - middle) }, reach = far.max() ?? 0, near = far.min() ?? 0
+        let middle = Self.middle(of: rim), ink = SIMD4(color.x, color.y, color.z, min(1, alpha))
+        var reach: Float = 0, near = Float.infinity
+        far.removeAll(keepingCapacity: true)
+        for point in rim {
+            let long = Self.length(point - middle)
+            far.append(long)
+            reach = max(reach, long)
+            near = min(near, long)
+        }
         guard near > 0.01 else { return false }
         if rim.count > 8, reach - near < reach * 0.04 { return round(middle, (reach + near) / 2, ink, on: size) }
         var turns: SIMD2<Int> = .zero
@@ -32,12 +41,18 @@ struct ColosseumMotes {
         }
         guard min(turns.x, turns.y) == 0 else { return false }
         for index in rim.indices {
-            let next = (index + 1) % rim.count, stretch = { (n: Int, far: [Float]) in 1 + 0.5 / far[n] }
-            let a = middle + (rim[index] - middle) * stretch(index, far), b = middle + (rim[next] - middle) * stretch(next, far)
+            let next = (index + 1) % rim.count
+            let a = middle + (rim[index] - middle) * (1 + 0.5 / far[index]), b = middle + (rim[next] - middle) * (1 + 0.5 / far[next])
             let deep = abs(Self.cross(a - middle, b - middle)) / max(0.01, Self.length(b - a))
             put(middle, middle, a, b, ink, SIMD4(Self.slice, deep, 0, 0), on: size)
         }
         return true
+    }
+
+    /// Lays a round one, whose middle and reach are in the units of whom it flies round.
+    mutating func take(_ bead: SIMD3<Double>, map: ColosseumOutliner.Map, color: SIMD3<Float>, alpha: Float, on size: SIMD2<Float>) -> Bool {
+        guard alpha > 0.004 else { return true }
+        return round(map.apply(bead.x, bead.y), Float(bead.z * map.sx), SIMD4(color.x, color.y, color.z, min(1, alpha)), on: size)
     }
 
     private mutating func round(_ middle: SIMD2<Float>, _ radius: Float, _ ink: SIMD4<Float>, on size: SIMD2<Float>) -> Bool {
@@ -84,6 +99,12 @@ struct ColosseumMotes {
     private mutating func go(to point: SIMD2<Float>) {
         if let last = rim.last, Self.length(point - last) < 0.01 { return }
         rim.append(point)
+    }
+
+    private static func middle(of rim: [SIMD2<Float>]) -> SIMD2<Float> {
+        var sum = SIMD2<Float>()
+        for point in rim { sum += point }
+        return sum / Float(rim.count)
     }
 
     private static func length(_ v: SIMD2<Float>) -> Float { (v * v).sum().squareRoot() }

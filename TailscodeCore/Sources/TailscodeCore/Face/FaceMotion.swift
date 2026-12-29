@@ -96,15 +96,16 @@ public struct FaceMotion: Sendable {
     /// it at once: the picture it is found in when it is back is that one, never the tier it left.
     public mutating func frame(
         at time: Double, pose: FacePose, crest: AgentCrest?, dark: Bool, reduceMotion: Bool = false, light: PowerTier? = nil,
-        seen: Bool = true
+        seen: Bool = true, stands: ((BrandMark) -> Bool)? = nil
     ) -> FaceFrame {
-        frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion, light: light, seen: seen)
+        frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion, light: light, seen: seen, stands: stands)
     }
 
-    /// The frame at `time` for whoever `cast` puts on the face: an agent's crest, or Ironwit.
+    /// The frame at `time` for whoever `cast` puts on the face: an agent's crest, or Ironwit. A character that `stands`,
+    /// which whoever draws the frame puts up from its sculpture, comes without the outline nobody would look at.
     public mutating func frame(
         at time: Double, pose: FacePose, cast: FaceCast, dark: Bool, reduceMotion: Bool = false, light: PowerTier? = nil,
-        seen: Bool = true
+        seen: Bool = true, stands: ((BrandMark) -> Bool)? = nil
     ) -> FaceFrame {
         let power = held ?? Power.current, wear = power.wear(area), transforms = area == .send
         let crest = cast.crest
@@ -170,16 +171,17 @@ public struct FaceMotion: Sendable {
             return FaceMotion.ironwit(scene, start: start, rest: false, opacity: opacity, heroAlpha: heroAlpha)
         }
         if let show { start = start.then(wear.hero(show, x: hero.map { MarkAnatomy.of($0).cx } ?? 12)) }
-        let posed = hero.map { FaceRigs.pose($0, scene: scene, minor: false, start: start) }
+        let isStood = hero.map { stands?($0) ?? false } ?? false
+        let posed = hero.map { FaceRigs.pose($0, scene: scene, minor: false, start: start, isStood: isStood) }
         let away = !isBare && (corner != nil || crest?.cornerInitial != nil) ? -1.0 : 1.0
         let sparks =
             show.map(wear.style.show.hidesSparks) == true
-            ? [] : FaceSparks.make(scene, hero: hero, top: posed?.top ?? 5, x: posed?.x ?? 12, away: away)
+            ? [] : FaceSparks.make(scene, hero: hero, top: posed?.top ?? 5, x: posed?.x ?? 12, away: away, isStood: isStood)
         let small = corner.map { mark in
             let other = FaceScene(
                 t: t + 3.3, weights: scene.weights, seed: seed ^ 0x5DEE_CE66_D1CE_4E5B, beat: beat,
                 doneAge: doneAge, level: level)
-            return FaceRigs.pose(mark, scene: other, minor: true)
+            return FaceRigs.pose(mark, scene: other, minor: true, isStood: isStood && stands?(mark) == true)
         }
         var frame = FaceFrame(
             hero: posed?.shapes ?? [], corner: small?.shapes ?? [], sparks: sparks, sculpt: posed?.sculpt, cornerSculpt: small?.sculpt,

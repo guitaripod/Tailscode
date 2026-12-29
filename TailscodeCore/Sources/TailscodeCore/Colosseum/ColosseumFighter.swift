@@ -182,8 +182,8 @@ struct ColosseumFighter: Sendable {
     let id: String
     let seed: UInt64
     var slot: Int
-    var tile: WallTile
-    var guise: ColosseumGuise
+    @ColosseumBoxed var tile: WallTile
+    @ColosseumBoxed var guise: ColosseumGuise
     var stance: ColosseumStance
     var stanceSince: Double
     var act: ColosseumAct

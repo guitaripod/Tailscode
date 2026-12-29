@@ -84,7 +84,12 @@ struct ColosseumScene {
     /// The fires there are now, each in its cell of their sheet.
     var fires: [ColosseumQuad] = []
     var stands: [Int: ColosseumStand] = [:]
-    var page: ColosseumPage?
+    var page: ColosseumPage? {
+        didSet { screen = page?.layout.screen ?? Self.nowhere }
+    }
+    /// What it is laid out on, kept by itself: everything that is drawn asks for it.
+    private(set) var screen = nowhere
+    private static let nowhere = ColosseumScreen(width: 1, height: 1)
     var palette = WallPalette(palette: AppTheme.farReach.dark)
     var source = AppTheme.farReach.dark
     var look = ColosseumLook(palette: WallPalette(palette: AppTheme.farReach.dark), style: .standard, now: Date(timeIntervalSince1970: 0))
@@ -120,7 +125,6 @@ struct ColosseumScene {
     private var sleepers: [String: FaceMotion] = [:]
 
     var layout: ColosseumLayout? { page?.layout }
-    var screen: ColosseumScreen { page?.layout.screen ?? ColosseumScreen(width: 1, height: 1) }
     var isStill: Bool { style.fight == .still }
     var flares: Double { style.fight == .lively ? 1 : 0.6 }
 
@@ -178,21 +182,21 @@ struct ColosseumScene {
             if inks[key]?.crest != crest || inks[key]?.palette != source {
                 inks[key] = ColosseumOutliner.Inks(crest: crest, palette: source)
             }
-            guard var colors = inks[key] else { continue }
-            let frame = war.face(index, at: time, dark: true)
-            outliner.face(frame, in: sheet.cell(war.fighters[index].slot), inks: &colors, casting: &casting, from: cast)
+            let frame = war.face(index, at: time, dark: true, from: cast)
+            outliner.face(frame, in: sheet.cell(war.fighters[index].slot), inks: &inks[key, default: ColosseumOutliner.Inks(crest: crest, palette: source)], casting: &casting, from: cast)
             for n in war.fighters[index].helpers.indices {
-                outliner.face(war.face(index, helper: n, at: time, dark: true), in: sheet.helper(helper), inks: &colors, casting: &casting, from: cast)
+                let small = war.face(index, helper: n, at: time, dark: true, from: cast)
+                outliner.face(
+                    small, in: sheet.helper(helper), inks: &inks[key, default: ColosseumOutliner.Inks(crest: crest, palette: source)], casting: &casting, from: cast)
                 helper += 1
             }
-            inks[key] = colors
         }
         for (n, chip) in campers.enumerated() {
             if inks[chip.id]?.crest != chip.crest || inks[chip.id]?.palette != source {
                 inks[chip.id] = ColosseumOutliner.Inks(crest: chip.crest, palette: source)
             }
             var motion = sleepers[chip.id] ?? FaceMotion(seed: chip.id, bare: true)
-            var frame = motion.frame(at: time, pose: .asleep, crest: chip.crest?.wearing(.rest), dark: true, reduceMotion: isStill)
+            var frame = motion.frame(at: time, pose: .asleep, crest: chip.crest?.wearing(.rest), dark: true, reduceMotion: isStill, stands: cast.has)
             frame.opacity = 1
             sleepers[chip.id] = motion
             outliner.face(frame, in: sheet.cell(n), inks: &inks[chip.id]!, casting: &casting, from: cast)
@@ -215,8 +219,10 @@ struct ColosseumScene {
 
     /// How many of the large cells of the faces' sheet are spoken for.
     var seats: Int {
-        let seated = (page?.layout.isles.map(\.slot) ?? []) + war.fighters.map(\.slot)
-        return max(campers.count, (seated.max() ?? 0) + 1)
+        var last = 0
+        for isle in page?.layout.isles ?? [] { last = max(last, isle.slot) }
+        for index in war.fighters.indices { last = max(last, war.fighters[index].slot) }
+        return max(campers.count, last + 1)
     }
 
     /// Who is drawn in which cell of the faces' sheet, as a number that is another when that changes.
