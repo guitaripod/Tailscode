@@ -67,15 +67,47 @@ extension SelfTest {
     }
 
     #if DEBUG
+        private static func wait(_ seconds: Double, until done: () -> Bool) async {
+            let end = Date().addingTimeInterval(seconds)
+            while Date() < end, !done() { try? await Task.sleep(for: .milliseconds(20)) }
+        }
+
+        /// The feed opens on its story in the agent's own words, takes a model's when they arrive, draws a
+        /// pair where two pictures are of one thing, and opens and folds a scene in place.
+        private static func checkStory(
+            _ sheet: PictureFeedSheet, feed: PictureFeed, window: NSWindow,
+            expect: (Bool, @autoclosure () -> String) throws -> Void
+        ) async throws {
+            let page = sheet.story
+            try expect(sheet.isStory && page.story?.byline == nil, "it opens on the story, in the agent's own words")
+            try expect(page.tiles.contains(where: \.isLarge), "and a scene leads with a picture")
+            await wait(6, until: { page.tiles.allSatisfy { PictureSmall.shared.picture($0.picture.file, leads: $0.isLarge) != nil } })
+            PictureDirector.shared.place(
+                title: "Drawing the empty Home", now: "Both pictures sit right at every size.",
+                scenes: PictureWorkDemo.scenes(of: feed.count), writer: "A model", on: "this Mac", for: feed)
+            await wait(3, until: { page.story?.byline != nil })
+            try expect(page.story?.scenes.count == 3, "a model's scenes take their place")
+            await wait(3, until: { page.layoutPage.items.contains { if case .before = $0.kind { true } else { false } } })
+            try expect(
+                page.layoutPage.items.contains { if case .before = $0.kind { true } else { false } },
+                "what was put right stands beside what it came from")
+            await wait(6, until: { page.tiles.allSatisfy { PictureSmall.shared.picture($0.picture.file, leads: $0.isLarge) != nil } })
+            window.contentView?.layoutSubtreeIfNeeded()
+            picture(MacShot.png(of: sheet.presenter.sheet, scale: 2, over: .black), named: "feed-story")
+            if let scene = page.folded.first {
+                let before = page.layoutPage.height
+                page.toggle(scene)
+                try expect(page.layoutPage.height > before && !page.folded.contains(scene), "a folded scene opens in place")
+                page.toggle(scene)
+                try expect(page.layoutPage.height == before, "and folds again")
+            }
+        }
+
         private static func checkFeedSheet(names: [String], art: String) async throws -> Int {
             var checks = 0
             func expect(_ condition: Bool, _ label: @autoclosure () -> String) throws {
                 guard condition else { throw SelfTestFailure("picture feed: \(label())") }
                 checks += 1
-            }
-            func wait(_ seconds: Double, until done: () -> Bool) async {
-                let end = Date().addingTimeInterval(seconds)
-                while Date() < end, !done() { try? await Task.sleep(for: .milliseconds(20)) }
             }
             let demo = PictureWorkDemo.conversation(names: names, in: art, isOpen: false)
             ImageDisk.stage(demo.staged)
@@ -102,10 +134,14 @@ extension SelfTest {
                 ImageStore.shared.store(entry, forKey: key)
             }
             sheet.present(
-                feed, owner: nil, host: window, fetch: fetch, ask: { PictureSmall.shared.ask($0, from: nil) }, toast: nil)
+                feed, owner: nil, host: window, fetch: fetch, ask: { PictureSmall.shared.ask($0, from: nil, leads: $1) },
+                toast: nil)
             sheet.presenter.motionFinished()
             window.contentView?.layoutSubtreeIfNeeded()
             try expect(sheet.feed?.count == 23, "the feed holds every picture")
+            try await checkStory(sheet, feed: feed, window: window, expect: expect)
+            sheet.press(keyCode: 18, character: "1")
+            window.contentView?.layoutSubtreeIfNeeded()
             try expect(!sheet.view.tiles.isEmpty, "the squares in sight are built")
             func small(_ tile: PictureFeedTile) -> Bool { PictureSmall.shared.picture(tile.picture.file) != nil }
             for tile in sheet.view.tiles.values { PictureSmall.shared.ask(tile.picture.file, from: nil) }

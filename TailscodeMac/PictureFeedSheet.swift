@@ -6,6 +6,9 @@ import TailscodeCore
 /// on the way, on a sheet over the conversation. A press on a tile opens the viewer out of it, standing
 /// on the feed, over the turn's pictures in the order they were made.
 ///
+/// It opens on the story of them (`PictureStoryPageView`), where the turn has enough for one, and `s` turns
+/// between it and the plain squares of everything.
+///
 /// One at a time, on the host the viewer and the Studio stand in. A turn that is still running adds to
 /// the feed as it works, and what the reader is looking at stays put.
 @MainActor
@@ -14,6 +17,8 @@ final class PictureFeedSheet {
 
     let presenter: SheetPresenter
     let view = PictureFeedView()
+    let story = PictureStoryPageView()
+    private let pages = PictureFeedPages()
     private(set) var feed: PictureFeed?
     private(set) var filter = PictureFeed.Filter.all
     private weak var owner: AnyObject?
@@ -21,21 +26,44 @@ final class PictureFeedSheet {
     private let toolbar = SheetToolbarView()
     private let title = ViewerTitle()
     private var filters: [(filter: PictureFeed.Filter, button: NSButton)] = []
+    private var storyButton: NSButton?
+    /// The page is on its story rather than its squares.
+    private(set) var isStory = true
+    private var reading = Reading()
+    private var stories: (any NSObjectProtocol)?
     private var fetch: (FileReference, String) -> Void = { _, _ in }
-    private var ask: (FileReference) -> Void = { _ in }
+    private var ask: (FileReference, Bool) -> Void = { _, _ in }
     private var toast: ((String) -> Void)?
     private var keyMonitor: Any?
+
+    /// What the model that directs the story may read beside the pictures' own words: what the person asked
+    /// for, and whether the chat has to stay on this computer.
+    struct Reading {
+        var prompt: String?
+        var staysHere = false
+    }
 
     init(stack: SheetStack = .shared, viewer: @escaping () -> MediaViewer = { .shared }) {
         self.viewer = viewer
         let sheet = SheetView(
-            content: view, toolbar: toolbar, dialogName: PictureFeedWords.dialogName,
+            content: pages, toolbar: toolbar, dialogName: PictureFeedWords.dialogName,
             closeLabel: PictureFeedWords.closeLabel, lightsDown: true)
         presenter = SheetPresenter(sheet: sheet, stack: stack)
         presenter.onClosed = { [weak self] in self?.closed() }
         buildToolbar()
         view.onPress = { [weak self] picture in self?.open(picture) }
-        view.onWant = { [weak self] file in self?.ask(file) }
+        view.onWant = { [weak self] file in self?.ask(file, false) }
+        story.onPress = { [weak self] picture in self?.open(picture) }
+        story.onWant = { [weak self] file, leads in self?.ask(file, leads) }
+        pages.stand([view, story])
+        stories = NotificationCenter.default.addObserver(forName: PictureDirector.didChange, object: nil, queue: .main) {
+            [weak self] note in
+            nonisolated(unsafe) let note = note
+            MainThread.call {
+                guard let self, let feed = self.feed, PictureDirector.isAbout(feed.turn, note) else { return }
+                self.tell()
+            }
+        }
     }
 
     var isUp: Bool { presenter.state.capturesKeys }
@@ -45,8 +73,8 @@ final class PictureFeedSheet {
     /// Raises the feed over the conversation, in place of a viewer that is up.
     func present(
         _ feed: PictureFeed, owner: AnyObject?, host: NSWindow?,
-        fetch: @escaping (FileReference, String) -> Void, ask: @escaping (FileReference) -> Void,
-        toast: ((String) -> Void)?
+        fetch: @escaping (FileReference, String) -> Void, ask: @escaping (FileReference, Bool) -> Void,
+        reading: Reading = Reading(), toast: ((String) -> Void)?
     ) {
         guard feed.count > 0 else { return }
         let viewer = self.viewer()
@@ -58,11 +86,14 @@ final class PictureFeedSheet {
         self.ask = ask
         self.toast = toast
         self.feed = feed
+        self.reading = reading
         filter = .all
+        isStory = true
         fill()
         view.scrollToTop()
+        story.scrollToTop()
         presenter.sheet.arrival = .rise
-        let effect = presenter.show(in: window) { [view] in _ = window.makeFirstResponder(view) }
+        let effect = presenter.show(in: window) { [pages] in _ = window.makeFirstResponder(pages.front) }
         if case .animateIn = effect { listen() }
         view.reveal()
     }
@@ -88,16 +119,38 @@ final class PictureFeedSheet {
         }
         done.setAccessibilityLabel(PictureFeedWords.closeLabel)
         done.answers(to: "escape", .always)
-        toolbar.leading = filters.map(\.button)
+        let story = RowKit.ActionButton(title: PictureStoryWords.story) { [weak self] in self?.chooseStory() }
+        story.bezelStyle = .rounded
+        story.font = MacTheme.Ramp.font(.control)
+        story.answers(to: "s")
+        storyButton = story
+        toolbar.leading = [story] + filters.map(\.button)
         toolbar.title = title
         toolbar.trailing = [done]
     }
 
     func choose(_ next: PictureFeed.Filter) {
-        guard next != filter, filters.first?.button.isHidden == false else { return }
+        guard isStory || next != filter, filters.first(where: { $0.filter == next })?.button.isHidden == false
+        else { return }
+        isStory = false
         filter = next
         fill()
         view.scrollToTop()
+    }
+
+    func chooseStory() {
+        guard !isStory, storyButton?.isHidden == false else { return }
+        isStory = true
+        filter = .all
+        fill()
+        story.scrollToTop()
+    }
+
+    private func tell() {
+        guard isStory, let feed,
+            let told = PictureDirector.shared.show(feed, prompt: reading.prompt, staysHere: reading.staysHere)
+        else { return }
+        story.show(told, of: feed)
     }
 
     private func fill() {
@@ -106,20 +159,26 @@ final class PictureFeedSheet {
         title.detail.stringValue = feed.subtitle
         title.invalidateIntrinsicContentSize()
         let isMixed = PictureFeed.Filter.allCases.dropFirst().allSatisfy { !feed.newestFirst($0).isEmpty }
+        let hasStory = PictureStory.isWorthTelling(feed)
+        if !hasStory { isStory = false }
+        storyButton?.isHidden = !hasStory
+        storyButton?.wearChosen(isStory)
         for (kind, button) in filters {
-            button.isHidden = !isMixed
-            button.wearChosen(kind == filter)
+            button.isHidden = kind == .all ? !isMixed && !hasStory : !isMixed
+            button.wearChosen(!isStory && kind == filter)
         }
+        pages.front = isStory ? story : view
+        tell()
         toolbar.needsLayout = true
         view.show(feed.newestFirst(filter))
     }
 
     private func open(_ picture: SeenPicture) {
         guard let feed else { return }
-        var companion = ViewerCompanion(stands: { [weak view] key in view?.pictureStand(under: key) })
+        var companion = ViewerCompanion(stands: { [weak pages] key in pages?.front.pictureStand(under: key) })
         companion.album = PictureAlbum(feed: feed)
         companion.small = { PictureSmall.shared.picture($0.reference, rows: [$0.key]) }
-        companion.askSmall = { [ask] in ask($0.reference) }
+        companion.askSmall = { [ask] in ask($0.reference, false) }
         viewer().showPictures(
             items: feed.newestFirst(filter).reversed().flatMap(\.pictures).map(PictureAlbum.item),
             startKey: PictureAlbum.key(of: picture), host: presenter.sheet.host, fetch: fetch,
@@ -142,32 +201,58 @@ final class PictureFeedSheet {
         return press(keyCode: event.keyCode, character: event.charactersIgnoringModifiers?.lowercased() ?? "")
     }
 
-    /// Esc closes, Home and g go to the newest work, 1 2 3 are the filters, j and k move the page.
+    /// Esc closes, Home and g go to the newest work, s is the story and 1 2 3 the squares by kind, j and k
+    /// move the page.
     @discardableResult
     func press(keyCode: UInt16, character: String) -> Bool {
         guard isUp else { return false }
         switch (keyCode, character) {
         case (53, _): presenter.dismiss()
-        case (115, _), (_, "g"): view.scrollToTop()
+        case (115, _), (_, "g"): isStory ? story.scrollToTop() : view.scrollToTop()
+        case (_, "s"): chooseStory()
         case (_, "1"): choose(.all)
         case (_, "2"): choose(.made)
         case (_, "3"): choose(.lookedAt)
-        case (_, "j"): view.scroll(by: 160)
-        case (_, "k"): view.scroll(by: -160)
+        case (_, "j"): scroll(by: 160)
+        case (_, "k"): scroll(by: -160)
         default: return false
         }
         return true
     }
 
+    private func scroll(by distance: CGFloat) {
+        isStory ? story.scroll(by: distance) : view.scroll(by: distance)
+    }
+
     private func closed() {
+        if let feed { PictureDirector.shared.putAway(feed.turn) }
         EventLine.remove(keyMonitor)
         keyMonitor = nil
         feed = nil
         owner = nil
         fetch = { _, _ in }
-        ask = { _ in }
+        ask = { _, _ in }
         toast = nil
         view.show([])
+        story.clear()
+    }
+}
+
+/// The feed's two pages in one place, one of them shown.
+@MainActor
+private final class PictureFeedPages: NSView {
+    var front: NSView = NSView() {
+        didSet { for page in subviews { page.isHidden = page !== front } }
+    }
+
+    func stand(_ pages: [NSView]) {
+        for page in pages { addSubview(page) }
+        front = pages[0]
+    }
+
+    override func layout() {
+        super.layout()
+        for page in subviews { page.frame = bounds }
     }
 }
 

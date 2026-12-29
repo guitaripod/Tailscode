@@ -91,6 +91,20 @@ public enum PictureWorkDemo {
         return (messages, staged)
     }
 
+    /// The turn's scenes as a model would tell them, for a check and a staged screen: the first pass, the
+    /// headline that ran into the figure, and the last ones.
+    public static func scenes(of count: Int) -> [(says: String, saw: String, to: Int, lead: Int, before: Int)] {
+        let first = max(1, count / 4), second = max(2, count * 2 / 3)
+        return [
+            ("First pass of the empty Home", "Looked at what Home shows today and drew it once.", first, first, 0),
+            (
+                "Headline ran into the figure", "The headline sat on the figure; it has room now and reads at every size.",
+                second, second - 1, first + 2
+            ),
+            ("Checked at the smallest window", "The figure was a little low and the colours fought; one accent now.", count, count - 1, 0),
+        ]
+    }
+
     private static func version(_ name: String) -> Int {
         guard let at = name.lastIndex(of: "@") else { return 0 }
         return Int(name[name.index(after: at)...].prefix { $0.isNumber }) ?? 0

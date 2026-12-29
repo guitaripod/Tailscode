@@ -6,6 +6,9 @@ import UIKit
 /// said on the way. A press on a square opens the viewer out of it, over the turn's pictures in the
 /// order they were made. A turn still at work adds to the page as it goes, and what the reader is
 /// looking at stays where it is.
+///
+/// It opens on the story of them (`PictureStoryView`), where the turn has enough for one; the plain squares
+/// of everything stand beside it.
 final class PictureFeedViewController: UIViewController {
     private var feed: PictureFeed
     private let backend: any CodingAgentBackend
@@ -13,25 +16,54 @@ final class PictureFeedViewController: UIViewController {
     private var sections: [PictureFeed.Section] = []
     private let layout = PictureFeedCollectionLayout()
     private lazy var grid = UICollectionView(frame: .zero, collectionViewLayout: layout)
-    private let filters = UISegmentedControl(items: PictureFeed.Filter.allCases.map(\.title))
+    private let filters = UISegmentedControl()
+    private lazy var storyView = PictureStoryView(backend: backend)
+    private let prompt: String?
+    private let staysHere: Bool
+    /// The page is on its story rather than its squares.
+    private var isStory = true
+    private var stories: (any NSObjectProtocol)?
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
 
     var turn: String { feed.turn }
     var isOpenTurn: Bool { feed.isOpen }
 
-    init(feed: PictureFeed, backend: any CodingAgentBackend) {
+    /// - Parameters:
+    ///   - prompt: what the person asked for, which the model that directs the story reads.
+    ///   - staysHere: no model on another machine may read this chat.
+    init(feed: PictureFeed, backend: any CodingAgentBackend, prompt: String?, staysHere: Bool) {
         self.feed = feed
         self.backend = backend
+        self.prompt = prompt
+        self.staysHere = staysHere
         super.init(nibName: nil, bundle: nil)
+        stories = NotificationCenter.default.addObserver(
+            forName: PictureDirector.didChange, object: nil, queue: .main
+        ) { [weak self] note in
+            nonisolated(unsafe) let note = note
+            MainActor.assumeIsolated {
+                guard let self, self.isViewLoaded, PictureDirector.isAbout(self.feed.turn, note) else { return }
+                self.tell()
+            }
+        }
+    }
+
+    isolated deinit {
+        if let stories { NotificationCenter.default.removeObserver(stories) }
+        PictureDirector.shared.putAway(feed.turn)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     /// The page as it is presented: a tall sheet in the dark the viewer opens in, so a picture is seen
     /// on the same ground in both.
-    static func sheet(_ feed: PictureFeed, backend: any CodingAgentBackend) -> UINavigationController {
-        let host = UINavigationController(rootViewController: PictureFeedViewController(feed: feed, backend: backend))
+    static func sheet(
+        _ feed: PictureFeed, backend: any CodingAgentBackend, prompt: String? = nil, staysHere: Bool = false
+    ) -> UINavigationController {
+        let host = UINavigationController(
+            rootViewController: PictureFeedViewController(
+                feed: feed, backend: backend, prompt: prompt, staysHere: staysHere))
         host.overrideUserInterfaceStyle = .dark
         host.modalPresentationStyle = .pageSheet
         host.sheetPresentationController?.prefersGrabberVisible = true
@@ -52,6 +84,10 @@ final class PictureFeedViewController: UIViewController {
         grid.frame = view.bounds
         grid.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(grid)
+        storyView.frame = view.bounds
+        storyView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        storyView.onOpen = { [weak self] in self?.open($0) }
+        view.addSubview(storyView)
 
         titleLabel.font = Theme.Ramp.font(.rowTitleStrong)
         subtitleLabel.font = Theme.Ramp.font(.panelFootnote)
@@ -64,7 +100,6 @@ final class PictureFeedViewController: UIViewController {
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
 
-        filters.selectedSegmentIndex = filter.rawValue
         filters.addAction(UIAction { [weak self] _ in self?.choose() }, for: .valueChanged)
         toolbarItems = [.flexibleSpace(), UIBarButtonItem(customView: filters), .flexibleSpace()]
         fill()
@@ -74,7 +109,8 @@ final class PictureFeedViewController: UIViewController {
         [
             UIKeyCommand(
                 title: String(localized: "Close"), action: #selector(closeFromKeyboard),
-                input: UIKeyCommand.inputEscape)
+                input: UIKeyCommand.inputEscape),
+            UIKeyCommand(title: PictureStoryWords.story, action: #selector(storyFromKeyboard), input: "s"),
         ] + PictureFeed.Filter.allCases.map { filter in
             UIKeyCommand(
                 title: filter.title, action: #selector(chooseFromKeyboard), input: "\(filter.rawValue + 1)",
@@ -92,10 +128,11 @@ final class PictureFeedViewController: UIViewController {
     @objc private func closeFromKeyboard() { dismiss(animated: true) }
 
     @objc private func chooseFromKeyboard(_ command: UIKeyCommand) {
-        guard let index = command.propertyList as? Int else { return }
-        filters.selectedSegmentIndex = index
-        choose()
+        guard let filter = (command.propertyList as? Int).flatMap(PictureFeed.Filter.init) else { return }
+        choose(.squares(filter))
     }
+
+    @objc private func storyFromKeyboard() { choose(.story) }
 
     override func viewWillLayoutSubviews() {
         layout.minimum =
@@ -103,12 +140,66 @@ final class PictureFeedViewController: UIViewController {
         super.viewWillLayoutSubviews()
     }
 
+    /// What the page can be turned to: the story where there is one, and the squares by kind where there
+    /// is more than one kind.
+    private enum Page: Equatable {
+        case story
+        case squares(PictureFeed.Filter)
+
+        var title: String {
+            switch self {
+            case .story: PictureStoryWords.story
+            case .squares(let filter): filter.title
+            }
+        }
+    }
+
+    private var pages: [Page] = []
+
+    private var page: Page { isStory ? .story : .squares(filter) }
+
     private func choose() {
-        guard let next = PictureFeed.Filter(rawValue: filters.selectedSegmentIndex), next != filter else { return }
-        filter = next
+        guard pages.indices.contains(filters.selectedSegmentIndex) else { return }
+        choose(pages[filters.selectedSegmentIndex])
+    }
+
+    private func choose(_ next: Page) {
+        guard next != page, pages.contains(next) else { return }
+        isStory = next == .story
+        if case .squares(let chosen) = next { filter = chosen } else { filter = .all }
         Theme.Haptics.selection()
         fill()
-        grid.setContentOffset(CGPoint(x: 0, y: -grid.adjustedContentInset.top), animated: false)
+        if isStory {
+            storyView.scrollToTop()
+        } else {
+            grid.setContentOffset(CGPoint(x: 0, y: -grid.adjustedContentInset.top), animated: false)
+        }
+    }
+
+    /// The pages the turn has now. One that has no story, or has lost it, stands on its squares.
+    private func turnPages() {
+        let kinds = PictureFeed.Filter.allCases.dropFirst().filter { !feed.newestFirst($0).isEmpty }
+        let squares: [PictureFeed.Filter] = kinds.count > 1 ? PictureFeed.Filter.allCases : [.all]
+        let next = (PictureStory.isWorthTelling(feed) ? [.story] : []) + squares.map(Page.squares)
+        if next != pages {
+            pages = next
+            filters.removeAllSegments()
+            for (index, page) in pages.enumerated() {
+                filters.insertSegment(withTitle: page.title, at: index, animated: false)
+            }
+        }
+        if !pages.contains(page) {
+            isStory = pages.contains(.story)
+            filter = .all
+        }
+        filters.selectedSegmentIndex = pages.firstIndex(of: page) ?? 0
+        filters.sizeToFit()
+        navigationController?.setToolbarHidden(pages.count < 2, animated: false)
+    }
+
+    private func tell() {
+        guard isStory, let story = PictureDirector.shared.show(feed, prompt: prompt, staysHere: staysHere) else { return }
+        storyView.show(story, of: feed)
     }
 
     /// The turn worked on. Newer stretches arrive above, so a reader who has scrolled away from the top
@@ -128,9 +219,11 @@ final class PictureFeedViewController: UIViewController {
     private func fill() {
         titleLabel.text = feed.title
         subtitleLabel.text = feed.subtitle
-        let isMixed = PictureFeed.Filter.allCases.dropFirst().filter { !feed.newestFirst($0).isEmpty }.count > 1
-        navigationController?.setToolbarHidden(!isMixed, animated: false)
+        turnPages()
+        storyView.isHidden = !isStory
+        grid.isHidden = isStory
         sections = feed.newestFirst(filter)
+        if isStory { return tell() }
         layout.stretches = sections.map {
             PictureFeedCollectionLayout.Stretch(count: $0.pictures.count, words: $0.words)
         }
@@ -157,9 +250,12 @@ final class PictureFeedViewController: UIViewController {
             let shown = sections.flatMap { $0.pictures.reversed() }
             if shown.indices.contains(place) { open(shown[place]) }
         }
+
+        func stagedUnfold() { storyView.stagedUnfold() }
     #endif
 
     private func home(of page: String) -> PictureHome? {
+        if isStory { return storyView.home(of: page) }
         for (section, stretch) in sections.enumerated() {
             guard let item = stretch.pictures.firstIndex(where: { GalleryImage($0).id == page }) else { continue }
             return (grid.cellForItem(at: IndexPath(item: item, section: section)) as? PictureFeedTileCell)?.home

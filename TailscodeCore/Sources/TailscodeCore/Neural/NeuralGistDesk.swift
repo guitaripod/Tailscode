@@ -277,7 +277,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
 
     /// The same, for a turn whose chat stays on this computer: a model that runs on another machine is
     /// not shown it.
-    private func writer(staysHere: Bool) -> ImageGenHelper? {
+    func writer(staysHere: Bool) -> ImageGenHelper? {
         writer.flatMap { YourModelStore.mayRead($0, staysHere: staysHere) ? $0 : nil }
     }
 
@@ -579,7 +579,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
 
     /// The device's own model, where it writes for this launch: there is one that can answer, no
     /// other writer is pinned, and the switch is on.
-    private var standIn: (any NeuralGistDeviceModel)? {
+    var standIn: (any NeuralGistDeviceModel)? {
         let (pin, device) = lock.withLock { (pinned, self.device) }
         guard let device, device.isAvailable, !isMuted else { return nil }
         switch pin {
@@ -588,6 +588,9 @@ public final class NeuralGistDesk: @unchecked Sendable {
         case nil: return isOn() ? device : nil
         }
     }
+
+    /// Whether a debug launch named its own writer: a bench or a check, which leaves nothing on file.
+    var isPinned: Bool { lock.withLock { pinned != nil } }
 
     /// Whether a telling is being written now, by either model.
     public var isBusy: Bool { lock.withLock { busy } }

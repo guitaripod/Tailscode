@@ -16,6 +16,7 @@ enum DeviceTeller {
         ReplyStyleSource.set { chat in CleanBrief.current(chat: chat, surface: surface) ?? "" }
         CleanDesk.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
         NeuralGistDesk.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
+        PictureDirector.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
         ChatIntentHost.maySteer = { SteerGate.mayProceed() }
         ChatIntentHost.send = { words, chat in
             await NoticeReplies.deliver(words, sessionID: chat.sessionID, profileID: chat.profileID)

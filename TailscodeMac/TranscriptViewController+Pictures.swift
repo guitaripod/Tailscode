@@ -45,7 +45,9 @@ extension TranscriptViewController {
         PictureFeedSheet.shared.present(
             feed, owner: self, host: view.window,
             fetch: { [weak self] reference, key in self?.fetchImage(reference, key: key) },
-            ask: { [weak self] file in PictureSmall.shared.ask(file, from: self?.backend) },
+            ask: { [weak self] file, leads in PictureSmall.shared.ask(file, from: self?.backend, leads: leads) },
+            reading: PictureFeedSheet.Reading(
+                prompt: lastState?.messages.first { $0.id == turn }?.text, staysHere: staysHere),
             toast: { [weak self] text in self?.onToast?(text) })
     }
 

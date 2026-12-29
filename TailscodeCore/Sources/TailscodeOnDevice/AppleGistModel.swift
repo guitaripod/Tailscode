@@ -18,7 +18,7 @@ import TailscodeCore
 /// and exactly one name a part by guided generation, so it never writes something that is not a
 /// telling.
 @available(iOS 26.0, macOS 26.0, *)
-public final class AppleGistModel: NeuralGistDeviceModel, @unchecked Sendable {
+public final class AppleGistModel: PictureSceneModel, @unchecked Sendable {
     public let name: String
     public let place: String
     /// Tokens kept for the answer: a title, a sentence and seven names took at most 150.
@@ -167,6 +167,39 @@ public final class AppleGistModel: NeuralGistDeviceModel, @unchecked Sendable {
             group.cancelAll()
             return first
         }
+    }
+
+    /// Names the scenes of a turn's pictures. The shape held to is a telling's: a title, a sentence and
+    /// exactly one name a part.
+    public func direct(
+        fitting make: @escaping @Sendable (Int) -> PictureStoryAsk?
+    ) async -> (ask: PictureStoryAsk, text: String)? {
+        let model = SystemLanguageModel.default
+        let context = Self.contextSize(model)
+        var fitted: PictureStoryAsk?
+        for limit in PictureStoryAsk.saidLimits.dropFirst() {
+            guard let ask = make(limit) else { return nil }
+            let used = await Self.tokens(ask.system, model: model) + Self.tokens(ask.user, model: model)
+            guard used + Self.schemaTokens + Self.answerTokens <= context else { continue }
+            fitted = ask
+            break
+        }
+        guard let ask = fitted, let parts = ask.parts, let schema = Self.schema(stages: parts.count) else { return nil }
+        return await withTaskGroup(of: String?.self) { group in
+            group.addTask {
+                let session = LanguageModelSession(model: model, instructions: ask.system)
+                let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: Self.answerTokens)
+                let response = try? await session.respond(to: ask.user, schema: schema, options: options)
+                return response.flatMap { Self.json($0.content) }
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(NeuralGistDevicePolicy.longest))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }.map { (ask, $0) }
     }
 
     /// The ask shortened until the instruction, the log and the answer fit the context this

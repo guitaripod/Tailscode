@@ -15,6 +15,8 @@ final class PictureSmall {
 
     /// The longest side asked for: a tile of the feed on a retina display.
     nonisolated static let fit = 640
+    /// The longest side of the copy a picture is drawn from where it leads a scene of the feed's story.
+    nonisolated static let leadFit = 1_440
     private static let mostPictures = 320
     private static let mostBytes = 128 << 20
 
@@ -24,14 +26,18 @@ final class PictureSmall {
     private var asked: Set<String> = []
     private var gone: Set<String> = []
 
-    nonisolated static func key(_ file: FileReference) -> String { "small:" + (file.url ?? file.path ?? "") }
+    nonisolated static func key(_ file: FileReference, leads: Bool = false) -> String {
+        (leads ? "lead:" : "small:") + (file.url ?? file.path ?? "")
+    }
 
     /// The reference the small copy is asked for by, which a server that cuts none answers whole.
-    nonisolated static func copy(of file: FileReference) -> FileReference { ServerFile.preview(of: file, fit: fit) ?? file }
+    nonisolated static func copy(of file: FileReference, leads: Bool = false) -> FileReference {
+        ServerFile.preview(of: file, fit: leads ? leadFit : fit) ?? file
+    }
 
     /// The small copy, or the preview the transcript holds of the same picture.
-    func picture(_ file: FileReference, rows: [String] = []) -> NSImage? {
-        let key = Self.key(file)
+    func picture(_ file: FileReference, rows: [String] = [], leads: Bool = false) -> NSImage? {
+        let key = Self.key(file, leads: leads)
         if let own = held[key] {
             order.removeAll { $0 == key }
             order.append(key)
@@ -40,16 +46,18 @@ final class PictureSmall {
         return rows.lazy.compactMap { ImageStore.shared.entry(forKey: $0)?.preview }.first
     }
 
-    func isGone(_ file: FileReference) -> Bool { gone.contains(Self.key(file)) }
+    func isGone(_ file: FileReference) -> Bool {
+        gone.contains(Self.key(file)) || gone.contains(Self.key(file, leads: true))
+    }
 
     /// Asks for the small copy, from this Mac's disk first, unless it is held, on its way or known to
     /// be gone. The whole picture's own bytes on disk do as well as the server's cut of it.
-    func ask(_ file: FileReference, from backend: (any CodingAgentBackend)?) {
-        let key = Self.key(file)
+    func ask(_ file: FileReference, from backend: (any CodingAgentBackend)?, leads: Bool = false) {
+        let key = Self.key(file, leads: leads)
         guard held[key] == nil, !asked.contains(key), !gone.contains(key) else { return }
         asked.insert(key)
         Task { [weak self] in
-            let answer = await Self.load(file, from: backend)
+            let answer = await Self.load(file, from: backend, leads: leads)
             guard let self else { return }
             guard let picture = answer.picture else {
                 guard answer.isGone else {
@@ -73,8 +81,11 @@ final class PictureSmall {
         var isGone = false
     }
 
-    nonisolated private static func load(_ file: FileReference, from backend: (any CodingAgentBackend)?) async -> Answer {
-        let small = copy(of: file)
+    nonisolated private static func load(
+        _ file: FileReference, from backend: (any CodingAgentBackend)?, leads: Bool
+    ) async -> Answer {
+        let small = copy(of: file, leads: leads)
+        let decode: @Sendable (Data) -> NSImage? = { decode($0, fit: leads ? leadFit : fit) }
         let kept = await Task.detached(priority: .utility) {
             Answer(picture: (ImageDisk.load(small) ?? ImageDisk.load(file)).flatMap(decode))
         }.value
@@ -95,7 +106,7 @@ final class PictureSmall {
         }
     }
 
-    nonisolated private static func decode(_ data: Data) -> NSImage? {
+    nonisolated private static func decode(_ data: Data, fit: Int) -> NSImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,

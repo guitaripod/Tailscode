@@ -39,6 +39,33 @@ shows, in the order it was made.
 A turn is decided again only when one of its messages holds something new (`TranscriptScans`), since the
 transcript is read for every word.
 
+### 2b. The story
+
+Asked for on 2026-12-29: the feed was a grid of squares under whatever the agent had last said, and a real
+turn of 884 pictures was 448 headings over them. It opens now on a story, directed by a model.
+
+**Two models, two jobs.** Both were tried on real turns first.
+
+- *The person's own* (a 35B text model, 0.7 to 1.4 s for 20 to 60 pictures) finds the scenes, names what
+  came of each, picks the picture that shows it and the one it was put right from. It cannot see: what the
+  agent says right after a picture is what it saw in it, and that is enough.
+- *Apple's in the device* finds scenes badly (five scenes of one picture each) and repeats the log when
+  asked for a sentence, so the code cuts the scenes and it only names them (1.9 to 3 s, iPad mini). It can
+  be shown pictures; being shown them made its answers no better and cost half as much again.
+- *With neither* the same page stands on the agent's own words, which is also what is there while one reads.
+
+**What is sent** is what the agent said, the pictures' file names, what each step was for and what the
+person asked: never a picture, a path or a tool's output, with secrets out. When and whom to ask are In
+short's rules, read from its desk, and only while the page is open.
+
+**A long turn** is cut into stretches from its first picture on (`PictureReel`), so one that grows only adds
+to its last. They are read newest first, because the page is. 884 pictures took fourteen asks and 11.6 s,
+with the top of the page told after the first.
+
+**The page** (`PictureStoryLayout`) is one piece of arithmetic for three clients. A picture leads at its own
+shape; a pair wears Before and After only when the two are versions of one picture and both shapes are known to agree, since a pair is a claim (models paired unrelated sheets in half their tries); a
+picture that is gone leads nothing while its scene has another. `s` is the story, `1` `2` `3` the squares.
+
 ## 3. The viewer
 
 - A strip of all the pages at the foot, which follows the pager, takes a tap and is dragged or thrown.

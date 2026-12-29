@@ -15,6 +15,7 @@ enum DeviceTeller {
         ReplyStyleSource.set { chat in CleanBrief.current(chat: chat, surface: .regular) ?? "" }
         CleanDesk.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
         NeuralGistDesk.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
+        PictureDirector.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
         let model = AppleGistModel(name: NeuralGistDeviceWords.appleIntelligence, place: NeuralGistDeviceWords.thisMac)
         model.setInFront(NSApp.occlusionState.contains(.visible))
         NeuralGistDesk.shared.useDevice(model)

@@ -75,6 +75,7 @@ enum ParityManifest {
         case .imageViewer: return .implemented("ImageViewerViewController")
         case .latestPictures: return .implemented("TurnPictures.read")
         case .pictureFeed: return .implemented("PictureFeedViewController")
+        case .pictureStory: return .implemented("PictureStoryView")
         case .viewerFilmstrip: return .implemented("ViewerFilmstripView")
         case .pictureFlight: return .implemented("PictureHoming")
         case .pictureActions: return .implemented("PictureVerbs.touch")

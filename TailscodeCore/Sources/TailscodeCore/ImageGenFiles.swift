@@ -180,6 +180,7 @@ public enum ImageGenUpkeep {
         ImageGenFiles.prune(holding: held, now: now)
         ImageGenLibraryCache.prune(now: now)
         NeuralGistShelf.standard.prune(now: now)
+        PictureStoryShelf.standard.prune(now: now)
         JournalShelf.standard.prune(now: now)
         ProjectIconDesk.shared.prune(now: now)
     }

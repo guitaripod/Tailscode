@@ -427,6 +427,8 @@ extension MainWindow {
         case "filter": sheet?.driverFilter(value)
         case "scroll": sheet?.driverScroll(Double(value))
         case "close": sheet?.dismiss()
+        case "story": sheet?.driverStory()
+        case "unfold": sheet?.driverUnfold()
         case "say": break
         default:
             let turns = activePane.lastFullRows.compactMap { row -> String? in
@@ -436,7 +438,7 @@ extension MainWindow {
             let at = fields.first.flatMap(Int.init) ?? turns.count - 1
             if turns.indices.contains(at) { activePane.presentFeed(turn: turns[at]) }
         }
-        FileHandle.standardOutput.write(Data("FEED \(PictureFeedSheet.current?.summary ?? "none")\n".utf8))
+        FileHandle.standardOutput.write(Data("FEED \(PictureFeedSheet.current?.summary ?? "none") \(PictureFeedSheet.current?.storySummary ?? "")\n".utf8))
     }
 
     /// A key sent through the stack the way the window's own controller sends one, so the order the
