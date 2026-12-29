@@ -203,6 +203,14 @@ extension ImageGenDesk {
         return true
     }
 
+    /// Writes a first change over the words of the picture it changes, in a box that stays written, so the
+    /// next press asks for what the box says. Words written since are the person's and stay.
+    public mutating func write(_ change: FirstPictureChange, over words: String) {
+        let held = slot.promptDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard held.isEmpty || held == words.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        slot.promptDraft = change.prompt
+    }
+
     /// Puts the words and starting pictures of a render that was stopped back in the brief, where the
     /// brief is still empty and nothing else that press asked for is out.
     ///

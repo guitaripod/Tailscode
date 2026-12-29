@@ -371,6 +371,20 @@ struct FirstPictureTests {
         }
     }
 
+    @Test("A box that stays written says the change that was pressed, and keeps words written since")
+    func changeIsWritten() {
+        let fox = FirstPictureIdea.all[0]
+        for (held, after) in [
+            (fox.prompt, fox.change.prompt), ("", fox.change.prompt), (" \(fox.prompt)\n", fox.change.prompt),
+            ("a red kite", "a red kite"),
+        ] {
+            var desk = ImageGenDesk(slot: ImageGenSlot(endpoint: ImageGenEndpoint(host: "arch")))
+            desk.slot.promptDraft = held
+            desk.write(fox.change, over: fox.prompt)
+            #expect(desk.slot.promptDraft == after)
+        }
+    }
+
     @Test("The first picture is offered one change, once, and a Studio already in use is offered nothing")
     func steps() {
         onOwnShelf {

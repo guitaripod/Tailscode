@@ -98,6 +98,8 @@ extension ImageStudio {
 
     /// Asks for it in one press. The picture stays what the next words are about, so they can go on from there.
     func make(_ change: FirstPictureChange, of exhibit: ImageGenExhibit) {
+        let words = caption(of: exhibit)
+        revise(brief: true) { $0.write(change, over: words) }
         if !desk.isHeld(exhibit) { start(from: exhibit) }
         submit(change.prompt)
     }
