@@ -8,6 +8,9 @@
 #define STBI_NO_STDIO
 #define STBI_NO_HDR
 #define STBI_NO_LINEAR
+#ifdef __aarch64__
+#define STBI_NEON
+#endif
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
 #pragma clang diagnostic ignored "-Wunused-function"
