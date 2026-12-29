@@ -23,6 +23,12 @@ int tailscode_pixels_alpha(uint8_t *pixels, int width, int height, const uint8_t
 /// takes the place of `pixels`, which is not to be used again.
 uint8_t *tailscode_pixels_halve(uint8_t *pixels, int *width, int *height);
 
+/// One picture of the cub as its texture takes it, `width` pixels across: `height` rows of `colour` with how much each
+/// pixel covers, then half as many with the way it faces on the left, across and down, and on the right, in the first
+/// quarter of a row, how far it goes to the next picture. `cover` is one grey JPEG of the last three under one another,
+/// across beside down. NULL when either is not what it should be. `tailscode_pixels_free` lets go of it.
+uint8_t *tailscode_pixels_reel(const uint8_t *colour, size_t colour_length, const uint8_t *cover, size_t cover_length, int width, int height);
+
 void tailscode_pixels_free(uint8_t *pixels);
 
 /// Opens a gzip file of one member into `out`, which holds `capacity` bytes. How many it wrote, or -1 when the

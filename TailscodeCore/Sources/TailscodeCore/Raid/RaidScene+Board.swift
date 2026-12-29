@@ -10,10 +10,12 @@ extension RaidScene {
         board.canvas.scale = scale
         board.canvas.shift = ColosseumPoint(x: 0, y: 0)
         if board.screen.isGlimpse {
-            strength()
+            if !isBossless { strength() }
         } else {
-            boss(at: time)
-            verdict()
+            if !isBossless {
+                boss(at: time)
+                verdict()
+            }
             board.read()
         }
         canvas.take(board.canvas, [.plate, .glyph, .word, .overPlate, .overGlyph, .overWord], on: .page)

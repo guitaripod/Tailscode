@@ -22,7 +22,7 @@ extension ColosseumViewController: KeyActionHost {
     }
 
     /// Escape and Command-W leave, a digit looks closer at the agent that stands there, and `d` and
-    /// `s` are the menu's. `r` goes over to the other room, `m` turns the raid's sound off and on, and the space
+    /// `s` are the menu's. `r` goes over to the next room, `m` turns the raid's sound off and on, and the space
     /// bar calls its army on.
     private func perform(_ key: UIKey) -> Bool {
         let letter = key.charactersIgnoringModifiers.lowercased()
@@ -34,7 +34,7 @@ extension ColosseumViewController: KeyActionHost {
         switch letter {
         case "d": dim()
         case "s": presentStyle()
-        case "r": go(to: style.room.other)
+        case "r": go(to: style.room.next)
         case "m" where style.room == .raid: AppPreferences.raidSound.enabled.toggle()
         case " " where style.room == .raid: rally()
         default:

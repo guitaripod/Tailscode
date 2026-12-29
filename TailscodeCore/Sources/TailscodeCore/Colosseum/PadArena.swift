@@ -3,7 +3,7 @@ public enum PadArena {
     /// What its buttons mean in a room.
     public static func context(of room: ColosseumRoom) -> PadContext { room == .raid ? .raid : .colosseum }
 
-    /// What there is to do in a room whatever the ring is on: go over to the other one, and in the raid call the
+    /// What there is to do in a room whatever the ring is on: go over to the next one, and in the raid call the
     /// army on and put the view back.
     public static func can(in room: ColosseumRoom) -> Set<PadAction> { room == .raid ? [.previous, .next, .rally, .resetView] : [.previous, .next] }
 

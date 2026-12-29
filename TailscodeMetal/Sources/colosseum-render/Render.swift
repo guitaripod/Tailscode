@@ -17,6 +17,8 @@ struct Order {
     var moments = [6.0]
     var out = "/tmp/colosseum.png"
     var agents = 6
+    /// Whether every agent is of the first one's model, as in a house that only ever runs one.
+    var areTwins = false
     var theme = AppTheme.farReach
     var insets = ColosseumScreen.Insets()
     var fold: ColosseumScreen.Fold?
@@ -50,7 +52,7 @@ struct Order {
     /// The most pixels the fight is drawn in.
     var budget: Double?
     var helpers = 0
-    /// When the first of them comes and when all of them are gone again, and when the other room is gone to.
+    /// When the first of them comes and when all of them are gone again, and when the next room is gone to.
     var comes = -1.0
     var goes = Double.infinity
     var swaps = Double.infinity
@@ -125,6 +127,8 @@ struct Order {
             case "--text": text = Double(value) ?? 1
             case "--answer": answer = Self.answers[value]
             case "--raid": room = .raid; boss = RaidBoss(rawValue: value) ?? .regression
+            case "--hunt": room = .hunt; continue
+            case "--twins": areTwins = true; continue
             case "--life": life = Double(value) ?? 1
             case "--budget": budget = Double(value)
             case "--walk": walk = numbers(value, ",")
@@ -218,7 +222,7 @@ struct Show {
 
     private mutating func reading(at time: Double) -> ColosseumReading {
         let now = day.addingTimeInterval(time)
-        let wall: AgentWall
+        var wall: AgentWall
         if let scene = order.scene {
             wall = AgentDemo.wallScenes(now: now).first { $0.name == scene }?.wall ?? AgentDemo.wall(now: now)
         } else {
@@ -227,7 +231,8 @@ struct Show {
                 now: now, beat: order.beat + Int(time / AgentDemo.colosseumBeat), agents: isHere ? order.agents : 0, helpers: order.helpers, previous: previous)
             previous = wall
         }
-        style.room = time >= order.swaps ? order.room.other : order.room
+        if order.areTwins { wall = AgentDemo.twins(wall) }
+        style.room = time >= order.swaps ? order.room.next : order.room
         screen.tools = ColosseumControl.Kind.corner(of: style.room, sound: order.sound, own: order.tools)
         let answers = order.answer.map { answer in Dictionary(uniqueKeysWithValues: wall.tiles.map { ($0.id, answer) }) } ?? [:]
         return ColosseumReading(wall: wall, hour: AgentDemo.hour(now: now), theme: order.theme, screen: screen, style: style, now: now, answers: answers)

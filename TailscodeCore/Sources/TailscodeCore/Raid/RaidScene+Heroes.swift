@@ -38,6 +38,7 @@ extension RaidScene {
     func heroPlace(_ index: Int) -> RaidPlace { place(of: battle.heroes[index]) }
 
     private func place(of hero: RaidHero) -> RaidPlace {
+        if let gait = hero.gait { return gait.at }
         let home = hero.spot(at: time).place, act = hero.act
         guard time >= act.begins, time < act.ends + 0.01, !isStill else { return home }
         switch act.move {
@@ -80,6 +81,13 @@ extension RaidScene {
         let come = ColosseumFloat.smooth(since / 0.5)
         body.facing = hero.place.x > 0.15 ? -1 : 1
         if sight.isWide { body.facing = 1 }
+        if let gait = hero.gait {
+            body.facing = gait.facing
+            body.up += gait.up
+            body.tilt += gait.tilt
+            body.tall *= gait.stretch
+            body.wide *= 2 - gait.stretch
+        }
         func breathe(_ rate: Float, _ deep: Float) {
             let breath = sin(t * rate + phase) * deep * live
             body.tall *= 1 + breath
@@ -207,14 +215,14 @@ extension RaidScene {
     private mutating func face(_ hero: RaidHero, _ body: RaidBody) {
         let side = body.pixels * Float(ColosseumFaceSheet.room), at = body.middle, flipped = body.facing < 0, share = casting.share(in: sheet.cell(hero.slot))
         canvas.stand(
-            .army, .face, .over, textures: (.faces, .light, .casting), at.x, at.y, side * body.wide, side * body.tall, turn: body.tilt, seed: share ?? 1,
+            .army, .face, .over, textures: (.faces, .light, .casting), at.x, at.y, side * body.wide, side * body.tall, turn: body.tilt, seed: share ?? 1, t: hero.dye,
             color: Four(1, 1, 1, body.alpha), a: sheet.region(sheet.cell(hero.slot), flipped: flipped), b: Four(share == nil ? max(0.6, body.pixels / 150) : -1, flipped ? -1 : 1, body.ghost, body.flash))
     }
 
     /// The circle under one that holds its power, or that gives all of it.
     private mutating func circle(_ hero: RaidHero, _ body: RaidBody) {
         let act = hero.act, age = Float(time - act.begins)
-        if act.move == .chant || act.move == .finisher || act.move == .release, age >= 0 {
+        if act.move == .chant || act.move == .finisher || act.move == .release, age >= 0, !isSpare {
             let left: Float = act.ends.isFinite ? ColosseumFloat.unit(Float(act.ends - time) / 0.4) : 1
             let wide = body.size * (act.move == .finisher ? 3.0 : 1.9)
             canvas.lie(
@@ -223,9 +231,6 @@ extension RaidScene {
         }
         if hero.id == chosen { canvas.lie(.ground, .ring, at: body.place, body.size * 1.7, body.size * 1.7, tint: hero.guise.glow * 0.6 + 0.4, alpha: body.alpha) }
     }
-
-    /// How much of what is behind a fire it hides, as a share of how bright it is.
-    static let smoke: Float = 0.34
 
     /// The fire of an agent's effort, burning higher while it fights and thinks.
     private mutating func aura(_ hero: RaidHero, _ body: RaidBody) {
@@ -242,12 +247,12 @@ extension RaidScene {
         if hero.act.move == .finisher { share = 1.4 }
         if let rally = battle.rally, share > 0.6, time < rally.lands + 0.5 { share = max(share, 1.3) }
         let come = Float(ColosseumMath.smooth((time - hero.stanceSince) / 0.6)), start = Float(ColosseumMath.smooth((time - hero.joined) / 0.5))
-        let alpha = aura.alpha * share * (0.3 + 0.7 * come) * start * body.alpha * 0.74 * (1 - 0.34 * sight.crowd)
+        let alpha = aura.alpha * share * (0.3 + 0.7 * come) * start * body.alpha * 0.74 * (1 - 0.34 * sight.crowd) * fire
         guard alpha > 0.01 else { return }
         let size = body.pixels, tall = size * (1.86 + 0.22 * aura.reach + (hero.act.move == .finisher ? 0.5 : 0)), wide = size * Float(ColosseumFireSheet.wide) * body.wide * 0.88
         canvas.stand(
             .army, .word, .over, textures: (.fires, .frame, .frame), body.feet.x + sin(body.tilt) * size * 0.4, body.feet.y + size * 0.16 - tall / 2, wide, tall,
-            turn: body.tilt * 0.4, color: Four(Light(1, 1, 1) * (1.12 / Self.smoke), min(1, alpha) * Self.smoke), a: hearth.region(hero.slot))
+            turn: body.tilt * 0.4, color: Four(Light(1, 1, 1) * (1.12 / smoke), min(1, alpha) * smoke), a: hearth.region(hero.slot))
         fires.append(
             hearth.quad(
                 hero.slot, on: board.screen, seed: Double(hero.seed % 97) / 9, color: Four(aura.outer, 1),
@@ -259,7 +264,7 @@ extension RaidScene {
             let way = Float(ColosseumMath.chance(key, UInt64(n + 3))) * 6.28, reach = size * (0.42 + 0.20 * Float(ColosseumMath.chance(key, UInt64(n + 9))))
             canvas.light(
                 .army, .bolt, body.middle.x + cos(way) * reach, body.middle.y + sin(way) * reach, size * 0.62, size * 0.24, turn: way + 1.3,
-                seed: Float(beat.truncatingRemainder(dividingBy: 97)) + Float(n) * 7, tint: aura.outer, alpha: 0.9 * body.alpha)
+                seed: Float(beat.truncatingRemainder(dividingBy: 97)) + Float(n) * 7, tint: aura.outer, alpha: 0.9 * body.alpha * fire)
         }
     }
 

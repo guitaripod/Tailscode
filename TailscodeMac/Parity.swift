@@ -175,6 +175,7 @@ enum ParityManifest {
         case .colosseumPassage: return .implemented("ColosseumDoor")
         case .colosseumGlimpse: return .gap("the sidebar's card says in words what the agents do and opens the Colosseum; ColosseumMetalView already draws a small window on the Mac, and no place in the window holds one yet")
         case .colosseumStyle: return .implemented("ColosseumStylePane")
+        case .hunt: return .implemented("ColosseumRoom")
         case .raid: return .implemented("RaidLedger")
         case .raidSound: return .implemented("RaidSoundRows")
         case .agentPeek: return .implemented("AgentPeekViewController")

@@ -15,7 +15,7 @@ Press anything on a pad and a ring in the theme's accent lands on what the page 
 | X, or hold A | the item's menu | the item's menu | erase a word | deny, skip | Ctrl+C | deny the agent the ring is on |
 | Y | new chat | write | hold: talk | write | write | open the chat |
 | hold Y | talk | talk | talk | talk | | |
-| L1, R1 | section before, after | chat before, after | | | Esc, Tab | the other room |
+| L1, R1 | section before, after | chat before, after | | | Esc, Tab | the room before, after |
 | L2, R2 | page up, down | page up, down | R2 sends | page | page | in the raid R2 calls the army on |
 | L3 | next pane | next pane | | | next pane | |
 | R3 | what waits, or the newest line | the same | | | | in the raid the view goes back |

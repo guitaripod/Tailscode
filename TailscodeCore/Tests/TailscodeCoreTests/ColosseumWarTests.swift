@@ -207,21 +207,27 @@ struct ColosseumPassageTests {
 struct ColosseumWorldTests {
     private static let screen = ColosseumScreen(width: 390, height: 844, scale: 2, insets: .init(top: 59, bottom: 34), touch: true)
 
-    private func reading(_ beat: Int, agents: Int = 6, style: ColosseumStyle = .standard, screen: ColosseumScreen = Self.screen) -> ColosseumReading {
+    private static func style(_ room: ColosseumRoom) -> ColosseumStyle {
+        var style = ColosseumStyle.standard
+        style.room = room
+        return style
+    }
+
+    private func reading(_ beat: Int, agents: Int = 6, style: ColosseumStyle = Self.style(.board), screen: ColosseumScreen = Self.screen) -> ColosseumReading {
         let now = ColosseumGlass.day.addingTimeInterval(Double(beat))
         return ColosseumReading(
             wall: AgentDemo.colosseumWall(now: now, beat: beat, agents: agents), hour: AgentDemo.hour(now: now), theme: .farReach, screen: screen, style: style, now: now)
     }
 
-    @Test("a frame is whole: every batch has its quads, its buffer and its textures")
-    func framesAreWhole() {
+    @Test("a frame is whole: every batch has its quads, its buffer and its textures", arguments: [ColosseumRoom.board, .hunt])
+    func framesAreWhole(_ room: ColosseumRoom) {
         let world = ColosseumWorld(scribe: CountingScribe())
         #expect(world.draw(at: 0) { _ in Issue.record("nothing to draw yet") } == nil)
         var targets: Set<ColosseumTexture> = []
         var kept: [Int32: Int] = [:]
         for n in 0..<240 {
             let time = Double(n) / 20
-            if n % 20 == 0 { world.read(reading(n / 20), at: time) }
+            if n % 20 == 0 { world.read(reading(n / 20, style: Self.style(room)), at: time) }
             world.draw(at: time) { frame in
                 #expect(frame.width == 780 && frame.height == 1688)
                 for target in frame.targets { targets.insert(target.texture) }
@@ -252,7 +258,7 @@ struct ColosseumWorldTests {
                 #expect(frame.quads.count < 4000, "\(frame.quads.count) quads")
             }
         }
-        #expect(targets.isSuperset(of: [.sky, .ground, .relief, .light, .faces, .marks, .words]))
+        #expect(targets.isSuperset(of: room == .board ? [.sky, .ground, .relief, .light, .faces, .marks, .words] : [.light, .faces, .words]))
     }
 
     @Test("for whoever asked for less motion nothing shows until it is painted, and then it fades in")
@@ -401,9 +407,9 @@ struct ColosseumWorldTests {
 
     @Test("it is drawn as often as something moves and no oftener")
     func paces() {
-        var still = ColosseumStyle.standard
+        var still = Self.style(.board)
         still.fight = .still
-        for (agents, style, wanted) in [(3, ColosseumStyle.standard, [ColosseumPace.full, .steady]), (3, still, [.still]), (0, .standard, [.calm])] {
+        for (agents, style, wanted) in [(3, Self.style(.board), [ColosseumPace.full, .steady]), (3, still, [.still]), (0, Self.style(.board), [.calm])] {
             let world = ColosseumWorld(scribe: CountingScribe())
             var pace: ColosseumPace?
             for n in 0..<360 {
@@ -433,7 +439,7 @@ struct ColosseumWorldTests {
 
     @Test("it goes dark only when all is quiet and nobody stirs, and is light again at once")
     func dims() {
-        var style = ColosseumStyle.standard
+        var style = Self.style(.board)
         style.dimAfter = 20
         let world = ColosseumWorld(scribe: CountingScribe())
         world.read(reading(0, agents: 0, style: style), at: 0)
@@ -460,6 +466,20 @@ struct ColosseumWorldTests {
             #expect(source.vertex.contains("gl_Position") && source.fragment.contains("void main"), "\(program.name)")
             #expect(["VERT", "BODY"].contains { library.contains("\($0)(\(program.vertex))") }, "\(program.name)")
             #expect(["FRAG", "SKIN"].contains { library.contains("\($0)(\(program.fragment))") }, "\(program.name)")
+        }
+    }
+
+    @Test("a function that reads the frame's own settings is handed them, without which no Apple GPU has a program at all")
+    func settingsAreHandedOver() {
+        for part in ColosseumShaders.parts {
+            var header = "", readers = 0
+            for line in part.text.split(separator: "\n") {
+                if line.hasPrefix("float") || line.hasPrefix("void") || line.hasPrefix("FRAG") || line.hasPrefix("VERT") || line.hasPrefix("BODY") || line.hasPrefix("SKIN") { header = String(line) }
+                guard line.hasPrefix(" "), line.contains(/\bu\.[a-z]/) else { continue }
+                readers += 1
+                #expect(!header.hasPrefix("float") && !header.hasPrefix("void") || header.contains("(WITH"), "\(part.name): \(header)")
+            }
+            #expect(readers > 0 || part.name != "hunt")
         }
     }
 

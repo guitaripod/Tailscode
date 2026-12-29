@@ -139,9 +139,12 @@ extension ColosseumLayout {
 }
 
 extension ColosseumComposer {
+    /// The page of the hunt, laid out as a raid's is: there is nobody in it who has to be named.
+    func hunt(_ brief: ColosseumBrief, at time: Double) -> ColosseumPage { raid(brief, bosses: [], brand: Localized.text("HUNT"), at: time) }
+
     /// Composes a raid's page: the same words about the same agents as the board has, on plates that leave the
     /// middle of the screen to the fight, and what `bosses` are called, set before any of them comes in.
-    func raid(_ brief: ColosseumBrief, bosses: [RaidBoss], at time: Double) -> ColosseumPage {
+    func raid(_ brief: ColosseumBrief, bosses: [RaidBoss], brand: String = Localized.text("RAID"), at time: Double) -> ColosseumPage {
         self.brief = brief
         self.time = time
         inks = ColosseumInks(brief.palette)
@@ -156,7 +159,7 @@ extension ColosseumComposer {
         }
         page = ColosseumPage(
             layout: layout, seats: seats, wall: brief.wall, look: brief.look, sheet: (sheet!.width, sheet!.height), sheetTurn: sheetTurn, sheetWipe: sheetWipe)
-        header(layout, brand: Localized.text("RAID"))
+        header(layout, brand: brand)
         tools(layout)
         if layout.isCamp {
             ground(layout.isles[0], key: "camp", ink: inks.dim)
@@ -168,7 +171,7 @@ extension ColosseumComposer {
                 plate(tile, isle)
             }
         }
-        names(bosses, layout)
+        if !bosses.isEmpty { names(bosses, layout) }
         page.patches = sheet!.takePatches()
         return page
     }

@@ -81,8 +81,8 @@ enum RaidPictures {
 
     /// The picture called `name`, with the grey one called `alpha` for what it lets through or glows by, halved until
     /// it is no more than `side` on a side.
-    static func read(_ name: String, alpha: String? = nil, side: Int = most) -> Sheet? {
-        guard let bytes = RaidArt.bytes(name) else { return nil }
+    static func read(_ name: String, alpha: String? = nil, side: Int = most, of shelf: (String) -> RaidArtBytes? = RaidArt.bytes) -> Sheet? {
+        guard let bytes = shelf(name) else { return nil }
         var width: Int32 = 0, height: Int32 = 0
         let raw = bytes.raw.bindMemory(to: UInt8.self)
         guard var pixels = withExtendedLifetime(bytes, { tailscode_pixels_read(raw.baseAddress, raw.count, &width, &height) }) else { return nil }
@@ -90,7 +90,7 @@ enum RaidPictures {
         let kept = Kept(pixels)
         guard width > 0, height > 0, Int(width) <= most, Int(height) <= most else { return nil }
         if let alpha {
-            guard let grey = RaidArt.bytes(alpha) else { return nil }
+            guard let grey = shelf(alpha) else { return nil }
             let raw = grey.raw.bindMemory(to: UInt8.self)
             guard withExtendedLifetime(grey, { tailscode_pixels_alpha(pixels, width, height, raw.baseAddress, raw.count) }) != 0 else { return nil }
         }

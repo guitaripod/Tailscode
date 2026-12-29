@@ -118,7 +118,7 @@ struct ColosseumGlimpseTests {
             wall: AgentDemo.colosseumWall(now: now, beat: beat, agents: agents), hour: nil, theme: .farReach, screen: screen, style: style, now: now)
     }
 
-    @Test("with nobody in it the fire burns for a glance and then stands still, until somebody comes", arguments: [ColosseumRoom.board, .raid])
+    @Test("with nobody in it the fire burns for a glance and then stands still, until somebody comes", arguments: ColosseumRoom.allCases)
     func emptyRests(_ room: ColosseumRoom) {
         let screen = Self.screen("bar beside other buttons"), world = ColosseumWorld(scribe: CountingScribe(), ledger: RaidLedger(), isPatient: true)
         var paces: [Double: ColosseumPace] = [:]

@@ -104,7 +104,7 @@ public final class ColosseumWorld: @unchecked Sendable {
     private struct Box {
         var posted: Posted?
         /// The room that was read for last, and who is fought in the raid and who comes next.
-        var room = ColosseumRoom.board
+        var room = ColosseumRoom.hunt
         /// The room that is seen, once one is, and all there is to press in the one that was read for.
         var shown: ColosseumRoom?
         var controls: [ColosseumControl] = []
@@ -143,14 +143,17 @@ public final class ColosseumWorld: @unchecked Sendable {
     private let composer: ColosseumComposer
     private var painter: ColosseumPainter
     private var raid: RaidPainter
-    /// The raid that is being made ready while the board is still looked into.
+    private var hunt: HuntPainter
+    /// The raid and the hunt that are being made ready while another room is still looked into.
     private var coming: RaidPainter?
+    private var comingHunt: HuntPainter?
     private var door = ColosseumDoor()
     /// The first page of a room that is still on its way in.
     private var pending: Posted?
     private var hasDrawn = false
     private let ledger: RaidLedger
     private let wardrobe: RaidWardrobe
+    private let shelf: HuntShelf
     /// Everybody who is sculpted, kept from one room to the other.
     private let troupe: ColosseumCast
     /// The beat of what is heard, for the raid to keep to; nil when nothing is. Set before anything is drawn.
@@ -168,9 +171,11 @@ public final class ColosseumWorld: @unchecked Sendable {
         composer = ColosseumComposer(scribe: scribe)
         self.ledger = ledger
         wardrobe = RaidWardrobe(isPatient: isPatient)
+        shelf = HuntShelf(isPatient: isPatient)
         troupe = ColosseumCast(isPatient: isPatient)
         painter = ColosseumPainter(troupe: troupe)
         raid = RaidPainter(wardrobe: wardrobe, troupe: troupe)
+        hunt = HuntPainter(shelf: shelf, troupe: troupe)
         raid.scene.battle.resume(ledger.record)
         box.bosses = [raid.scene.battle.boss, raid.scene.battle.next]
     }
@@ -204,7 +209,12 @@ public final class ColosseumWorld: @unchecked Sendable {
             screen: reading.screen, style: reading.style, wall: reading.wall, hour: reading.hour, look: look, palette: palette, now: reading.now,
             answers: reading.answers)
         let room = reading.style.room, bosses = locked { $0.bosses }
-        let page = room == .raid ? composer.raid(brief, bosses: bosses, at: time) : composer.compose(brief, at: time)
+        let page: ColosseumPage
+        switch room {
+        case .hunt: page = composer.hunt(brief, at: time)
+        case .raid: page = composer.raid(brief, bosses: bosses, at: time)
+        case .board: page = composer.compose(brief, at: time)
+        }
         return locked { box in
             var posted = Posted(page: page, palette: palette, source: reading.theme.dark, style: reading.style, time: time, room: room)
             if let waiting = box.posted, waiting.page.sheetTurn == page.sheetTurn {
@@ -242,7 +252,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         }
     }
 
-    /// Calls the army of the raid on, to strike together on the next beat. Nothing comes of it in the other room,
+    /// Calls the army of the raid on, to strike together on the next beat. Nothing comes of it in any other room,
     /// while there is no fight, or too soon after the last time.
     public func rally() { locked { $0.calls = true } }
 
@@ -304,7 +314,9 @@ public final class ColosseumWorld: @unchecked Sendable {
             troupe.lose()
             painter.lose()
             raid.lose()
+            hunt.lose()
             coming = nil
+            comingHunt = nil
             still = nil
         }
         if let seen = taken.still { unlaid = seen }
@@ -318,15 +330,20 @@ public final class ColosseumWorld: @unchecked Sendable {
         }
         let left = door.shown, goes = pending?.room == taken.room || pending == nil
         let hasPage = pending?.room == taken.room
-        awaitRaid(isAsked: taken.room == .raid, hasPage: hasPage)
+        awaitRoom(taken.room, hasPage: hasPage)
         hasTurned = door.go(
-            to: taken.room, isReady: hasPage && (taken.room == .board || coming?.isStocked == true), isPainted: isPainted, dims: !isGlimpse, isSeen: hasDrawn, at: time)
+            to: taken.room, isReady: hasPage && isStocked(taken.room), isPainted: isPainted, dims: !isGlimpse, isSeen: hasDrawn, at: time)
         if taken.rejoins, isBehind, isStrip, raid.scene.battle.isFighting, raid.scene.battle.boss == ledger.record.boss { raid.scene.battle.resume(ledger.record) }
         if hasTurned || (taken.rejoins && isBehind) { enter(from: hasTurned && hasDrawn ? left : nil) }
         if hasTurned || !hasDrawn { locked { $0.shown = door.shown } }
         let posted = pending?.room == door.shown ? pending : nil
         if posted != nil { pending = nil }
-        let pace = door.shown == .raid ? drawRaid(posted, taken, at: time, behind: behind, round: round, render) : drawBoard(posted, taken, at: time, round: round, render)
+        let pace: ColosseumPace?
+        switch door.shown {
+        case .hunt: pace = drawHunt(posted, taken, at: time, round: round, render)
+        case .raid: pace = drawRaid(posted, taken, at: time, behind: behind, round: round, render)
+        case .board: pace = drawBoard(posted, taken, at: time, round: round, render)
+        }
         guard let pace else { return nil }
         hasDrawn = true
         return door.moves || !goes || taken.room != door.shown ? .full : pace
@@ -339,30 +356,82 @@ public final class ColosseumWorld: @unchecked Sendable {
     var cast: [RaidBoss] { door.shown == .raid ? [raid.scene.battle.boss, raid.scene.battle.next] : [] }
 
     /// Whether it can take the place of whatever stood there: a small window once everything in it has been painted and
-    /// is clear of the mist, and again after it went to its other room; a whole one at once. Only for whoever draws.
+    /// is clear of the mist, and again after it went to another room; a whole one at once. Only for whoever draws.
     func isPresentable(at time: Double) -> Bool {
-        !isGlimpse || (!door.moves && (door.shown == .raid ? raid.mist(at: time) : painter.mist(at: time)) == 0)
+        !isGlimpse || (!door.moves && mist(at: time) == 0)
     }
 
-    private var isGlimpse: Bool { door.shown == .raid ? raid.scene.board.screen.isGlimpse : painter.scene.screen.isGlimpse }
+    private func mist(at time: Double) -> Double {
+        switch door.shown {
+        case .hunt: return hunt.mist(at: time)
+        case .raid: return raid.mist(at: time)
+        case .board: return painter.mist(at: time)
+        }
+    }
+
+    private var isGlimpse: Bool {
+        switch door.shown {
+        case .hunt: return hunt.scene.hand.board.screen.isGlimpse
+        case .raid: return raid.scene.board.screen.isGlimpse
+        case .board: return painter.scene.screen.isGlimpse
+        }
+    }
 
     /// Whether everything in the room that is shown has been painted. Only for whoever draws.
-    var isPainted: Bool { door.shown == .raid ? raid.isPainted : painter.isPainted }
+    var isPainted: Bool {
+        switch door.shown {
+        case .hunt: return hunt.isPainted
+        case .raid: return raid.isPainted
+        case .board: return painter.isPainted
+        }
+    }
 
     /// Whether everybody who is to be seen in it is there as they are to be drawn. Only for whoever draws.
     var isStaffed: Bool { painter.troupe.isReady }
 
-    /// Begins to make the raid ready once there is a page of it, with the board still looked into, and lets go of what
-    /// there is of it when the person would rather stay.
-    private func awaitRaid(isAsked: Bool, hasPage: Bool) {
-        guard door.shown == .board, hasDrawn else { return }
-        if isAsked, hasPage, coming == nil {
+    /// Begins to make the raid or the hunt ready once there is a page of it, with another room still looked into, and lets
+    /// go of what there is of it when the person would rather be somewhere else.
+    private func awaitRoom(_ room: ColosseumRoom, hasPage: Bool) {
+        guard hasDrawn else { return }
+        if room == .raid, door.shown != .raid, hasPage, coming == nil {
             coming = RaidPainter(wardrobe: wardrobe, troupe: troupe)
             coming?.scene.battle.resume(ledger.record)
-        } else if !isAsked, coming != nil {
+        } else if room != .raid, coming != nil {
             coming = nil
             wardrobe.clear()
-            leaves = ColosseumRoom.raid.own
+            leaves += ColosseumRoom.raid.own
+        }
+        if room == .hunt, door.shown != .hunt, hasPage, comingHunt == nil {
+            comingHunt = HuntPainter(shelf: shelf, troupe: troupe)
+        } else if room != .hunt, comingHunt != nil {
+            comingHunt = nil
+            shelf.clear()
+            leaves += ColosseumRoom.hunt.own
+        }
+    }
+
+    /// Whether all that only this room is drawn from is there, for one that is not looked into yet.
+    private func isStocked(_ room: ColosseumRoom) -> Bool {
+        switch room {
+        case .hunt: return comingHunt?.isStocked == true
+        case .raid: return coming?.isStocked == true
+        case .board: return true
+        }
+    }
+
+    /// Has the next of what the room on its way in is drawn from sent over with `frame`.
+    private func ready(within frame: inout ColosseumFrame) {
+        guard let page = pending?.page else { return }
+        if var next = coming {
+            coming = nil
+            next.budget = budget
+            next.prepare(for: page.layout.screen, within: &frame)
+            coming = next
+        }
+        if var next = comingHunt {
+            comingHunt = nil
+            next.prepare(for: page.layout, within: &frame)
+            comingHunt = next
         }
     }
 
@@ -375,13 +444,20 @@ public final class ColosseumWorld: @unchecked Sendable {
 
     /// Makes the room that is shown a new one, and lets go of what only the other was drawn from.
     private func enter(from left: ColosseumRoom?) {
-        if door.shown == .raid {
+        switch door.shown {
+        case .raid:
             raid = coming ?? RaidPainter(wardrobe: wardrobe, troupe: troupe)
             coming = nil
             raid.isOutOfTheDark = left != nil
             raid.scene.battle.resume(ledger.record)
-        } else {
-            painter = ColosseumPainter(troupe: troupe)
+        case .hunt:
+            hunt = comingHunt ?? HuntPainter(shelf: shelf, troupe: troupe)
+            comingHunt = nil
+            hunt.isOutOfTheDark = left != nil
+        case .board: painter = ColosseumPainter(troupe: troupe)
+        }
+        if door.shown != .hunt { shelf.clear() }
+        if door.shown != .raid {
             wardrobe.clear()
             heard.append(.score(nil, at: 0, entry: .now, fade: 0.5, skipIntro: false))
         }
@@ -434,14 +510,28 @@ public final class ColosseumWorld: @unchecked Sendable {
         guard painter.paint(at: time) else { return nil }
         painter.finish(dark: door.dark, dropping: spent(painter.frame), laying: laying(painter.frame))
         painter.finish(round: round)
-        if let page = pending?.page, var next = coming {
-            coming = nil
-            next.budget = budget
-            painter.ready(&next, for: page)
-            coming = next
-        }
+        painter.ready { ready(within: &$0) }
         render(painter.frame)
         return painter.pace(at: time)
+    }
+
+    private func drawHunt(
+        _ posted: Posted?, _ taken: Box, at time: Double, round: Double, _ render: (ColosseumFrame) -> Void
+    ) -> ColosseumPace? {
+        hunt.scene.hand.board.hovered = taken.hovered
+        hunt.scene.hand.board.pressed = taken.pressed
+        hunt.scene.hand.board.held = taken.held.map { ColosseumMath.unit((time - $0) / Self.holds) }
+        hunt.dims(stirred: taken.stirred, rests: taken.rests, at: time)
+        hunt.leans(to: taken.lean, at: time)
+        hunt.passage = taken.passage
+        hunt.still = size
+        if let posted { hunt.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, at: time) }
+        guard hunt.paint(at: time) else { return nil }
+        hunt.finish(dark: door.dark, dropping: spent(hunt.frame), laying: laying(hunt.frame))
+        hunt.finish(round: round)
+        hunt.ready { ready(within: &$0) }
+        render(hunt.frame)
+        return hunt.pace(at: time)
     }
 
     private func drawRaid(
@@ -468,6 +558,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         if bosses != taken.bosses { locked { $0.bosses = bosses } }
         raid.finish(dark: door.dark, dropping: spent(raid.frame), laying: laying(raid.frame))
         raid.finish(round: round)
+        raid.ready { ready(within: &$0) }
         render(raid.frame)
         return raid.pace(at: time)
     }

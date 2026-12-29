@@ -69,7 +69,7 @@
             case "style": ColosseumStyleViewController.present(from: self)
             case "peek": tourOpenPeek(titled: "Fix reconnect test")
             case "leave": leave()
-            case "room": go(to: parts.last.flatMap(ColosseumRoom.init(rawValue:)) ?? style.room.other)
+            case "room": go(to: parts.last.flatMap(ColosseumRoom.init(rawValue:)) ?? style.room.next)
             case "turn":
                 view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: parts.last == "portrait" ? .portrait : .landscapeRight))
             case "open": if let first = feed.news.wall.tiles.first?.id { openChat(first) }

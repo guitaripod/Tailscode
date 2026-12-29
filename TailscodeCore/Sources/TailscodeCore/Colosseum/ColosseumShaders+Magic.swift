@@ -292,6 +292,12 @@ extension ColosseumShaders {
             } else {
               off = min(off, min(segment(p, float2(0.26, -0.28), float2(0.82, 0.28)), segment(p, float2(0.26, 0.28), float2(0.82, -0.28))) - 0.085);
             }
+          } else if (kind == 17) {
+            float2 q = float2(abs(p.x), p.y);
+            off = length((p - float2(0.0, 0.34)) * float2(1.0, 1.28)) - 0.42;
+            off = max(off, 0.20 - length(float2(q.x, p.y - 0.94)));
+            off = min(off, length((q - float2(0.26, -0.52)) * float2(1.25, 0.86)) - 0.21);
+            off = min(off, length((q - float2(0.70, -0.14)) * float2(1.20, 0.88)) - 0.20);
           } else {
             off = r - 0.42;
           }

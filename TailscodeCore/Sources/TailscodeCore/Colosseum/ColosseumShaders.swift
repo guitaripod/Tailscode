@@ -18,6 +18,8 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
     case pane
     /// The sculpted characters cut from their pages and posed: their colours, and the way their skin faces.
     case cast, carve
+    /// What the hunt is drawn with: the steppe, the grass somebody stands in, and the tiger.
+    case steppe, tuft, tiger
 
     public var vertex: String {
         switch self {
@@ -39,6 +41,9 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
 
     /// Whether only a raid is drawn with it.
     public var isRaid: Bool { (ColosseumProgram.vista.rawValue...ColosseumProgram.shadow.rawValue).contains(rawValue) }
+
+    /// Whether only the hunt is drawn with it.
+    public var isHunt: Bool { self == .steppe || self == .tuft || self == .tiger }
 
     public var fragment: String { "fs_" + name }
 
@@ -88,6 +93,9 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
         case .pane: return "pane"
         case .cast: return "cast"
         case .carve: return "carve"
+        case .steppe: return "steppe"
+        case .tuft: return "tuft"
+        case .tiger: return "tiger"
         }
     }
 
@@ -108,11 +116,13 @@ public enum ColosseumShaders {
     public static let parts: [(name: String, text: String)] = [
         ("common", common), ("corners", corners), ("sky", sky), ("isle", isle), ("living", living),
         ("folk", folk), ("magic", magic), ("print", print), ("ground", ground), ("arena", arena), ("bodies", bodies), ("skins", skins),
+        ("hunt", hunt),
     ]
 
     /// The parts a program's own functions are found in, so none is built with what only others use.
     private static func needs(_ program: ColosseumProgram) -> (vertex: [String], fragment: [String]) {
         if program.isFigure { return (["bodies"], ["skins"]) }
+        if program.isHunt { return (["corners"], ["hunt"]) }
         if program.isRaid { return (["corners", "ground"], ["arena"]) }
         return (["corners"], ["sky", "isle", "living", "folk", "magic", "print"])
     }

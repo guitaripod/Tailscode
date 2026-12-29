@@ -883108,6 +883108,309 @@
         }
       }
     },
+    "Hunt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hunt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jagd"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caza"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chasse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caccia"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狩り"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사냥"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polowanie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caçada"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狩猎"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狩獵"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jakt"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jagt"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jakt"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jahti"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veiði"
+          }
+        }
+      }
+    },
+    "HUNT": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HUNT"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JAGD"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CAZA"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHASSE"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CACCIA"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狩り"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사냥"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "POLOWANIE"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CAÇADA"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狩猎"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狩獵"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JAKT"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JAGT"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JAKT"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JAHTI"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VEIÐI"
+          }
+        }
+      }
+    },
+    "In the hunt the tiger lands a blow only for a call or a turn that failed. Whom it chases in between is made up.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the hunt the tiger lands a blow only for a call or a turn that failed. Whom it chases in between is made up."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Jagd trifft der Tiger nur, wenn ein Aufruf oder ein Zug fehlgeschlagen ist. Wen er dazwischen jagt, ist erfunden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la caza, el tigre solo acierta un golpe cuando falla una llamada o un turno. A quién persigue entre medias es inventado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans la chasse, le tigre ne touche que lorsqu’un appel ou un tour a échoué. Qui il poursuit entre-temps est inventé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nella caccia la tigre va a segno solo quando una chiamata o un turno è fallito. Chi insegue nel frattempo è inventato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狩りでは、虎の一撃が当たるのは呼び出しかターンが失敗したときだけです。その間に誰を追うかは演出です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사냥에서 호랑이의 공격은 호출이나 턴이 실패했을 때만 맞아요. 그 사이에 누구를 쫓는지는 지어낸 것이에요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W polowaniu tygrys trafia tylko wtedy, gdy wywołanie lub tura się nie powiedzie. Kogo goni pomiędzy, jest zmyślone."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na caçada, o tigre só acerta um golpe quando uma chamada ou um turno falha. Quem ele persegue nesse meio-tempo é inventado."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在狩猎中，只有调用或回合失败时，老虎才会击中。其间它追逐谁是虚构的。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在狩獵中，只有呼叫或回合失敗時，老虎才會擊中。其間牠追逐誰是虛構的。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I jakten träffar tigern bara när ett anrop eller en tur har misslyckats. Vem den jagar däremellan är påhittat."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I jagten rammer tigeren kun, når et kald eller en tur er mislykkedes. Hvem den jager ind imellem, er opdigtet."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I jakten treffer tigeren bare når et kall eller en tur har mislyktes. Hvem den jager imellom, er oppdiktet."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jahdissa tiikeri osuu vain, kun kutsu tai vuoro on epäonnistunut. Se, ketä se siinä välissä jahtaa, on keksittyä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Í veiðinni hittir tígurinn aðeins þegar kall eða umferð hefur mistekist. Hvern hann eltir þess á milli er skáldað."
+          }
+        }
+      }
+    },
     "%1$@ cloud pictures a month. What you don't use is kept, up to %2$@": {
       "extractionState": "manual",
       "localizations": {

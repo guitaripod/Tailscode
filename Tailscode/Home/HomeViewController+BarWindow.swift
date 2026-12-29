@@ -31,15 +31,20 @@ extension HomeViewController {
         return row
     }
 
-    /// What has ended, the other room with who stands in the raid and how much is left of them, and how both look.
+    /// What has ended, the other rooms with who stands in the raid and how much is left of them, and how they all look.
     private func barWindowRest(_ news: ColosseumNews) -> UIMenu {
-        let room = ColosseumStyleStore.current.room.other
-        let foe = (AgentsHub.shared.isDemo ? RaidLedger() : .device).foe
-        let go = UIAction(
-            title: room.title, subtitle: room == .raid ? "\(foe.boss.title) · \(foe.life.formatted(.percent.precision(.fractionLength(0))))" : nil,
-            image: UIImage(systemName: room == .raid ? "shield.lefthalf.filled" : AgentsPresenter.symbol)
+        let room = ColosseumStyleStore.current.room
+        return UIMenu(
+            options: .displayInline,
+            children: [barWindowEnded(news), barWindowDoor(to: room.next), barWindowDoor(to: room.previous), barWindowLook()].compactMap { $0 })
+    }
+
+    private func barWindowDoor(to room: ColosseumRoom) -> UIAction {
+        let foe = room == .raid ? (AgentsHub.shared.isDemo ? RaidLedger() : .device).foe : nil
+        return UIAction(
+            title: room.title, subtitle: foe.map { "\($0.boss.title) · \($0.life.formatted(.percent.precision(.fractionLength(0))))" },
+            image: UIImage(systemName: AgentsPresenter.symbol(of: room))
         ) { [weak self] _ in self?.presentAgents(in: room) }
-        return UIMenu(options: .displayInline, children: [barWindowEnded(news), go, barWindowLook()].compactMap { $0 })
     }
 
     private func barWindowLook() -> UIMenu {

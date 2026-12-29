@@ -595,7 +595,7 @@ struct ColosseumPainter {
 
     /// Has this frame make ready what `raid` is drawn from as well, which this room is left for. It comes after the last
     /// touches, which go on where the frame's own last pass ends.
-    mutating func ready(_ raid: inout RaidPainter, for page: ColosseumPage) { raid.prepare(for: page.layout.screen, within: &frame) }
+    mutating func ready(_ body: (inout ColosseumFrame) -> Void) { body(&frame) }
 
     /// The last touches of a frame: the dark between two rooms, and what the other one leaves behind.
     mutating func finish(dark: Double, dropping leaves: [ColosseumTexture], laying still: ColosseumStill?) {

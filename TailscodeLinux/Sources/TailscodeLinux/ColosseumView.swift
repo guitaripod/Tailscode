@@ -240,7 +240,7 @@ extension ColosseumView {
         }
     }
 
-    /// Goes over to the other room, which is the one the portal opens on from then on.
+    /// Goes over to another room, which is the one the portal opens on from then on.
     func go(to room: ColosseumRoom) {
         guard style.room != room else { return }
         AppLog.write(.ui, "colosseum goes to the \(room.rawValue)")
@@ -253,7 +253,7 @@ extension ColosseumView {
         tailscode_accessible_announce(widget, room.title, 0)
     }
 
-    /// Calls the raid's army on. False in the other room, where nobody would come.
+    /// Calls the raid's army on. False in any other room, where nobody would come.
     @discardableResult
     func rally() -> Bool {
         guard style.room == .raid else { return false }
@@ -441,7 +441,7 @@ extension ColosseumView {
             case ".": presentMenu()
             case ",": hooks.openStyle()
             case "m" where style.room == .raid: toggleSound()
-            case "r": go(to: style.room.other)
+            case "r": go(to: style.room.next)
             case "h" where !look.hasFocus: buttons.walk(.left)
             case "j" where !look.hasFocus: buttons.walk(.down)
             case "k" where !look.hasFocus: buttons.walk(.up)

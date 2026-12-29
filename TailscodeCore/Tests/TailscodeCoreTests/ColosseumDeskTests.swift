@@ -40,9 +40,11 @@ import Testing
     }
 
     private func reading(_ beat: Int = 0, width: Double = 1200) -> ColosseumReading {
-        ColosseumReading(
+        var style = ColosseumStyle.standard
+        style.room = .board
+        return ColosseumReading(
             wall: AgentDemo.colosseumWall(now: ColosseumGlass.day, beat: beat), hour: nil, theme: .farReach,
-            screen: ColosseumScreen(width: width, height: 800, tools: [.more, .close]), style: .standard, now: ColosseumGlass.day)
+            screen: ColosseumScreen(width: width, height: 800, tools: [.more, .close]), style: style, now: ColosseumGlass.day)
     }
 
     /// Draws the frame that is shown `step` seconds after the last.
@@ -64,7 +66,10 @@ import Testing
         #expect(kept.standings.isEmpty && desk.openness == 0)
         desk.read(reading())
         await settle { !kept.pages.isEmpty }
-        for _ in 0..<120 { draw(after: 1.0 / 60) }
+        await settle {
+            draw(after: 1.0 / 60)
+            return kept.standings.count >= 2
+        }
         #expect(kept.standings == [.underWay, .open] && desk.openness > 0.99)
         desk.leave(to: orb, fades: false)
         for _ in 0..<90 { draw(after: 1.0 / 60) }
@@ -84,13 +89,13 @@ import Testing
             return !kept.standings.isEmpty
         }
         #expect(kept.standings == [.open])
-        reading.style.room = room == .raid ? .board : .raid
+        reading.style.room = room.next
         desk.read(reading)
         await settle {
             draw(after: 1.0 / 60)
             return kept.standings.count >= 3
         }
-        #expect(kept.standings == [.open, .underWay, .open], "its other room is not shown before it is painted either")
+        #expect(kept.standings == [.open, .underWay, .open], "its next room is not shown before it is painted either")
     }
 
     @Test func theGlobesPictureIsLetGoOfOnceTheWorldIsAllThereIs() async {

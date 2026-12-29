@@ -518,6 +518,9 @@ struct RaidPainter {
     /// How much of it is still hidden: all of it until everything is painted, and nothing of a pane that set out after that.
     func mist(at time: Double) -> Double { cleared.map { isOutOfTheDark || (passage.window != nil && $0 <= passage.setsOut) ? 0 : 1 - ColosseumMath.smooth((time - $0) / (passage.window == nil ? 0.42 : 0.24)) } ?? 1 }
 
+    /// Has what another room will be drawn from sent over with this frame.
+    mutating func ready(_ body: (inout ColosseumFrame) -> Void) { body(&frame) }
+
     /// The last touches of a frame: the dark between two rooms, and what the other one leaves behind.
     mutating func finish(dark: Double, dropping leaves: [ColosseumTexture], laying still: ColosseumStill?) {
         frame.darken(dark)

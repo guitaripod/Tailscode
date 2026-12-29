@@ -1,3 +1,4 @@
+import TailscodeCore
 import UIKit
 
 /// Where the Colosseum opens from: any screen, over whatever is on top of its window, out of the
@@ -6,6 +7,16 @@ import UIKit
 enum AgentsPresenter {
     /// Its mark wherever a button opens it.
     static let symbol = "building.columns"
+
+    /// The mark of one of its rooms.
+    static func symbol(of room: ColosseumRoom) -> String {
+        switch room {
+        case .hunt: return "pawprint.fill"
+        case .board: return symbol
+        case .raid: return "shield.lefthalf.filled"
+        }
+    }
+
     /// Posted with the window scene it covers as the object and `covered` in the user info, as it
     /// sets out and as it starts to leave.
     static let boardCoverDidChange = Notification.Name("tailscode.agents.boardCover")

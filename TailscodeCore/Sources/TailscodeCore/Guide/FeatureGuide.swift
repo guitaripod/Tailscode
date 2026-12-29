@@ -233,6 +233,7 @@ extension FeatureArea {
                 [
                     Localized.text("It follows at most six running chats at a time."),
                     Localized.text("Health is the context a chat has left and a blow is a tool call. Neither says how good the work is, and the raid's boss is made up."),
+                    Localized.text("In the hunt the tiger lands a blow only for a call or a turn that failed. Whom it chases in between is made up."),
                 ]
             )
         case .notifications:

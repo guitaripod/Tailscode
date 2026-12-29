@@ -2,20 +2,30 @@ import Foundation
 
 /// Which of the Colosseum's rooms is looked into.
 public enum ColosseumRoom: String, Sendable, CaseIterable, Codable {
+    /// All of them loose on a steppe with a tiger cub after them.
+    case hunt
     /// An island for each agent.
     case board
     /// All of them at once against a boss.
     case raid
 
-    /// The one that is next to this one.
-    public var other: ColosseumRoom { self == .board ? .raid : .board }
+    /// The one that is after this one, and the one before it: they go round.
+    public var next: ColosseumRoom { self == .hunt ? .raid : self == .raid ? .board : .hunt }
+    public var previous: ColosseumRoom { next.next }
 
     /// What it is called.
-    public var title: String { self == .board ? Localized.text("Colosseum") : Localized.text("Raid") }
+    public var title: String {
+        switch self {
+        case .hunt: return Localized.text("Hunt")
+        case .board: return Localized.text("Colosseum")
+        case .raid: return Localized.text("Raid")
+        }
+    }
 
     /// What only this room is drawn from, which a renderer may let go of once nobody is in it.
     var own: [ColosseumTexture] {
         switch self {
+        case .hunt: return [.steppe, .tiger]
         case .board: return [.dawn, .ground, .relief, .bank, .marks]
         case .raid: return [.boss, .ember, .haze, .shadow, .dusk, .pit, .coat, .carving, .stuff, .troops, .fight]
         }

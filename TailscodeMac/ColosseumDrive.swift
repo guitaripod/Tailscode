@@ -25,7 +25,7 @@
             case "style": colosseum.showStyle()
             case "dim": colosseum.dim()
             case "fullscreen": colosseum.window?.toggleFullScreen(nil)
-            case "room": colosseum.go(to: colosseum.style.room.other)
+            case "room": colosseum.go(to: colosseum.style.room.next)
             case "press":
                 let all = colosseum.stage?.buttons.order.compactMap(\.control) ?? []
                 guard let control = all.first(where: { "\($0.kind)" == words.last }) else { return "COLOSSEUM no \(words.last ?? "") button" }

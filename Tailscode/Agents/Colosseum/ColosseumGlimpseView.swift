@@ -20,7 +20,7 @@ final class ColosseumGlimpseView: UIView {
     private static let lingers = Duration.seconds(4)
     /// How long what it is drawn from is kept while nobody sees it.
     private static let keeps = Duration.seconds(45)
-    /// How long the Colosseum has its other room to itself before the window paints that too, and how long it takes over it.
+    /// How long the Colosseum has another room to itself before the window paints that too, and how long it takes over it.
     private static let settles = Duration.seconds(1)
     private static let paints = Duration.seconds(2.5)
 
@@ -297,7 +297,7 @@ final class ColosseumGlimpseView: UIView {
         if isOut, ColosseumStyleStore.current.room != room { follow() }
     }
 
-    /// The Colosseum went to its other room: the window goes there too, behind it and once that has settled, so what the
+    /// The Colosseum went to another room: the window goes there too, behind it and once that has settled, so what the
     /// world goes home into is the room it comes from.
     private func follow() {
         following?.cancel()

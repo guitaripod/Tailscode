@@ -34,6 +34,15 @@ extension ColosseumShaders {
           float a = CRISP(tex0, v.uv).a;
           return float4(CRISP(tex1, v.uv).rgb * a, a);
         END
+        float3 dyed(float3 c, float turn) {
+          if (abs(turn) < 0.01) { return c; }
+          float3 axis = float3(0.57735);
+          float3 round = c * cos(turn) + cross(axis, c) * sin(turn) + axis * dot(axis, c) * (1.0 - cos(turn));
+          float top = max(c.r, max(c.g, c.b));
+          float grey = 1.0 - clamp((top - min(c.r, min(c.g, c.b))) / max(top, 0.001) * 1.6, 0.0, 1.0);
+          float3 stain = 0.66 + 0.66 * cos(float3(turn) - float3(0.0, 2.094, 4.189));
+          return max(round, float3(0.0)) * mix(float3(1.0), stain, 0.62 * grey);
+        }
         FRAG(fs_face)
           float2 at = v.a.xy + (v.uv * 0.5 + 0.5) * v.a.zw;
           float4 c = SAMPLE(tex0, at);
@@ -48,7 +57,7 @@ extension ColosseumShaders {
             n = float3(n.x * v.b.y, -n.y, max(n.z, 0.02));
             n = normalize(float3(n.x * k - n.y * s, n.x * s + n.y * k, n.z));
             float3 base = skin.rgb / max(skin.a, 0.004);
-            base = base * base;
+            base = dyed(base * base, v.m.w);
             float3 here = SAMPLE(tex1, v.px / u.screen.xy).rgb;
             float3 near = SAMPLE(tex1, (v.px + n.xy * abs(v.size.y) * 0.46) / u.screen.xy).rgb;
             float3 moon = normalize(float3((u.mood.xy - v.px) / u.screen.y, 0.42));
@@ -76,7 +85,7 @@ extension ColosseumShaders {
           float rim = saturate(c.a - toward);
           float low = saturate(c.a - away) * 0.6 + saturate(c.a - deep) * 0.4;
           float3 base = c.rgb / c.a;
-          base = base * base;
+          base = dyed(base * base, v.m.w);
           float3 lamp = SAMPLE(tex1, v.px / u.screen.xy).rgb;
           float3 lit = base * (0.74 + luma(u.key.rgb) * 0.20 + lamp * 1.1 - v.uv.y * 0.10);
           lit = lit * (1.0 - 0.55 * low) + (u.key.rgb * 0.34 + lamp * 0.9 + base * 0.35) * rim;

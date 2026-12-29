@@ -20,7 +20,7 @@ extension RaidScene {
             meteor(strike, way, age: age, tint: tint)
         case .pillar: pillar(strike, way, age: age)
         case .beam:
-            beam(from: strike.from + RaidPlace(0, 0.3, 0), to: strike.to, width: 0.52, age: age, lasts: 0.42, tint: tint, seed: strike.seed)
+            beam(from: strike.from + RaidPlace(0, 0.3, 0), to: strike.to, width: 0.52 * might, age: age, lasts: 0.42, tint: tint, seed: strike.seed)
             burst(at: strike.to, tint: tint, size: 1.5, age: Double(age), seed: strike.seed, great: true)
         case .scan:
             let a = camera.sees(strike.from), b = camera.sees(strike.to), dx = b.x - a.x, dy = b.y - a.y, long = (dx * dx + dy * dy).squareRoot()
@@ -185,12 +185,12 @@ extension RaidScene {
     mutating func burst(at place: RaidPlace, tint: Light, size: Float, age: Double, seed: UInt64, great: Bool) {
         let age = Float(age)
         guard age >= 0, age < (great ? 1.3 : 0.7) else { return }
-        let at = camera.sees(place), side = at.unit * size
+        let at = camera.sees(place), side = at.unit * size * might
         if age < 0.30 {
             let k = 1 - age / 0.30, open = 0.7 + 0.6 * ColosseumFloat.out(age / 0.12)
-            canvas.light(.over, .glow, at.x, at.y, side * 2.4 * open, side * 2.4 * open, tint: tint, alpha: 0.95 * k * flares)
-            canvas.light(.over, .glint, at.x, at.y, side * 1.9 * open, side * 1.9 * open, turn: Float(seed % 5), tint: tint * 0.4 + 0.6, alpha: k * flares)
-            canvas.lamp(at.x, at.y, side * 6, side * 5, tint: tint, gain: min(1.1, 0.42 + 0.3 * size) * k)
+            canvas.light(.over, .glow, at.x, at.y, side * 2.4 * open, side * 2.4 * open, tint: tint, alpha: 0.95 * k * flares * might)
+            canvas.light(.over, .glint, at.x, at.y, side * 1.9 * open, side * 1.9 * open, turn: Float(seed % 5), tint: tint * 0.4 + 0.6, alpha: k * flares * might)
+            canvas.lamp(at.x, at.y, side * 6, side * 5, tint: tint, gain: min(1.1, 0.42 + 0.3 * size) * k * might)
         }
         if age < 0.46 {
             let k = age / 0.46, wide = side * (0.6 + 2.2 * ColosseumFloat.out(k))
@@ -208,7 +208,7 @@ extension RaidScene {
     }
 
     /// Bits of light thrown out of a place, slowing and falling, each worked out from its number.
-    private mutating func sparks(at place: RaidPlace, tint: Light, size: Float, age: Float, seed: UInt64, count: Int) {
+    mutating func sparks(at place: RaidPlace, tint: Light, size: Float, age: Float, seed: UInt64, count: Int) {
         guard age >= 0, age < 0.7, !isStill else { return }
         let at = camera.sees(place), unit = at.unit, slows = exp(-age * 5), swift = size.squareRoot()
         for n in 0..<count {

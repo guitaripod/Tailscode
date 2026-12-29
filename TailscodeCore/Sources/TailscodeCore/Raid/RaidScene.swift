@@ -58,10 +58,23 @@ struct RaidScene {
     /// How large a hero is among `count` of them, in units.
     static func stature(of count: Int) -> Float { count <= 1 ? 1.06 : (count == 2 ? 0.96 : (count == 3 ? 0.86 : 0.76)) }
 
-    var heroSize: Float { Self.stature(of: battle.heroes.reduce(0) { $0 + ($1.leaving == nil ? 1 : 0) }) * (sight.isStrip ? 1.9 : sight.isWide ? 1.22 : 1) }
+    /// How large each is and how large its face is drawn, where that is not the raid's to say.
+    var stature: Float?
+    var faced: Double?
+    /// Whether there is nobody to be named over what is read.
+    var isBossless = false
+    /// How bright the fire of an effort burns here, how much of what is behind it it hides as a share of how
+    /// bright it is, how much of a blow is seen, and whether what lies on the ground under anybody is left out.
+    var fire: Float = 1
+    var smoke: Float = 0.34
+    var might: Float = 1
+    var isSpare = false
+
+    var heroSize: Float { stature ?? Self.stature(of: battle.heroes.reduce(0) { $0 + ($1.leaving == nil ? 1 : 0) }) * (sight.isStrip ? 1.9 : sight.isWide ? 1.22 : 1) }
 
     /// How large a hero is drawn where it stands, in points, which is what its face is drawn for.
     var faceSize: Double {
+        if let faced { return faced }
         let near = sight.camera.focal / max(1, sight.camera.depth(RaidPlace(0, 0, sight.field.line)))
         return max(24, Double(heroSize * near / max(0.5, scale)) * 1.04)
     }

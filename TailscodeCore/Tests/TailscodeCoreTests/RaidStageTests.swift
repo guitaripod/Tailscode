@@ -107,21 +107,24 @@ struct RaidStageTests {
         }
     }
 
-    @Test("the corner has the way to the other room, and the speaker only where there is something to hear")
+    @Test("the corner has the way to the next room, and the speaker only where there is something to hear")
     func corners() {
-        #expect(ColosseumControl.Kind.corner(of: .board, sound: .standard, own: [.more, .close]) == [.room(.raid), .more, .close])
+        #expect(ColosseumControl.Kind.corner(of: .board, sound: .standard, own: [.more, .close]) == [.room(.hunt), .more, .close])
         #expect(ColosseumControl.Kind.corner(of: .raid, sound: nil, own: [.close]) == [.room(.board), .close])
+        #expect(ColosseumControl.Kind.corner(of: .hunt, sound: .standard, own: [.close]) == [.room(.raid), .close])
         #expect(ColosseumControl.Kind.corner(of: .raid, sound: .standard, own: [.close]).count == 3)
     }
 
-    @Test("a style kept before there were rooms opens the board, and the room is kept with it")
+    @Test("a style kept before there were three rooms opens the hunt, and a room chosen since is kept with it")
     func roomsAreKept() throws {
         var style = ColosseumStyle.standard
         style.room = .raid
         let data = try JSONEncoder().encode(style)
         #expect(try JSONDecoder().decode(ColosseumStyle.self, from: data).room == .raid)
-        #expect(try JSONDecoder().decode(ColosseumStyle.self, from: Data(#"{"fight":"calm","room":"attic"}"#.utf8)).room == .board)
-        #expect(try JSONDecoder().decode(ColosseumStyle.self, from: Data(#"{"fight":"calm"}"#.utf8)).room == .board)
+        #expect(try JSONDecoder().decode(ColosseumStyle.self, from: Data(#"{"fight":"calm","room":"attic","rooms":3}"#.utf8)).room == .hunt)
+        #expect(try JSONDecoder().decode(ColosseumStyle.self, from: Data(#"{"fight":"calm"}"#.utf8)).room == .hunt)
+        #expect(try JSONDecoder().decode(ColosseumStyle.self, from: Data(#"{"fight":"calm","room":"board"}"#.utf8)).room == .hunt)
+        #expect(try JSONDecoder().decode(ColosseumStyle.self, from: Data(#"{"fight":"calm","room":"board","rooms":3}"#.utf8)).room == .board)
     }
 
     @Test("an empty raid's plate is as tall as what is on it")

@@ -52,6 +52,44 @@ uint8_t *tailscode_pixels_halve(uint8_t *pixels, int *width, int *height) {
   return less ? less : pixels;
 }
 
+/// Writes `wide` by `tall` pixels, red from the left half of `grey` and green from the right one, and nothing covered.
+static void pair(uint8_t *to, size_t stride, const uint8_t *grey, int across, int wide, int tall) {
+  for (int y = 0; y < tall; y++, to += stride, grey += across) {
+    for (int x = 0; x < wide; x++) {
+      to[x * 4] = grey[x];
+      to[x * 4 + 1] = grey[x + wide];
+    }
+  }
+}
+
+uint8_t *tailscode_pixels_reel(const uint8_t *colour, size_t colour_length, const uint8_t *cover, size_t cover_length, int width, int height) {
+  int wide = 0, tall = 0, channels = 0, across = 0, down = 0;
+  if (!colour || !cover || colour_length > INT_MAX || cover_length > INT_MAX || width < 8 || height < 8) return NULL;
+  uint8_t *skin = stbi_load_from_memory(colour, (int)colour_length, &wide, &tall, &channels, 3);
+  uint8_t *grey = stbi_load_from_memory(cover, (int)cover_length, &across, &down, &channels, 1);
+  size_t count = (size_t)width * (size_t)height, stride = (size_t)width * 4;
+  int fits = skin && grey && wide == width && tall == height && across == width && down == height + height / 2 + height / 4;
+  uint8_t *pixels = fits ? malloc(count * 6) : NULL;
+  if (pixels) {
+    for (size_t i = 0; i < count; i++) {
+      pixels[i * 4] = skin[i * 3];
+      pixels[i * 4 + 1] = skin[i * 3 + 1];
+      pixels[i * 4 + 2] = skin[i * 3 + 2];
+      pixels[i * 4 + 3] = grey[i];
+    }
+    uint8_t *under = pixels + count * 4;
+    for (size_t i = 0; i < count / 2; i++) {
+      under[i * 4] = under[i * 4 + 1] = under[i * 4 + 2] = 128;
+      under[i * 4 + 3] = 0;
+    }
+    pair(under, stride, grey + count, width, width / 2, height / 2);
+    pair(under + stride / 2, stride, grey + count + count / 2, width, width / 4, height / 4);
+  }
+  stbi_image_free(skin);
+  stbi_image_free(grey);
+  return pixels;
+}
+
 void tailscode_pixels_free(uint8_t *pixels) { stbi_image_free(pixels); }
 
 /// Where the deflated bytes begin, past gzip's header and whatever optional fields it carries, or 0 when it is

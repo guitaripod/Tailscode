@@ -23,12 +23,13 @@ enum CastArtForTests {
 struct SculptTests {
     init() { CastArtForTests.register() }
 
-    @Test("every character was sculpted, small and large, and nobody else")
+    @Test("every character was sculpted, small and large, with the hunt's films and paintings beside them, and nothing else")
     func complete() {
         let wanted = BrandMark.allCases.flatMap { mark in
             ["small/\(mark.rawValue).cast"] + ["color", "alpha", "normal"].map { "large/\(mark.rawValue).\($0).jpg" }
         }
-        #expect(Set(wanted) == CastArtForTests.names)
+        let hunt = TigerClip.allCases.flatMap { ["tiger/\($0.rawValue).reel", "tiger/small/\($0.rawValue).reel"] } + [HuntLand.wide, .tall].map(\.name)
+        #expect(Set(wanted + hunt) == CastArtForTests.names)
     }
 
     @Test("a sculpture is cut the way its drawing moves: every layer rides a run, every eye has its layer", arguments: BrandMark.allCases)

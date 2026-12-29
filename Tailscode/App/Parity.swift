@@ -157,6 +157,7 @@ enum ParityManifest {
         case .colosseumPassage: return .implemented("ColosseumDoor")
         case .colosseumGlimpse: return .implemented("ColosseumGlimpseView")
         case .colosseumStyle: return .implemented("ColosseumStyleViewController")
+        case .hunt: return .implemented("ColosseumRoom")
         case .raid: return .implemented("RaidLedger")
         case .raidSound: return .implemented("RaidSoundCell")
         case .agentPeek: return .implemented("AgentPeekViewController")

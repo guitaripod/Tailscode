@@ -122,7 +122,8 @@ extension MainWindow {
         case (.settings, _): return perform(.openSettings)
         case (.previous, .settings), (.next, .settings):
             return SettingsWindow.openShell?.step(by: action == .next ? 1 : -1) ?? false
-        case (.previous, .colosseum(let room)), (.next, .colosseum(let room)): ColosseumDoor.shared?.view?.go(to: room.other)
+        case (.previous, .colosseum(let room)): ColosseumDoor.shared?.view?.go(to: room.previous)
+        case (.next, .colosseum(let room)): ColosseumDoor.shared?.view?.go(to: room.next)
         case (.rally, _): return ColosseumDoor.shared?.view?.rally() ?? false
         case (.resetView, _): ColosseumDoor.shared?.view?.glass.resetView()
         case (.openChat, .colosseum):

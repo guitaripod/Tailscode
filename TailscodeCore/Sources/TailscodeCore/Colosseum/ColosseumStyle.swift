@@ -35,7 +35,7 @@ public struct ColosseumStyle: Codable, Sendable, Equatable {
     public static let standard = ColosseumStyle()
 
     public init(
-        room: ColosseumRoom = .board, fight: Fight = .lively, sky: Sky = .hour, night: Night = .off, keepAwake: KeepAwake = .whileCharging,
+        room: ColosseumRoom = .hunt, fight: Fight = .lively, sky: Sky = .hour, night: Night = .off, keepAwake: KeepAwake = .whileCharging,
         approvals: Approvals = .hold, dimAfter: TimeInterval? = 600, showsClock: Bool = true, showsHour: Bool = true,
         showsStands: Bool = true
     ) {
@@ -55,6 +55,9 @@ public struct ColosseumStyle: Codable, Sendable, Equatable {
         case room, fight, sky, night, keepAwake, approvals, dimAfter, showsClock, showsHour
         case showsStands = "showsRails"
         case effects, still
+        /// How many rooms there were to choose from when one was: a choice made before the hunt was there is not one
+        /// against it.
+        case rooms
     }
 
     public init(from decoder: Decoder) throws {
@@ -66,7 +69,8 @@ public struct ColosseumStyle: Codable, Sendable, Equatable {
             ((try? values.decodeIfPresent(Bool.self, forKey: key)) ?? nil) ?? fallback
         }
         let base = ColosseumStyle.standard
-        room = word(.room, base.room)
+        let rooms = (try? values.decodeIfPresent(Int.self, forKey: .rooms)) ?? nil
+        room = rooms == nil ? base.room : word(.room, base.room)
         let before: Fight = flag(.still, false) ? .still : (word(.effects, WallEffectsWord.subtle) == .off ? .gentle : base.fight)
         fight = word(.fight, before)
         sky = word(.sky, base.sky)
@@ -89,6 +93,7 @@ public struct ColosseumStyle: Codable, Sendable, Equatable {
     public func encode(to encoder: Encoder) throws {
         var values = encoder.container(keyedBy: CodingKeys.self)
         try values.encode(room, forKey: .room)
+        try values.encode(ColosseumRoom.allCases.count, forKey: .rooms)
         try values.encode(fight, forKey: .fight)
         try values.encode(sky, forKey: .sky)
         try values.encode(night, forKey: .night)

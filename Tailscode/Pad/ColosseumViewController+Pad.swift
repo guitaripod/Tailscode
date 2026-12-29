@@ -20,7 +20,8 @@ extension ColosseumViewController: PadHost {
         stir()
         switch action {
         case .back: leave()
-        case .previous, .next: go(to: style.room.other)
+        case .previous: go(to: style.room.previous)
+        case .next: go(to: style.room.next)
         case .rally: return rally()
         case .resetView: world.resetView()
         case .openChat:

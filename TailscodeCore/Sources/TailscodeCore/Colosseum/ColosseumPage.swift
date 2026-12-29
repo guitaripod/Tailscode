@@ -3,7 +3,7 @@ import Foundation
 
 /// The mark a state wears beside its word, so no state is told by colour alone.
 public enum ColosseumGlyph: Int, Sendable, Hashable {
-    case working, thinking, needs, retrying, moon, done, failed, stopped, away, engine, dot, close, more, swords, isles, loud, mute
+    case working, thinking, needs, retrying, moon, done, failed, stopped, away, engine, dot, close, more, swords, isles, loud, mute, paw
 
     init(_ state: WallState) {
         switch state {
@@ -114,11 +114,11 @@ public struct ColosseumControl: Sendable, Equatable, Identifiable {
             }
         }
 
-        /// The corner of a room: whether it is heard, the way to the other one, and the client's `own`. `sound`
+        /// The corner of a room: whether it is heard, the way to the next one, and the client's `own`. `sound`
         /// is nil where nothing is played.
         public static func corner(of room: ColosseumRoom, sound: RaidSoundSetting?, own: [Kind]) -> [Kind] {
             let heard = room == .raid ? sound.map { [Kind.sound(isOn: $0.enabled)] } ?? [] : []
-            return heard + [.room(room.other)] + own
+            return heard + [.room(room.next)] + own
         }
 
         /// What it is called in an id.
@@ -131,6 +131,7 @@ public struct ColosseumControl: Sendable, Equatable, Identifiable {
             case .chip: return "chip"
             case .more: return "more"
             case .close: return "close"
+            case .room(.hunt): return "hunt"
             case .room(.raid): return "raid"
             case .room(.board): return "board"
             case .sound(let isOn): return isOn ? "sound" : "silence"
@@ -151,6 +152,7 @@ public struct ColosseumControl: Sendable, Equatable, Identifiable {
         var glyph: ColosseumGlyph {
             switch self {
             case .close: return .close
+            case .room(.hunt): return .paw
             case .room(.raid): return .swords
             case .room(.board): return .isles
             case .sound(let isOn): return isOn ? .loud : .mute

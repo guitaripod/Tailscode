@@ -80,7 +80,7 @@ struct ColosseumCastTests {
         #expect(frame.drops.count == ColosseumTexture.pages * 2)
     }
 
-    @Test("everybody in either room is drawn from their pages, and what is posed stays on its half of the sheet", arguments: [ColosseumRoom.board, .raid])
+    @Test("everybody in any room is drawn from their pages, and what is posed stays on its half of the sheet", arguments: ColosseumRoom.allCases)
     func stands(_ room: ColosseumRoom) throws {
         MarkLookStore.pose(.automatic)
         let screen = ColosseumScreen(width: 1200, height: 800, scale: 2)

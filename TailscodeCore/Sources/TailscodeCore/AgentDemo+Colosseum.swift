@@ -114,6 +114,13 @@ extension AgentDemo {
             ]),
     ]
 
+    /// `wall` with everybody on it of the first one's model, as with somebody who only ever runs one.
+    public static func twins(_ wall: AgentWall) -> AgentWall {
+        var worn = wall
+        for index in worn.tiles.indices { worn.tiles[index].crest = wall.tiles[0].crest }
+        return worn
+    }
+
     /// The demo's wall at `beat`, for the first `agents` of the company.
     public static func colosseumWall(now: Date, beat: Int, agents: Int = 6, previous: AgentWall? = nil) -> AgentWall {
         AgentWall.read(

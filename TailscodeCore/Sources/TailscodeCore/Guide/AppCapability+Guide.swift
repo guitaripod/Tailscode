@@ -71,7 +71,7 @@ extension AppCapability {
             .delegateClassDefaults, .delegateNextSteps, .delegateSetup, .delegateNotices, .delegateReview,
             .delegateHandoff, .delegateRehearsal:
             .delegate
-        case .colosseum, .colosseumPassage, .colosseumGlimpse, .colosseumStyle, .raid, .raidSound, .agentPeek,
+        case .colosseum, .colosseumPassage, .colosseumGlimpse, .colosseumStyle, .hunt, .raid, .raidSound, .agentPeek,
             .presenceOrb:
             .colosseum
         case .activityNotifications, .noticeRules, .chatMute, .deskQuiet, .missedActivity, .liveActivity,

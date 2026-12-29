@@ -58,6 +58,8 @@ struct RaidHero: Sendable {
     var queue: [ColosseumOrder] = []
     var act = RaidAct()
     var motion: FaceMotion
+    /// How far round the wheel its colours are turned, for whoever wears the face that another one has.
+    var dye: Float = 0
     var joined: Double
     var leaving: Double?
     var health: ColosseumEase?
@@ -69,6 +71,8 @@ struct RaidHero: Sendable {
     var hurt = -99.0
     /// When it last got its strength back.
     var mended = -99.0
+    /// How it goes where it is held to no place in a line, which then says where it is; nil where it is.
+    var gait: RaidGait?
     private var counter: UInt64 = 0
 
     init(_ muster: RaidMuster, guise: ColosseumGuise, at place: RaidPlace, from: RaidPlace, _ time: Double) {

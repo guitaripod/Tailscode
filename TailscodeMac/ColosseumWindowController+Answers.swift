@@ -24,7 +24,7 @@ extension ColosseumWindowController {
         }
     }
 
-    /// Goes over to the other room, which is the one the portal opens on from then on.
+    /// Goes over to another room, which is the one the portal opens on from then on.
     func go(to room: ColosseumRoom) {
         guard style.room != room else { return }
         MidgarLog.info("colosseum goes to the \(room.rawValue)", category: .ui)
@@ -94,7 +94,7 @@ extension ColosseumWindowController {
 
     /// Escape goes back one step at a time: from a closer look, from full screen, and then out. A digit
     /// looks closer at the agent that stands there, the arrows and `h`, `j`, `k` and `l` go to what stands
-    /// that way, `r` goes to the other room, the full stop opens the corner's menu, and `d`, `f` and the comma are
+    /// that way, `r` goes to the next room, the full stop opens the corner's menu, and `d`, `f` and the comma are
     /// what is in it. In the raid `m` is its sound, and the space bar calls the army on unless it presses what the
     /// keyboard is on.
     func handleKey(_ event: NSEvent) -> Bool {
@@ -109,7 +109,7 @@ extension ColosseumWindowController {
         case ",": showStyle()
         case "f": window?.toggleFullScreen(nil)
         case ".": showMenu()
-        case "r": go(to: style.room.other)
+        case "r": go(to: style.room.next)
         case "m" where style.room == .raid: RaidSoundRows.setting.enabled.toggle()
         case " " where style.room == .raid: rally()
         case "h", Self.left: stage?.buttons.walk(.left)
@@ -128,7 +128,7 @@ extension ColosseumWindowController {
     private static let left = Character(UnicodeScalar(NSLeftArrowFunctionKey)!).description
     private static let up = Character(UnicodeScalar(NSUpArrowFunctionKey)!).description
 
-    /// Calls the raid's army on. False in the other room, where nobody would come.
+    /// Calls the raid's army on. False in any other room, where nobody would come.
     @discardableResult
     func rally() -> Bool {
         guard style.room == .raid, let world = stage?.world else { return false }

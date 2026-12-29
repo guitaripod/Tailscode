@@ -43,7 +43,7 @@ extension MainWindowController {
 
     func padPlace(of thing: PadThing?, in front: NSWindow?) -> PadPlace {
         guard let front else { return .elsewhere }
-        if front is ColosseumWindow { return .colosseum(colosseum?.style.room ?? .board) }
+        if front is ColosseumWindow { return .colosseum(colosseum?.style.room ?? .hunt) }
         guard front === window else { return front.windowController is PreferencesWindow ? .settings : .over }
         if isPadUnderSheet { return .over }
         guard let view = thing?.view else { return .elsewhere }
@@ -140,7 +140,8 @@ extension MainWindowController {
         case (.settings, _): return perform(.openSettings)
         case (.previous, .settings), (.next, .settings):
             return (PadDriver.shared.window?.windowController as? PreferencesWindow)?.step(by: action == .next ? 1 : -1) ?? false
-        case (.previous, .colosseum(let room)), (.next, .colosseum(let room)): colosseum?.go(to: room.other)
+        case (.previous, .colosseum(let room)): colosseum?.go(to: room.previous)
+        case (.next, .colosseum(let room)): colosseum?.go(to: room.next)
         case (.rally, _): return colosseum?.rally() ?? false
         case (.resetView, _): colosseum?.stage?.world.resetView()
         case (.openChat, .colosseum):

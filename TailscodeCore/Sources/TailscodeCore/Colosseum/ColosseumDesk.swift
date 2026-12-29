@@ -261,7 +261,7 @@ public final class ColosseumDesk: @unchecked Sendable {
     }
 
     /// Says when the world sets out, has come all the way in or is gone, once there is one to see. A small window's has
-    /// come in when it is clear, and is on its way again while its other room is painted: until then something else stands in its place.
+    /// come in when it is clear, and is on its way again while another room is painted: until then something else stands in its place.
     private func tell(at time: Double) {
         guard !world.passage({ $0.isWaiting }) else { return }
         let landed = world.passage { $0.hasLanded(at: time) }
