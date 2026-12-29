@@ -13,7 +13,8 @@ import UserNotifications
     /// `allow` answers one that asks before its last step, `voice` speaks one and `show` sends one with a picture, `diff`
     /// reads a change,
     /// `terminal` uses a shell, `models` looks through them, `usage` reads the limits, `board` goes over every machine, and
-    /// `ask` and `night` run turns on the Lock Screen, and `guests` has two models talk to each other (`FilmGuests`). A scene is set first and then waits for a file named `roll` in
+    /// `ask` and `night` run turns on the Lock Screen, `guests` has two models talk to each other (`FilmGuests`), and `model`
+    /// turns, names and changes a 3D model in the chat (`FilmModel`). A scene is set first and then waits for a file named `roll` in
     /// `TAILSCODE_CUE_DIR`, so a recording holds nothing else, and leaves `cut` there when it is over. On the way it leaves
     /// a file for each moment a film is cut by, with the time it came, and `TAILSCODE_FILM_END` names the one it need not
     /// go past. `MIDGAR_FILM_SLOW` slows all of it that is filmed, the scripted answers too. For a photograph `TAILSCODE_FILM_STILL` names
@@ -73,6 +74,7 @@ import UserNotifications
             case "ask": await ask()
             case "night": await night()
             case "guests": await guests()
+            case "model": await model()
             default: MidgarLog.info("film: no scene \(scene)", category: .ui)
             }
             mark("cut")
@@ -220,6 +222,25 @@ import UserNotifications
             await talk.say(.guest, "Fixed. Photos open at once.", after: .fix, .test)
             talk.rest()
             await wait(3)
+        }
+
+        /// A teapot turned where it stands in the chat, opened, its handle named, and made again at the same angle while it is
+        /// open. `TAILSCODE_MODEL` names other steps.
+        private func model() async {
+            let film = FilmModel()
+            guard let chat = open(film.backend, film.session, on: "studio") else { return }
+            await wait(4)
+            await roll()
+            let steps = ProcessInfo.processInfo.environment["TAILSCODE_MODEL"] ?? "live,turn,open,turn,press:Handle_L,ask,remake,turn"
+            for step in steps.split(separator: ",").map(String.init) {
+                switch step {
+                case "ask": film.ask()
+                case "remake": film.remake()
+                default: chat.driveModel(step)
+                }
+                await moment(step)
+                await wait(2)
+            }
         }
 
         /// Types an `@` and the start of Opus' name, takes it from the list, and types `words` after it.

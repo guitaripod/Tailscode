@@ -201,6 +201,7 @@ SHOTS=(
   "fl-scheduled|--demo|TAILSCODE_OPEN_SCHEDULED=1 TAILSCODE_HIDE_DEMO_BADGE=1|9"
   "fl-journal|--demo|TAILSCODE_JOURNAL=written TAILSCODE_HIDE_DEMO_BADGE=1|10"
   "fl-journal-writing|--demo|TAILSCODE_JOURNAL=writing TAILSCODE_HIDE_DEMO_BADGE=1|7"
+  "fl-model|--demo|TAILSCODE_FILM=model TAILSCODE_MODEL=live,turn,press:Handle_L TAILSCODE_HIDE_DEMO_BADGE=1|14"
   "fl-schedule|--demo|TAILSCODE_OPEN_SCHEDULE=demo-s1 TAILSCODE_HIDE_DEMO_BADGE=1|9"
   "fl-machine-agents|--demo|TAILSCODE_OPEN_MACHINE_AGENTS=1 TAILSCODE_HIDE_DEMO_BADGE=1|9"
   "fl-hermes|--demo|TAILSCODE_OPEN_AGENT=hermes TAILSCODE_HIDE_DEMO_BADGE=1|9"
@@ -246,6 +247,7 @@ if [ -n "${IPAD:-}" ]; then
     "fl-models|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c3 TAILSCODE_OPEN_MODELS=1 TAILSCODE_MODELS_DELAY=12|22"
     "fl-gpu|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-opencode/demo-o5 TAILSCODE_NEURAL_OPEN=1 TAILSCODE_NEURAL_WALK=7:rows SHOT_CONTENT_SIZE=extra-extra-large|14"
     "fl-later|--demo|TAILSCODE_OPEN_SESSION=demo-c4 TAILSCODE_OPEN_ASK_LATER=1 SHOT_CONTENT_SIZE=extra-extra-large|14"
+    "fl-model|--demo|TAILSCODE_FILM=model TAILSCODE_MODEL=open,turn,press:Handle_L|14"
     "fl-party|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c2 TAILSCODE_DIAL=fleetparty SHOT_CONTENT_SIZE=extra-extra-large|20"
     "fl-wall|--demo --agents|SHOT_CLOCK=1 TAILSCODE_COLOSSEUM_AT=12 TAILSCODE_HIDE_DEMO_BADGE=1|10"
     "fl-raid|--demo --agents|SHOT_CLOCK=1 TAILSCODE_COLOSSEUM_DO=2:room=raid TAILSCODE_HIDE_DEMO_BADGE=1|12"
@@ -500,6 +502,14 @@ zone_at_nine_forty_one() {
   printf 'GMT%s%02d%02d' "$sign" $((off / 60)) $((off % 60))
 }
 
+# Puts the filmed teapot where the app looks for it (FilmModel).
+place_model() {
+  local home
+  home=$(xcrun simctl get_app_container "$1" "$BUNDLE" data)
+  mkdir -p "$home/Documents/film"
+  cp "$ROOT"/marketing/film-model/* "$home/Documents/film/"
+}
+
 capture() {
   local device=$1 name=$2 args=$3 envs=$4 delay=$5
   xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
@@ -508,6 +518,7 @@ capture() {
     case "$pair" in SHOT_CONTENT_SIZE=*) size=${pair#*=} ;; esac
   done
   xcrun simctl ui "$device" content_size "$size" >/dev/null 2>&1 || true
+  [ "$name" = fl-model ] && place_model "$device"
   local prefixed=(FOO=bar SIMCTL_CHILD_TAILSCODE_HIDE_DEMO_BADGE=1)
   case "$name" in
     studio-paint | studio-done)
