@@ -38,7 +38,7 @@ let package = Package(
         .target(name: "CRaidMix"),
         .target(name: "CVorbis", exclude: ["upstream", "stb_names.h"]),
         .target(name: "CRaidArt", exclude: ["music", "effects", "boss", "army"]),
-        .target(name: "CCastArt", exclude: ["small", "large"]),
+        .target(name: "CCastArt", exclude: ["small", "large", "tiger", "steppe"]),
         .executableTarget(
             name: "raid-sound",
             dependencies: ["TailscodeCore", "CRaidArt"],
