@@ -6,8 +6,9 @@ import TailscodeCore
 enum CloudStep {
     /// Show what leaves the network, and go on once the person agrees.
     case consent(then: @MainActor () -> Void)
-    /// Show what is left and what more costs, and go on once there is enough.
-    case more(needs: Int, then: @MainActor () -> Void)
+    /// Show what is left and what more costs, and go on once there is enough. `free` has the same picture painted in
+    /// Max for nothing, where that one is still to be had.
+    case more(needs: Int, free: (@MainActor () -> Void)?, then: @MainActor () -> Void)
     /// Put the words back in the box, with the pen in it.
     case words(ImageGenAsk)
     case mistake(ImageGenAsk, CloudRefusal)
@@ -65,9 +66,10 @@ extension ImageStudio {
     /// The reason nothing was sent, where it was the cloud's.
     var cloudRefusal: CloudRefusal? { desk.refusal == nil ? nil : refused?.cloud }
 
-    /// Chooses the cloud for the next picture and those after it.
-    func choose(cloud size: CloudSize) {
+    /// Chooses the cloud for the next picture and those after it, at the size a first one has where none is named.
+    func choose(cloud asked: CloudSize?) {
         guard let model = CloudDesk.shared.model else { return }
+        let size = asked ?? CloudDesk.shared.firstSize
         revise {
             $0.slot.setCloud(size, model: model)
             $0.forgetRefusal()
@@ -139,14 +141,17 @@ extension ImageStudio {
     /// Goes on with a picture once the cloud may have it, with every picture it starts from on this device.
     ///
     /// One press at a time: a second one while the first is still being answered is the same press.
+    ///
+    /// - Parameter mayBeFree: whether it can be painted in Max for nothing instead, which one that was asked for by
+    ///   its name before cannot.
     private func whenAllowed(
-        _ ask: ImageGenAsk, count: Int, _ go: @escaping @MainActor (ImageGenAsk) -> Void,
+        _ ask: ImageGenAsk, count: Int, mayBeFree: Bool = true, _ go: @escaping @MainActor (ImageGenAsk) -> Void,
         otherwise: @escaping @MainActor (CloudRefusal) -> Void
     ) {
         guard asking == nil, let size = ask.cloud else { return }
         let needs = CloudDesk.shared.takes(size, count: max(1, count))
         let again: @MainActor () -> Void = { [weak self] in
-            self?.whenAllowed(ask, count: count, go, otherwise: otherwise)
+            self?.whenAllowed(ask, count: count, mayBeFree: mayBeFree, go, otherwise: otherwise)
         }
         asking = Task { [weak self] in
             let answer = await CloudDesk.shared.answer(for: needs)
@@ -159,11 +164,22 @@ extension ImageStudio {
             case .paint: ready.map(go) ?? otherwise(CloudRefusal(.source))
             case .ask: self.take(.consent(then: again), or: CloudRefusal(.consent), otherwise)
             case .short(let needs, let left):
-                self.take(.more(needs: needs, then: again), or: CloudRefusal(.short, left: left), otherwise)
+                let free = mayBeFree ? self.freeWay(ask, count: count, go, otherwise: otherwise) : nil
+                self.take(.more(needs: needs, free: free, then: again), or: CloudRefusal(.short, left: left), otherwise)
             case .refuse(let refusal): otherwise(refusal)
             }
         }
         changed()
+    }
+
+    /// The same picture in Max for nothing, for one that there is nothing else to paint with. Nil where that one is
+    /// spent or out, and for several, because it is one.
+    private func freeWay(
+        _ ask: ImageGenAsk, count: Int, _ go: @escaping @MainActor (ImageGenAsk) -> Void,
+        otherwise: @escaping @MainActor (CloudRefusal) -> Void
+    ) -> (@MainActor () -> Void)? {
+        guard CloudDesk.shared.maxIsFree, ask.cloud != .max, count <= 1 else { return nil }
+        return { [weak self] in self?.whenAllowed(ask.inCloud(.max), count: 1, go, otherwise: otherwise) }
     }
 
     /// Hands a step to the screen that shows this studio. With none the picture is refused, in words.
@@ -192,7 +208,7 @@ extension ImageStudio {
     /// Has a picture the computer could not make painted in the cloud, this one and no other: the next goes to
     /// the computer again.
     func paintInCloud(_ job: ImageGenJob) {
-        let ask = job.ask.inCloud(.oneK)
+        let ask = job.ask.inCloud(CloudDesk.shared.firstSize)
         if let refusal = Self.beyondReach(ask) { return say(refusal.title) }
         whenAllowed(ask, count: 1) { [weak self] ask in
             self?.revise { $0.watch(job.id) }
@@ -204,7 +220,7 @@ extension ImageStudio {
 
     /// Asks the cloud again for one it did not make.
     func retryInCloud(_ job: ImageGenJob) {
-        whenAllowed(job.ask, count: 1) { [weak self] _ in
+        whenAllowed(job.ask, count: 1, mayBeFree: false) { [weak self] _ in
             self?.revise { $0.watch(job.id) }
             ImageGenQueue.shared.retry(job.id)
         } otherwise: { [weak self] refusal in

@@ -302,7 +302,7 @@ extension PreferencesWindow {
                 column.addArrangedSubview(
                     buttonRow(
                         title: CloudWords.balanceTitle,
-                        subtitle: CloudDesk.shared.standing.map(CloudWords.left) ?? CloudWords.paintedBy, button: cloud))
+                        subtitle: CloudDesk.shared.told.map(CloudWords.left) ?? CloudWords.paintedBy, button: cloud))
             }
             let usage = NSButton(
                 title: Localized.text("Open…"), target: self, action: #selector(openUsageCounts))

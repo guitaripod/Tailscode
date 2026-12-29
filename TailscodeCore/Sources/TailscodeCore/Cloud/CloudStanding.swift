@@ -42,12 +42,11 @@ public struct CloudStanding: Sendable, Equatable, Codable {
     /// How many of those were bought in packs, which are spent last.
     public internal(set) var bought: Int
     public internal(set) var plan: Plan?
-    /// How many somebody new gets once.
+    /// How many ordinary pictures somebody new gets once, which is none since the free one is in Max (D94).
     public let free: Int
     /// What came of those: `given`, `none`, or `open` while Apple has not vouched for the device.
     public let welcome: String
-    /// Whether the one free picture in Max is still to be had. It stands beside the pictures to start with and takes
-    /// none of them.
+    /// Whether the one free picture in Max is still to be had. It stands beside everything else and takes none of it.
     public internal(set) var maxFree: Bool
     public internal(set) var consent: Int
     public let consentAsked: Int
@@ -58,7 +57,7 @@ public struct CloudStanding: Sendable, Equatable, Codable {
     public let packs: Bool
 
     public init(
-        open: Bool = true, balance: Int = 0, bought: Int = 0, plan: Plan? = nil, free: Int = 5,
+        open: Bool = true, balance: Int = 0, bought: Int = 0, plan: Plan? = nil, free: Int = 0,
         welcome: String = "given", maxFree: Bool = false, consent: Int = 0, consentAsked: Int = CloudConsent.version,
         closed: Closing? = nil, fullUntil: Date? = nil, packs: Bool = true
     ) {
@@ -118,6 +117,9 @@ public struct CloudStanding: Sendable, Equatable, Codable {
         guard welcome == "given", plan == nil, bought == 0, balance > 0, balance <= free else { return nil }
         return balance
     }
+
+    /// Whether the free picture in Max is everything they have, as it is for somebody new.
+    public var hasOnlyFreeMax: Bool { maxFree && left == 0 }
 
     public var hasAgreed: Bool { consent >= consentAsked }
 

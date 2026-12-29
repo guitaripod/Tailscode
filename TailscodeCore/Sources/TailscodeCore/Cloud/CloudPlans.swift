@@ -43,8 +43,12 @@ public enum CloudPlans {
 extension CloudWords {
     public static var balanceTitle: String { Localized.text("Cloud pictures") }
 
-    public static func balance(_ count: Int) -> String {
-        count == 1 ? Localized.text("1 cloud picture left") : Localized.text("%@ cloud pictures left", "\(count)")
+    /// What there is, with the number in it that the page writes large.
+    public static func balance(_ standing: CloudStanding) -> (words: String, number: String) {
+        if standing.hasOnlyFreeMax { return (Localized.text("1 free picture"), "1") }
+        let count = standing.left
+        let words = count == 1 ? Localized.text("1 cloud picture left") : Localized.text("%@ cloud pictures left", "\(count)")
+        return (words, "\(count)")
     }
 
     public struct Row: Sendable, Equatable {
@@ -70,8 +74,8 @@ extension CloudWords {
                 Row(source: .given, title: Localized.text("%@ free to start with", "\(standing.given)"), detail: neverExpire))
         }
         if standing.maxFree {
-            rows.append(
-                Row(source: .given, title: Localized.text("1 in Max, free"), detail: Localized.text("best quality")))
+            let title = standing.hasOnlyFreeMax ? Localized.text("Painted in Max") : Localized.text("1 in Max, free")
+            rows.append(Row(source: .given, title: title, detail: Localized.text("best quality")))
         }
         if standing.bought > 0 {
             rows.append(
@@ -95,8 +99,10 @@ extension CloudWords {
 
     public static func pack(_ pictures: Int) -> String { Localized.text("%@ pictures", "\(pictures)") }
 
-    /// What one of a pack comes to, in the price's own currency.
-    public static func each(_ price: String) -> String { Localized.text("%@ each", price) }
+    /// What one of a pack comes to, in the price's own currency, and how many the pack is where every one is in Max.
+    public static func each(_ price: String, of pack: CloudPlans.Pack) -> String {
+        Localized.text("%1$@ each, or %2$@ in Max", price, "\(pack.pictures / CloudSize.max.standardCount)")
+    }
 
     public static var proIncludes: String {
         Localized.text("Pro includes %@ a month", "\(CloudPlans.monthly)")

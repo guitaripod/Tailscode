@@ -113,6 +113,9 @@ struct CloudWireTests {
         let new = try CloudStanding.read(
             Data(#"{"pictures":{"open":true,"balance":5,"free":5,"welcome":"given","max_free":true}}"#.utf8))
         #expect(new?.maxFree == true && new?.freeLeft == 5)
+        let one = try CloudStanding.read(
+            Data(#"{"pictures":{"open":true,"balance":0,"free":0,"welcome":"given","max_free":true}}"#.utf8))
+        #expect(one?.hasOnlyFreeMax == true && one?.freeLeft == nil)
         #expect(try CloudStanding.read(Data(#"{"balance":3,"currency":"credits"}"#.utf8)) == nil)
     }
 

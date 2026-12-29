@@ -26,8 +26,8 @@ public enum CloudDemo {
             consent: CloudConsent.version)
     }
 
-    /// Somebody new: five to start with, one in Max beside them, and nothing agreed to yet.
-    public static let newcomer = CloudStanding(balance: 5, maxFree: true, consent: 0)
+    /// Somebody new: one in Max for nothing, and nothing agreed to yet.
+    public static let newcomer = CloudStanding(maxFree: true, consent: 0)
 
     /// The standing that goes with a staged state of the Studio, or nil for a state the cloud has no part in.
     public static func standing(behind state: ImageGenDemo.State) -> CloudStanding? {
@@ -39,13 +39,17 @@ public enum CloudDemo {
         }
     }
 
-    /// A standing by its name, for a screen that is photographed: `new`, `free`, `pro`, `none`, `closed`,
-    /// `shut` or `full`.
+    /// A standing by its name, for a screen that is photographed: `new`, `free`, `pro`, `taste`, `none`, `closed`,
+    /// `shut` or `full`. `taste` has Pro and the free picture in Max beside it.
     public static func standing(named name: String, now: Date = Date()) -> CloudStanding? {
         switch name {
         case "new": return newcomer
         case "free": return newcomer.agreed(to: CloudConsent.version)
         case "pro": return standing
+        case "taste":
+            var taste = standing
+            taste.maxFree = true
+            return taste
         case "none": return CloudStanding(balance: 0, consent: CloudConsent.version)
         case "closed":
             return CloudStanding(
@@ -55,7 +59,7 @@ public enum CloudDemo {
             return CloudStanding(
                 balance: 12, bought: 12, consent: CloudConsent.version, closed: .init(reason: "sexual", until: nil))
         case "full":
-            return CloudStanding(balance: 5, consent: CloudConsent.version, fullUntil: now.addingTimeInterval(5 * 3_600))
+            return CloudStanding(maxFree: true, consent: CloudConsent.version, fullUntil: now.addingTimeInterval(5 * 3_600))
         default: return nil
         }
     }

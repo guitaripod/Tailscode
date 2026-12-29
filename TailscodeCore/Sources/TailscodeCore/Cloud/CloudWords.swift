@@ -34,6 +34,9 @@ public enum CloudWords {
 
     public static var paintedBy: String { Localized.text("Painted by Google or OpenAI") }
 
+    /// The free picture in Max on the first page, where it is all that somebody new has.
+    static var freeInMax: String { Localized.text("1 free in the best quality, nothing to install") }
+
     static func freeNothingToInstall(_ count: Int) -> String {
         count == 1
             ? Localized.text("1 picture free, nothing to install")
@@ -58,6 +61,7 @@ public enum CloudWords {
     public static func left(_ standing: CloudStanding) -> String {
         if standing.closed?.isInForce() == true { return Localized.text("Closed") }
         if let free = standing.freeLeft { return Localized.text("%@ free left", "\(free)") }
+        if standing.hasOnlyFreeMax { return Localized.text("1 free in Max") }
         return Localized.text("%@ left", "\(standing.left)")
     }
 
@@ -164,6 +168,11 @@ extension CloudWords {
 
     public static var tryMaxHint: String {
         Localized.text("The same words, painted by the best model there is. The first one costs nothing.")
+    }
+
+    /// Why a press at another size finds nothing to paint with while the free picture is still there.
+    public static var freeWaitsInMax: String {
+        Localized.text("Your free picture is one in Max, the best quality. Other sizes take pictures from a pack or from Pro.")
     }
 
     /// The same words painted again in Max, once that is counted.
@@ -391,6 +400,7 @@ extension CloudWords {
     public static var thisOne: String { Localized.text("Paint This One in the Cloud") }
 
     public static func thisOneDetail(_ count: Int, left: Int?) -> String {
+        guard count > 0 else { return Localized.text("Free, in Max · leaves your network") }
         guard let left else { return Localized.text("Uses %@ · leaves your network", "\(count)") }
         return Localized.text("Uses %@ of %@ · leaves your network", "\(count)", "\(left)")
     }

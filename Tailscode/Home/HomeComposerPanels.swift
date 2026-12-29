@@ -398,7 +398,7 @@ final class HomeImageChips: UIStackView {
             + "|\(slot.references.map(\.chip).joined(separator: ","))"
             + "|\(slot.aspectApplies)|\(sighting?.readyEngines.map(\.rawValue).joined() ?? "?")"
             + "|\(referenceMenu.children.count)|\(studio.offersCloud)|\(slot.paintsInCloud)|\(studio.hasMachine)"
-            + "|\(CloudDesk.shared.standing.map(CloudWords.left) ?? "")"
+            + "|\(CloudDesk.shared.told.map(CloudWords.left) ?? "")"
         guard identity != applied else { return }
         applied = identity
         arrangedSubviews.forEach { $0.removeFromSuperview() }

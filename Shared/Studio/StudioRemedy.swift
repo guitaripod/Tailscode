@@ -69,12 +69,14 @@ extension ImageStudio {
     func trouble(with job: ImageGenJob) -> StudioTrouble {
         if let refusal = job.refusal { return trouble(refusal) }
         let title = job.failure ?? job.line()
-        guard offersCloud, sighting?.reachable == false, !job.endpoint.isCloud, let model = CloudDesk.shared.model else {
+        guard offersCloud, sighting?.reachable == false, !job.endpoint.isCloud, CloudDesk.shared.model != nil else {
             return StudioTrouble(title: title, detail: job.ask.prompt, remedies: StudioRemedy.failed)
         }
         return StudioTrouble(
             symbol: "exclamationmark.triangle", tone: .waiting, title: title, detail: CloudWords.machineAway,
-            remedies: [.retry, .inCloud(uses: model.counts(.oneK), left: CloudDesk.shared.standing?.left)])
+            remedies: [
+                .retry, .inCloud(uses: CloudDesk.shared.takes(CloudDesk.shared.firstSize), left: CloudDesk.shared.left),
+            ])
     }
 
     /// The same for a press that was not sent.

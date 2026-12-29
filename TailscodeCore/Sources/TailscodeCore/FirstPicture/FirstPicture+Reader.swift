@@ -61,7 +61,7 @@ extension FirstPicture {
             next.title = FirstPictureWords.cloudTitle
             next.body = FirstPictureWords.cloudBody
             next.facts = [
-                Fact(symbol: cloud.free == nil ? "bolt" : "gift", words: cloud.gift),
+                Fact(symbol: cloud.isGift ? "gift" : "bolt", words: cloud.gift),
                 Fact(symbol: CloudWords.symbol, words: CloudWords.paintedBy),
                 Fact(symbol: "desktopcomputer", words: obstacle),
             ]
@@ -89,28 +89,37 @@ public struct CloudTeaser: Sendable, Equatable {
     public let free: Int?
     /// Everything there is to paint with, where it is known.
     public let left: Int?
+    /// Whether the one they start with is the free one in Max, and they have no other.
+    public let isMaxFree: Bool
 
-    public init(free: Int? = nil, left: Int? = nil) {
+    public init(free: Int? = nil, left: Int? = nil, isMaxFree: Bool = false) {
         self.free = free
         self.left = left
+        self.isMaxFree = isMaxFree
     }
+
+    /// Whether anything at all is free, which is what the mark beside it says.
+    var isGift: Bool { free != nil || isMaxFree }
 
     /// Nil where the cloud is not offered, or is closed for this person.
     public init?(_ catalog: CloudCatalog, _ standing: CloudStanding?, now: Date = Date()) {
         guard catalog.isOffered, standing?.open != false, standing?.closed?.isInForce(at: now) != true else {
             return nil
         }
-        self.init(free: standing?.freeLeft, left: standing?.left)
+        self.init(
+            free: standing?.freeLeft, left: standing?.left, isMaxFree: standing?.hasOnlyFreeMax == true)
     }
 
     var gift: String {
         if let free { return CloudWords.freeNothingToInstall(free) }
+        if isMaxFree { return CloudWords.freeInMax }
         return Localized.text("Nothing to install")
     }
 
     /// Under the button.
     public var line: String {
         if let free { return Localized.text("%@ free, painted by Google or OpenAI", "\(free)") }
+        if isMaxFree { return Localized.text("1 free in the best quality, by Google or OpenAI") }
         if let left, left > 0 { return Localized.text("%@ left, painted by Google or OpenAI", "\(left)") }
         return CloudWords.paintedBy
     }

@@ -498,7 +498,7 @@ extension SettingsViewController {
         case .cloudPictures:
             content = quiet(.valueCell())
             content.text = CloudWords.balanceTitle
-            content.secondaryText = CloudDesk.shared.standing.map(CloudWords.left)
+            content.secondaryText = CloudDesk.shared.told.map(CloudWords.left)
             content.image = tile(SettingsTile("cloud.fill", .blue))
             cell.accessories = [disclosure(item)]
         case .yourModel:

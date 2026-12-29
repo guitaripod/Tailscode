@@ -29,11 +29,11 @@ extension ImageChip {
                 ])
         }
         let cloud = UIAction(
-            title: CloudWords.name, subtitle: CloudWords.modelLine(CloudDesk.shared.standing),
+            title: CloudWords.name, subtitle: CloudWords.modelLine(CloudDesk.shared.told),
             image: UIImage(systemName: CloudWords.symbol), state: slot.paintsInCloud ? .on : .off
         ) { _ in
             Theme.Haptics.selection()
-            studio.choose(cloud: slot.cloud ?? .oneK)
+            studio.choose(cloud: slot.cloud)
         }
         return UIMenu(children: [
             machine, UIMenu(title: CloudWords.leaves, options: .displayInline, children: [cloud]),

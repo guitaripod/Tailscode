@@ -21,8 +21,8 @@ extension ImageLane {
     private func take(_ step: CloudStep) {
         switch step {
         case .consent(let then): CloudConsentSheet.present(over: window, agreed: then)
-        case .more(let needs, let then):
-            CloudBalanceSheet.present(over: window, waiting: .init(needs: needs, go: then))
+        case .more(let needs, let free, let then):
+            CloudBalanceSheet.present(over: window, waiting: .init(needs: needs, free: free, go: then))
         case .words(let ask):
             studio.recall(ask)
             takeWords()
@@ -86,7 +86,7 @@ extension ImageLane {
         let isAsked = FirstPictureAsk.standing(in: imageDock.text) != nil
         wantsComputer = false
         FirstPictureSteps.begin()
-        studio.choose(cloud: .oneK)
+        studio.choose(cloud: nil)
         if whileSettingUp { followComputer() }
         if isAsked { imageDock.submit() } else { imageDock.focusWords() }
     }

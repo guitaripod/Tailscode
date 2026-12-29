@@ -137,6 +137,7 @@ extension MainWindowController {
             FirstPictureView.staged = first
             if first == nil, let state = stages.first { StudioDemo.apply(state, to: StudioWindowController.shared.image.studio) }
             stages.dropFirst().lazy.compactMap { CloudDemo.standing(named: $0) }.first.map { CloudDesk.shared.pose($0) }
+            if stages.first == "cloud" { StudioWindowController.shared.image.studio.choose(cloud: nil) }
             presentStudio(lane: .image)
             #if DEBUG
                 driveStudio()
@@ -326,6 +327,9 @@ extension MainWindowController {
                 guard let window = self?.window else { return }
                 if stages.contains("consent") { CloudConsentSheet.present(over: window) {} }
                 if stages.contains("balance") { CloudBalanceSheet.present(over: window) }
+                if stages.contains("waiting") {
+                    CloudBalanceSheet.present(over: window, waiting: .init(needs: 1, free: {}, go: {}))
+                }
                 if stages.contains("report"), case .made(let picture)? = lane.stood {
                     CloudReportSheet.present(picture, over: window) {}
                 }

@@ -10,6 +10,8 @@ final class CloudBalanceSheet: CloudSheet {
     /// A picture that waits for more, and what sends it.
     struct Waiting {
         let needs: Int
+        /// Has it painted in Max for nothing, where that is still to be had.
+        var free: (@MainActor () -> Void)?
         let go: @MainActor () -> Void
     }
 
@@ -52,7 +54,7 @@ final class CloudBalanceSheet: CloudSheet {
 
     /// The picture that waited goes by itself once it can, so nobody presses twice for it.
     private func goOnIfEnough() {
-        guard let waiting, !hasGoneOn, buying == nil, let left = CloudDesk.shared.standing?.left, left >= waiting.needs
+        guard let waiting, !hasGoneOn, buying == nil, let left = CloudDesk.shared.left, left >= waiting.needs
         else { return }
         hasGoneOn = true
         close(then: waiting.go)
@@ -78,10 +80,14 @@ final class CloudBalanceSheet: CloudSheet {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         defer { settle() }
         add(Self.headline(CloudWords.balanceTitle), gap: 14)
-        guard let standing = CloudDesk.shared.standing else { return add(unknown) }
+        guard let standing = CloudDesk.shared.told else { return add(unknown) }
         if let waiting, standing.left < waiting.needs {
-            let words = CloudRefusal(.short, left: standing.left).sentence()
-            add(Self.words(words, .panelDetail, MacTheme.Color.secondaryLabel), gap: MacTheme.Spacing.m)
+            if let free = waiting.free, standing.maxFree {
+                addFreeWay(free)
+            } else {
+                let words = CloudRefusal(.short, left: standing.left).sentence()
+                add(Self.words(words, .panelDetail, MacTheme.Color.secondaryLabel), gap: MacTheme.Spacing.m)
+            }
         }
         if let closed = standing.closed, closed.isInForce() { add(closing(closed, left: standing.left)) }
         add(balance(standing), gap: 18)
@@ -90,6 +96,17 @@ final class CloudBalanceSheet: CloudSheet {
         add(small(CloudWords.balanceFoot), gap: MacTheme.Spacing.xs)
         if standing.packs { add(small(CloudWords.refundNote), gap: 18) }
         addAgreement(standing)
+    }
+
+    /// The free picture, for one that was asked for at a size there is nothing left for.
+    private func addFreeWay(_ go: @escaping @MainActor () -> Void) {
+        add(Self.words(CloudWords.freeWaitsInMax, .panelDetail, MacTheme.Color.secondaryLabel), gap: MacTheme.Spacing.m)
+        let button = Self.button(CloudWords.tryMax) { [weak self] in
+            self?.hasGoneOn = true
+            self?.close(then: go)
+        }
+        button.setAccessibilityIdentifier("cloud.free")
+        add(button, gap: 18)
     }
 
     private func small(_ words: String) -> NSTextField {
@@ -133,8 +150,7 @@ final class CloudBalanceSheet: CloudSheet {
 /// What is left.
 extension CloudBalanceSheet {
     private func balance(_ standing: CloudStanding) -> NSView {
-        let number = "\(standing.left)"
-        let whole = CloudWords.balance(standing.left)
+        let (whole, number) = CloudWords.balance(standing)
         let text = NSMutableAttributedString(
             string: whole,
             attributes: [.font: MacTheme.Ramp.font(.rowTitleStrong), .foregroundColor: MacTheme.Color.label])
@@ -235,13 +251,13 @@ extension CloudBalanceSheet {
         let title = RowKit.label(
             CloudWords.pack(pack.pictures), font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
         let each = RowKit.label(
-            offer.map { CloudWords.each($0.each) } ?? " ", font: MacTheme.Ramp.font(.panelFootnote),
+            offer.map { CloudWords.each($0.each, of: pack) } ?? " ", font: MacTheme.Ramp.font(.panelFootnote),
             color: MacTheme.Color.secondaryLabel)
         for words in [title, each] { words.setAccessibilityElement(false) }
         let price = Self.button(offer?.price ?? "…") { [weak self] in self?.buy(pack) }
         price.isEnabled = offer != nil && buying == nil
         price.setAccessibilityLabel(CloudWords.pack(pack.pictures))
-        price.setAccessibilityHelp(offer.map { "\($0.price), \(CloudWords.each($0.each))" })
+        price.setAccessibilityHelp(offer.map { "\($0.price), \(CloudWords.each($0.each, of: pack))" })
         price.setAccessibilityIdentifier("cloud.pack.\(pack.pictures)")
         price.widthAnchor.constraint(greaterThanOrEqualToConstant: 84).isActive = true
         var parts: [NSView] = [Self.stack([title, each], spacing: 1), RowKit.spacer()]

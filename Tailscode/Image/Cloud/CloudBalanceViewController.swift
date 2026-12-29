@@ -9,6 +9,8 @@ final class CloudBalanceViewController: CloudPageViewController {
     /// A picture that waits for more, and what sends it.
     struct Waiting {
         let needs: Int
+        /// Has it painted in Max for nothing, where that is still to be had.
+        var free: (@MainActor () -> Void)?
         let go: @MainActor () -> Void
     }
 
@@ -56,7 +58,7 @@ final class CloudBalanceViewController: CloudPageViewController {
 
     /// The picture that waited goes by itself once it can, so nobody presses twice for it.
     private func goOnIfEnough() {
-        guard let waiting, !hasGoneOn, buying == nil, let left = CloudDesk.shared.standing?.left, left >= waiting.needs
+        guard let waiting, !hasGoneOn, buying == nil, let left = CloudDesk.shared.left, left >= waiting.needs
         else { return }
         hasGoneOn = true
         dismiss(animated: true) { waiting.go() }
@@ -80,10 +82,14 @@ final class CloudBalanceViewController: CloudPageViewController {
 
     private func write() {
         body.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        guard let standing = CloudDesk.shared.standing else { return add(unknown) }
+        guard let standing = CloudDesk.shared.told else { return add(unknown) }
         if let waiting, standing.left < waiting.needs {
-            let words = CloudRefusal(.short, left: standing.left).sentence()
-            add(label(words, .panelDetail, Theme.Color.secondaryLabel), gap: Theme.Spacing.m)
+            if let free = waiting.free, standing.maxFree {
+                add(freeWay(free), gap: 20)
+            } else {
+                let words = CloudRefusal(.short, left: standing.left).sentence()
+                add(label(words, .panelDetail, Theme.Color.secondaryLabel), gap: Theme.Spacing.m)
+            }
         }
         if let closed = standing.closed, closed.isInForce() { add(closing(closed, left: standing.left)) }
         add(balance(standing), gap: 20)
@@ -93,6 +99,23 @@ final class CloudBalanceViewController: CloudPageViewController {
         if standing.packs { add(small(CloudWords.refundNote)) }
         add(agreement(standing), before: 20)
         setNeedsHeight()
+    }
+
+    /// The free picture, for one that was asked for at a size there is nothing left for.
+    private func freeWay(_ go: @escaping @MainActor () -> Void) -> UIView {
+        let button = PrimaryButton(title: CloudWords.tryMax)
+        button.accessibilityIdentifier = "cloud.free"
+        button.addAction(
+            UIAction { [weak self] _ in
+                Theme.Haptics.tap()
+                self?.hasGoneOn = true
+                self?.dismiss(animated: true, completion: go)
+            }, for: .touchUpInside)
+        let group = UIStackView(
+            arrangedSubviews: [label(CloudWords.freeWaitsInMax, .panelDetail, Theme.Color.secondaryLabel), button])
+        group.axis = .vertical
+        group.spacing = Theme.Spacing.m
+        return group
     }
 
     private func setNeedsHeight() { view.setNeedsLayout() }
@@ -127,8 +150,7 @@ final class CloudBalanceViewController: CloudPageViewController {
 /// What is left.
 extension CloudBalanceViewController {
     private func balance(_ standing: CloudStanding) -> UIView {
-        let number = "\(standing.left)"
-        let whole = CloudWords.balance(standing.left)
+        let (whole, number) = CloudWords.balance(standing)
         let words = NSMutableAttributedString(
             string: whole, attributes: [.font: Theme.Ramp.font(.rowTitleStrong), .foregroundColor: Theme.Color.label])
         let large = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(
@@ -244,7 +266,7 @@ extension CloudBalanceViewController {
 
     private func packRow(_ pack: CloudPlans.Pack, offer: CloudDesk.Offer?) -> UIView {
         let title = label(CloudWords.pack(pack.pictures), .panelLabel)
-        let each = label(offer.map { CloudWords.each($0.each) } ?? " ", .panelFootnote, Theme.Color.secondaryLabel)
+        let each = label(offer.map { CloudWords.each($0.each, of: pack) } ?? " ", .panelFootnote, Theme.Color.secondaryLabel)
         for words in [title, each] { words.isAccessibilityElement = false }
         let words = UIStackView(arrangedSubviews: [title, each])
         words.axis = .vertical
@@ -267,7 +289,7 @@ extension CloudBalanceViewController {
             configuration: look, primaryAction: UIAction { [weak self] _ in self?.buy(pack) })
         price.isEnabled = offer != nil && buying == nil
         price.accessibilityLabel = CloudWords.pack(pack.pictures)
-        price.accessibilityValue = offer.map { "\($0.price), \(CloudWords.each($0.each))" }
+        price.accessibilityValue = offer.map { "\($0.price), \(CloudWords.each($0.each, of: pack))" }
         price.accessibilityIdentifier = "cloud.pack.\(pack.pictures)"
         price.setContentCompressionResistancePriority(.required, for: .horizontal)
         price.setContentHuggingPriority(.required, for: .horizontal)

@@ -11,9 +11,11 @@ struct CloudMaxTests {
     private func studio(_ standing: CloudStanding = CloudDemo.newcomer.agreed(to: CloudConsent.version)) -> ImageStudio {
         CloudDesk.shared.pose(standing, painter: CloudDemoPainter(takes: 0.4))
         let studio = ImageStudio(endpoint: nil)
-        studio.choose(cloud: .oneK)
+        studio.choose(cloud: nil)
         return studio
     }
+
+    private var subscriber: CloudStanding { CloudDemo.standing(named: "taste") ?? CloudDemo.standing }
 
     private func picture(_ studio: ImageStudio, _ ask: () -> Void) async throws -> ImageGenExhibit {
         let before = studio.desk.exhibit?.id
@@ -26,49 +28,71 @@ struct CloudMaxTests {
         return exhibit
     }
 
-    @Test("It is offered under an ordinary picture, takes none of the five and is there once")
-    func offered() async throws {
+    @Test("Somebody new starts in Max, for nothing, and the next picture is an ordinary one they have to have")
+    func first() async throws {
         let studio = studio()
         defer { CloudDesk.shared.followDemo() }
-        let ordinary = try await picture(studio) { studio.submit(prompt: "a harbour") }
-        #expect(ordinary.cloud?.size == .oneK && CloudDesk.shared.left == 4)
-        #expect(studio.offersFreeMax(of: ordinary) && studio.maxTitle(of: ordinary) == CloudWords.tryMax)
-        let best = try await picture(studio) {
-            studio.paintInMax(ordinary)
-        }
-        #expect(best.cloud?.size == .max && best.cloud?.counted == 0 && CloudDesk.shared.left == 4)
-        #expect(studio.caption(of: best).words == "a harbour" && studio.slot.cloud == .oneK)
+        #expect(studio.slot.cloud == .max && studio.cost()?.uses == 0 && studio.cost(count: 2)?.uses == 5)
+        let best = try await picture(studio) { studio.submit(prompt: "a harbour") }
+        #expect(best.cloud?.size == .max && best.cloud?.counted == 0 && CloudDesk.shared.left == 0)
+        #expect(studio.slot.cloud == .oneK && studio.cost()?.uses == 1)
         #expect(studio.maxTitle(of: best) == nil, "there is nothing better to ask for")
-        #expect(!studio.offersFreeMax(of: ordinary) && studio.maxTitle(of: ordinary) == CloudWords.again(inMax: 5))
-        [ordinary, best].forEach(studio.delete)
+        var asked: (needs: Int, isFree: Bool)?
+        studio.stepHandler = { step in
+            guard case .more(let needs, let free, _) = step else { return false }
+            asked = (needs, free != nil)
+            return true
+        }
+        studio.submit(prompt: "another harbour")
+        for _ in 0..<60 where asked == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(asked?.needs == 1 && asked?.isFree == false)
+        studio.delete(best)
     }
 
-    @Test("Chosen among the sizes it is free, and the next picture is an ordinary one again")
-    func chosen() async throws {
+    @Test("At another size there is nothing to paint with, and the free one is a press away")
+    func anotherSize() async throws {
         let studio = studio()
         defer { CloudDesk.shared.followDemo() }
-        studio.choose(cloud: .max)
-        #expect(studio.cost()?.uses == 0 && studio.cost(count: 2)?.uses == 5)
-        let best = try await picture(studio) {
-            studio.submit(prompt: "a harbour")
+        studio.choose(cloud: .twoK)
+        studio.stepHandler = { step in
+            guard case .more(let needs, let free?, _) = step else { return false }
+            #expect(needs == 2)
+            Task { free() }
+            return true
         }
-        #expect(best.cloud?.size == .max && CloudDesk.shared.left == 5)
-        #expect(studio.slot.cloud == .oneK && studio.cost()?.uses == 1)
+        let best = try await picture(studio) { studio.submit(prompt: "a harbour") }
+        #expect(best.cloud?.size == .max && best.cloud?.counted == 0)
+        studio.delete(best)
+    }
+
+    @Test("With Pro the first one is in Max too, and takes none of the month's")
+    func subscribed() async throws {
+        let studio = studio(subscriber)
+        defer { CloudDesk.shared.followDemo() }
+        #expect(studio.slot.cloud == .max && studio.cost()?.uses == 0)
+        studio.choose(cloud: .oneK)
+        let ordinary = try await picture(studio) { studio.submit(prompt: "a harbour") }
+        #expect(ordinary.cloud?.size == .oneK && CloudDesk.shared.left == 33)
+        #expect(studio.offersFreeMax(of: ordinary) && studio.maxTitle(of: ordinary) == CloudWords.tryMax)
+        let best = try await picture(studio) { studio.paintInMax(ordinary) }
+        #expect(best.cloud?.size == .max && best.cloud?.counted == 0 && CloudDesk.shared.left == 33)
+        #expect(studio.caption(of: best).words == "a harbour" && studio.slot.cloud == .oneK)
+        #expect(!studio.offersFreeMax(of: ordinary) && studio.maxTitle(of: ordinary) == CloudWords.again(inMax: 5))
         studio.choose(cloud: .max)
         #expect(studio.cost()?.uses == 5, "and from there on Max is chosen knowing what it takes")
-        studio.delete(best)
+        for made in [ordinary, best] { studio.delete(made) }
     }
 
     @Test("While the free one is on its way the next one says that it takes five")
     func onItsWay() async throws {
         let studio = studio()
         defer { CloudDesk.shared.followDemo() }
-        studio.choose(cloud: .max)
         let best = try await picture(studio) {
             studio.submit(prompt: "a harbour")
             Task {
                 while !studio.isPainting { try? await Task.sleep(for: .milliseconds(20)) }
                 #expect(CloudDesk.shared.standing?.maxFree == true && CloudDesk.shared.takes(.max) == 5)
+                #expect(CloudDesk.shared.told?.hasOnlyFreeMax == false && CloudDesk.shared.firstSize == .oneK)
             }
         }
         studio.delete(best)

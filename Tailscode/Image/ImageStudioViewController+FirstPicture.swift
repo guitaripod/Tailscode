@@ -137,7 +137,7 @@ extension ImageStudioViewController {
         let isSettingUp = heardFace?.phase == .working
         wantsComputer = false
         FirstPictureSteps.begin()
-        studio.choose(cloud: .oneK)
+        studio.choose(cloud: nil)
         if isSettingUp { followComputer() }
         guard ask == nil else { return render(1) }
         promptView.becomeFirstResponder()

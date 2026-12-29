@@ -9,9 +9,9 @@
         /// `TAILSCODE_IMAGE_PROMPT` with a line for each picture, and `TAILSCODE_IMAGE_EDIT` to start each
         /// from the one before it. `TAILSCODE_IMAGE_QUEUE` sends every line at once, so the later ones wait
         /// their turn in view. `TAILSCODE_CLOUD` has the cloud stand as somebody who is `new`, `free`, `pro`,
-        /// `none`, `closed`, `shut` or `full` finds it, and `TAILSCODE_CLOUD_PAGE` opens one of its pages over the
-        /// studio: `consent`, `balance`, `report`, `delete`, the `menu` that says who paints, the `sizes` or
-        /// the `writer` who writes a brief out.
+        /// `taste`, `none`, `closed`, `shut` or `full` finds it, and `TAILSCODE_CLOUD_PAGE` opens one of its pages
+        /// over the studio: `consent`, `balance`, `waiting` for more with the free one still there, `report`,
+        /// `delete`, the `menu` that says who paints, the `sizes` or the `writer` who writes a brief out.
         func openImageForVerification() {
             let environment = ProcessInfo.processInfo.environment
             environment["TAILSCODE_CLOUD"].flatMap { CloudDemo.standing(named: $0) }.map { CloudDesk.shared.pose($0) }
@@ -27,6 +27,7 @@
                     try? await Task.sleep(for: .seconds(2))
                     StudioDemo.apply(state, to: .shared)
                     environment["TAILSCODE_CLOUD"].flatMap { CloudDemo.standing(named: $0) }.map { CloudDesk.shared.pose($0) }
+                    if state == "cloud" { ImageStudio.shared.choose(cloud: nil) }
                     guard environment["TAILSCODE_IMAGE_LANE"] == nil else { return }
                     self?.presentImage()
                     guard let page = environment["TAILSCODE_CLOUD_PAGE"] else { return }

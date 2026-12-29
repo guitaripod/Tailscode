@@ -48,10 +48,10 @@ final class CloudDesk {
     var isLooking: Bool { looking != nil }
 
     /// The cloud on a page for somebody who has never made a picture, or nil where it cannot paint for them.
-    var teaser: CloudTeaser? { CloudTeaser(catalog, standing) }
+    var teaser: CloudTeaser? { CloudTeaser(catalog, told) }
 
     /// The machine's worth of the pill: what is left, for the Studio's bar.
-    var reading: StudioMachineReading { .cloud(standing) }
+    var reading: StudioMachineReading { .cloud(told) }
 
     /// How many of what is left a press leaves out, for the line under Generate.
     var left: Int? { standing?.left }
@@ -183,11 +183,17 @@ extension CloudDesk {
             && !ImageGenQueue.shared.everything.contains { $0.endpoint.isCloud && $0.isOut && $0.ask.cloud == .max }
     }
 
+    /// What is left as a page says it: without the free picture in Max while that one is on its way.
+    var told: CloudStanding? { maxIsFree ? standing : standing?.withoutFreeMax }
+
+    /// The size a first picture is asked for at: Max while that one is free, because the best there is says more than
+    /// any price list, and the ordinary one from then on.
+    var firstSize: CloudSize { maxIsFree ? .max : .oneK }
+
     /// What pictures of one size take of what is left.
     func takes(_ size: CloudSize, count: Int = 1) -> Int {
         let each = model?.counts(size) ?? size.standardCount
-        let now = maxIsFree ? standing : standing?.withoutFreeMax
-        return now?.takes(size, each: each, count: count) ?? each * max(0, count)
+        return told?.takes(size, each: each, count: count) ?? each * max(0, count)
     }
 
     /// Whether a press that counts as `count` may go. The server is only waited for where nothing it said is

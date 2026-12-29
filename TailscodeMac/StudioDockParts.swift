@@ -427,8 +427,8 @@ enum StudioChipMenu {
             menu.addItem(own)
         }
         menu.addItem(.sectionHeader(title: CloudWords.leaves))
-        let cloud = ClosureMenuItem(title: CloudWords.name) { studio.choose(cloud: studio.slot.cloud ?? .oneK) }
-        cloud.subtitle = CloudWords.modelLine(CloudDesk.shared.standing)
+        let cloud = ClosureMenuItem(title: CloudWords.name) { studio.choose(cloud: studio.slot.cloud) }
+        cloud.subtitle = CloudWords.modelLine(CloudDesk.shared.told)
         cloud.state = studio.slot.paintsInCloud ? .on : .off
         cloud.image = StudioTheme.symbol(CloudWords.symbol, size: 12)
         menu.addItem(cloud)

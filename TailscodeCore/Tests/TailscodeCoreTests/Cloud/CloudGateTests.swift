@@ -6,11 +6,11 @@ import Testing
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
 private func standing(
-    balance: Int = 5, bought: Int = 0, plan: CloudStanding.Plan? = nil, consent: Int = CloudConsent.version,
+    balance: Int = 5, bought: Int = 0, plan: CloudStanding.Plan? = nil, free: Int = 5, consent: Int = CloudConsent.version,
     closed: CloudStanding.Closing? = nil, fullUntil: Date? = nil, open: Bool = true
 ) -> CloudStanding {
     CloudStanding(
-        open: open, balance: balance, bought: bought, plan: plan, consent: consent, closed: closed, fullUntil: fullUntil)
+        open: open, balance: balance, bought: bought, plan: plan, free: free, consent: consent, closed: closed, fullUntil: fullUntil)
 }
 
 @Suite("Who may paint in the cloud")
@@ -50,9 +50,31 @@ struct CloudGateTests {
         #expect(standing(balance: 3, plan: .init(left: 20, cap: 60, monthly: 20)).left == 23)
     }
 
+    @Test("Somebody new has one picture, in Max, and it is what every page says they have")
+    func newcomer() {
+        let new = CloudDemo.newcomer
+        #expect(new.left == 0 && new.freeLeft == nil && new.hasOnlyFreeMax)
+        #expect(CloudWords.left(new) == "1 free in Max" && CloudWords.modelLine(new).hasSuffix("1 free in Max"))
+        #expect(CloudWords.balance(new).words == "1 free picture" && CloudWords.balance(new).number == "1")
+        #expect(CloudWords.rows(new).map(\.title) == ["Painted in Max"])
+        #expect(CloudGate.answer(for: new.takes(.max, each: 5), standing: new, now: now) == .ask)
+        #expect(CloudGate.answer(for: new.takes(.oneK, each: 1), standing: new, now: now) == .short(needs: 1, left: 0))
+        #expect(CloudGate.answer(for: new.takes(.max, each: 5, count: 2), standing: new, now: now) == .short(needs: 5, left: 0))
+        let after = new.withoutFreeMax
+        #expect(CloudWords.left(after) == "0 left" && CloudWords.balance(after).words == "0 cloud pictures left")
+        #expect(CloudWords.rows(after).isEmpty && CloudWords.thisOneDetail(0, left: 0).hasPrefix("Free"))
+    }
+
+    @Test("A pack says what it is where every one of it is painted in Max")
+    func packs() {
+        #expect(CloudPlans.Pack.allCases.map { CloudWords.each("$0.30", of: $0) } == [
+            "$0.30 each, or 2 in Max", "$0.30 each, or 8 in Max", "$0.30 each, or 24 in Max",
+        ])
+    }
+
     @Test("The first picture in Max takes nothing, and only that one")
     func max() {
-        let new = CloudStanding(balance: 5, maxFree: true)
+        let new = CloudStanding(balance: 5, free: 5, maxFree: true)
         #expect(new.takes(.max, each: 5) == 0 && new.takes(.max, each: 5, count: 4) == 15)
         #expect(new.takes(.fourK, each: 4) == 4, "the free one is no other size's")
         #expect(new.withoutFreeMax.takes(.max, each: 5) == 5 && new.withoutFreeMax.left == 5)
@@ -183,6 +205,19 @@ struct CloudFirstPictureTests {
             #expect(page.button == plain.button && page.title == plain.title, "\(name)")
             #expect(page.second?.act == .cloud && page.secondNote == "5 free, painted by Google or OpenAI", "\(name)")
         }
+    }
+
+    @Test("Where the free one is in Max the page says so, and promises nothing to somebody who has others")
+    func best() throws {
+        let newcomer = try #require(CloudTeaser(CloudBench.catalog, CloudDemo.newcomer))
+        let page = try read("impossible", newcomer)
+        #expect(page.facts.first == .init(symbol: "gift", words: "1 free in the best quality, nothing to install"))
+        #expect(try read("offer", newcomer).secondNote == "1 free in the best quality, by Google or OpenAI")
+        var subscriber = CloudDemo.standing
+        subscriber.maxFree = true
+        #expect(CloudTeaser(CloudBench.catalog, subscriber)?.line == "34 left, painted by Google or OpenAI")
+        let spent = try #require(CloudTeaser(CloudBench.catalog, CloudDemo.newcomer.withoutFreeMax))
+        #expect(!spent.isGift && spent.line == "Painted by Google or OpenAI")
     }
 
     @Test("While a computer is set up it is there once something is asked for")
