@@ -110,6 +110,9 @@ enum ModelIntelCardView {
 final class ModelIntelBoardList: @unchecked Sendable {
     let root = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
     private let list = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 1)
+    /// The list as long as its window stands. A press is answered a turn of the loop later, and a
+    /// window closed in between leaves `list` pointing at nothing.
+    private let standing: Gtk.WeakWidget
     private let read: (ModelIntelBoard.Order) -> ModelIntelBoard
     private let onReach: @Sendable (ModelRoute) -> Void
     private let showsCaption: Bool
@@ -124,6 +127,7 @@ final class ModelIntelBoardList: @unchecked Sendable {
         self.read = read
         self.onReach = onReach
         self.showsCaption = showsCaption
+        standing = Gtk.WeakWidget(list)
         board = read(.rising)
         let switcher = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         Gtk.addClass(switcher, "linked")
@@ -174,6 +178,7 @@ final class ModelIntelBoardList: @unchecked Sendable {
     }
 
     private func fill(_ order: ModelIntelBoard.Order) {
+        guard standing.widget != nil else { return }
         board = read(order)
         Gtk.removeChildren(of: list)
         let groups = [
