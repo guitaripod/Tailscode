@@ -68,6 +68,10 @@ extension StudioCheck {
     }
 
     static func verbs(_ expect: (Bool, String) -> Void) {
+        let led = StudioVerbs.faces(hasWords: true, lead: .freeMax)
+        expect(
+            led.map(\.id) == [StudioStageVerb.maxID, ImageGenAction.reference.rawValue, ImageGenAction.save.rawValue, StudioStageVerb.more.id],
+            "what leads keeps room for its name")
         let faces = StudioVerbs.faces(hasWords: true)
         expect(
             faces.map(\.id).last == StudioStageVerb.more.id && Set(faces.map(\.id)).count == faces.count,

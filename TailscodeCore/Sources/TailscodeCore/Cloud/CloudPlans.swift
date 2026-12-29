@@ -69,6 +69,10 @@ extension CloudWords {
             rows.append(
                 Row(source: .given, title: Localized.text("%@ free to start with", "\(standing.given)"), detail: neverExpire))
         }
+        if standing.maxFree {
+            rows.append(
+                Row(source: .given, title: Localized.text("1 in Max, free"), detail: Localized.text("best quality")))
+        }
         if standing.bought > 0 {
             rows.append(
                 Row(source: .bought, title: Localized.text("%@ bought", "\(standing.bought)"), detail: neverExpire))
@@ -100,7 +104,7 @@ extension CloudWords {
 
     public static var balanceFoot: String {
         Localized.text(
-            "A 2K picture counts as 2 and a 4K picture as 4. One that fails is given back. Your own computer's pictures are never counted.")
+            "A 2K picture counts as 2, a 4K one as 4 and one in Max as 5. One that fails is given back. Your own computer's pictures are never counted.")
     }
 
     public static func buy(_ price: String) -> String { Localized.text("Buy for %@", price) }

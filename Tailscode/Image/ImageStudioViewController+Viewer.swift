@@ -122,8 +122,13 @@ extension ImageStudioViewController {
                     self?.markUp(exhibit)
                 },
             ])
+        let best = studio.maxTitle(of: exhibit).map { title in
+            going(title, CloudWords.maxSymbol) { [weak self] in self?.studio.paintInMax(exhibit) }
+        }
+        let making = section(studio.hasWords(exhibit) ? [.again, .several, .recall] : []).children
         return UIMenu(children: [
-            section(studio.hasWords(exhibit) ? [.again, .several, .recall] : []), on,
+            UIMenu(options: .displayInline, children: Array(making.prefix(1)) + (best.map { [$0] } ?? []) + making.dropFirst()),
+            on,
             UIMenu(options: .displayInline, children: copyRows(exhibit)),
             exhibit.cloud == nil
                 ? section([desk.isHidden(exhibit) ? .unhide : .hide]) : cloudSection(for: exhibit, leaving: leaving),

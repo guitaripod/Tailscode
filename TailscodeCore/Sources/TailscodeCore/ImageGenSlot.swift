@@ -323,12 +323,6 @@ public struct ImageGenSlot: Sendable, Equatable {
     /// Whether the next picture is made in the cloud.
     public var paintsInCloud: Bool { cloud != nil && cloudModel != nil }
 
-    /// What the next picture counts as, where it is counted at all.
-    public var cloudCount: Int? {
-        guard let cloud, let cloudModel else { return nil }
-        return cloudModel.counts(cloud)
-    }
-
     /// The shapes on offer.
     public var aspects: [ImageGenAspect] {
         guard paintsInCloud, let aspects = cloudModel?.aspects, !aspects.isEmpty else {

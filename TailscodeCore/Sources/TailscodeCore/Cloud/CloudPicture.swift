@@ -6,8 +6,21 @@ public enum CloudSize: String, Sendable, Equatable, Hashable, Codable, CaseItera
     case oneK = "1K"
     case twoK = "2K"
     case fourK = "4K"
+    /// The best there is, painted by other models than the rest and chosen like one more size: it has none of
+    /// its own to choose from.
+    case max = "Max"
 
     public var name: String { rawValue }
+
+    /// What it counts as until a catalog says so.
+    public var standardCount: Int {
+        switch self {
+        case .oneK: return 1
+        case .twoK: return 2
+        case .fourK: return 4
+        case .max: return 5
+        }
+    }
 }
 
 /// What is known of a picture the cloud made, for its details and for keeping its place on the shelf.
@@ -18,7 +31,7 @@ public struct CloudMade: Sendable, Equatable, Codable {
     public let maker: String
     public let model: String
     public let size: CloudSize
-    /// How many pictures of the balance it counted as.
+    /// How many pictures of the balance it counted as: none for the one free picture in Max.
     public let counted: Int
 
     public init(tile: String, maker: String, model: String, size: CloudSize, counted: Int) {

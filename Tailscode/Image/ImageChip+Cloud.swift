@@ -49,7 +49,8 @@ extension ImageChip {
             title: ImageGenField.size.label,
             children: sizes.map { size in
                 UIAction(
-                    title: size.size.name, subtitle: CloudWords.cost(size.counts, of: nil, seconds: size.seconds),
+                    title: size.size.name,
+                    subtitle: CloudWords.sizeLine(size, uses: CloudDesk.shared.takes(size.size)),
                     state: size.size == slot.cloud ? .on : .off
                 ) { _ in
                     Theme.Haptics.selection()

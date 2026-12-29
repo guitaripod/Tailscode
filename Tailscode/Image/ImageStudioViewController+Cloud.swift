@@ -108,14 +108,19 @@ extension ImageStudioViewController {
                 guard case .made(let picture)? = studio.desk.exhibit else { return }
                 report(picture)
             case "delete": studio.desk.exhibit.map(askToDelete)
-            case "menu": firstMenu(in: dock.chips)?.performPrimaryAction()
+            case "menu": menus(in: dock.chips).first?.performPrimaryAction()
+            case "sizes": menus(in: dock.chips).dropFirst(2).first?.performPrimaryAction()
+            case "writer":
+                studio.rememberDraft("a lighthouse")
+                takeWords()
+                menus(in: box.enhance).first?.performPrimaryAction()
             default: break
             }
         }
 
-        private func firstMenu(in view: UIView) -> UIButton? {
-            if let button = view as? UIButton, button.showsMenuAsPrimaryAction { return button }
-            return view.subviews.lazy.compactMap(firstMenu(in:)).first
+        private func menus(in view: UIView) -> [UIButton] {
+            if let button = view as? UIButton, button.showsMenuAsPrimaryAction { return [button] }
+            return view.subviews.flatMap(menus(in:))
         }
     }
 #endif

@@ -40,7 +40,16 @@ public struct CloudCatalog: Sendable, Equatable, Codable {
 
         /// What one of this size counts as. A size the catalog has stopped naming is told by what it always was.
         public func counts(_ size: CloudSize) -> Int {
-            self.size(size)?.counts ?? (size == .oneK ? 1 : size == .twoK ? 2 : 4)
+            self.size(size)?.counts ?? size.standardCount
+        }
+
+        /// The same with Max beside its sizes. The server has it as a model of its own, which takes the same shapes
+        /// and as many pictures to start from.
+        fileprivate func with(max other: Model) -> Model {
+            let best = other.sizes.map {
+                Size(size: .max, counts: $0.counts, seconds: $0.seconds, takesCutout: $0.takesCutout)
+            }
+            return Model(id: id, sizes: sizes + best.prefix(1), shapes: shapes, references: references)
         }
 
         /// The app's shapes this model paints as they are.
@@ -65,8 +74,16 @@ extension CloudCatalog {
     /// Reads `GET /v1/images/models?sizes=1`. A control or an option this version has never heard of is passed
     /// over, and so is a model that paints no size it knows.
     static func read(_ data: Data) throws -> CloudCatalog {
-        CloudCatalog(models: try JSONDecoder().decode(Wire.self, from: data).models.compactMap(\.model))
+        let read = try JSONDecoder().decode(Wire.self, from: data).models.compactMap(\.model)
+        let models = read.filter { $0.id != maxID }
+        guard let first = models.first, let best = read.first(where: { $0.id == maxID }) else {
+            return CloudCatalog(models: models)
+        }
+        return CloudCatalog(models: [first.with(max: best)] + models.dropFirst())
     }
+
+    /// The model the server paints Max with, by its name on the wire.
+    static let maxID = "max"
 
     private struct Wire: Decodable { let models: [WireModel] }
 

@@ -33,9 +33,9 @@ extension ImageStudioViewController {
 
     private func pictureVerbs(_ exhibit: ImageGenExhibit) -> [StudioVerb] {
         let held = desk.isHeld(exhibit)
-        let change = studio.firstChange(of: exhibit)
+        let lead = leadingVerb(on: exhibit)
         let offered = ImageGenAction.buttons(hasWords: studio.hasWords(exhibit), sharing: true, tapOpens: true)
-            .filter { change == nil || Self.besideFirstChange.contains($0) }
+            .filter { lead == nil || Self.besideLead.contains($0) }
             .map { action in
                 let isHeld = action == .reference && held
                 return StudioVerb(
@@ -44,18 +44,35 @@ extension ImageStudioViewController {
                     value: isHeld ? String(localized: "Already the reference") : nil
                 ) { [weak self] in self?.perform(action, on: exhibit) }
             }
-        return (change.map { [verb(for: $0, on: exhibit)] } ?? []) + offered
+        return (lead.map { [$0] } ?? []) + offered
     }
 
-    /// The verbs a first picture keeps beside the change it is offered; the others wait in the menu, so that
-    /// every name in the bar has room to be read.
-    private static let besideFirstChange: [ImageGenAction] = [.reference, .save]
+    /// The verbs a picture keeps beside the one that leads; the others wait in the menu, so that every name in the
+    /// bar has room to be read.
+    private static let besideLead: [ImageGenAction] = [.reference, .save]
 
-    private func verb(for change: FirstPictureChange, on exhibit: ImageGenExhibit) -> StudioVerb {
-        StudioVerb(title: change.title, hint: change.prompt, symbol: change.symbol, leads: true) { [weak self] in
-            Theme.Haptics.tap()
-            self?.studio.make(change, of: exhibit)
+    /// The one thing to try next, where there is one: a first picture's change, or the free picture in Max.
+    private func leadingVerb(on exhibit: ImageGenExhibit) -> StudioVerb? {
+        if let change = studio.firstChange(of: exhibit) {
+            return StudioVerb(title: change.title, hint: change.prompt, symbol: change.symbol, leads: true) { [weak self] in
+                Theme.Haptics.tap()
+                self?.studio.make(change, of: exhibit)
+            }
         }
+        guard studio.offersFreeMax(of: exhibit) else { return nil }
+        return StudioVerb(
+            title: CloudWords.tryMax, hint: CloudWords.tryMaxHint, symbol: CloudWords.maxSymbol, leads: true
+        ) { [weak self] in self?.studio.paintInMax(exhibit) }
+    }
+
+    /// The same words in Max, for a menu, which has it for as long as there is something better to ask for.
+    private func maxRow(_ exhibit: ImageGenExhibit) -> [UIMenuElement] {
+        guard let title = studio.maxTitle(of: exhibit) else { return [] }
+        return [
+            UIAction(title: title, image: UIImage(systemName: CloudWords.maxSymbol)) { [weak self] _ in
+                self?.studio.paintInMax(exhibit)
+            }
+        ]
     }
 
     /// What a render can be asked while it is out.
@@ -90,10 +107,10 @@ extension ImageStudioViewController {
     /// Everything the bar has no button for, in runs a hand can tell apart.
     private func moreRows(for exhibit: ImageGenExhibit) -> [UIMenuElement] {
         let words = studio.hasWords(exhibit)
-        let isFirst = studio.firstChange(of: exhibit) != nil
+        let isLed = leadingVerb(on: exhibit) != nil
         return [
-            UIMenu(options: .displayInline, children: isFirst ? rows([.share, .again], on: exhibit) : []),
-            UIMenu(options: .displayInline, children: words ? rows([.several, .recall], on: exhibit) : []),
+            UIMenu(options: .displayInline, children: isLed ? rows([.share, .again], on: exhibit) : []),
+            UIMenu(options: .displayInline, children: words ? maxRow(exhibit) + rows([.several, .recall], on: exhibit) : []),
             UIMenu(options: .displayInline, children: goingOn(from: exhibit)),
             UIMenu(options: .displayInline, children: rows([.open], on: exhibit) + copyRows(exhibit)),
             UIMenu(options: .displayInline, children: leavingRows(exhibit) + shelfRows()),
@@ -210,7 +227,7 @@ extension ImageStudioViewController: UIContextMenuInteractionDelegate {
             children: [
                 section(run(onStage || isShown ? [.open] : [.stage, .open])),
                 section(run([.save, .share, .copy])),
-                section(run([.again, .several, .recall])),
+                section(run([.again]) + maxRow(exhibit) + run([.several, .recall])),
                 section(run([.reference]) + goingOn(from: exhibit)),
                 section(copyRows(exhibit)),
                 section(leavingRows(exhibit) + (onStage ? shelfRows() : [])),

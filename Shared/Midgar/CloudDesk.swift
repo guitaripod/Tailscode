@@ -112,7 +112,9 @@ extension CloudDesk {
     private func hear(_ event: ImageGenQueueEvent) {
         guard event.job.endpoint.isCloud else { return }
         switch event {
-        case .landed: look(force: true)
+        case .landed:
+            if event.job.ask.cloud == .max { standing = standing?.withoutFreeMax }
+            look(force: true)
         case .failed(let job):
             guard let refusal = job.refusal else { return }
             MidgarLog.info(
@@ -175,6 +177,19 @@ extension CloudDesk {
 
 /// Being allowed to paint.
 extension CloudDesk {
+    /// Whether the next picture in Max costs nothing: the free one is to be had and is not on its way already.
+    var maxIsFree: Bool {
+        standing?.maxFree == true && model?.size(.max) != nil
+            && !ImageGenQueue.shared.everything.contains { $0.endpoint.isCloud && $0.isOut && $0.ask.cloud == .max }
+    }
+
+    /// What pictures of one size take of what is left.
+    func takes(_ size: CloudSize, count: Int = 1) -> Int {
+        let each = model?.counts(size) ?? size.standardCount
+        let now = maxIsFree ? standing : standing?.withoutFreeMax
+        return now?.takes(size, each: each, count: count) ?? each * max(0, count)
+    }
+
     /// Whether a press that counts as `count` may go. The server is only waited for where nothing it said is
     /// recent enough to go by: it decides again when the picture is asked for.
     func answer(for count: Int) async -> CloudGate.Answer {
@@ -339,11 +354,13 @@ extension CloudDesk {
         look(force: true)
     }
 
-    /// What a posed one has left after a picture.
-    func spendPosed(_ count: Int) {
-        guard isPosed, let held = standing else { return }
-        standing = held.spending(count)
+    /// What a posed one has left after a picture of this size, and how many that was.
+    func spendPosed(_ size: CloudSize) -> Int {
+        guard isPosed, let held = standing else { return 0 }
+        let count = held.takes(size, each: model?.counts(size) ?? 1)
+        standing = (size == .max ? held.withoutFreeMax : held).spending(count)
         tell()
+        return count
     }
 }
 

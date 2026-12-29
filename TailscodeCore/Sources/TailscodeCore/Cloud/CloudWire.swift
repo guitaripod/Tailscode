@@ -25,7 +25,7 @@ enum CloudWire {
         let model: String
         let prompt: String
         let n = 1
-        let resolution: String
+        let resolution: String?
         let aspectRatio: String
         let background: String?
         let image: [String]?
@@ -39,9 +39,11 @@ enum CloudWire {
     static func body(_ order: CloudOrder, model: CloudCatalog.Model, pictures: [CloudAttachment]) throws -> Data {
         let shape = order.aspect.flatMap { $0.cloudShape(among: model.shapes) } ?? "auto"
         let cutout = order.cutout && model.size(order.size)?.takesCutout == true
+        let isMax = order.size == .max
         return try JSONEncoder().encode(
             Body(
-                model: model.id, prompt: order.words, resolution: order.size.rawValue, aspectRatio: shape,
+                model: isMax ? CloudCatalog.maxID : model.id, prompt: order.words,
+                resolution: isMax ? nil : order.size.rawValue, aspectRatio: shape,
                 background: cutout ? "transparent" : nil,
                 image: pictures.isEmpty
                     ? nil : pictures.map { "data:\($0.mime);base64,\($0.data.base64EncodedString())" }))

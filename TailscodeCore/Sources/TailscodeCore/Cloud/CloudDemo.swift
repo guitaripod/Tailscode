@@ -13,6 +13,7 @@ public enum CloudDemo {
                 .init(size: .oneK, counts: 1, seconds: 11, takesCutout: true),
                 .init(size: .twoK, counts: 2, seconds: 15, takesCutout: true),
                 .init(size: .fourK, counts: 4, seconds: 23),
+                .init(size: .max, counts: 5, seconds: 48, takesCutout: true),
             ], shapes: ["auto", "1:1", "4:5", "3:4", "2:3", "9:16", "5:4", "4:3", "3:2", "16:9"], references: 6)
     ])
 
@@ -25,8 +26,8 @@ public enum CloudDemo {
             consent: CloudConsent.version)
     }
 
-    /// Somebody new: five to start with and nothing agreed to yet.
-    public static let newcomer = CloudStanding(balance: 5, consent: 0)
+    /// Somebody new: five to start with, one in Max beside them, and nothing agreed to yet.
+    public static let newcomer = CloudStanding(balance: 5, maxFree: true, consent: 0)
 
     /// The standing that goes with a staged state of the Studio, or nil for a state the cloud has no part in.
     public static func standing(behind state: ImageGenDemo.State) -> CloudStanding? {
@@ -63,20 +64,26 @@ public enum CloudDemo {
 extension CloudStanding {
     /// The same person with another answer to the page that names what leaves the network.
     public func agreed(to version: Int) -> CloudStanding {
-        CloudStanding(
-            open: open, balance: balance, bought: bought, plan: plan, free: free, welcome: welcome, consent: version,
-            consentAsked: consentAsked, closed: closed, fullUntil: fullUntil, packs: packs)
+        var agreed = self
+        agreed.consent = version
+        return agreed
+    }
+
+    /// The same person once the free picture in Max is theirs.
+    public var withoutFreeMax: CloudStanding {
+        var tasted = self
+        tasted.maxFree = false
+        return tasted
     }
 
     /// The same person after pictures that counted as `count`: the plan's go first, then what was given, and
     /// what was bought last.
     public func spending(_ count: Int) -> CloudStanding {
         let fromPlan = min(plan?.left ?? 0, count)
-        let rest = min(balance, count - fromPlan)
-        let spent = plan.map { Plan(left: $0.left - fromPlan, cap: $0.cap, monthly: $0.monthly, nextAt: $0.nextAt) }
-        return CloudStanding(
-            open: open, balance: balance - rest, bought: min(bought, balance - rest), plan: spent, free: free,
-            welcome: welcome, consent: consent, consentAsked: consentAsked, closed: closed, fullUntil: fullUntil,
-            packs: packs)
+        var spent = self
+        spent.plan = plan.map { Plan(left: $0.left - fromPlan, cap: $0.cap, monthly: $0.monthly, nextAt: $0.nextAt) }
+        spent.balance = balance - min(balance, count - fromPlan)
+        spent.bought = min(bought, spent.balance)
+        return spent
     }
 }

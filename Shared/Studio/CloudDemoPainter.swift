@@ -9,14 +9,13 @@ struct CloudDemoPainter: CloudPainter {
     var takes: TimeInterval = 6
 
     func paint(_ order: CloudOrder) async -> CloudAnswer {
-        let count = CloudDemo.catalog.model?.counts(order.size) ?? 1
         try? await Task.sleep(for: .seconds(takes))
         guard !Task.isCancelled else { return .silent }
         let shape = (order.aspect ?? .square).ratioLabel
-        await CloudDesk.shared.spendPosed(count)
+        let count = await CloudDesk.shared.spendPosed(order.size)
         return .painted(
             CloudPainted(
-                url: URL(string: "demo://picture/\(shape)")!, maker: "Google", model: CloudDemo.modelID, size: order.size,
+                url: URL(string: "demo://picture/\(shape)")!, maker: order.size == .max ? "OpenAI" : "Google", model: CloudDemo.modelID, size: order.size,
                 counted: count))
     }
 

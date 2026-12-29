@@ -120,6 +120,7 @@ struct CloudBench: Sendable {
                 .init(size: .oneK, counts: 1, seconds: 11, takesCutout: true),
                 .init(size: .twoK, counts: 2, seconds: 15, takesCutout: true),
                 .init(size: .fourK, counts: 4, seconds: 23),
+                .init(size: .max, counts: 5, seconds: 48, takesCutout: true),
             ], shapes: ["auto", "1:1", "4:5", "3:4", "2:3", "9:16", "5:4", "4:3", "3:2", "16:9"], references: 6)
     ])
 

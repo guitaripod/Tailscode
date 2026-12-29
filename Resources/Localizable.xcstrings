@@ -885330,107 +885330,6 @@
         }
       }
     },
-    "A 2K picture counts as 2 and a 4K picture as 4. One that fails is given back. Your own computer's pictures are never counted.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A 2K picture counts as 2 and a 4K picture as 4. One that fails is given back. Your own computer's pictures are never counted."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein 2K-Bild zählt als 2 und ein 4K-Bild als 4. Eines, das fehlschlägt, wird dir wieder gutgeschrieben. Bilder von deinem eigenen Computer werden nie gezählt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una imagen 2K cuenta como 2 y una 4K como 4. Una que falla se te devuelve. Las imágenes de tu propio ordenador nunca se cuentan."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une image 2K compte pour 2 et une image 4K pour 4. Une image qui échoue est recréditée. Les images de ton propre ordinateur ne sont jamais comptées."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un’immagine 2K conta come 2 e una 4K come 4. Una che fallisce viene riaccreditata. Le immagini del tuo computer non vengono mai conteggiate."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2K の画像は 2 枚、4K の画像は 4 枚として数えます。失敗した画像は返されます。あなたのコンピュータで作った画像は数えません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2K 이미지는 2장, 4K 이미지는 4장으로 세요. 실패한 이미지는 돌려드려요. 내 컴퓨터에서 만든 이미지는 절대 세지 않아요."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obraz 2K liczy się jako 2, a obraz 4K jako 4. Obraz, który się nie udał, wraca do puli. Obrazów z własnego komputera nigdy się nie liczy."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma imagem 2K conta como 2 e uma 4K como 4. Uma que falha é devolvida. As imagens do seu computador nunca são contadas."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2K 图片记为 2 张，4K 图片记为 4 张。失败的会退还。你自己电脑上的图片从不计数。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2K 圖片算 2 張，4K 圖片算 4 張。失敗的會退回。你自己電腦上的圖片從不計算。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En 2K-bild räknas som 2 och en 4K-bild som 4. En bild som misslyckas lämnas tillbaka. Bilder från din egen dator räknas aldrig."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Et 2K-billede tæller som 2, og et 4K-billede som 4. Et billede, der mislykkes, gives tilbage. Billeder fra din egen computer tælles aldrig."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Et 2K-bilde regnes som 2 og et 4K-bilde som 4. Et bilde som mislykkes, blir gitt tilbake. Bilder fra din egen datamaskin telles aldri."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2K-kuva lasketaan kahdeksi ja 4K-kuva neljäksi. Epäonnistunut kuva palautetaan. Omalla tietokoneellasi tehtyjä kuvia ei lasketa koskaan."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2K-mynd telst sem 2 og 4K-mynd sem 4. Mynd sem mistekst er skilað. Myndir af þinni eigin tölvu eru aldrei taldar."
-          }
-        }
-      }
-    },
     "A Linux PC with an NVIDIA card makes them without limit": {
       "extractionState": "manual",
       "localizations": {
@@ -899470,107 +899369,6 @@
         }
       }
     },
-    "go through Midgar, who makes Tailscode. OpenAI checks them and Google paints, or OpenAI if Google is down.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "go through Midgar, who makes Tailscode. OpenAI checks them and Google paints, or OpenAI if Google is down."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "gehen über Midgar, das Tailscode macht. OpenAI prüft sie, und Google malt, oder OpenAI, wenn Google ausfällt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pasan por Midgar, que hace Tailscode. OpenAI las revisa y Google pinta, o OpenAI si Google está caído."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "passent par Midgar, qui fait Tailscode. OpenAI les vérifie et Google peint, ou OpenAI si Google est en panne."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "passano da Midgar, che realizza Tailscode. OpenAI le controlla e Google dipinge, o OpenAI se Google è giù."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Midgar を経由します。Midgar は Tailscode を作っています。OpenAI が確認し、Google が描画します。Google が使えないときは OpenAI が描画します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Midgar를 거쳐요. Midgar는 Tailscode를 만드는 곳이에요. OpenAI가 검사하고 Google이 그려요. Google이 안 되면 OpenAI가 그려요."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "trafiają przez Midgar, który tworzy Tailscode. OpenAI je sprawdza, a malowanie wykonuje Google, a gdy Google nie działa, OpenAI."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "passam pela Midgar, que faz o Tailscode. A OpenAI as verifica e o Google pinta, ou a OpenAI se o Google estiver fora."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "经过 Midgar，它开发了 Tailscode。OpenAI 进行检查，由 Google 绘制；Google 不可用时由 OpenAI 绘制。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "經過 Midgar，它開發了 Tailscode。OpenAI 進行檢查，由 Google 繪製；Google 不可用時由 OpenAI 繪製。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "går via Midgar, som gör Tailscode. OpenAI kontrollerar dem och Google målar, eller OpenAI om Google är nere."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "går via Midgar, som laver Tailscode. OpenAI kontrollerer dem, og Google maler, eller OpenAI hvis Google er nede."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "går via Midgar, som lager Tailscode. OpenAI kontrollerer dem, og Google maler, eller OpenAI hvis Google er nede."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kulkevat Midgarin kautta, joka tekee Tailscoden. OpenAI tarkistaa ne ja Google maalaa, tai OpenAI, jos Google ei vastaa."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "fer í gegnum Midgar, sem býr til Tailscode. OpenAI athugar þær og Google málar, eða OpenAI ef Google er niðri."
-          }
-        }
-      }
-    },
     "never expire": {
       "extractionState": "manual",
       "localizations": {
@@ -900678,6 +900476,915 @@
           "stringUnit": {
             "state": "translated",
             "value": "Betrumbæta getur skrifað með líkani Apple í þessu tæki. Það bætir við stað, birtu og smáatriðum en þekkir fáar staðreyndir og les aðeins sum tungumál."
+          }
+        }
+      }
+    },
+    "free once": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free once"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "einmal gratis"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gratis una vez"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gratuit une fois"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gratis una volta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 回だけ無料"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 번 무료"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "raz za darmo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "grátis uma vez"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费一次"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免費一次"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gratis en gång"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gratis én gang"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gratis én gang"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kerran ilmaiseksi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ókeypis einu sinni"
+          }
+        }
+      }
+    },
+    "best quality": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "best quality"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "beste Qualität"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la mejor calidad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "meilleure qualité"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "qualità migliore"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高画質"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최고 품질"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "najlepsza jakość"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "melhor qualidade"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最佳画质"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最佳畫質"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bästa kvalitet"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bedste kvalitet"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "beste kvalitet"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "paras laatu"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bestu gæði"
+          }
+        }
+      }
+    },
+    "not counted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not counted"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht gezählt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no contada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "non comptée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "non conteggiata"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数えません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세지 않음"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nieliczony"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "não contada"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不计数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不計算"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "räknas inte"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tælles ikke"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "telles ikke"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ei laskettu"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ekki talin"
+          }
+        }
+      }
+    },
+    "Try Max Free": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Max Free"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max gratis testen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar Max gratis"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayer Max"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova Max gratis"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max を無料で試す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max 무료 체험"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wypróbuj Max"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testar Max grátis"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费试用 Max"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免費試用 Max"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testa Max gratis"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prøv Max gratis"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prøv Max gratis"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kokeile Maxia"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prófa Max frítt"
+          }
+        }
+      }
+    },
+    "The same words, painted by the best model there is. The first one costs nothing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same words, painted by the best model there is. The first one costs nothing."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieselben Worte, gemalt vom besten Modell, das es gibt. Das erste Bild kostet nichts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las mismas palabras, pintadas por el mejor modelo que hay. La primera no cuesta nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les mêmes mots, peints par le meilleur modèle qui soit. La première image ne coûte rien."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le stesse parole, dipinte dal miglior modello che c’è. La prima non costa nulla."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ言葉を、最高のモデルが描きます。最初の 1 枚は無料です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "같은 말을 가장 좋은 모델이 그려요. 첫 장은 무료예요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te same słowa, namalowane przez najlepszy model, jaki jest. Pierwszy obraz nic nie kosztuje."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As mesmas palavras, pintadas pelo melhor modelo que existe. A primeira não custa nada."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同样的文字，由最好的模型绘制。第一张免费。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同樣的文字，由最好的模型繪製。第一張免費。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samma ord, målade av den bästa modellen som finns. Den första kostar ingenting."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De samme ord, malet af den bedste model, der findes. Det første koster ingenting."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De samme ordene, malt av den beste modellen som finnes. Det første koster ingenting."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samat sanat parhaan mallin maalaamina. Ensimmäinen ei maksa mitään."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömu orðin, máluð af besta líkaninu sem til er. Sú fyrsta kostar ekkert."
+          }
+        }
+      }
+    },
+    "The Same in Max · uses %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Same in Max · uses %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dasselbe in Max · verbraucht %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo mismo en Max · usa %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La même en Max · utilise %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La stessa in Max · usa %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じものを Max で · %@ 枚使用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "같은 것을 Max로 · %@장 사용"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To samo w Max · zużywa %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A mesma em Max · usa %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 Max 再画一次 · 用掉 %@ 张"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 Max 再畫一次 · 用掉 %@ 張"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samma i Max · använder %@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det samme i Max · bruger %@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det samme i Max · bruker %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sama Maxilla · käyttää %@"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sama í Max · notar %@"
+          }
+        }
+      }
+    },
+    "1 in Max, free": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 in Max, free"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 in Max, kostenlos"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 en Max, gratis"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 en Max, gratuite"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 in Max, gratuita"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max 1 枚、無料"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max 1장, 무료"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 w Max, za darmo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 em Max, grátis"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max 1 张，免费"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max 1 張，免費"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 i Max, gratis"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 i Max, gratis"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 i Max, gratis"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Max-kuva ilmaiseksi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 í Max, ókeypis"
+          }
+        }
+      }
+    },
+    "go through Midgar, who makes Tailscode. OpenAI checks them, and Google or OpenAI paints.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "go through Midgar, who makes Tailscode. OpenAI checks them, and Google or OpenAI paints."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gehen über Midgar, das Tailscode macht. OpenAI prüft sie, und Google oder OpenAI malt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pasan por Midgar, que hace Tailscode. OpenAI las revisa y Google u OpenAI pinta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "passent par Midgar, qui fait Tailscode. OpenAI les vérifie, et Google ou OpenAI peint."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "passano da Midgar, che realizza Tailscode. OpenAI le controlla e Google o OpenAI dipinge."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midgar を経由します。Midgar は Tailscode を作っています。OpenAI が確認し、Google か OpenAI が描画します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midgar를 거쳐요. Midgar는 Tailscode를 만드는 곳이에요. OpenAI가 검사하고 Google이나 OpenAI가 그려요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trafiają przez Midgar, który tworzy Tailscode. OpenAI je sprawdza, a maluje Google albo OpenAI."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "passam pela Midgar, que faz o Tailscode. A OpenAI as verifica, e o Google ou a OpenAI pinta."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "经过 Midgar，它开发了 Tailscode。OpenAI 进行检查，由 Google 或 OpenAI 绘制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經過 Midgar，它開發了 Tailscode。OpenAI 進行檢查，由 Google 或 OpenAI 繪製。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "går via Midgar, som gör Tailscode. OpenAI kontrollerar dem, och Google eller OpenAI målar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "går via Midgar, som laver Tailscode. OpenAI kontrollerer dem, og Google eller OpenAI maler."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "går via Midgar, som lager Tailscode. OpenAI kontrollerer dem, og Google eller OpenAI maler."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kulkevat Midgarin kautta, joka tekee Tailscoden. OpenAI tarkistaa ne, ja Google tai OpenAI maalaa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fer í gegnum Midgar, sem býr til Tailscode. OpenAI athugar þær, og Google eða OpenAI málar."
+          }
+        }
+      }
+    },
+    "A 2K picture counts as 2, a 4K one as 4 and one in Max as 5. One that fails is given back. Your own computer's pictures are never counted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A 2K picture counts as 2, a 4K one as 4 and one in Max as 5. One that fails is given back. Your own computer's pictures are never counted."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein 2K-Bild zählt als 2, eines in 4K als 4 und eines in Max als 5. Eines, das fehlschlägt, wird dir wieder gutgeschrieben. Bilder von deinem eigenen Computer werden nie gezählt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una imagen 2K cuenta como 2, una 4K como 4 y una en Max como 5. Una que falla se te devuelve. Las imágenes de tu propio ordenador nunca se cuentan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une image 2K compte pour 2, une 4K pour 4 et une en Max pour 5. Une image qui échoue est recréditée. Les images de ton propre ordinateur ne sont jamais comptées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un’immagine 2K conta come 2, una 4K come 4 e una in Max come 5. Una che fallisce viene riaccreditata. Le immagini del tuo computer non vengono mai conteggiate."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2K の画像は 2 枚、4K は 4 枚、Max は 5 枚として数えます。失敗した画像は返されます。あなたのコンピュータで作った画像は数えません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2K 이미지는 2장, 4K는 4장, Max는 5장으로 세요. 실패한 이미지는 돌려드려요. 내 컴퓨터에서 만든 이미지는 절대 세지 않아요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obraz 2K liczy się jako 2, 4K jako 4, a obraz w Max jako 5. Obraz, który się nie udał, wraca do puli. Obrazów z własnego komputera nigdy się nie liczy."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma imagem 2K conta como 2, uma 4K como 4 e uma em Max como 5. Uma que falha é devolvida. As imagens do seu computador nunca são contadas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2K 图片记为 2 张，4K 记为 4 张，Max 记为 5 张。失败的会退还。你自己电脑上的图片从不计数。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2K 圖片算 2 張，4K 算 4 張，Max 算 5 張。失敗的會退回。你自己電腦上的圖片從不計算。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En 2K-bild räknas som 2, en 4K-bild som 4 och en i Max som 5. En bild som misslyckas lämnas tillbaka. Bilder från din egen dator räknas aldrig."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Et 2K-billede tæller som 2, et 4K-billede som 4 og et i Max som 5. Et billede, der mislykkes, gives tilbage. Billeder fra din egen computer tælles aldrig."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Et 2K-bilde regnes som 2, et 4K-bilde som 4 og et i Max som 5. Et bilde som mislykkes, blir gitt tilbake. Bilder fra din egen datamaskin telles aldri."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2K-kuva lasketaan kahdeksi, 4K-kuva neljäksi ja Max-kuva viideksi. Epäonnistunut kuva palautetaan. Omalla tietokoneellasi tehtyjä kuvia ei lasketa koskaan."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2K-mynd telst sem 2, 4K-mynd sem 4 og mynd í Max sem 5. Mynd sem mistekst er skilað. Myndir af þinni eigin tölvu eru aldrei taldar."
           }
         }
       }

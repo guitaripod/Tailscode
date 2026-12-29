@@ -83,7 +83,8 @@ extension ImageLane {
         }
         let leaving = exhibit.cloud == nil ? run([.hide, .unhide]) : cloudRows(for: exhibit)
         return [
-            run([.save, .share, .copy, .open]) + revealing(exhibit), run([.again, .several, .recall]),
+            run([.save, .share, .copy, .open]) + revealing(exhibit),
+            run([.again]) + maxRow(exhibit) + run([.several, .recall]),
             run([.reference]) + [animating(exhibit)],
             leaving + shelfMenu().flatMap { $0 },
         ]
@@ -127,6 +128,16 @@ extension ImageLane {
         ) { [weak self] in self?.perform(action, on: exhibit) }
     }
 
+    /// The same words in Max, for as long as there is something better to ask for.
+    private func maxRow(_ exhibit: ImageGenExhibit) -> [StudioMenuRow] {
+        guard let title = studio.maxTitle(of: exhibit) else { return [] }
+        return [
+            StudioMenuRow(
+                id: StudioStageVerb.maxID, title: title, symbol: CloudWords.maxSymbol, hint: CloudWords.tryMaxHint
+            ) { [weak self] in self?.studio.paintInMax(exhibit) }
+        ]
+    }
+
     private func animating(_ exhibit: ImageGenExhibit) -> StudioMenuRow {
         StudioMenuRow(.animate) { [weak self] in self?.animate(exhibit) }
     }
@@ -156,6 +167,7 @@ extension ImageLane {
             guard let exhibit = stood, let change = studio.firstChange(of: exhibit) else { return }
             studio.make(change, of: exhibit)
             takeWords()
+        case StudioStageVerb.maxID: stood.map(studio.paintInMax)
         default:
             guard let action = verb.imageAction, let exhibit = stood else { return }
             perform(action, on: exhibit)
@@ -334,7 +346,10 @@ extension ImageLane {
             }
         }
         let words = studio.hasWords(exhibit)
-        let making = words ? [ImageGenAction.again, .several, .recall].map { leaving(row($0, on: exhibit)) } : []
+        let making =
+            words
+            ? ([row(.again, on: exhibit)] + maxRow(exhibit) + [row(.several, on: exhibit), row(.recall, on: exhibit)])
+                .map(leaving) : []
         let going = [leaving(row(.reference, on: exhibit)), leaving(animating(exhibit))]
         var copying: [StudioMenuRow] = []
         let prompt = studio.caption(of: exhibit).words

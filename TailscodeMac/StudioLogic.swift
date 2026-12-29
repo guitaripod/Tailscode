@@ -145,6 +145,14 @@ struct StudioStageVerb: Equatable, Sendable {
         StudioStageVerb(id: changeID, title: change.title, hint: change.prompt, symbol: change.symbol)
     }
 
+    static let maxID = "freemax"
+
+    /// The one free picture in Max.
+    static var freeMax: StudioStageVerb {
+        StudioStageVerb(
+            id: maxID, title: CloudWords.tryMax, hint: CloudWords.tryMaxHint, symbol: CloudWords.maxSymbol)
+    }
+
     /// Everything else, a press away: the same menu a right click on the stage opens.
     static var more: StudioStageVerb {
         StudioStageVerb(id: "more", title: "", hint: ImageGenWords.moreTitle, symbol: "ellipsis")
@@ -356,9 +364,9 @@ enum StudioChips {
 /// render from the picture, because both begin something from what is on the stage, and the rest a
 /// press away at the end.
 enum StudioVerbs {
-    /// - Parameter change: the one thing to try on a first picture, which then keeps only what goes with it.
-    static func faces(hasWords: Bool, change: FirstPictureChange? = nil) -> [StudioStageVerb] {
-        if let change { return [.change(change), StudioStageVerb(.reference), StudioStageVerb(.save), .more] }
+    /// - Parameter lead: the one thing to try next on a picture, which then keeps only what goes with it.
+    static func faces(hasWords: Bool, lead: StudioStageVerb? = nil) -> [StudioStageVerb] {
+        if let lead { return [lead, StudioStageVerb(.reference), StudioStageVerb(.save), .more] }
         var faces = ImageGenAction.buttons(hasWords: hasWords, sharing: true, tapOpens: false)
             .map { StudioStageVerb($0) }
         let after = faces.firstIndex { $0.id == ImageGenAction.reference.rawValue }

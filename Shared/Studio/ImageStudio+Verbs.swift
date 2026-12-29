@@ -143,6 +143,11 @@ extension ImageStudio {
         withAsk(behind: exhibit) { [weak self] ask in self?.again(ask, count: count) }
     }
 
+    /// The same words, shape and starting pictures in the best the cloud has.
+    func paintInMax(_ exhibit: ImageGenExhibit) {
+        withAsk(behind: exhibit) { [weak self] ask in self?.again(ask.inCloud(.max)) }
+    }
+
     /// The same for one that is not a picture yet, or never became one.
     func again(_ ask: ImageGenAsk, count: Int = 1) {
         send(ask, seeds: ImageGenDesk.freshSeeds(count))

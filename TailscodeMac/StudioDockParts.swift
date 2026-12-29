@@ -368,7 +368,7 @@ enum StudioChipMenu {
             for size in studio.slot.cloudModel?.sizes ?? [] {
                 let item = ClosureMenuItem(title: size.size.name) { studio.choose(cloud: size.size) }
                 item.state = studio.slot.cloud == size.size ? .on : .off
-                item.subtitle = CloudWords.cost(size.counts, of: nil, seconds: size.seconds)
+                item.subtitle = CloudWords.sizeLine(size, uses: CloudDesk.shared.takes(size.size))
                 menu.addItem(item)
             }
         case .field(.size):

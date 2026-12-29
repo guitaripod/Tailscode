@@ -21,6 +21,9 @@ struct CloudWireTests {
         guard case .painted(let painted) = answer(200, done) else { return #expect(Bool(false)) }
         #expect(painted.maker == "Google" && painted.counted == 4 && painted.size == .fourK)
         #expect(answer(200, Self.made) == .painted(painted))
+        let best = Self.made.replacingOccurrences(of: "\"4K\"", with: "\"Max\"").replacingOccurrences(of: ":4,", with: ":0,")
+        guard case .painted(let free) = answer(200, best) else { return #expect(Bool(false)) }
+        #expect(free.size == .max && free.counted == 0, "asked after by its name alone, it still says what it was")
         #expect(answer(200, working) == .silent, "one that was cut off says nothing, and is asked after")
         let no = """
             event: error\r\ndata: {"status":400,"error":{"message":"m","code":"moderation_blocked","reason":"violence"}}\r\n\r\n
@@ -71,6 +74,8 @@ struct CloudWireTests {
             [CloudAttachment(mime: "image/jpeg", data: Data([1, 2, 3]))])
         #expect(edit["aspect_ratio"] as? String == "auto" && edit["background"] as? String == "transparent")
         #expect(edit["image"] as? [String] == ["data:image/jpeg;base64,AQID"])
+        let best = try body(CloudOrder(name: "n", words: "w", aspect: .square, size: .max))
+        #expect(best["model"] as? String == "max" && best["resolution"] == nil, "Max is a model of its own and has one size")
     }
 
     @Test("The catalog is read for its sizes, and an empty one takes Cloud away")
@@ -81,13 +86,18 @@ struct CloudWireTests {
             {"value":"4K","price":4,"seconds":23,"narrows":{"count":[1],"background":["auto"]}},{"value":"8K","price":9}]},
             {"id":"shape","wire":"aspect_ratio","options":[{"value":"auto"},{"value":"1:1"},{"value":"16:9"}]},
             {"id":"count","wire":"n","options":[{"value":1},{"value":2}]},
-            {"id":"background","options":[{"value":"auto"},{"value":"transparent"}]},{"id":"mood"}]}]}
+            {"id":"background","options":[{"value":"auto"},{"value":"transparent"}]},{"id":"mood"}]},
+            {"id":"max","makes":"picture","price":5,"references":6,"seconds":48,"controls":[{"id":"background","options":[
+            {"value":"auto"},{"value":"transparent"}]}]}]}
             """
         let model = try #require(try CloudCatalog.read(Data(json.utf8)).model)
-        #expect(model.sizes.map(\.counts) == [1, 2, 4] && model.sizes.map(\.seconds) == [11, 15, 23])
-        #expect(model.sizes.map(\.takesCutout) == [true, true, false])
+        #expect(model.id == "standard" && model.sizes.map(\.size) == [.oneK, .twoK, .fourK, .max])
+        #expect(model.sizes.map(\.counts) == [1, 2, 4, 5] && model.sizes.map(\.seconds) == [11, 15, 23, 48])
+        #expect(model.sizes.map(\.takesCutout) == [true, true, false, true])
         #expect(model.aspects == [.square, .screen] && model.references == 6)
         #expect(try !CloudCatalog.read(Data(#"{"models":[]}"#.utf8)).isOffered)
+        let alone = try CloudCatalog.read(Data(#"{"models":[{"id":"max","price":5}]}"#.utf8))
+        #expect(!alone.isOffered, "Max stands beside the ordinary sizes and never in their place")
     }
 
     @Test("The standing is read whole, with dates as fine as the server writes them")
@@ -99,7 +109,10 @@ struct CloudWireTests {
             """
         let standing = try #require(try CloudStanding.read(Data(json.utf8)))
         #expect(standing.left == 34 && standing.plan?.nextAt != nil && standing.freeLeft == nil && standing.hasAgreed)
-        #expect(CloudWords.left(standing).contains("34"))
+        #expect(CloudWords.left(standing).contains("34") && !standing.maxFree)
+        let new = try CloudStanding.read(
+            Data(#"{"pictures":{"open":true,"balance":5,"free":5,"welcome":"given","max_free":true}}"#.utf8))
+        #expect(new?.maxFree == true && new?.freeLeft == 5)
         #expect(try CloudStanding.read(Data(#"{"balance":3,"currency":"credits"}"#.utf8)) == nil)
     }
 

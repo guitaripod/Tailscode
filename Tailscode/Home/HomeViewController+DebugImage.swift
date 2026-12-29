@@ -10,7 +10,8 @@
         /// from the one before it. `TAILSCODE_IMAGE_QUEUE` sends every line at once, so the later ones wait
         /// their turn in view. `TAILSCODE_CLOUD` has the cloud stand as somebody who is `new`, `free`, `pro`,
         /// `none`, `closed`, `shut` or `full` finds it, and `TAILSCODE_CLOUD_PAGE` opens one of its pages over the
-        /// studio: `consent`, `balance`, `report`, `delete` or the `menu` that says who paints.
+        /// studio: `consent`, `balance`, `report`, `delete`, the `menu` that says who paints, the `sizes` or
+        /// the `writer` who writes a brief out.
         func openImageForVerification() {
             let environment = ProcessInfo.processInfo.environment
             environment["TAILSCODE_CLOUD"].flatMap { CloudDemo.standing(named: $0) }.map { CloudDesk.shared.pose($0) }

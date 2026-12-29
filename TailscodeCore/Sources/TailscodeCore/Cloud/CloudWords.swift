@@ -64,6 +64,7 @@ public enum CloudWords {
     /// What Generate says under its title: what the press counts as, and where there is width of how many. Where
     /// it takes more than there is, only how many are left.
     public static func uses(_ count: Int, of left: Int? = nil) -> String {
+        guard count > 0 else { return Localized.text("free once") }
         guard let left else { return Localized.text("uses %@", "\(count)") }
         guard left >= count else { return Localized.text("%@ left", "\(left)") }
         return Localized.text("uses %@ of %@", "\(count)", "\(left)")
@@ -91,6 +92,12 @@ public enum CloudWords {
     public static func cost(_ count: Int, of left: Int?, seconds: TimeInterval?) -> String {
         guard let seconds else { return uses(count, of: left) }
         return Localized.text("%@ · %@", uses(count, of: left), takes(seconds))
+    }
+
+    /// The line under a size in the menu of sizes. Max says what it is, because its name does not.
+    public static func sizeLine(_ size: CloudCatalog.Size, uses count: Int) -> String {
+        let cost = cost(count, of: nil, seconds: size.seconds)
+        return size.size == .max ? Localized.text("%@ · %@", Localized.text("best quality"), cost) : cost
     }
 
     public static var paintingButton: String { Localized.text("Painting") }
@@ -122,7 +129,9 @@ public enum CloudWords {
 extension CloudWords {
     /// *Cloud · Google · 2K · counted as 2*, in the place of the steps and the seed a machine's has.
     public static func facts(_ made: CloudMade, dimensions: String?) -> String {
-        let counted = made.counted > 1 ? Localized.text("counted as %@", "\(made.counted)") : nil
+        let counted =
+            made.counted == 0
+            ? Localized.text("not counted") : made.counted > 1 ? Localized.text("counted as %@", "\(made.counted)") : nil
         return [name, made.maker.isEmpty ? nil : made.maker, made.size.rawValue, dimensions, counted]
             .compactMap { $0 }.joined(separator: " · ")
     }
@@ -149,6 +158,20 @@ extension CloudWords {
     public static func several(_ number: Int, uses count: Int) -> String {
         Localized.text("%@ more like this · uses %@", "\(number)", "\(count)")
     }
+
+    /// The one free picture in Max, offered under a picture the cloud has just made.
+    public static var tryMax: String { Localized.text("Try Max Free") }
+
+    public static var tryMaxHint: String {
+        Localized.text("The same words, painted by the best model there is. The first one costs nothing.")
+    }
+
+    /// The same words painted again in Max, once that is counted.
+    public static func again(inMax count: Int) -> String {
+        count == 0 ? tryMax : Localized.text("The Same in Max · uses %@", "\(count)")
+    }
+
+    public static let maxSymbol = "star"
 }
 
 /// The page that names what leaves the network, shown once before the first picture does. The words belong to
@@ -172,7 +195,7 @@ extension CloudWords {
                 symbol: "square.and.arrow.up",
                 title: Localized.text("Your words and the pictures you attach"),
                 detail: Localized.text(
-                    "go through Midgar, who makes Tailscode. OpenAI checks them and Google paints, or OpenAI if Google is down.")),
+                    "go through Midgar, who makes Tailscode. OpenAI checks them, and Google or OpenAI paints.")),
             Fact(
                 symbol: "nosign", title: Localized.text("Not used for training"),
                 detail: Localized.text(

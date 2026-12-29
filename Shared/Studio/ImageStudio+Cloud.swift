@@ -55,7 +55,8 @@ extension ImageStudio {
 
     /// What the next press counts as, or nil where nothing is counted.
     func cost(count: Int = 1) -> (uses: Int, left: Int?)? {
-        slot.cloudCount.map { ($0 * max(1, count), CloudDesk.shared.standing?.left) }
+        guard slot.paintsInCloud, let size = slot.cloud else { return nil }
+        return (CloudDesk.shared.takes(size, count: max(1, count)), CloudDesk.shared.standing?.left)
     }
 
     /// Whether sending is anybody's to refuse for want of Pro. The cloud's pictures are counted instead.
@@ -106,10 +107,19 @@ extension ImageStudio {
     func sendToCloud(_ ask: ImageGenAsk, seeds: [UInt64], fromBrief: Bool) {
         if let refusal = Self.beyondReach(ask) { return turnDown(ask, seeds, refusal) }
         whenAllowed(ask, count: seeds.count) { [weak self] ask in
+            let wasFree = ask.cloud == .max && CloudDesk.shared.maxIsFree
             self?.join(ask, seeds: seeds, on: .cloud, fromBrief: fromBrief)
+            if wasFree { self?.stepBackFromMax() }
         } otherwise: { [weak self] refusal in
             self?.turnDown(ask, seeds, refusal)
         }
+    }
+
+    /// Puts the brief back to an ordinary size once the free picture in Max is on its way, so that nobody spends
+    /// five on the next one without having chosen to.
+    private func stepBackFromMax() {
+        guard slot.cloud == .max else { return }
+        choose(cloud: .oneK)
     }
 
     /// More than the cloud reads, which is said before anything leaves.
@@ -134,7 +144,7 @@ extension ImageStudio {
         otherwise: @escaping @MainActor (CloudRefusal) -> Void
     ) {
         guard asking == nil, let size = ask.cloud else { return }
-        let needs = (CloudDesk.shared.model?.counts(size) ?? 1) * max(1, count)
+        let needs = CloudDesk.shared.takes(size, count: max(1, count))
         let again: @MainActor () -> Void = { [weak self] in
             self?.whenAllowed(ask, count: count, go, otherwise: otherwise)
         }
@@ -259,13 +269,26 @@ extension ImageStudio {
     /// What asking for a picture again is called where that is counted: the row says what it takes before it is
     /// pressed. Nil for a picture a computer makes again for nothing.
     func title(of action: ImageGenAction, on exhibit: ImageGenExhibit) -> String? {
-        guard let made = exhibit.cloud, let model = CloudDesk.shared.model else { return nil }
-        let each = model.counts(made.size)
+        guard let made = exhibit.cloud, CloudDesk.shared.model != nil else { return nil }
+        let several = ImageGenAction.severalCount
         switch action {
-        case .again: return CloudWords.again(uses: each)
-        case .several: return CloudWords.several(ImageGenAction.severalCount, uses: each * ImageGenAction.severalCount)
+        case .again: return CloudWords.again(uses: CloudDesk.shared.takes(made.size))
+        case .several: return CloudWords.several(several, uses: CloudDesk.shared.takes(made.size, count: several))
         default: return nil
         }
+    }
+
+    /// What asking for a cloud picture's words once more in Max is called, with what that takes. Nil where there is
+    /// nothing better to ask for, and for a computer's picture, which nothing here says a word against.
+    func maxTitle(of exhibit: ImageGenExhibit) -> String? {
+        guard let made = exhibit.cloud, made.size != .max, CloudDesk.shared.model?.size(.max) != nil, hasWords(exhibit)
+        else { return nil }
+        return CloudWords.again(inMax: CloudDesk.shared.takes(.max))
+    }
+
+    /// Whether that leads the row under the picture, which it does while it costs nothing.
+    func offersFreeMax(of exhibit: ImageGenExhibit) -> Bool {
+        maxTitle(of: exhibit) != nil && CloudDesk.shared.maxIsFree
     }
 
     /// Reads the shelf's page again: one landed, or was taken away.

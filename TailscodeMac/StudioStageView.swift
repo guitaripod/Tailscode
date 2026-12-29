@@ -522,18 +522,24 @@ extension StudioStageView {
         return parts
     }
 
+    /// The one thing to try next, where there is one: a first picture's change, or the free picture in Max.
+    private func leadingVerb(on exhibit: ImageGenExhibit) -> StudioStageVerb? {
+        if let change = studio.firstChange(of: exhibit) { return .change(change) }
+        return studio.offersFreeMax(of: exhibit) ? .freeMax : nil
+    }
+
     private func updateCapsule() {
         let verbs: [StudioStageVerb]
-        let change = state.isWorking ? nil : studio.desk.exhibit.flatMap(studio.firstChange(of:))
+        let lead = state.isWorking ? nil : studio.desk.exhibit.flatMap(leadingVerb)
         switch state {
         case .empty, .drafting: verbs = []
         case .waiting, .painting, .finishing:
             verbs = StudioVerbs.working(
                 canStop: job?.canStop != false, out: studio.desk.out.filter(\.canStop).count)
         case .done, .failed, .refused:
-            verbs = studio.desk.exhibit.map { StudioVerbs.faces(hasWords: studio.hasWords($0), change: change) } ?? []
+            verbs = studio.desk.exhibit.map { StudioVerbs.faces(hasWords: studio.hasWords($0), lead: lead) } ?? []
         }
-        capsule.primaryID = state.isWorking ? "" : change == nil ? ImageGenAction.reference.rawValue : StudioStageVerb.changeID
+        capsule.primaryID = state.isWorking ? "" : lead?.id ?? ImageGenAction.reference.rawValue
         capsule.show(verbs)
         capsule.isHidden = verbs.isEmpty
         capsule.setAccessibilityElement(!verbs.isEmpty)

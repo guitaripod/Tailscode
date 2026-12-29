@@ -38,15 +38,18 @@ public struct CloudStanding: Sendable, Equatable, Codable {
 
     public let open: Bool
     /// The pictures that are nobody's plan: bought ones, the ones to start with, the ones a single payment brings.
-    public let balance: Int
+    public internal(set) var balance: Int
     /// How many of those were bought in packs, which are spent last.
-    public let bought: Int
-    public let plan: Plan?
+    public internal(set) var bought: Int
+    public internal(set) var plan: Plan?
     /// How many somebody new gets once.
     public let free: Int
     /// What came of those: `given`, `none`, or `open` while Apple has not vouched for the device.
     public let welcome: String
-    public let consent: Int
+    /// Whether the one free picture in Max is still to be had. It stands beside the pictures to start with and takes
+    /// none of them.
+    public internal(set) var maxFree: Bool
+    public internal(set) var consent: Int
     public let consentAsked: Int
     public let closed: Closing?
     /// Until when the day's money is spent, for somebody who has what this person has.
@@ -56,7 +59,7 @@ public struct CloudStanding: Sendable, Equatable, Codable {
 
     public init(
         open: Bool = true, balance: Int = 0, bought: Int = 0, plan: Plan? = nil, free: Int = 5,
-        welcome: String = "given", consent: Int = 0, consentAsked: Int = CloudConsent.version,
+        welcome: String = "given", maxFree: Bool = false, consent: Int = 0, consentAsked: Int = CloudConsent.version,
         closed: Closing? = nil, fullUntil: Date? = nil, packs: Bool = true
     ) {
         self.open = open
@@ -65,6 +68,7 @@ public struct CloudStanding: Sendable, Equatable, Codable {
         self.plan = plan
         self.free = free
         self.welcome = welcome
+        self.maxFree = maxFree
         self.consent = consent
         self.consentAsked = consentAsked
         self.closed = closed
@@ -74,6 +78,7 @@ public struct CloudStanding: Sendable, Equatable, Codable {
 
     private enum CodingKeys: String, CodingKey {
         case open, balance, bought, plan, free, welcome, consent, closed, packs
+        case maxFree = "max_free"
         case consentAsked = "consent_asked"
         case fullUntil = "full_until"
     }
@@ -87,6 +92,7 @@ public struct CloudStanding: Sendable, Equatable, Codable {
             plan: try values.decodeIfPresent(Plan.self, forKey: .plan),
             free: try values.decodeIfPresent(Int.self, forKey: .free) ?? 0,
             welcome: try values.decodeIfPresent(String.self, forKey: .welcome) ?? "none",
+            maxFree: try values.decodeIfPresent(Bool.self, forKey: .maxFree) ?? false,
             consent: try values.decodeIfPresent(Int.self, forKey: .consent) ?? 0,
             consentAsked: try values.decodeIfPresent(Int.self, forKey: .consentAsked) ?? 0,
             closed: try values.decodeIfPresent(Closing.self, forKey: .closed),
@@ -114,6 +120,13 @@ public struct CloudStanding: Sendable, Equatable, Codable {
     }
 
     public var hasAgreed: Bool { consent >= consentAsked }
+
+    /// What a press takes of what is left. The first picture in Max takes nothing while the free one is to be had.
+    ///
+    /// - Parameter each: what one of this size counts as.
+    public func takes(_ size: CloudSize, each: Int, count: Int = 1) -> Int {
+        each * max(0, count - (size == .max && maxFree ? 1 : 0))
+    }
 }
 
 /// What a person agrees to before the first picture leaves their network. The server keeps the answer with its

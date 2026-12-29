@@ -50,6 +50,18 @@ struct CloudGateTests {
         #expect(standing(balance: 3, plan: .init(left: 20, cap: 60, monthly: 20)).left == 23)
     }
 
+    @Test("The first picture in Max takes nothing, and only that one")
+    func max() {
+        let new = CloudStanding(balance: 5, maxFree: true)
+        #expect(new.takes(.max, each: 5) == 0 && new.takes(.max, each: 5, count: 4) == 15)
+        #expect(new.takes(.fourK, each: 4) == 4, "the free one is no other size's")
+        #expect(new.withoutFreeMax.takes(.max, each: 5) == 5 && new.withoutFreeMax.left == 5)
+        #expect(CloudGate.answer(for: 0, standing: CloudStanding(balance: 0, maxFree: true, consent: 1), now: now) == .paint)
+        #expect(CloudWords.uses(0, of: 4) == CloudWords.uses(0) && CloudWords.uses(5, of: 4) == "4 left")
+        #expect(CloudWords.rows(new).map(\.title) == ["5 free to start with", "1 in Max, free"])
+        #expect(CloudWords.again(inMax: 0) == CloudWords.tryMax && CloudWords.again(inMax: 5).contains("5"))
+    }
+
     @Test("The balance page names every source in the order it is spent, and says when more comes")
     func rows() {
         let day = now.addingTimeInterval(86_400 * 3)
@@ -73,11 +85,12 @@ struct CloudSlotTests {
         var slot = ImageGenSlot(endpoint: ImageGenEndpoint(host: "studio-pc"), engine: .quality)
         slot.setCloud(.twoK, model: model)
         #expect(slot.paintsInCloud && slot.value(of: .engine) == CloudWords.name && slot.value(of: .size) == "2K")
-        #expect(slot.cloudCount == 2)
         #expect(!slot.applies(.detail) && !slot.negativeApplies && !slot.seedApplies)
         #expect(slot.referenceLimit == model.references)
         slot.advance(.size)
         #expect(slot.cloud == .fourK)
+        slot.advance(.size)
+        #expect(slot.cloud == .max && slot.value(of: .size) == "Max")
         slot.advance(.engine)
         #expect(!slot.paintsInCloud && slot.engine == .quality, "walking the engines leaves the cloud where it was entered from")
         for _ in ImageGenEngine.allCases { slot.advance(.engine) }
@@ -88,7 +101,7 @@ struct CloudSlotTests {
     func dark() {
         var slot = ImageGenSlot(endpoint: ImageGenEndpoint(host: "studio-pc"))
         slot.cloud = .oneK
-        #expect(!slot.paintsInCloud && slot.cloudCount == nil && slot.value(of: .engine) == slot.engine.short)
+        #expect(!slot.paintsInCloud && slot.value(of: .engine) == slot.engine.short)
     }
 
     @Test("What is asked with Cloud chosen says so, and what a picture was made with is asked the same way again")
