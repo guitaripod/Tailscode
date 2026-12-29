@@ -48,8 +48,16 @@ A tiger drawn by hand or built out of a mesh looked like a toy next to the chara
 2. **Films** go from pose to pose (`LTX-2.5`). The gallop and the walk are filmed twice: the first film moves right and is soft, so it is slowed along its own movement, half drowned in noise and made out once more, which keeps the movement and brings back the fur.
 3. **Cutting out** (`scripts/hunt/bake.py`): hair by hair, the colours carried past their edges, its way through the film taken out and written down, and which way every bit of the fur faces (`Metric3D v2`).
 4. **Packing** (`scripts/hunt/pack.py`): only as many pictures as the movement asks for, and between any two the way every bit goes from one to the other. What is left out is made again from what is kept and measured against what was filmed.
+5. **Trimming** (`scripts/hunt/trim.py`): six tenths of every picture was empty canvas, so each is cut to its own rectangle, without the colours being read and written again, and says where that rectangle was.
 
-`TigerReel` reads one, `TigerPlay` says which two pictures a moment is between, `TigerStage` keeps just those on the GPU, and `fs_tiger` draws it along the movement at whatever rate the screen has, lit by this moon and by whatever flashes beside it. Because it carries its normals it is never a sticker: a comet that comes down on its left lights its left.
+`TigerReel` reads one, `TigerPlay` says which two pictures a moment is between, `TigerStage` keeps the last ones that were shown on one sheet on the GPU, and `fs_tiger` draws it along the movement at whatever rate the screen has, lit by this moon and by whatever flashes beside it. Because it carries its normals it is never a sticker: a comet that comes down on its left lights its left.
+
+What keeps that cheap:
+
+- A picture goes from its JPEG to the GPU as the JPEG has it: brightness and cover at full size, colours and the way the fur faces at half, where it goes next at a quarter (`tailscode_pixels_reel`). Nothing is blown up or turned into red, green and blue on the way, a square of one colour skips the transform, and the shader puts them together. Apple's own reader is no quicker at these.
+- The sheet holds about as many pictures as the gait it goes in has, so one that comes round again is still there and is not read a second time. Whichever was shown longest ago gives way (`ColosseumShelves`).
+- A tiger lower than about 130 pixels is drawn from the films of half the size, whatever window it is in.
+- The quad is only as large as the two rectangles are, the sky is a quad without the wind of the grass in it, and the painting is made as large as the screen shows it and no larger (`HuntSight.painting`).
 
 ### The war
 
@@ -93,24 +101,34 @@ A frame at 60 a second has 16.7 ms. Measured with `colosseum-render --bench 8` o
 | Small window, 338 by 44 at 3x, five | 0.12 ms | 0.40 ms | 0.12 ms | 0.40 ms |
 
 - Every hundredth frame of the hunt took under 0.94 ms at the most, and the worst of all of them 1.6.
-- The eleven films are 10.7 MB, the same films at half the size for the small window 3.6 MB, the two paintings 1.5 MB, all of it inside the binary.
+- The eleven films are 8.8 MB, the same films at half the size for the small window 3.2 MB, the two paintings 1.5 MB, all of it inside the binary.
 - In forty seconds of the small window with one, two, three, five or eight agents, two of them are closer than they are wide in under 6% of the frames (`HuntTests.apart`); opened up, one stands in front of another in under 12% (`HuntTests.openly`).
 
-On an iPhone XS, the slowest phone this is for, an optimised build:
+On an iPhone XS, the slowest phone this is for, an optimised build, five agents. The two columns were read one after the other on the evening of 2026-12-29, the new one first, both with the phone warm:
 
-| | Pictures a second | GPU a picture | The whole app, instructions a second |
-|---|---|---|---|
-| Hunt, full screen, six agents | 60, none late | 12.2 to 12.7 ms | not read |
-| Hunt, small window | 29 to 30 | 1.4 to 1.6 ms | 477 to 492 M |
-| Raid, small window | 28 to 29 | 1.1 ms | 301 to 307 M |
-| Board, small window | 24 | 0.9 ms | 286 M |
-| No window at all | | | about 223 M |
+| Full screen, 60 Hz | Before | Now |
+|---|---|---|
+| Pictures a second | 60, none late | 60, none late |
+| The whole app, instructions a second | 793 M | 237 to 251 M |
+| The whole app, cycles a second | 532 M | 340 to 382 M |
+| GPU a picture, read at 60 Hz | 12.3 ms | 8.0 to 9.1 ms |
+| GPU a picture, flat out | 3.68 ms | 2.85 to 2.94 ms |
+| The whole app in memory | 201 MB | 170 MB |
 
-- What the hunt costs over the raid in the small window is reading the tiger's pictures. It was 900 M until that window read films of half the size (`scripts/hunt/shrink.py`), at most 36 pictures a second (`TigerPlay.most`), and kept the ones that go round (`TigerReader.shelf`).
-- The Mac app was looked at on a virtual display and draws all three rooms; its frames were not timed there. Not measured: an iPad or a newer iPhone.
+| Small window, over the same app without one | Before | Now |
+|---|---|---|
+| Hunt, instructions a second | 256 M | 112 to 120 M |
+| Hunt, GPU a picture | 1.27 ms | 0.8 ms |
+| Board, instructions a second | 87 M | about 70 M |
+
+On iPads, full screen, the new build alone: an iPad Pro with an M1 at 120 Hz shows 119.6 pictures a second at 4.7 ms of GPU, the iPad mini at 60 Hz 60 at 2.2 ms.
+
+- Most of what went was reading the tiger's pictures: a minute of the small window read 1484 of them, and it is 220 to 241 now (§3).
+- A phone that says `thermal=2` holds the small window at one picture a second, so a line read then says nothing.
+- The Mac app was looked at on a virtual display and draws all three rooms; its frames were not timed there. Not measured: a newer iPhone.
 
 ## 6. Trying it
 
 - `colosseum-render --hunt --size 1200x800 --agents 5 --at 3,6,9 --out /tmp/hunt.png` draws it with nobody looking; `--glimpse --size 338x44 --scale 3` draws the small window, `--twins` makes every agent the same model, `--bench 10` times it.
 - `HuntTests` holds the small window to everybody being clear of everybody, the tiger to hitting only for what failed, and everybody to the ground there is.
-- `scripts/hunt/` made the films and the paintings, `shrink.py` in it the films at half the size; `scripts/embed-art.py` puts them in the binary.
+- `scripts/hunt/` made the films and the paintings, `trim.py` in it takes out of the films what nobody sees, `shrink.py` makes them at half the size; `scripts/embed-art.py` puts them in the binary.
