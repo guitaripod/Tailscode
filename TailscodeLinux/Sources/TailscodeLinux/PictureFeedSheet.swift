@@ -352,6 +352,7 @@ extension PictureFeedSheet {
                 gtk_box_append(ptr(widget), label)
             }
             gtk_widget_set_halign(fixed, GTK_ALIGN_START)
+            gtk_widget_set_vexpand(fixed, 0)
             gtk_box_append(ptr(widget), fixed)
         }
 
@@ -443,6 +444,7 @@ extension PictureFeedSheet {
                 if isGone {
                     let words = Gtk.label(ViewerWords.missing, css: "viewer-sub", wrap: true, selectable: false)
                     gtk_label_set_justify(op(words), GTK_JUSTIFY_CENTER)
+                    gtk_label_set_width_chars(op(words), 14)
                     gtk_label_set_max_width_chars(op(words), 14)
                     gtk_widget_set_vexpand(words, 1)
                     gtk_widget_set_halign(words, GTK_ALIGN_CENTER)
