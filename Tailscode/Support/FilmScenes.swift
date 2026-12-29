@@ -195,44 +195,31 @@ import UserNotifications
             return nil
         }
 
-        /// Two models over one question: Opus is called into a chat that a model of one's own runs, they settle it between
-        /// them, and then Opus is asked once more, picked from the list an `@` opens. The first call stands in the box when
-        /// the scene begins, and it is sent as a hand sends it, so the talk runs down from the top of the screen.
-        /// What they say is what there is to see: start it with `-tailscode.activityStyle lines` and larger type
-        /// (`-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL`).
+        /// Two models over one question: a model of one's own got it wrong, Opus is picked from the list an `@` opens and
+        /// asked whether that is right, and the two settle it between them. The question is sent as a hand sends it, so the
+        /// talk runs down from the top of the screen. What they say is what there is to see, so all of it is short and
+        /// stands until it is read: start it with `-tailscode.activityStyle lines` and larger type
+        /// (`-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXXL`).
         private func guests() async {
             let talk = FilmGuests()
             guard let chat = open(talk.backend, talk.session, on: "studio") else { return }
             await wait(1)
-            await mention(FilmGuests.call, in: chat, keystroke: 0, rest: 0)
-            await wait(1.5)
+            chat.tourClearComposer()
             await roll()
-            await wait(0.4)
-            send(from: chat)
-            await talk.say(.guest, "No. The app reads the whole photo before it draws.\n\n@gemma-4 does a small one freeze too?", after: .read)
-            talk.handOver(from: .guest)
-            await moment("answered")
-            await talk.say(.own, "It does. I was wrong about the size.\n\n@opus who fixes it, you or me?", after: .measure)
-            talk.handOver(from: .own)
-            await moment("admitted")
-            await talk.say(.guest, "@gemma-4 you do. I'll check your work.")
-            talk.handOver(from: .guest)
-            await talk.say(.own, "Done. It loads in the background now.\n\n@opus how does it look?", after: .fix)
-            talk.handOver(from: .own)
-            await moment("fixed")
-            await talk.say(.guest, "Good. It opens at once, and the tests pass.", after: .test)
-            talk.rest()
-            await moment("settled")
-            await wait(0.5)
-            await mention(FilmGuests.again, in: chat, keystroke: 0.03, rest: 0.5)
-            await wait(0.6)
+            await wait(1.2)
+            await mention(FilmGuests.call, in: chat, keystroke: 0.06, rest: 0.6)
+            await wait(1)
             send(from: chat)
             await moment("called")
-            await talk.say(.guest, "Very. It was wrong once, and it said so itself.\n\n@gemma-4 good work.")
+            await talk.say(.guest, "No. It reads the whole photo before it draws.\n\n@gemma-4 try a small one.", after: .read)
             talk.handOver(from: .guest)
-            await talk.say(.own, "Thanks. Bring me the next one.")
+            await moment("answered")
+            await talk.say(.own, "Same freeze. I was wrong.\n\n@opus can you fix it?", after: .measure)
+            talk.handOver(from: .own)
+            await moment("admitted")
+            await talk.say(.guest, "Fixed. Photos open at once.", after: .fix, .test)
             talk.rest()
-            await wait(2)
+            await wait(3)
         }
 
         /// Types an `@` and the start of Opus' name, takes it from the list, and types `words` after it.

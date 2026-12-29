@@ -21,9 +21,8 @@ import TailscodeCore
             let output: String
         }
 
-        static let ask = "The app freezes when I open a photo. Why?"
-        static let call = "Gemma says my photos are too big. Right?"
-        static let again = "was Gemma any good?"
+        static let ask = "Why does my app freeze on photos?"
+        static let call = "is that right?"
 
         private static let folder = "/Users/demo/dev/albums"
         private static let own = "ollama/gemma4:27b"
@@ -61,32 +60,38 @@ import TailscodeCore
             [
                 asked("asked", ask, at: Date().addingTimeInterval(-60)),
                 message("first", .own, streaming: false, parts: [
-                    MessagePart(id: "words", kind: .text("Your photos are too big. Make them all smaller and it will stop."))
+                    MessagePart(id: "words", kind: .text("Your photos are too big."))
                 ]),
             ].map { MockScriptStep(.messageUpserted($0, replaceParts: true), delay: .zero) } + [MockScriptStep(.status(.idle), delay: .zero)]
         }
 
-        /// One turn as it streams: what is done first, then the words at a pace that can be read along.
-        func say(_ voice: Voice, _ words: String, after step: Step? = nil) async {
+        /// One turn as it streams: what is done first, then the words, each paragraph standing until somebody who sees it
+        /// for the first time has read it.
+        func say(_ voice: Voice, _ words: String, after steps: Step...) async {
             said += 1
             let id = "said-\(said)"
             await pause(0.25)
             backend.say(.messageUpserted(Self.message(id, voice, streaming: true, parts: []), replaceParts: true), in: session.id)
             backend.say(.status(.running), in: session.id)
             await pause(0.3)
-            if let step {
+            for step in steps {
                 put(step, .running, in: id)
-                await pause(0.75)
+                await pause(1)
                 put(step, .completed, in: id)
                 await pause(0.15)
             }
             backend.say(.partUpserted(messageID: id, MessagePart(id: "words", kind: .text(""))), in: session.id)
-            for word in words.split(separator: " ", omittingEmptySubsequences: false) {
-                backend.say(.partTextDelta(messageID: id, partID: "words", delta: "\(word) "), in: session.id)
-                await pause(word.contains("\n") ? 0.5 : 0.075)
+            for (number, paragraph) in words.components(separatedBy: "\n\n").enumerated() {
+                if number > 0 { backend.say(.partTextDelta(messageID: id, partID: "words", delta: "\n\n"), in: session.id) }
+                let spoken = paragraph.split(separator: " ")
+                for word in spoken {
+                    backend.say(.partTextDelta(messageID: id, partID: "words", delta: "\(word) "), in: session.id)
+                    await pause(0.09)
+                }
+                await pause(0.6 + 0.2 * Double(spoken.count))
             }
             backend.say(.messageUpserted(Self.message(id, voice, streaming: false, parts: []), replaceParts: false), in: session.id)
-            await pause(0.4)
+            await pause(0.2)
         }
 
         /// The word goes from `voice` to the other one.
@@ -107,9 +112,9 @@ import TailscodeCore
 
         private func put(_ step: Step, _ status: ToolStatus, in id: String) {
             let call = ToolCall(
-                id: "\(id)-tool", name: step.tool, status: status, input: .object(step.input), output: status == .completed ? step.output : nil,
+                id: "\(id)-\(step.tool)", name: step.tool, status: status, input: .object(step.input), output: status == .completed ? step.output : nil,
                 title: step.title)
-            backend.say(.partUpserted(messageID: id, MessagePart(id: "step", kind: .tool(call))), in: session.id)
+            backend.say(.partUpserted(messageID: id, MessagePart(id: step.tool, kind: .tool(call))), in: session.id)
         }
 
         private func pause(_ seconds: Double) async {
