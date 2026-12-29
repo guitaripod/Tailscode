@@ -379,9 +379,16 @@ final class UpdateCardView: @unchecked Sendable {
         for action in actions { gtk_box_append(ptr(actionsBox), buildActionButton(action)) }
     }
 
+    /// Restart now is drawn as a button although it is not the card's main press: flat, it read as
+    /// one more step in the list right above it, and it is the only way past a wait that never ends.
+    private static func style(of action: UpdateCard.Action) -> [String] {
+        if action.prominent { return ["suggested-action"] }
+        if case .restartNow = action.kind { return [] }
+        return ["flat"]
+    }
+
     private func buildActionButton(_ action: UpdateCard.Action) -> UnsafeMutablePointer<GtkWidget> {
-        let css = action.prominent ? ["suggested-action"] : ["flat"]
-        let button = Gtk.button(action.title, css: css) { [weak self] in
+        let button = Gtk.button(action.title, css: Self.style(of: action)) { [weak self] in
             self?.onAction?(action)
         }
         gtk_widget_set_sensitive(button, action.enabled ? 1 : 0)
