@@ -5,7 +5,7 @@ import Foundation
 import TailscodeCore
 
 /// The pictures an agent made, as one grid of small tiles rather than a poster and a caption each:
-/// a turn that looked at sixteen screenshots spends one picture's height on them, spread across
+/// a turn that looked at sixteen screenshots spends a tile's height on them, spread across
 /// whatever width the transcript has, and a chip in the last tile's corner counts the ones the grid
 /// could not draw. Every tile is its own press — it opens the conversation's gallery on that picture,
 /// where every picture can be paged through, zoomed and saved — and a tile under the pointer steps
@@ -79,7 +79,7 @@ enum PictureGalleryView {
             let side = PictureGalleryLayout.side(metrics: metrics, width: room)
             let next = PictureGalleryLayout.grid(
                 count: pictures.count, side: side, available: room,
-                shape: pictures.count == 1 ? shape(of: pictures[0]) : nil,
+                shape: pictures.count == 1 ? context.shape(forKey: pictures[0].key) : nil,
                 maxWidth: ImagePreview.deskWidth)
             let snapped = next.snapped()
             guard snapped != arrangement || placed.isEmpty else { return }
@@ -183,12 +183,6 @@ enum PictureGalleryView {
             var natural: Int32 = 0
             gtk_widget_measure(label, GTK_ORIENTATION_HORIZONTAL, -1, nil, &natural, nil, nil)
             return Double(natural)
-        }
-
-        /// Width over height of a picture whose pixels have landed; nil while it is on its way.
-        private func shape(of picture: TranscriptRow.GalleryPicture) -> Double? {
-            guard let size = context.dimensions(forKey: picture.key), size.1 > 0 else { return nil }
-            return Double(size.0) / Double(size.1)
         }
     }
 }

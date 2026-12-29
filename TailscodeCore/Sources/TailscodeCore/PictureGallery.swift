@@ -10,10 +10,11 @@ import Foundation
 /// views at the rectangles it is handed and asks again when its width changes.
 ///
 /// The contract every client draws, in one place:
-/// - A lone picture is one tile as tall as `side` and as wide as its own shape asks
-///   (`PictureShape`) and the row allows, flush left. It is fitted whole inside that tile, so it is
-///   letterboxed only when its shape is wider than the row can hold at that height; it is never
-///   cropped, and the block is `side` tall whatever the picture turns out to be.
+/// - A lone picture is one tile of its own shape, flush left: as tall as `side`, or as wide as the
+///   row allows and only as tall as that makes it, so nothing around it is left empty. It is never
+///   cropped, and only a sliver too thin to press is given air (`smallestLoneTile`). Until its
+///   shape is known the tile stands at `PictureShape.placeholderAspect`, so a client remembers the
+///   shapes it has seen and measures the row again when a new one lands.
 /// - Two pictures or more are one row of squares `stripSide(for:)` tall, `stripGap` apart, flush
 ///   left, as many as the row holds (never more than `maximumColumns`). The block is that one tile
 ///   tall, so a turn's pictures cost a line or two of text, not a picture.
@@ -108,6 +109,9 @@ public enum PictureGalleryLayout: Sendable {
     /// picture and its own press.
     public static let stripGap: Double = 6
 
+    /// The least a lone picture's tile is either way, which is what a finger can press.
+    public static let smallestLoneTile: Double = 44
+
     /// How tall a strip of several pictures is as a share of the block a lone picture gets.
     public static let stripShare = 0.4
 
@@ -130,7 +134,7 @@ public enum PictureGalleryLayout: Sendable {
     ///
     /// A lone picture keeps its own shape instead of being cropped (one screenshot squared would
     /// hide most of what it is) and is given `maxWidth` to spread into, which is the row's own
-    /// width. Several pictures are one row of `stripSide(for:)` squares, as many as fit, and the
+    /// width; one wider than that is as much shorter as its shape asks. Several pictures are one row of `stripSide(for:)` squares, as many as fit, and the
     /// last one's corner counts the rest.
     public static func grid(
         count: Int, side: Double, available: Double = 0, gap: Double = stripGap,
@@ -139,9 +143,12 @@ public enum PictureGalleryLayout: Sendable {
         guard count > 0, side > 0 else { return .empty }
         guard count > 1 else {
             let room = max(side, maxWidth ?? side)
-            let width = min(room, side * PictureShape.shape(of: shape))
+            let known = shape.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? PictureShape.placeholderAspect
+            let least = min(side, smallestLoneTile)
+            let width = max(least, min(room, side * known))
+            let height = max(least, min(side, room / known))
             return Arrangement(
-                tiles: [Tile(index: 0, x: 0, y: 0, width: width, height: side)], hidden: 0)
+                tiles: [Tile(index: 0, x: 0, y: 0, width: width, height: height)], hidden: 0)
         }
         let tile = stripSide(for: side)
         let room = available > 0 ? available : tile

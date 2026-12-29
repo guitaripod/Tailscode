@@ -437,6 +437,7 @@ extension ChatViewController {
                 withReuseIdentifier: PictureGalleryCell.reuseID, for: indexPath)
                 as! PictureGalleryCell
             cell.delegate = self
+            cell.onResized = { [weak self] in self?.remeasureRow(row.id) }
             cell.configure(files: files, backend: viewModel.backend)
             return cell
         case .videos(let files):

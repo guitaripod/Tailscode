@@ -78,8 +78,8 @@ enum PictureGalleryRowView {
         override var canBecomeKeyView: Bool { NSApp.isFullKeyboardAccessEnabled }
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-        /// One picture tall, whatever the width: the tiles fold into a second row rather than
-        /// growing the block, so a gallery never pushes the answer further down the page.
+        /// One tile tall, whatever the width, so a gallery never pushes the answer further down the
+        /// page than a picture. A lone picture is as tall as its own shape asks.
         override var intrinsicContentSize: NSSize {
             let width = bounds.width > 1 ? bounds.width : CGFloat(ImagePreview.deskWidth)
             return NSSize(width: NSView.noIntrinsicMetric, height: ladder(at: width).height)
@@ -110,8 +110,8 @@ enum PictureGalleryRowView {
                 available: Double(width),
                 shape: pictures.count == 1
                     ? pictures.first.flatMap { picture in
-                        ImageStore.shared.entry(forKey: picture.key).map {
-                            Double($0.pixelWidth) / Double(max(1, $0.pixelHeight))
+                        ImageStore.shared.shape(forKey: picture.key).map {
+                            Double($0.width) / Double(max(1, $0.height))
                         }
                     } : nil,
                 maxWidth: ImagePreview.deskWidth)

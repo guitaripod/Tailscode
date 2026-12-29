@@ -83,15 +83,16 @@ final class ImageStore {
         onStored?(key)
     }
 
-    /// The pixel size of a picture whose bytes are in hand but not yet decoded — one just sent —
-    /// so its row is laid out at its own shape from the first frame instead of a placeholder's.
+    /// The pixel size of a picture whose bytes are in hand but not yet decoded, one just sent, or
+    /// of one decoded before and let go of since, so its row is laid out at its own shape from the
+    /// first frame instead of a placeholder's.
     func shape(forKey key: String) -> CGSize? {
         shapes[key]
     }
 
     func store(shape: CGSize, forKey key: String) {
         shapes[key] = shape
-        while shapes.count > 64, let first = shapes.keys.first { shapes.removeValue(forKey: first) }
+        while shapes.count > 512, let first = shapes.keys.first { shapes.removeValue(forKey: first) }
     }
 
     /// The pixel size written in a picture's header, read without decoding it.
@@ -135,6 +136,7 @@ final class ImageStore {
     func store(_ entry: DecodedImage, forKey key: String) {
         heldBytes += entry.cost - (entries[key]?.cost ?? 0)
         entries[key] = entry
+        store(shape: CGSize(width: entry.pixelWidth, height: entry.pixelHeight), forKey: key)
         onStored?(key)
         order.removeAll { $0 == key }
         order.append(key)

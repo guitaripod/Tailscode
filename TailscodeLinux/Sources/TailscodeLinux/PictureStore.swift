@@ -71,6 +71,10 @@ final class PictureStore: @unchecked Sendable {
     }
 
     private var entries: [String: Entry] = [:]
+    /// Width over height of the pictures seen, kept after their pixels are shed so a row built
+    /// again stands at the picture's own shape from its first frame.
+    private var shapes: [String: Double] = [:]
+    private static let mostShapes = 512
     private var clock: UInt64 = 0
     private var inFlight: Set<String> = []
     private var failures: [String: Failure] = [:]
@@ -154,6 +158,8 @@ final class PictureStore: @unchecked Sendable {
 
     func dimensions(forKey key: String) -> (Int32, Int32)? { entries[key]?.dimensions }
 
+    func shape(forKey key: String) -> Double? { shapes[key] }
+
     /// Takes a decoded preview in, replacing any earlier one, and tells every transcript that
     /// asked. Failure memory for the key is cleared: it arrived.
     func store(_ preview: DecodedPreview, forKey key: String) {
@@ -165,6 +171,10 @@ final class PictureStore: @unchecked Sendable {
             bits: preview.bits, dimensions: (preview.width, preview.height), bytes: bytes, used: clock,
             touched: Self.uptime)
         cachedBytes += bytes
+        if preview.width > 0, preview.height > 0 {
+            if shapes.count >= Self.mostShapes { shapes.removeAll(keepingCapacity: true) }
+            shapes[key] = Double(preview.width) / Double(preview.height)
+        }
         inFlight.remove(key)
         failures[key] = nil
         gone.remove(key)

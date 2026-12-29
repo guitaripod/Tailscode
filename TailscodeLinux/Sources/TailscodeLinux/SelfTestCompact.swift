@@ -69,11 +69,12 @@ extension SelfTest {
         guard Gtk.hasDisplay else { return checks }
         try checkRailWidgets(expect)
         try checkTextureCache(expect)
+        try checkLonePicture(expect)
         try checkDecodeGate(expect)
         return checks
     }
 
-    private static let tinyPicture = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGM8oaHBgA0wYRUdtBIA4DgBKJ8lCQoAAAAASUVORK5CYII="
+    static let tinyPicture = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGM8oaHBgA0wYRUdtBIA4DgBKJ8lCQoAAAAASUVORK5CYII="
 
     /// The device-wide picture store sheds the picture drawn longest ago and never one a widget is
     /// showing, is shared by every transcript, gives relief when asked, remembers a failure, and

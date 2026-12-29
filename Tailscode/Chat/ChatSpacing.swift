@@ -213,6 +213,9 @@ enum ChatSpacing {
             expect(
                 lone.height == side && abs(lone.width / lone.height - 1.6) < 0.001,
                 "a lone picture keeps its shape at the block's height: \(lone.width) x \(lone.height)")
+            let banner = PictureGalleryLayout.grid(
+                count: 1, side: side, available: 370, shape: 5, maxWidth: 370)
+            expect(banner.height == 74, "a wide picture's row is no taller than the picture: \(banner.height)")
             let crowded = PictureGalleryLayout.grid(count: 40, side: side, available: 370)
             let chip = crowded.tiles.last.map { PictureGalleryLayout.badge(on: $0, textWidth: 28) }
             expect(

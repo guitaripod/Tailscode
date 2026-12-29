@@ -8,7 +8,7 @@ import Testing
     private let comfortable = ChatMetrics.metrics(for: .comfortable, input: .touch)
 
     @Test func aLonePictureFillsTheSquare() {
-        let tiles = PictureGalleryLayout.grid(count: 1, side: 180).tiles
+        let tiles = PictureGalleryLayout.grid(count: 1, side: 180, shape: 1).tiles
         #expect(tiles == [PictureGalleryLayout.Tile(index: 0, x: 0, y: 0, width: 180, height: 180)])
     }
 
@@ -20,8 +20,11 @@ import Testing
         let panorama = PictureGalleryLayout.grid(
             count: 1, side: 180, shape: 6, maxWidth: 340).tiles
         #expect(panorama[0].width == 340, "a panorama stops at the row's width")
-        let unknown = PictureGalleryLayout.grid(count: 1, side: 180, shape: nil).tiles
-        #expect(unknown[0].width == 180, "a picture still on its way takes the widest square")
+        #expect(abs(panorama[0].height - 340.0 / 6) < 0.001, "and is only as tall as that makes it")
+        for shape in [nil, 0, -1, Double.nan, .infinity] {
+            let unknown = PictureGalleryLayout.grid(count: 1, side: 180, shape: shape, maxWidth: 340).tiles[0]
+            #expect(abs(unknown.width / unknown.height - PictureShape.placeholderAspect) < 0.001)
+        }
     }
 
     @Test func severalPicturesAreOneRowOfSmallSquaresFlushLeft() {
@@ -42,17 +45,22 @@ import Testing
         #expect(PictureGalleryLayout.stripSide(for: 40) == 40, "never taller than the block")
     }
 
-    @Test func aLonePictureIsLetterboxedOnlyWhereItsShapeIsWiderThanTheRowHolds() {
-        let fits = PictureGalleryLayout.grid(count: 1, side: 180, shape: 1.6, maxWidth: 340).tiles[0]
-        #expect(abs(fits.width / fits.height - 1.6) < 0.001, "the tile takes the picture's own shape")
-        let cramped = PictureGalleryLayout.grid(count: 1, side: 180, shape: 2.4, maxWidth: 300).tiles[0]
-        #expect(cramped.width == 300 && cramped.height == 180, "the height does not move for a shape")
-        for shape in stride(from: 0.2, through: 8.0, by: 0.3) {
-            let tile = PictureGalleryLayout.grid(
-                count: 1, side: 180, shape: shape, maxWidth: 600).tiles[0]
-            #expect(tile.height == 180, "a lone picture's block is always one picture tall")
-            let wanted = min(600, 180 * PictureShape.shape(of: shape))
-            #expect(abs(tile.width - wanted) < 0.001, "shape \(shape)")
+    @Test func aLonePictureHasNoAirAroundItWhateverItsShape() {
+        for room in [340.0, 600] {
+            for shape in stride(from: 0.25, through: 7.5, by: 0.05) {
+                let tile = PictureGalleryLayout.grid(
+                    count: 1, side: 300, shape: shape, maxWidth: room).tiles[0]
+                #expect(abs(tile.width / tile.height - shape) < 0.001, "shape \(shape) in \(room)")
+                #expect(tile.width <= room + 0.001 && tile.height <= 300.001)
+                #expect(abs(tile.width - room) < 0.001 || abs(tile.height - 300) < 0.001, "as large as it can be")
+            }
+        }
+    }
+
+    @Test func aSliverStaysLargeEnoughToPress() {
+        for shape in [0.01, 40] {
+            let tile = PictureGalleryLayout.grid(count: 1, side: 300, shape: shape, maxWidth: 340).tiles[0]
+            #expect(min(tile.width, tile.height) == PictureGalleryLayout.smallestLoneTile)
         }
     }
 

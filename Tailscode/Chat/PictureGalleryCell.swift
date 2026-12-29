@@ -19,13 +19,19 @@ protocol PictureGalleryCellDelegate: AnyObject {
 /// targets here.
 ///
 /// The frames are `PictureGalleryLayout`'s and the height is the same arithmetic asked in
-/// `preferredLayoutAttributesFitting`, so the row has its height before any picture has loaded and
-/// a picture arriving never changes it: the block is always one picture tall, and a lone picture's
-/// real shape moves only its width, which the cell lays out again by itself. Tiles are made as the layout asks for them, so a group of seventeen scoped
+/// `preferredLayoutAttributesFitting`, so a strip has its height before any picture has loaded and
+/// a picture arriving never changes it. A lone picture's row is as tall as its own shape asks: a
+/// shape seen before is remembered, so coming back to it moves nothing, and a new one is said
+/// through `onResized`. Tiles are made as the layout asks for them, so a group of seventeen scoped
 /// to six on a phone loads six pictures rather than seventeen.
 final class PictureGalleryCell: UICollectionViewCell, PictureHoming {
     static let reuseID = "PictureGalleryCell"
     weak var delegate: PictureGalleryCellDelegate?
+    /// A lone picture turned out to have another shape than its row was measured for.
+    var onResized: (() -> Void)?
+    /// Width over height of the lone pictures seen, by file.
+    private static var shapes: [FileReference: Double] = [:]
+    private static let mostShapes = 512
 
     private var tiles: [PictureThumb] = []
     /// The tile a long press landed on, which is the one its menu lifts.
@@ -65,6 +71,7 @@ final class PictureGalleryCell: UICollectionViewCell, PictureHoming {
         badge = nil
         elements = []
         delegate = nil
+        onResized = nil
     }
 
     func configure(files: [FileReference], backend: any CodingAgentBackend) {
@@ -101,6 +108,7 @@ final class PictureGalleryCell: UICollectionViewCell, PictureHoming {
         let box = Self.thumbnailBox
         if let cached = store.cachedThumbnail(file, box: box) {
             tile.show(cached)
+            noteShape(of: tile)
             return
         }
         let token = loadToken
@@ -109,10 +117,26 @@ final class PictureGalleryCell: UICollectionViewCell, PictureHoming {
             guard let self, let tile, self.loadToken == token else { return }
             if let image {
                 tile.show(image)
+                self.noteShape(of: tile)
             } else {
                 tile.showFailure()
             }
             self.setNeedsLayout()
+        }
+    }
+
+    /// Remembers a lone picture's shape, and has its row measured again when it is news. Said a turn
+    /// of the run loop later, because a tile is also filled in the middle of a layout.
+    private func noteShape(of tile: PictureThumb) {
+        guard files.count == 1, let file = files.first, let aspect = tile.aspect else { return }
+        let known = Self.shapes[file]
+        guard known.map({ abs($0 - aspect) > 0.01 }) ?? true else { return }
+        if Self.shapes.count >= Self.mostShapes { Self.shapes.removeAll() }
+        Self.shapes[file] = aspect
+        let token = loadToken
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.loadToken == token else { return }
+            self.onResized?()
         }
     }
 
@@ -198,7 +222,7 @@ final class PictureGalleryCell: UICollectionViewCell, PictureHoming {
         let side = PictureGalleryLayout.side(metrics: metrics, width: Double(width))
         return PictureGalleryLayout.grid(
             count: files.count, side: side, available: Double(width),
-            shape: files.count == 1 ? PictureShape.shape(of: tiles.first?.aspect) : nil,
+            shape: files.count == 1 ? files.first.flatMap { Self.shapes[$0] } : nil,
             maxWidth: min(Double(width), Double(ImagePreview.deskWidth)))
     }
 

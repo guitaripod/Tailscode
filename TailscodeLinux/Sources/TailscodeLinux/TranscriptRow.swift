@@ -182,6 +182,7 @@ final class TranscriptContext: @unchecked Sendable {
     func texture(forKey key: String) -> UInt { pictures.texture(forKey: key) }
 
     func dimensions(forKey key: String) -> (Int32, Int32)? { pictures.dimensions(forKey: key) }
+    func shape(forKey key: String) -> Double? { pictures.shape(forKey: key) }
 
     /// Decodes `data` here and now into the store, and files the original where the gallery reads
     /// it from. For pictures that are already on this machine — the demo's — so a decode on the

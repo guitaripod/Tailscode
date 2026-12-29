@@ -263,14 +263,10 @@ extension ChatChecks {
         let loneSide = CGFloat(PictureGalleryLayout.side(metrics: ChatLayout.metrics, width: 420))
         lone.frame = NSRect(x: 0, y: 0, width: 420, height: loneSide)
         lone.layoutSubtreeIfNeeded()
+        let asked = CGFloat(min(Double(loneSide), ImagePreview.deskWidth / 2))
         try expect(
-            lone.intrinsicContentSize.height == loneSide,
-            "a lone picture is one picture tall: \(lone.intrinsicContentSize.height)")
-        let loneTile = PictureGalleryLayout.grid(
-            count: 1, side: Double(loneSide), available: 420, shape: 2, maxWidth: 420).tiles[0]
-        try expect(
-            abs(loneTile.width / loneTile.height - 2) < 0.001,
-            "a lone 2:1 picture is a 2:1 tile, fitted whole rather than cropped")
+            abs(lone.intrinsicContentSize.height - asked) < 0.5,
+            "a lone 2:1 picture's row is as tall as the picture: \(lone.intrinsicContentSize.height)")
     }
 
     static func timing(_ expect: (Bool, String) throws -> Void) throws {
