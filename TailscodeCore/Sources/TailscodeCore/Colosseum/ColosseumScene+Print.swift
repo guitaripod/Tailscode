@@ -71,22 +71,25 @@ extension ColosseumScene {
                 plate, box.midX, box.midY, box.width, box.height, color: faded(Four(0, 0, 0, 0.34), 1), a: Four(Float(7 * screen.scale), 0, 1, 0))
         case .pane:
             let near = hovered.map { $0.hasPrefix("agent|") && said.key == "pane/" + $0.dropFirst(6) } ?? false, round = Float(min(14, box.height * 0.3) * screen.scale)
-            canvas.put(plate, box.midX, box.midY, box.width, box.height, t: 0.30, color: faded(Four(0.028, 0.034, 0.052, 0.80), 1), a: Four(round, 0, 1, 0))
-            canvas.put(
-                plate, box.midX, box.midY, box.width, box.height, seed: Double(share) * (near ? 0.70 : 0.30), color: faded(ink, near ? 0.12 : 0.05),
-                a: Four(round, 0, 1, Float(screen.scale)))
+            card(plate, box, round: round, ground: faded(Four(0.028, 0.034, 0.052, 0.80), 1), gleams: 0.30, ink: faded(ink, near ? 0.12 : 0.05), edge: share * (near ? 0.70 : 0.30))
         case .chip:
             let near = hovered.map { $0.hasPrefix("chip|") && said.key == "chip/" + $0.dropFirst(5) } ?? false
             let round = Float((box.height < 40 ? box.height * 0.5 : 13) * screen.scale)
-            canvas.put(
-                plate, box.midX, box.midY, box.width, box.height, t: 0.35, color: faded(Four(0.055, 0.065, 0.095, 0.70), 1), a: Four(round, 0, 1, 0))
-            canvas.put(
-                plate, box.midX, box.midY, box.width, box.height, seed: Double(share) * (near ? 0.55 : 0.18), color: faded(ink, near ? 0.16 : 0.05),
-                a: Four(round, 0, 1, Float(screen.scale)))
+            card(plate, box, round: round, ground: faded(Four(0.055, 0.065, 0.095, 0.70), 1), gleams: 0.35, ink: faded(ink, near ? 0.16 : 0.05), edge: share * (near ? 0.55 : 0.18))
         case .button(let kind, let id): button(kind, id, said, box, plate, share)
         case .tool(let kind): tool(kind, box, plate, share)
         case .hour(let ribbon): hour(ribbon, box, plate, share)
         }
+    }
+
+    /// A card: its ground, the breath of its ink over that, and its edge in the ink, in one coat. The two over one another
+    /// are worked out here, since a card is much of the screen and every coat of it is paid for in full.
+    private mutating func card(_ shelf: ColosseumShelf, _ box: ColosseumRect, round: Float, ground: Four, gleams: Float, ink: Four, edge: Double) {
+        let shine: Float = 0.84, over = ink.w, whole = ground.w * (1 - over) + over, hue = Light(ink.x, ink.y, ink.z)
+        let light = Light(ground.x, ground.y, ground.z) * (ground.w * (1 - over) * (shine + 0.15 * gleams)) + hue * (over * shine)
+        canvas.put(
+            shelf, box.midX, box.midY, box.width, box.height, seed: edge, color: Four(hue, 0), a: Four(round, 0, -1, Float(screen.scale)),
+            b: Four(light / max(whole, 0.001), whole))
     }
 
     private mutating func bar(_ shelf: ColosseumShelf, _ box: ColosseumRect, _ color: Four, share: Double, track: Four, halo: Double) {
