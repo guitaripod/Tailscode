@@ -45,8 +45,20 @@ public struct ColosseumPicture: Sendable {
     public var pixels: ColosseumBytes
     /// Whether it is whole with these, so the smaller copies it is seen from afar through can be made.
     public var ends: Bool
+    /// Where in its rows it begins and how many pixels of them it is, for one of many pictures on a sheet, which is
+    /// seen as it is and has no smaller copies.
+    public var part: (column: Int, columns: Int)?
+    /// How many bytes a pixel has: four, or two where only a pair of numbers is told of each.
+    public var depth: Int
 
-    public init(texture: ColosseumTexture, width: Int, height: Int, row: Int, rows: Int, pixels: ColosseumBytes, ends: Bool) {
+    /// How many pixels across what is laid is.
+    public var across: Int { part?.columns ?? width }
+    /// How many bytes it is.
+    public var length: Int { across * rows * depth }
+
+    public init(
+        texture: ColosseumTexture, width: Int, height: Int, row: Int, rows: Int, pixels: ColosseumBytes, ends: Bool, part: (column: Int, columns: Int)? = nil, depth: Int = 4
+    ) {
         self.texture = texture
         self.width = width
         self.height = height
@@ -54,6 +66,8 @@ public struct ColosseumPicture: Sendable {
         self.rows = rows
         self.pixels = pixels
         self.ends = ends
+        self.part = part
+        self.depth = depth
     }
 }
 

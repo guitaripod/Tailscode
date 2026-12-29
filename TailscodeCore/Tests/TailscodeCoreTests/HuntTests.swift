@@ -155,7 +155,7 @@ struct HuntTests {
         }
         #expect(reels[.gallop].step(most: 72) == 2 && reels[.gallop].step(most: 36) == 4 && reels[.stalk].step(most: 36) == 1)
         let shot = TigerShot(clip: .gallop, index: 4), whole = try #require(reels.pixels(of: shot, isSmall: false)), half = try #require(reels.pixels(of: shot, isSmall: true))
-        #expect(half.bytes.count * 4 == whole.bytes.count && half.width * 2 == whole.width)
+        #expect(half.width < whole.width && half.width * half.height * 3 < whole.width * whole.height && whole.skin.count == whole.pelt.count * 2 && whole.pelt.count == whole.ways.count * 4)
     }
 
     @Test("films that come after the sessions did have the tiger stand among them, and after that nobody is moved")

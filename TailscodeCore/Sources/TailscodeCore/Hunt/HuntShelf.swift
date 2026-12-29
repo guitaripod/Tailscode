@@ -6,7 +6,13 @@ final class HuntShelf: @unchecked Sendable {
     /// One painting at the size it is wanted.
     struct Wanted: Hashable, Sendable {
         var name: String
-        var side: Int
+        var width: Int
+        var height: Int
+
+        /// Whether it is as good as `other` where that is asked for, and takes no more than twice the room.
+        func does(for other: Wanted) -> Bool {
+            name == other.name && width >= other.width && height >= other.height && width * height <= other.width * other.height * 2
+        }
     }
 
     private enum State {
@@ -54,7 +60,7 @@ final class HuntShelf: @unchecked Sendable {
     func isMissing(_ wanted: Wanted) -> Bool { lock.withLock { if case .missing = box.lands[wanted] { true } else { false } } }
 
     private func read(_ wanted: Wanted) {
-        let sheet = RaidPictures.read(wanted.name, side: wanted.side, of: CastArt.bytes)
+        let sheet = RaidPictures.read(wanted.name, width: wanted.width, height: wanted.height, of: CastArt.bytes)
         lock.withLock {
             guard case .asked = box.lands[wanted] else { return }
             box.lands[wanted] = sheet.map { .read($0) } ?? .missing

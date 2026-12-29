@@ -6,13 +6,15 @@ extension ColosseumShaders {
     /// to the perspective of a plain. Its `a` is where on the painting the middle of the horizon is and how many of its
     /// widths and heights a pixel is, `b` how many pixels a row goes aside for each it is under the horizon, how high the
     /// eye is, and how much of a height of the painting a pixel is under the horizon; `m.z` whether anything moves and
-    /// `m.w` how many pixels a unit is at one unit away.
+    /// `m.w` how many pixels a unit is at one unit away. What is over the horizon is drawn by itself, without the wind that
+    /// goes through the grass, and `color.g` is how much the moon lights of it.
     ///
     /// The tiger is two pictures out of a film of it, each bent part of the way to the other so that what is seen is the
     /// moment between them, and then lit by the moon it hunts under. Its `a` is half the size of what is drawn in the
-    /// tiger's own heights, where its middle is from the ground, and how much of the second picture there is; `b` how many
-    /// pixels a height is in each, across and down, less than nothing where it is turned round. The texture holds the two
-    /// under one another, and under those the ways their fur faces on the left and where they go on the right.
+    /// tiger's own heights, how high its middle is from the ground, and how much of the second picture there is, with where the
+    /// middle is across in `color.b`; `b` how many pixels a height is in each, across and down, less than nothing where it is
+    /// turned round. Both lie on one sheet, `spot` says where, and a second sheet half as wide holds the ways their fur
+    /// faces with their colours at the same places, and under all of those where they go.
     static let hunt = #"""
         float3 plain(WITH SHEET land, SHEET grit, float2 px, float4 a, float4 b, float focal, float still) {
           float2 d = px - u.bowl.xy;
@@ -26,25 +28,32 @@ extension ColosseumShaders {
           x += ((gust - 0.5) * 0.16 + (ripple - 0.5) * 0.05) * unit * near;
           float2 at = float2(a.x + x * a.z, a.y + min(d.y, 0.0) * a.w + under * b.z);
           at.x = 1.0 - abs(1.0 - abs(at.x));
-          float3 c = FINE(land, at).rgb;
+          float3 c = SAMPLE(land, at).rgb;
           return c * (1.0 + (gust - 0.48) * 0.55 * near);
+        }
+        float3 misty(WITH SHEET grit, float3 c, float2 d, float still) {
+          float band = d.y / u.screen.y;
+          float mist = exp(-band * band * 700.0) - 0.006;
+          if (mist < 0.0) { return c; }
+          float drift = cloud(grit, float2(d.x / u.screen.y * 5.0 - u.screen.w * 0.07 * still, band * 22.0 + 3.0));
+          return mix(c, float3(0.42, 0.62, 0.64), mist * smoothstep(0.30, 0.75, drift) * 0.34);
+        }
+        float4 lit(WITH SHEET around, float3 c, float2 px, float4 color) {
+          float3 light = SAMPLE(around, px / u.screen.xy).rgb;
+          c = c * (1.0 + light * 0.95) + light * 0.040;
+          float2 edge = (px / u.screen.xy * 2.0 - 1.0) * float2(0.60, 0.66);
+          return float4(c * (color.a * (1.0 - color.r * smoothstep(0.26, 1.0, dot(edge, edge)))), 1.0);
         }
         FRAG(fs_steppe)
           float3 c = plain(KIT tex0, tex2, v.px, v.a, v.b, v.m.w, v.m.z);
+          return lit(KIT tex1, misty(KIT tex2, c, v.px - u.bowl.xy, v.m.z), v.px, v.color);
+        END
+        FRAG(fs_heaven)
           float2 d = v.px - u.bowl.xy;
+          float3 c = SAMPLE(tex0, float2(v.a.x + d.x * v.a.z, v.a.y + min(d.y, 0.0) * v.a.w)).rgb;
           float2 moon = (v.px - u.mood.xy) / u.mood.z;
-          float far = dot(moon, moon);
-          float breath = 0.5 + 0.5 * sin(u.screen.w * 0.7) * v.m.z;
-          c += float3(0.30, 0.62, 0.62) * exp(-far * 0.42) * (0.10 + 0.07 * breath) * step(d.y, 0.0);
-          float band = d.y / u.screen.y;
-          float drift = cloud(tex2, float2(d.x / u.screen.y * 5.0 - u.screen.w * 0.07 * v.m.z, band * 22.0 + 3.0));
-          float mist = exp(-band * band * 700.0) * smoothstep(0.30, 0.75, drift);
-          c = mix(c, float3(0.42, 0.62, 0.64), mist * 0.34);
-          float3 light = SAMPLE(tex1, v.px / u.screen.xy).rgb;
-          c = c * (1.0 + light * 0.95) + light * 0.040;
-          float2 edge = (v.px / u.screen.xy * 2.0 - 1.0) * float2(0.60, 0.66);
-          c *= v.color.a * (1.0 - v.color.r * smoothstep(0.26, 1.0, dot(edge, edge)));
-          return float4(c, 1.0);
+          c += float3(0.30, 0.62, 0.62) * exp(-dot(moon, moon) * 0.42) * v.color.g;
+          return lit(KIT tex1, misty(KIT tex2, c, d, v.m.z), v.px, v.color);
         END
         FRAG(fs_tuft)
           float2 d = v.px - u.bowl.xy;
@@ -74,38 +83,48 @@ extension ColosseumShaders {
           float a = blades * v.color.a * smoothstep(1.0, 0.72, abs(v.uv.x)) * smoothstep(0.0, 0.10, up);
           return float4(c * a, a);
         END
-        float4 hide(SHEET film, float2 at, float row) {
-          float2 inside = smoothstep(float2(0.0), float2(2.0), at) * smoothstep(float2(0.0), float2(2.0), float2(640.0, 400.0) - at);
-          float4 c = CRISP(film, float2(at.x / 640.0, (clamp(at.y, 0.5, 399.5) + row * 400.0) / 1200.0));
-          return float4(c.rgb * c.rgb, 1.0) * (c.a * inside.x * inside.y);
+        float2 hide(SHEET film, float2 at, float4 box, float2 one) {
+          float2 inside = saturate(at - box.xy) * saturate(box.zw - at);
+          float2 c = SAMPLE(film, clamp(at, box.xy + 0.5, box.zw - 0.5) * one).rg;
+          return float2(c.r, c.g * inside.x * inside.y);
         }
-        float2 told(SHEET film, float2 at, float2 corner, float grain_, float2 most) {
-          float2 p = clamp(at / grain_, float2(0.5), most - 0.5) + corner;
-          return SAMPLE(film, p / float2(640.0, 1200.0)).rg * 2.0 - 1.0;
+        float4 told(SHEET pelt, float2 at, float4 box, float2 one) {
+          return SAMPLE(pelt, clamp(at, box.xy + 1.0, box.zw - 1.0) * one * float2(1.0, 0.6666667));
+        }
+        float2 ways(SHEET pelt, float2 at, float4 box, float2 one) {
+          return SAMPLE(pelt, float2(0.0, 0.6666667) + clamp(at, box.xy + 2.0, box.zw - 2.0) * one * float2(0.5, 0.3333333)).rg * 2.0 - 1.0;
+        }
+        float3 dyed(float bright, float2 c) {
+          float2 k = c - 0.50196;
+          float3 all = saturate(float3(bright + 1.402 * k.y, bright - 0.344136 * k.x - 0.714136 * k.y, bright + 1.772 * k.x));
+          return all * all;
         }
         FRAG(fs_tiger)
-          float2 here = v.uv * v.a.xy + float2(0.0, v.a.z);
-          float2 ground = float2(320.0, 384.0);
-          float2 first = ground + here * v.b.xy;
-          float2 second = ground + here * v.b.zw;
+          float2 here = v.uv * v.a.xy + float2(v.color.b, v.a.z);
+          float2 first = u.spot[2].xy + here * v.b.xy;
+          float2 second = u.spot[2].zw + here * v.b.zw;
+          float2 one = u.spot[3].xy;
           float share = v.a.w;
-          float way = v.m.y;
-          float2 goes = float2(0.0);
-          if (way > 0.5) { goes = told(tex0, first, float2(320.0, 800.0), 4.0, float2(160.0, 100.0)); }
-          if (way < -0.5) { goes = told(tex0, second, float2(320.0, 1000.0), 4.0, float2(160.0, 100.0)); }
-          goes *= v.m.z * way;
-          first -= goes * share;
-          second += goes * (1.0 - share);
-          float most = way == 0.0 ? share : smoothstep(0.15, 0.85, share);
-          float4 skin = mix(hide(tex0, first, 0.0), hide(tex0, second, 1.0), most);
-          if (skin.a < 0.004) { return float4(0.0); }
-          float2 slope = mix(told(tex0, first, float2(0.0, 800.0), 2.0, float2(320.0, 200.0)) * float2(sign(v.b.x), 1.0),
-                             told(tex0, second, float2(0.0, 1000.0), 2.0, float2(320.0, 200.0)) * float2(sign(v.b.z), 1.0), most);
+          float most = share;
+          if (v.m.y > 0.5) {
+            float2 goes = ways(tex2, first, u.spot[0], one) * v.m.z;
+            first -= goes * share;
+            second += goes * (1.0 - share);
+            most = smoothstep(0.15, 0.85, share);
+          }
+          float2 from = hide(tex0, first, u.spot[0], one);
+          float2 to = hide(tex0, second, u.spot[1], one);
+          float hides = mix(from.g, to.g, most);
+          if (hides < 0.004) { return float4(0.0); }
+          float4 pelt = told(tex2, first, u.spot[0], one);
+          float4 next = told(tex2, second, u.spot[1], one);
+          float4 skin = float4(mix(dyed(from.r, pelt.ba) * from.g, dyed(to.r, next.ba) * to.g, most), hides);
+          float2 slope = mix((pelt.rg * 2.0 - 1.0) * float2(sign(v.b.x), 1.0), (next.rg * 2.0 - 1.0) * float2(sign(v.b.z), 1.0), most);
           float3 n = normalize(float3(slope, sqrt(max(1.0 - dot(slope, slope), 0.02))));
           float3 base = skin.rgb / skin.a;
           base = max(mix(float3(luma(base)), base, 1.22), float3(0.0));
           float3 around = SAMPLE(tex1, v.px / u.screen.xy).rgb;
-          float3 near = SAMPLE(tex1, (v.px + n.xy * abs(v.size.y) * 0.34) / u.screen.xy).rgb;
+          float3 near = SAMPLE(tex1, (v.px + n.xy * v.m.w * 0.544) / u.screen.xy).rgb;
           float3 moon = normalize(float3((u.mood.xy - v.px) / u.screen.y, 0.30));
           float keyed = saturate(dot(n, moon) * 0.75 + 0.25);
           float up = saturate(0.5 - n.y * 0.5);

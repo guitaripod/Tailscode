@@ -115,10 +115,12 @@ struct HuntScene {
 
     private mutating func steppe() {
         guard hasLand else { return }
-        let size = hand.camera.size, (a, b) = lay
-        hand.canvas.stand(
-            .back, .steppe, .replace, textures: Self.land, size.x / 2, size.y / 2, size.x, size.y, seed: hand.live, t: hand.camera.focal,
-            color: Four(sight.isStrip ? 0.42 : 0.66, 0, 0, sight.isStrip ? 0.92 : 1), a: a, b: b)
+        let size = hand.camera.size, (a, b) = lay, horizon = min(max(0, hand.camera.center.y.rounded()), size.y), glow = 0.10 + 0.07 * (0.5 + 0.5 * Float(sin(time * 0.7)) * hand.live)
+        for (program, top, foot) in [(ColosseumProgram.heaven, 0, horizon), (.steppe, horizon, size.y)] where foot > top {
+            hand.canvas.stand(
+                .back, program, .replace, textures: Self.land, size.x / 2, (top + foot) / 2, size.x, foot - top, seed: hand.live, t: hand.camera.focal,
+                color: Four(sight.isStrip ? 0.42 : 0.66, glow, 0, sight.isStrip ? 0.92 : 1), a: a, b: b)
+        }
     }
 
     /// The dark under the tiger, which is softer and lighter the higher it is off the ground.
@@ -152,14 +154,14 @@ struct HuntScene {
     private mutating func tiger() {
         guard let showing else { return }
         let tiger = war.tiger, feet = hand.camera.sees(tiger.at + RaidPlace(0, tiger.up, 0)), unit = feet.unit * HuntField.tiger
-        let least = min(showing.grain.x, showing.grain.y), half = SIMD2(Float(TigerReel.width), Float(TigerReel.height)) / Float(least) / 2
-        let over = Float(TigerReel.anchor.y) / Float(least) - half.y
-        let grain = SIMD4(Float(showing.grain.x * showing.facing.x), Float(showing.grain.x), Float(showing.grain.y * showing.facing.y), Float(showing.grain.y))
+        let spans = [showing.from, showing.to].map(\.span), low = pointwiseMin(spans[0].low, spans[1].low), high = pointwiseMax(spans[0].high, spans[1].high)
+        let middle = (low + high) / 2, half = (high - low) / 2
         hand.canvas.stand(
-            .army, .tiger, .over, textures: (.tiger, .light, .grit), feet.x, feet.y - over * unit, half.x * 2 * unit, half.y * 2 * unit, kind: Int(showing.follows),
-            seed: Float(showing.reach), color: Four(0.9, tiger.flash * hand.flares, 0, 1), a: Four(half.x, half.y, -over, Float(showing.share)), b: grain)
-        let middle = hand.camera.sees(tiger.at + RaidPlace(0, tiger.up + 0.6, 0))
-        hand.canvas.lamp(middle.x, middle.y, feet.unit * 4.6, feet.unit * 3.2, tint: Light(1.0, 0.62, 0.34), gain: 0.07 + 0.35 * tiger.flash)
+            .army, .tiger, .over, textures: (.tiger, .light, .pelt), feet.x + middle.x * unit, feet.y + middle.y * unit, half.x * 2 * unit, half.y * 2 * unit,
+            kind: showing.follows ? 1 : 0, seed: Float(showing.reach), t: unit, color: Four(0.9, tiger.flash * hand.flares, middle.x, 1),
+            a: Four(half.x, half.y, middle.y, Float(showing.share)), b: Four(lowHalf: showing.from.across, highHalf: showing.to.across))
+        let heart = hand.camera.sees(tiger.at + RaidPlace(0, tiger.up + 0.6, 0))
+        hand.canvas.lamp(heart.x, heart.y, feet.unit * 4.6, feet.unit * 3.2, tint: Light(1.0, 0.62, 0.34), gain: 0.07 + 0.35 * tiger.flash)
     }
 
     /// Blades of the same grass in front of whoever stands in it.
@@ -206,5 +208,32 @@ struct HuntScene {
             .air, .mote, .glow, textures: (.frame, .light, .grit),
             ColosseumQuad(
                 rect: Four(0, -1.6, reach, 7), m: Four(0, 0, 0.37, 0), color: Four(Self.firefly, 0.55), a: Four(0.022, count, 1, 6), b: Four(0.16, 0.10, 0.02, sight.isStrip ? 1.2 : 2.6)))
+    }
+}
+
+extension TigerStage.Showing {
+    /// Where on the sheet the tiger is drawn from: the rectangle of each picture there, and how far each lies from where it
+    /// would be on its canvas, with that canvas' place on the ground at its beginning.
+    var spots: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) {
+        let scale = SIMD2(1 / Float(sheet.x), 1 / Float(sheet.y)), a = from.origin, b = to.origin
+        return (from.corners, to.corners, SIMD4(a.x, a.y, b.x, b.y), SIMD4(scale.x, scale.y, 0, 0))
+    }
+}
+
+extension TigerStage.Showing.Picture {
+    /// How many of its pixels a height of the tiger is, across and down, less than nothing across where it is turned round.
+    var across: SIMD2<Float> { SIMD2(Float(grain * facing), Float(grain)) }
+
+    /// The canvas' place on the ground, in pixels of this picture.
+    private var ground: SIMD2<Float> { SIMD2(Float(TigerReel.anchor.x), Float(TigerReel.anchor.y)) * canvas }
+    private var canvas: Float { isSmall ? 0.5 : 1 }
+
+    fileprivate var corners: SIMD4<Float> { SIMD4(Float(place.x), Float(place.y), Float(place.x + box.width), Float(place.y + box.height)) }
+    fileprivate var origin: SIMD2<Float> { ground + SIMD2(Float(place.x - box.x), Float(place.y - box.y)) }
+
+    /// What it covers around the tiger's place on the ground, in the tiger's own heights as it is turned.
+    var span: (low: SIMD2<Float>, high: SIMD2<Float>) {
+        let one = (SIMD2(Float(box.x), Float(box.y)) - ground) / across, other = (SIMD2(Float(box.x + box.width), Float(box.y + box.height)) - ground) / across
+        return (pointwiseMin(one, other), pointwiseMax(one, other))
     }
 }

@@ -38,7 +38,13 @@ public final class ColosseumStage {
     /// Draws a frame into a framebuffer, everything it needs readied first.
     public func draw(_ frame: ColosseumFrame, into framebuffer: UInt32) {
         for texture in frame.drops { tailscode_colosseum_drop(stage, texture.rawValue) }
-        for picture in frame.pictures where picture.pixels.count >= picture.width * picture.rows * 4 {
+        for picture in frame.pictures where picture.pixels.count >= picture.length {
+            if let part = picture.part {
+                _ = tailscode_colosseum_part(
+                    stage, picture.texture.rawValue, Int32(picture.width), Int32(picture.height), Int32(part.column), Int32(picture.row), Int32(part.columns),
+                    Int32(picture.rows), Int32(picture.depth), picture.pixels.base)
+                continue
+            }
             _ = tailscode_colosseum_picture(
                 stage, picture.texture.rawValue, Int32(picture.width), Int32(picture.height), Int32(picture.row), Int32(picture.rows), picture.pixels.base,
                 picture.ends ? 1 : 0)

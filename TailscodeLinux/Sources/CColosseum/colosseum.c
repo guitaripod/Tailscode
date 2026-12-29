@@ -326,9 +326,10 @@ static int allocate(TailscodeColosseum *stage, int slot, int width, int height, 
     texture->shrinks = shrinks;
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, texture->name);
-    GLenum inside = format == TAILSCODE_COLOSSEUM_RGBA16F ? GL_RGBA16F : GL_RGBA8;
+    int isPair = format == TAILSCODE_COLOSSEUM_RG8;
+    GLenum inside = format == TAILSCODE_COLOSSEUM_RGBA16F ? GL_RGBA16F : isPair ? GL_RG8 : GL_RGBA8;
     GLenum type = format == TAILSCODE_COLOSSEUM_RGBA16F ? GL_HALF_FLOAT : GL_UNSIGNED_BYTE;
-    glTexImage2D(GL_TEXTURE_2D, 0, (GLint)inside, width, height, 0, GL_RGBA, type, NULL);
+    glTexImage2D(GL_TEXTURE_2D, 0, (GLint)inside, width, height, 0, isPair ? GL_RG : GL_RGBA, type, NULL);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, shrinks ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -371,8 +372,14 @@ int tailscode_colosseum_patch(
     if (x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > texture->width || y + height > texture->height) return 0;
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, texture->name);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, texture->format == TAILSCODE_COLOSSEUM_RG8 ? GL_RG : GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     return 1;
+}
+
+int tailscode_colosseum_part(
+    TailscodeColosseum *stage, int slot, int width, int height, int x, int y, int columns, int rows, int depth, const void *pixels) {
+    if (!allocate(stage, slot, width, height, depth == 2 ? TAILSCODE_COLOSSEUM_RG8 : TAILSCODE_COLOSSEUM_RGBA8, 0)) return 0;
+    return tailscode_colosseum_patch(stage, slot, x, y, columns, rows, pixels);
 }
 
 int tailscode_colosseum_picture(

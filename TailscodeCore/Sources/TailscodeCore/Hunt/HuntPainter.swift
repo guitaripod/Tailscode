@@ -36,9 +36,6 @@ struct HuntPainter {
     /// Whether it comes up out of the dark between two rooms, which hides all the mist would.
     var isOutOfTheDark = false
 
-    /// How large the painting is on its longer side where only a small window shows it.
-    private static let glimpsed = 1500
-
     init(shelf: HuntShelf = HuntShelf(), troupe: ColosseumCast = ColosseumCast()) {
         self.shelf = shelf
         self.troupe = troupe
@@ -115,7 +112,7 @@ struct HuntPainter {
         let screen = page.layout.screen
         frame.width = screen.pixelWidth
         frame.height = screen.pixelHeight
-        stock(for: scene.sight.land, isGlimpse: screen.isGlimpse)
+        stock(for: scene.sight.painting, isGlimpse: screen.isGlimpse)
         scene.hasLand = sheets[.steppe] != nil
         scene.war.advance(to: time)
         scene.hand.time = time
@@ -132,6 +129,7 @@ struct HuntPainter {
         let shines = shining.take(at: time, isBusy: scene.hand.facesAt == time, isNew: sheets[.light].map { $0 != lit } ?? true, isGlimpse: screen.isGlimpse)
         target(.light, lit.0, lit.1, deep: true)
         scene.draw(at: time)
+        if let showing = scene.showing { frame.uniforms.spot = showing.spots }
         burn()
         if cleared == nil, isStocked, passage.isWaiting || troupe.isReady || time - entered > ColosseumPainter.waits { cleared = passage.window == nil ? max(time, entered + 0.10) : time }
         reveal(screen, at: time, shines: shines)
@@ -149,7 +147,7 @@ struct HuntPainter {
         frame.clear()
         frame.width = layout.screen.pixelWidth
         frame.height = layout.screen.pixelHeight
-        stock(for: HuntSight.make(layout, agents: 1).land, isGlimpse: layout.screen.isGlimpse)
+        stock(for: HuntSight.make(layout, agents: 1).painting, isGlimpse: layout.screen.isGlimpse)
         other.begin(with: frame)
     }
 
@@ -157,9 +155,8 @@ struct HuntPainter {
 
     /// Sees to it that the painting that fits this screen is there, a few rows a frame, or all at once where another is
     /// still seen, and that both of the pictures the tiger is seen between now are.
-    private mutating func stock(for fits: HuntLand, isGlimpse: Bool) {
-        let wanted = HuntShelf.Wanted(name: fits.name, side: isGlimpse ? Self.glimpsed : RaidPictures.most)
-        if land != wanted, landing?.wanted != wanted {
+    private mutating func stock(for wanted: HuntShelf.Wanted, isGlimpse: Bool) {
+        if (landing?.wanted ?? land)?.does(for: wanted) != true {
             landing = shelf.land(wanted).map { (wanted, $0, 0) }
             isLandless = shelf.isMissing(wanted)
         }
@@ -168,7 +165,8 @@ struct HuntPainter {
             let rows = min(one.sheet.height - one.row, all ? one.sheet.height : max(1, RaidDressing.load * (cleared == nil ? 2 : 1) / stride)), ends = one.row + rows >= one.sheet.height
             frame.pictures.append(
                 ColosseumPicture(
-                    texture: .steppe, width: one.sheet.width, height: one.sheet.height, row: one.row, rows: rows, pixels: one.sheet.pixels.part(one.row * stride, rows * stride), ends: ends))
+                    texture: .steppe, width: one.sheet.width, height: one.sheet.height, row: one.row, rows: rows, pixels: one.sheet.pixels.part(one.row * stride, rows * stride), ends: ends,
+                    part: (0, one.sheet.width)))
             sheets[.steppe] = (one.sheet.width, one.sheet.height)
             one.row += rows
             landing = ends ? nil : one
@@ -176,10 +174,17 @@ struct HuntPainter {
         }
         equip()
         guard let reels = scene.war.reels else { return }
-        film.isSmall = isGlimpse
+        film.isSmall = isGlimpse || isFar
         scene.war.tiger.play.most = isGlimpse ? 36 : 72
         let play = scene.war.tiger.play
         scene.showing = film.send(play.view(of: reels), of: reels, coming: play.coming(4, of: reels), into: &frame)
+    }
+
+    /// Whether the tiger is seen so small that the films for a small window are as fine as it, which it stays until it is
+    /// clearly larger.
+    private var isFar: Bool {
+        guard frame.width > 0, scene.hand.board.page != nil else { return film.isSmall }
+        return scene.sight.camera.sees(RaidPlace()).unit * HuntField.tiger < (film.isSmall ? 150 : 130)
     }
 
     /// The light of a night with the moon low over the steppe, whatever the hour is where the person sits.

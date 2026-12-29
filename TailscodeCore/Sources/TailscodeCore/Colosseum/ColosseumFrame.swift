@@ -124,9 +124,10 @@ public enum ColosseumTexture: Int32, CaseIterable, Sendable {
     case page0, page1, page2, page3, page4, page5, page6, page7, page8, page9, page10, page11, page12, page13, page14, page15
     case facing0, facing1, facing2, facing3, facing4, facing5, facing6, facing7, facing8, facing9, facing10, facing11, facing12, facing13, facing14, facing15
 
-    /// The steppe the hunt is on, as painted, and the two pictures of the tiger it is seen between with what is known of
-    /// them.
-    case steppe, tiger
+    /// The steppe the hunt is on, as painted, and every picture of the tiger that was seen of late: how bright it is and how
+    /// much it covers, and on a sheet half as wide the way its fur faces with its colour, each at the same place, and under
+    /// all of those, a quarter as large, where it goes next.
+    case steppe, tiger, pelt
 
     /// How many characters can have a page at once.
     static let pages = 16
@@ -199,7 +200,7 @@ public struct ColosseumFrame: Sendable {
             (.aura, .replace, false), (.vista, .replace, false), (.floor, .replace, false), (.pit, .over, false), (.lie, .over, false), (.stand, .over, false),
             (.troop, .over, false), (.mote, .glow, false), (.mote, .over, false), (.gauge, .over, false), (.blur, .replace, true), (.blur, .replace, false),
             (.lift, .replace, false), (.veil, .cut, false), (.cast, .over, false), (.carve, .over, false), (.cast, .cut, false), (.carve, .cut, false),
-            (.steppe, .replace, false), (.tuft, .over, false), (.tiger, .over, false),
+            (.steppe, .replace, false), (.heaven, .replace, false), (.tuft, .over, false), (.tiger, .over, false),
         ]
         for shelf in ColosseumShelf.allCases where !out.contains(where: { $0.program == shelf.program && $0.blend == shelf.blend }) {
             out.append((shelf.program, shelf.blend, false))

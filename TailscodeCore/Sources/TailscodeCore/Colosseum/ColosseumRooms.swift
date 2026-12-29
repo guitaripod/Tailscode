@@ -25,7 +25,7 @@ public enum ColosseumRoom: String, Sendable, CaseIterable, Codable {
     /// What only this room is drawn from, which a renderer may let go of once nobody is in it.
     var own: [ColosseumTexture] {
         switch self {
-        case .hunt: return [.steppe, .tiger]
+        case .hunt: return [.steppe, .tiger, .pelt]
         case .board: return [.dawn, .ground, .relief, .bank, .marks]
         case .raid: return [.boss, .ember, .haze, .shadow, .dusk, .pit, .coat, .carving, .stuff, .troops, .fight]
         }

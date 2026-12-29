@@ -169,23 +169,24 @@ public final class ColosseumRenderer {
     private func lay(_ pictures: [ColosseumPicture], _ commands: MTLCommandBuffer) {
         guard !pictures.isEmpty else { return }
         for picture in pictures {
-            let slot = picture.texture.rawValue
-            if let known = textures[slot], known.width == picture.width, known.height == picture.height, known.pixelFormat == .rgba8Unorm { continue }
-            textures[slot] = Self.texture(device, picture.width, picture.height, .rgba8Unorm, draws: false, shrinks: true, halves: picture.texture.isPainted)
+            let slot = picture.texture.rawValue, format = picture.depth == 2 ? MTLPixelFormat.rg8Unorm : .rgba8Unorm
+            if let known = textures[slot], known.width == picture.width, known.height == picture.height, known.pixelFormat == format { continue }
+            textures[slot] = Self.texture(
+                device, picture.width, picture.height, format, draws: false, shrinks: picture.part == nil, halves: picture.texture.isPainted)
             textures[slot]?.label = "\(picture.texture)"
         }
         guard let encoder = commands.makeBlitCommandEncoder() else { return }
         encoder.label = "pictures"
         for picture in pictures {
-            let length = picture.width * picture.rows * 4
+            let length = picture.length
             guard let texture = textures[picture.texture.rawValue], length > 0, picture.pixels.count >= length, picture.row + picture.rows <= texture.height,
                 let carried = device.makeBuffer(bytes: picture.pixels.base, length: length, options: [.storageModeShared, .cpuCacheModeWriteCombined])
             else { continue }
             encoder.copy(
-                from: carried, sourceOffset: 0, sourceBytesPerRow: picture.width * 4, sourceBytesPerImage: length,
-                sourceSize: MTLSize(width: picture.width, height: picture.rows, depth: 1), to: texture, destinationSlice: 0, destinationLevel: 0,
-                destinationOrigin: MTLOrigin(x: 0, y: picture.row, z: 0))
-            if picture.ends { encoder.generateMipmaps(for: texture) }
+                from: carried, sourceOffset: 0, sourceBytesPerRow: picture.across * picture.depth, sourceBytesPerImage: length,
+                sourceSize: MTLSize(width: picture.across, height: picture.rows, depth: 1), to: texture, destinationSlice: 0, destinationLevel: 0,
+                destinationOrigin: MTLOrigin(x: picture.part?.column ?? 0, y: picture.row, z: 0))
+            if picture.ends, picture.part == nil { encoder.generateMipmaps(for: texture) }
         }
         encoder.endEncoding()
     }

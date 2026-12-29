@@ -79,24 +79,38 @@ enum RaidPictures {
     /// The most a picture may be on a side.
     static let most = 4096
 
+    /// The picture called `name` with no more pixels than `width` by `height`.
+    static func read(_ name: String, width: Int, height: Int, of shelf: (String) -> RaidArtBytes?) -> Sheet? {
+        guard let sheet = shelf(name).flatMap(pixels) else { return nil }
+        var (wide, tall) = (sheet.width, sheet.height)
+        let pixels = tailscode_pixels_fit(sheet.pixels, &wide, &tall, min(wide, Int32(clamping: width)), min(tall, Int32(clamping: height)))
+        return pixels.flatMap { Self.sheet($0, wide, tall) }
+    }
+
+    private static func pixels(of bytes: RaidArtBytes) -> (pixels: UnsafeMutablePointer<UInt8>, width: Int32, height: Int32)? {
+        var width: Int32 = 0, height: Int32 = 0
+        let raw = bytes.raw.bindMemory(to: UInt8.self)
+        return withExtendedLifetime(bytes) { tailscode_pixels_read(raw.baseAddress, raw.count, &width, &height) }.map { ($0, width, height) }
+    }
+
+    private static func sheet(_ pixels: UnsafeMutablePointer<UInt8>, _ width: Int32, _ height: Int32) -> Sheet? {
+        let kept = Kept(pixels), wide = Int(width), tall = Int(height)
+        guard wide > 0, tall > 0, wide <= most, tall <= most else { return nil }
+        return Sheet(width: wide, height: tall, pixels: ColosseumBytes(base: UnsafeRawPointer(pixels), count: wide * tall * 4, keeper: kept))
+    }
+
     /// The picture called `name`, with the grey one called `alpha` for what it lets through or glows by, halved until
     /// it is no more than `side` on a side.
     static func read(_ name: String, alpha: String? = nil, side: Int = most, of shelf: (String) -> RaidArtBytes? = RaidArt.bytes) -> Sheet? {
-        guard let bytes = shelf(name) else { return nil }
-        var width: Int32 = 0, height: Int32 = 0
-        let raw = bytes.raw.bindMemory(to: UInt8.self)
-        guard var pixels = withExtendedLifetime(bytes, { tailscode_pixels_read(raw.baseAddress, raw.count, &width, &height) }) else { return nil }
+        guard var (pixels, width, height) = shelf(name).flatMap(pixels) else { return nil }
         while max(width, height) > side, min(width, height) > 1 { pixels = tailscode_pixels_halve(pixels, &width, &height) }
-        let kept = Kept(pixels)
-        guard width > 0, height > 0, Int(width) <= most, Int(height) <= most else { return nil }
+        guard let sheet = sheet(pixels, width, height) else { return nil }
         if let alpha {
             guard let grey = shelf(alpha) else { return nil }
             let raw = grey.raw.bindMemory(to: UInt8.self)
             guard withExtendedLifetime(grey, { tailscode_pixels_alpha(pixels, width, height, raw.baseAddress, raw.count) }) != 0 else { return nil }
         }
-        return Sheet(
-            width: Int(width), height: Int(height),
-            pixels: ColosseumBytes(base: UnsafeRawPointer(pixels), count: Int(width) * Int(height) * 4, keeper: kept))
+        return sheet
     }
 }
 

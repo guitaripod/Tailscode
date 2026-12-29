@@ -7,7 +7,7 @@ public final class ColosseumDarkroom {
     private let stage: ColosseumStage
     private var size = (width: 0, height: 0)
     /// A texture of its own beside the world's, where a frame lands.
-    private static let paper: Int32 = 60
+    private static let paper: Int32 = 95
 
     public init(stage: ColosseumStage) { self.stage = stage }
 

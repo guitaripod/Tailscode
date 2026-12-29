@@ -27,6 +27,14 @@ enum TigerClip: String, CaseIterable, Sendable {
     var isSwift: Bool { self == .gallop || self == .leap || self == .swat || self == .hurt || self == .turn }
 }
 
+/// A rectangle in pixels.
+struct TigerBox: Sendable, Equatable {
+    var x: Int
+    var y: Int
+    var width: Int
+    var height: Int
+}
+
 /// One picture of one film.
 struct TigerShot: Hashable, Sendable {
     var clip: TigerClip
@@ -51,6 +59,8 @@ final class TigerReel: Sendable {
         var strays: Double
         /// How many pixels the strongest movement to the next one is.
         var reach: Double
+        /// The rectangle of its canvas it takes, in its own pixels: all around it there is nothing.
+        var box: TigerBox
         fileprivate var colour: Range<Int>
         fileprivate var cover: Range<Int>
     }
@@ -74,14 +84,14 @@ final class TigerReel: Sendable {
     /// How fast it goes in the film itself, in its own heights a second.
     var pace: Double { frames[frames.count - 1].x / length }
 
-    private static let head = 32, row = 40
+    private static let head = 32, row = 48
 
     init?(_ bytes: RaidArtBytes, of clip: TigerClip) {
         let raw = bytes.raw
         func word(_ at: Int) -> Int { Int(raw.loadUnaligned(fromByteOffset: at, as: UInt16.self)) }
         func long(_ at: Int) -> Int { Int(raw.loadUnaligned(fromByteOffset: at, as: UInt32.self)) }
         func real(_ at: Int) -> Double { Double(raw.loadUnaligned(fromByteOffset: at, as: Float32.self)) }
-        guard raw.count > Self.head, raw.prefix(4).elementsEqual("TIGR".utf8), word(4) == 1, word(10) * Self.width == word(8) * Self.height, [Self.width, Self.width / 2].contains(word(8)) else { return nil }
+        guard raw.count > Self.head, raw.prefix(4).elementsEqual("TIGR".utf8), word(4) == 2, word(10) * Self.width == word(8) * Self.height, [Self.width, Self.width / 2].contains(word(8)) else { return nil }
         let count = word(6)
         guard count > 1, raw.count >= Self.head + count * Self.row else { return nil }
         let grain = real(12), leaves = real(16), lands = real(20)
@@ -89,10 +99,12 @@ final class TigerReel: Sendable {
             let at = Self.head + index * Self.row, colour = long(at + 24), cover = long(at + 32)
             return Frame(
                 time: real(at), x: real(at + 4), lift: real(at + 8), air: real(at + 12), strays: real(at + 16), reach: real(at + 20),
+                box: TigerBox(x: word(at + 40), y: word(at + 42), width: word(at + 44), height: word(at + 46)),
                 colour: colour..<colour + long(at + 28), cover: cover..<cover + long(at + 36))
         }
         guard grain > 1, frames.allSatisfy({ $0.colour.upperBound <= raw.count && $0.cover.upperBound <= raw.count }),
-            zip(frames, frames.dropFirst()).allSatisfy({ $0.time < $1.time })
+            zip(frames, frames.dropFirst()).allSatisfy({ $0.time < $1.time }),
+            frames.allSatisfy({ $0.box.width > 0 && $0.box.height > 0 && $0.box.x + $0.box.width <= word(8) && $0.box.y + $0.box.height <= word(10) })
         else { return nil }
         self.clip = clip
         self.grain = grain
@@ -128,29 +140,34 @@ final class TigerReel: Sendable {
         return (ColosseumMath.mix(a.x, b.x, share), ColosseumMath.mix(a.lift, b.lift, share), ColosseumMath.mix(a.air, b.air, share))
     }
 
-    /// A picture's pixels as the texture takes them: its colours over the way it faces and moves.
+    /// A picture's pixels as the textures take them.
     func pixels(of index: Int) -> TigerPixels? {
         guard frames.indices.contains(index) else { return nil }
         return withExtendedLifetime(bytes) {
             TigerPixels(
-                colour: UnsafeRawBufferPointer(rebasing: bytes.raw[frames[index].colour]), cover: UnsafeRawBufferPointer(rebasing: bytes.raw[frames[index].cover]), size: size)
+                colour: UnsafeRawBufferPointer(rebasing: bytes.raw[frames[index].colour]), cover: UnsafeRawBufferPointer(rebasing: bytes.raw[frames[index].cover]),
+                box: frames[index].box)
         }
     }
 }
 
-/// One picture, four bytes a pixel: the colours with how much they cover, and under them, in half as many rows, the way
-/// the fur faces on the left and where it goes next on the right.
+/// One picture's rectangle: how bright each pixel is and how much it covers, half as large each way the way the fur faces and
+/// its colour, and a quarter as large where it goes next.
 final class TigerPixels: Sendable {
-    let bytes: ColosseumBytes
+    private let bytes: ColosseumBytes
     let width: Int
     let height: Int
 
-    fileprivate init?(colour: UnsafeRawBufferPointer, cover: UnsafeRawBufferPointer, size: (width: Int, height: Int)) {
+    var skin: ColosseumBytes { bytes.part(0, width * height * 2) }
+    var pelt: ColosseumBytes { bytes.part(width * height * 2, width * height) }
+    var ways: ColosseumBytes { bytes.part(width * height * 3, width * height / 4) }
+
+    fileprivate init?(colour: UnsafeRawBufferPointer, cover: UnsafeRawBufferPointer, box: TigerBox) {
         let first = colour.bindMemory(to: UInt8.self), second = cover.bindMemory(to: UInt8.self)
-        guard let pixels = tailscode_pixels_reel(first.baseAddress, first.count, second.baseAddress, second.count, Int32(size.width), Int32(size.height))
+        guard let pixels = tailscode_pixels_reel(first.baseAddress, first.count, second.baseAddress, second.count, Int32(box.width), Int32(box.height))
         else { return nil }
-        (width, height) = size
-        bytes = ColosseumBytes(base: UnsafeRawPointer(pixels), count: width * height * 6, keeper: Keeper(pixels))
+        (width, height) = (box.width, box.height)
+        bytes = ColosseumBytes(base: UnsafeRawPointer(pixels), count: width * height * 13 / 4, keeper: Keeper(pixels))
     }
 
     private final class Keeper {
@@ -202,4 +219,6 @@ struct TigerReels: Sendable {
         return self[view.from.clip].frames[view.from.index..<view.to.index].reduce(0) { $0 + $1.reach }
     }
     func grain(of shot: TigerShot) -> Double { self[shot.clip].grain }
+    /// Where a picture lies on its canvas, in the pixels it was filmed in or in half as many each way.
+    func box(of shot: TigerShot, isSmall: Bool) -> TigerBox { (isSmall ? small : reels)[shot.clip]!.frames[shot.index].box }
 }

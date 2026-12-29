@@ -33,16 +33,20 @@ struct HuntField: Sendable, Equatable {
 struct HuntLand: Sendable, Equatable {
     /// The file it is in, beside the tiger's films.
     let name: String
-    /// How much wider than tall it is.
-    let shape: Float
+    /// How large it was painted.
+    let width: Int
+    let height: Int
     /// Where on it the horizon meets the middle of what is seen, as shares of it.
     let heart: SIMD2<Float>
     /// Where the middle of its moon is, and how many of its widths the moon is from there to its edge.
     let moon: SIMD2<Float>
     let round: Float
 
-    static let wide = HuntLand(name: "steppe/wide.jpg", shape: 2976.0 / 2016, heart: SIMD2(0.5, 0.631), moon: SIMD2(0.5247, 0.4702), round: 0.0856)
-    static let tall = HuntLand(name: "steppe/tall.jpg", shape: 2016.0 / 2976, heart: SIMD2(0.5, 0.500), moon: SIMD2(0.500, 0.3214), round: 0.1375)
+    /// How much wider than tall it is.
+    var shape: Float { Float(width) / Float(height) }
+
+    static let wide = HuntLand(name: "steppe/wide.jpg", width: 2976, height: 2016, heart: SIMD2(0.5, 0.631), moon: SIMD2(0.5247, 0.4702), round: 0.0856)
+    static let tall = HuntLand(name: "steppe/tall.jpg", width: 2016, height: 2976, heart: SIMD2(0.5, 0.500), moon: SIMD2(0.500, 0.3214), round: 0.1375)
 }
 
 /// How the hunt is looked at on one screen: a camera low over the steppe, with the sky it is hunted under above and the
@@ -137,6 +141,16 @@ struct HuntSight: Sendable, Equatable {
         sinks = min(1 / high, (1 - land.heart.y) / (below * 1.03))
         let off = (land.moon - land.heart) / grain
         moon = SIMD3(camera.center.x + off.x, camera.center.y + off.y, land.round / grain.x)
+    }
+
+    /// The painting with as many pixels as the screen shows of it and few more, in steps so wide that a window being resized
+    /// has it read again only now and then.
+    var painting: HuntShelf.Wanted {
+        func size(_ whole: Int, _ seen: Float) -> Int {
+            let step = whole / 16
+            return min(whole, (Int(seen) / step + 1) * step)
+        }
+        return HuntShelf.Wanted(name: land.name, width: size(land.width, 1 / grain.x), height: size(land.height, max(1 / sinks, 1 / (grain.x * land.shape))))
     }
 
     /// How far to either side of the middle the camera goes, in units.

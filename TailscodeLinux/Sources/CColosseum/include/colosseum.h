@@ -11,6 +11,7 @@ typedef struct TailscodeColosseum TailscodeColosseum;
 enum {
     TAILSCODE_COLOSSEUM_RGBA8 = 0,
     TAILSCODE_COLOSSEUM_RGBA16F = 1,
+    TAILSCODE_COLOSSEUM_RG8 = 2,
 };
 
 /// One pass: the texture it draws into (`0` the frame itself), whether it starts from `color`, and
@@ -102,6 +103,11 @@ int tailscode_colosseum_ready(TailscodeColosseum *stage, int index, char *log, i
 /// Makes texture `slot` ready to draw into at a size, keeping it when it already is; with `shrinks` it has
 /// smaller copies of itself.
 int tailscode_colosseum_target(TailscodeColosseum *stage, int slot, int width, int height, int format, int shrinks);
+/// Lays a picture `columns` by `rows` at a place of the sheet in texture `slot`, `width` by `height`, which is made with
+/// the first of them and has no smaller copies. A pixel is `depth` bytes, four or two.
+int tailscode_colosseum_part(
+    TailscodeColosseum *stage, int slot, int width, int height, int x, int y, int columns, int rows, int depth, const void *pixels);
+
 /// Lays `rows` rows of a picture `width` by `height` in texture `slot` from `row` down, making it with the
 /// first of them, and its smaller copies when it `ends` with these.
 int tailscode_colosseum_picture(

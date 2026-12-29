@@ -19,7 +19,7 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
     /// The sculpted characters cut from their pages and posed: their colours, and the way their skin faces.
     case cast, carve
     /// What the hunt is drawn with: the steppe, the grass somebody stands in, and the tiger.
-    case steppe, tuft, tiger
+    case steppe, tuft, tiger, heaven
 
     public var vertex: String {
         switch self {
@@ -43,7 +43,7 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
     public var isRaid: Bool { (ColosseumProgram.vista.rawValue...ColosseumProgram.shadow.rawValue).contains(rawValue) }
 
     /// Whether only the hunt is drawn with it.
-    public var isHunt: Bool { self == .steppe || self == .tuft || self == .tiger }
+    public var isHunt: Bool { rawValue >= ColosseumProgram.steppe.rawValue }
 
     public var fragment: String { "fs_" + name }
 
@@ -96,6 +96,7 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
         case .steppe: return "steppe"
         case .tuft: return "tuft"
         case .tiger: return "tiger"
+        case .heaven: return "heaven"
         }
     }
 

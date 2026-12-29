@@ -22,4 +22,4 @@ run fine pics/wide_moon.png pics/wide_fine.png 2976 2016
 run fine pics/tall.png pics/tall_fine.png 2016 2976
 run sink pics/wide_fine.png pics/wide_low.png 1561 830 255 118 1.35 1205
 run sink pics/tall_fine.png pics/tall_low.png 1008 626 277 330 1.3 1300
-echo "Copy reels/*.reel to TailscodeCore/Sources/CCastArt/tiger, the two paintings as JPEG to steppe, and run scripts/hunt/shrink.py and scripts/embed-art.py."
+echo "Copy reels/*.reel to TailscodeCore/Sources/CCastArt/tiger, the two paintings as JPEG to steppe, and run scripts/hunt/trim.py, scripts/hunt/shrink.py and scripts/embed-art.py, in that order."

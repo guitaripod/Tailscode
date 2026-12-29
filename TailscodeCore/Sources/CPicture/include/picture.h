@@ -23,10 +23,16 @@ int tailscode_pixels_alpha(uint8_t *pixels, int width, int height, const uint8_t
 /// takes the place of `pixels`, which is not to be used again.
 uint8_t *tailscode_pixels_halve(uint8_t *pixels, int *width, int *height);
 
-/// One picture of the cub as its texture takes it, `width` pixels across: `height` rows of `colour` with how much each
-/// pixel covers, then half as many with the way it faces on the left, across and down, and on the right, in the first
-/// quarter of a row, how far it goes to the next picture. `cover` is one grey JPEG of the last three under one another,
-/// across beside down. NULL when either is not what it should be. `tailscode_pixels_free` lets go of it.
+/// The same picture at `wide` by `tall`, neither more than it has, each pixel the middle of all that it stands for. What it
+/// answers takes the place of `pixels`, which is not to be used again.
+uint8_t *tailscode_pixels_fit(uint8_t *pixels, int *width, int *height, int wide, int tall);
+
+/// One picture of the cub as its two sheets take it, out of a colour JPEG with half as many of its colours each way and a
+/// grey one under it: `width` by `height` pairs of how bright a pixel is and how much it covers; then half as many each way,
+/// four bytes each, of the way the fur faces, across and down, and the two numbers of its colour; then a quarter as many of
+/// how far it goes to the next picture, across and down, with two bytes to spare. `cover` holds what covers, what faces and
+/// what goes under one another, across beside down. NULL when either is not what it should be.
+/// `tailscode_pixels_free` lets go of it.
 uint8_t *tailscode_pixels_reel(const uint8_t *colour, size_t colour_length, const uint8_t *cover, size_t cover_length, int width, int height);
 
 void tailscode_pixels_free(uint8_t *pixels);
