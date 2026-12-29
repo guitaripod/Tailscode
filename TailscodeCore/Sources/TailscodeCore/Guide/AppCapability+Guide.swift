@@ -37,7 +37,7 @@ extension AppCapability {
             .localChats
         case .sendWhenBack, .vimComposer, .slashCompletion, .slashDispatch, .commandCatalog, .attachments, .videoMessages,
             .handedFromOtherApps, .foldedPaste, .composerRoom, .draftInk, .fileMention, .sendFace, .draftVerbs,
-            .promptRecall, .composerPrediction, .composerDoors, .peerMentions, .peerRuns, .chatGuests, .chatLinks, .drafts, .sendQueue,
+            .promptRecall, .composerPrediction, .composerDoors, .composerBar, .peerMentions, .peerRuns, .chatGuests, .chatLinks, .drafts, .sendQueue,
             .sharedQueue, .queuedEffort, .stopTurn, .autoResume:
             .composer
         case .modelEffortPicker, .modelEffortDial, .effortCostPrices, .modelPresets, .unifiedModelChooser,

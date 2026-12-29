@@ -119,6 +119,12 @@ final class ChatCallController {
 
     var barItems: [UIBarButtonItem] { visible ? [barItem] : [] }
 
+    /// Whether a call can be made from this chat, and so whether its bar may hold the button.
+    var isOffered: Bool { visible }
+
+    /// The bar item's press, from a pill.
+    func press() { entryPressed() }
+
     /// The same as a line of a menu, for a bar that has no room to spare; nothing where no call can be made.
     func menuAction() -> UIAction? {
         guard visible else { return nil }

@@ -275,6 +275,7 @@ extension SettingsViewController {
         case controller
         case yourModel
         case clean
+        case composerBar
         case streamRenderer
         case appearance
         case icons

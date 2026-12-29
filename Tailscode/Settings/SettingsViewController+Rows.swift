@@ -490,6 +490,11 @@ extension SettingsViewController {
             content.secondaryText = CleanSetting.current.name(of: CleanSetting.current.level)
             content.image = tile(SettingsTile("text.line.last.and.arrowtriangle.forward", .cyan))
             cell.accessories = [disclosure(item)]
+        case .composerBar:
+            content = quiet(.valueCell())
+            content.text = BarPillMenu.pageTitle
+            content.image = tile(SettingsTile("slider.horizontal.3", .orange))
+            cell.accessories = [disclosure(item)]
         case .yourModel:
             content = quiet(.valueCell())
             content.text = YourModelWords.title

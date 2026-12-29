@@ -63,6 +63,7 @@ The reasoning, the looks and the mocks behind 8 to 11 are in `docs/chat-feed.md`
   fill lets the transcript print through a chip. Controls are outlined; facts and live are not.
 - Tone is on the glyph or dot only. Ink is the theme's ordinary ink.
 - A fade scrim sits behind the facts row where the transcript passes under it.
+- On a phone and an iPad the row is the person's to change: which facts are in it, in what order, and which buttons and words of their own stand beside them (`docs/composer-bar.md`).
 
 ## The band (desktops)
 

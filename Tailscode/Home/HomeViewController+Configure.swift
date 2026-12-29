@@ -69,6 +69,7 @@ extension HomeViewController {
 
     func configureComposer() {
         composerBar.delegate = self
+        configureBar()
         composerBar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(composerBar)
         composerFloor = composerBar.bottomAnchor.constraint(

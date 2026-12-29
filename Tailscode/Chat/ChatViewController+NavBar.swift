@@ -247,6 +247,7 @@ extension ChatViewController {
         let facts = given ?? makeFacts(state)
         wearHeaderFace(facts)
         refreshFacePanel()
+        refreshBarVerbs()
         updateContextChip(range: facts.range)
         updateRangeChips(facts.range)
         rangeSheet?.refresh()

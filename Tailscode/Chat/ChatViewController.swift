@@ -233,10 +233,10 @@ final class ChatViewController: UIViewController {
     /// host and the folder is known. It is a control, so it is outlined, and it leads the one
     /// chip row the chat has, so a row that scrolls sideways never hides it.
     let previewChip = ChatSpares.takeChip(.control)
-    lazy var factsRow = ChatFactsRow(chips: [
-        previewChip, agentsChip, backgroundChip, goalChip, contextChip, wallChip, cacheChip,
-        spendChip, gitChip, chaptersChip,
-    ])
+    let factsRow = ChatFactsRow()
+    /// The buttons and the words the person put on this chat's bar, by the pill's id.
+    var barVerbs: [(item: BarItem, chip: ChatChip)] = []
+    lazy var barEditChip = ChatChip.barEdit { [weak self] in self?.editBar() }
     let factsScrim = FadeScrimView(fade: CGFloat(ChatChrome.transcriptToChrome))
     let findBar = UIView()
     lazy var findField = UISearchTextField()
@@ -392,6 +392,7 @@ final class ChatViewController: UIViewController {
         configureGitChip()
         configurePreviewChip()
         configureBackgroundChip()
+        configureBar()
         configureNavTitleView()
         bindMaster()
         watchSideBar()

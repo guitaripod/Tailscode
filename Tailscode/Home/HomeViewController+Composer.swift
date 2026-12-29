@@ -126,18 +126,16 @@ extension HomeViewController: HomeComposerBarDelegate {
                     image: UIImage(systemName: "doc.on.clipboard")
                 ) { [weak self] _ in self?.pasteFromClipboard() })
         }
-        if askLane == .chat || askLane == .ask, asksLater {
-            actions.append(
-                UIMenu(
-                    options: .displayInline,
-                    children: [
-                        UIAction(title: ScheduleWords.askLaterMenu, image: UIImage(systemName: "clock")) {
-                            [weak self] _ in
-                            guard let self else { return }
-                            self.askLater(text: self.composerBar.currentText)
-                        }
-                    ]))
+        guard askLane == .chat || askLane == .ask else { return actions }
+        var last = [BarPillMenu.editAction { [weak self] in self?.editBar() }]
+        if asksLater {
+            last.insert(
+                UIAction(title: ScheduleWords.askLaterMenu, image: UIImage(systemName: "clock")) { [weak self] _ in
+                    guard let self else { return }
+                    self.askLater(text: self.composerBar.currentText)
+                }, at: 0)
         }
+        actions.append(UIMenu(options: .displayInline, children: last))
         return actions
     }
 

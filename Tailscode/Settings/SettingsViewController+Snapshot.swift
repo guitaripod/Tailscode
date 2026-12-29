@@ -87,7 +87,7 @@ extension SettingsViewController {
             (.midgar, MidgarBugBoard.model == nil ? [.midgar] : [.midgar, .bugBoardCard]),
             (.alerts, alerts),
             (.network, [.page(.connections), .page(.tailnet), .softwareUpdate]),
-            (.experience, [.page(.notifications), .page(.chat), .clean, .yourModel, .page(.appearance), .icons, .power, .haptics, .controller]),
+            (.experience, [.page(.notifications), .page(.chat), .composerBar, .clean, .yourModel, .page(.appearance), .icons, .power, .haptics, .controller]),
             (.accounts, [.usage]),
             (.pro, [.pro]),
             (.support, [.guide, .page(.diagnostics), .page(.about)]),
@@ -292,6 +292,9 @@ extension SettingsViewController {
         case .clean:
             return CleanSetting.title + " " + CleanSetting.current.name(of: CleanSetting.current.level) + " "
                 + Localized.text("clean short shorter brief summary yap verbose wordy reading tldr words concise terse")
+        case .composerBar:
+            return BarPillMenu.pageTitle + " " + BarPillMenu.editTitle + " "
+                + Localized.text("bar pill pills button buttons shortcut quick reply customize composer toolbar chips")
         case .yourModel:
             return YourModelWords.title + " "
                 + Localized.text("local model llm ollama llama-swap lm studio helper prompt writer private")

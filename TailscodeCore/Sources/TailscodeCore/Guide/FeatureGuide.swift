@@ -124,6 +124,7 @@ extension FeatureArea {
                     Localized.text("A draft stays on this device until you send it."),
                     Localized.text("A message in the queue waits for the running turn to end, however long that takes."),
                     Localized.text("What can be attached depends on the agent and its model."),
+                    Localized.text("The pills over the box are yours to choose on an iPhone and an iPad, each device for itself, and one that this chat cannot use is not shown."),
                     Localized.text("An agent sees a video as pictures of its frames and the words said in it, never as moving film, so a flicker between two frames can be missed."),
                     Localized.text("An agent can read and ask another of your chats only when you name it in your message."),
                     Localized.text("Models you call into a chat answer one at a time, and after eight answers to each other they wait for you."),

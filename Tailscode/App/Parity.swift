@@ -131,6 +131,7 @@ enum ParityManifest {
         case .draftVerbs: return .implemented("DraftVerbs.code")
         case .promptRecall: return .implemented("composerDidAskForLastPrompt")
         case .composerPrediction: return .implemented("composerDidAcceptPrediction")
+        case .composerBar: return .implemented("BarEditorViewController")
         case .composerDoors: return .implemented("ComposerDoors")
         case .peerMentions: return .implemented("PeerChipAttachment")
         case .peerRuns: return .implemented("PeerCardCell")

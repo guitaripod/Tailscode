@@ -37,6 +37,7 @@ extension HomeViewController {
         let abilities = self.abilities
         Task { await UploadLauncher.ask(backend) }
         composerBar.showsAttach = abilities.attachments
+        offerBar()
         let kept = attachments.filter { abilities.accepts(mime: $0.mime) }
         let dropped = attachments.count - kept.count
         if dropped > 0 {

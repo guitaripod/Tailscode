@@ -73,6 +73,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
     /// the server has never heard of goes out as the words that were written: the server is the
     /// authority on its own grammar.
     func composerDidSend(_ typed: String) {
+        noteOftenSaid(typed)
         clearPredictionForSend()
         endMentions()
         hideCommandPalette()
@@ -458,24 +459,22 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
         }
         let doors = composer.doorActions
         if !doors.isEmpty { actions.append(UIMenu(options: .displayInline, children: doors)) }
-        guard asksLater else { return actions }
-        actions.append(
-            UIMenu(
-                options: .displayInline,
-                children: [
-                    UIAction(title: ScheduleWords.askLaterMenu, image: UIImage(systemName: "clock")) {
-                        [weak self] _ in
-                        guard let self else { return }
-                        self.askLater(text: self.composer.currentText, sessionID: nil)
-                    }
-                ]))
+        var last = [BarPillMenu.editAction { [weak self] in self?.editBar() }]
+        if asksLater {
+            last.insert(
+                UIAction(title: ScheduleWords.askLaterMenu, image: UIImage(systemName: "clock")) { [weak self] _ in
+                    guard let self else { return }
+                    self.askLater(text: self.composer.currentText, sessionID: nil)
+                }, at: 0)
+        }
+        actions.append(UIMenu(options: .displayInline, children: last))
         return actions
     }
 
     /// A question with pictures usually has more than one of them, and going back through the sheet,
     /// the menu and the library for each is the same decision made four times. One pass takes as
     /// many as the send can carry.
-    private func presentPhotoPicker() {
+    func presentPhotoPicker() {
         Theme.Haptics.tap()
         let picker = PHPickerViewController(
             configuration: VideoPicking.photos(viewModel.abilities, limit: Self.attachmentCountLimit))
@@ -485,7 +484,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
 
     /// What is in front of the phone is the other thing it has in hand: a board, a second screen,
     /// a page. One shot goes straight to the strip.
-    private func presentCamera() {
+    func presentCamera() {
         guard UIImagePickerController.isSourceTypeAvailable(.camera) else { return }
         guard room(for: 1) > 0 else { return }
         Theme.Haptics.tap()
@@ -494,7 +493,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
         present(picker, animated: true)
     }
 
-    private func presentDocumentPicker() {
+    func presentDocumentPicker() {
         Theme.Haptics.tap()
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
         picker.delegate = self

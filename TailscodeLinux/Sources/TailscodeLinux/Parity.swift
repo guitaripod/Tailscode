@@ -129,6 +129,7 @@ enum ParityManifest {
         case .draftVerbs: return .notApplicable("a desk has the backtick and the quote mark under a finger; the verbs exist because a touch keyboard keeps them three keys deep")
         case .promptRecall: return .gap("the up arrow in an empty box takes back only a message that is still waiting; the last prompt sent is not offered back")
         case .composerPrediction: return .implemented("acceptPrediction")
+        case .composerBar: return .gap("the phone has it first: this desk's band over the box is one line of text segments, not pills that can be moved, so ComposerBar has nothing to stand on here yet; the same verbs are in the menus and on keys")
         case .composerDoors: return .notApplicable("the slash and the @ are one keystroke on a desk's keyboard; the keys exist because a touch keyboard hides both")
         case .peerMentions: return .partial("PeerBox", missing: "the lines above the box never say a machine lacks a checkout or that a model is not signed in, since nothing on this client reads either; ⌃⌥⇧1–6, chips as GtkTextChildAnchors, Backspace twice, the chip menu, the roster with grants, kept drafts and the project's files under the models are all here")
         case .chatGuests: return .implemented("ChatVoiceRow")

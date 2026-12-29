@@ -8,7 +8,8 @@ import UIKit
 /// They read as a sentence about the next message: what it is, where it goes, who answers and how
 /// hard. The lane leads and stays, because it decides what stands after it: a chat has the project and
 /// the model, a question the machine, the model and its actions, and a picture or a video the machine
-/// and the settings it is made with, more than a phone is wide, which scroll out from under the lane.
+/// and the settings it is made with, more than a phone is wide, which scroll out from under the lane. What the
+/// person put on the bar follows a chat's and a question's own pills and scrolls the same way.
 @MainActor
 final class HomePills: UIView {
     /// The model that will answer and how hard, while the lane has one to choose.
@@ -19,6 +20,9 @@ final class HomePills: UIView {
     var onLane: (() -> Void)?
     var onDestination: (() -> Void)?
     var onActions: (() -> Void)?
+    /// One of the person's own pills was pressed.
+    var onItem: ((BarItem, ChatChip) -> Void)?
+    var onEdit: (() -> Void)?
 
     /// Whether the machine aimed at has a model or a level to choose, which only a lane that starts a
     /// conversation shows.
@@ -36,6 +40,7 @@ final class HomePills: UIView {
         didSet {
             [lane, destination].forEach { $0.isEnabled = isEnabled }
             dial.isEnabled = isEnabled
+            extras.forEach { $0.chip.isEnabled = isEnabled }
         }
     }
 
@@ -44,6 +49,12 @@ final class HomePills: UIView {
     private let actions = ChatChip.choice(symbol: "bolt.fill", title: String(localized: "Actions"))
     private let scroll = FactsScrollView()
     private let stack = UIStackView()
+    /// The pills no message can do without, which are seen at once in a lane that has no more of its own.
+    private let core = UIStackView()
+    private var extras: [(item: BarItem, chip: ChatChip)] = []
+    private lazy var edit = ChatChip.barEdit { [weak self] in self?.onEdit?() }
+    /// Whether a pill can do anything where the message is going.
+    private var canPress: (BarItem) -> Bool = { _ in true }
     private var shown = QuickAskLane.chat
     private static let arrival = "arrival"
     private static let spacing = CGFloat(ChatChrome.factChip(on: .touch).spacing)
@@ -54,7 +65,7 @@ final class HomePills: UIView {
     private static let leastDestination: CGFloat = 76
     /// Holds the row to the width there is by cutting the destination short, for a lane whose pills are few
     /// enough to be seen at once.
-    private lazy var fits = stack.widthAnchor.constraint(
+    private lazy var fits = core.widthAnchor.constraint(
         lessThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor, constant: -(Self.spacing + Theme.Spacing.l))
 
     override init(frame: CGRect) {
@@ -75,11 +86,14 @@ final class HomePills: UIView {
         actions.addAction(UIAction { [weak self] _ in self?.onActions?() }, for: .touchUpInside)
         arrivals.forEach { $0.isHidden = true }
 
-        stack.axis = .horizontal
-        stack.alignment = .center
-        stack.spacing = Self.spacing
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        [destination, dial, actions, video, image].forEach(stack.addArrangedSubview)
+        for row in [core, stack] {
+            row.axis = .horizontal
+            row.alignment = .center
+            row.spacing = Self.spacing
+            row.translatesAutoresizingMaskIntoConstraints = false
+        }
+        [destination, dial, actions].forEach(core.addArrangedSubview)
+        [core, video, image].forEach(stack.addArrangedSubview)
         scroll.showsHorizontalScrollIndicator = false
         scroll.alwaysBounceHorizontal = false
         scroll.contentInsetAdjustmentBehavior = .never
@@ -138,7 +152,6 @@ final class HomePills: UIView {
         lane.accessibilityValue = next.spoken
         lane.accessibilityTraits = isElsewhere ? [.button, .selected] : [.button]
         fits.isActive = !next.needsRenderer
-        scroll.delaysContentTouches = next.needsRenderer
     }
 
     /// Stands the pills of the lane shown and no others.
@@ -148,6 +161,35 @@ final class HomePills: UIView {
             (image, shown == .image),
         ]
         for (view, stands) in wanted where view.isHidden == stands { view.isHidden = !stands }
+        for (item, chip) in extras {
+            let isAway = shown.needsRenderer || (item.button == .actions && shown == .ask) || !canPress(item)
+            if chip.isHidden != isAway { chip.isHidden = isAway }
+        }
+        edit.isHidden = shown.needsRenderer || extras.isEmpty
+        scroll.delaysContentTouches = shown.needsRenderer || !extras.isEmpty
+    }
+
+    /// Stands the person's own pills after the lane's, in their order, and the way to change them last. With none
+    /// of them the row is what the message needs and no more.
+    func carry(_ items: [BarItem], menu: (BarItem) -> UIMenu?) {
+        extras.forEach { $0.chip.removeFromSuperview() }
+        extras = items.map { item in
+            let chip = ChatChip.bar(item)
+            chip.menu = menu(item)
+            chip.isEnabled = isEnabled
+            chip.addAction(
+                UIAction { [weak self, weak chip] _ in chip.map { self?.onItem?(item, $0) } }, for: .touchUpInside)
+            stack.addArrangedSubview(chip)
+            return (item, chip)
+        }
+        stack.addArrangedSubview(edit)
+        seat()
+    }
+
+    /// Hides the pills that could do nothing where the message is going.
+    func offer(where canPress: @escaping (BarItem) -> Bool) {
+        self.canPress = canPress
+        seat()
     }
 
     /// Everything after the destination, which is what a lane brings and takes away.

@@ -174,6 +174,9 @@ extension SettingsViewController: UICollectionViewDelegate {
         case .clean:
             Theme.Haptics.tap()
             show(CleanSettingsViewController(), selecting: item)
+        case .composerBar:
+            Theme.Haptics.tap()
+            show(BarEditorViewController(.chat), selecting: item)
         case .yourModel:
             Theme.Haptics.tap()
             show(YourModelViewController(), selecting: item)

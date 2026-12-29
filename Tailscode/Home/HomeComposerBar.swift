@@ -19,6 +19,9 @@ protocol HomeComposerBarDelegate: AnyObject {
     func homeComposerDidLongPressSend(from view: UIView)
     /// The bolt or ⌘K: the quick ask's actions are asked for.
     func homeComposerDidSummonActions(_ bar: HomeComposerBar)
+    /// One of the pills the person put over the box was pressed.
+    func homeComposer(_ bar: HomeComposerBar, didPress item: BarItem, from chip: ChatChip)
+    func homeComposerDidAskToEditBar(_ bar: HomeComposerBar)
 }
 
 /// Home's docked prompt box: one line of glass holding the words and their buttons, and over it the
@@ -296,6 +299,14 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
             self.delegate?.homeComposerDidTapDestination(self)
         }
         pills.onActions = { [weak self] in self?.summonActions() }
+        pills.onItem = { [weak self] item, chip in
+            guard let self else { return }
+            self.delegate?.homeComposer(self, didPress: item, from: chip)
+        }
+        pills.onEdit = { [weak self] in
+            guard let self else { return }
+            self.delegate?.homeComposerDidAskToEditBar(self)
+        }
 
         let pan = UIPanGestureRecognizer(target: self, action: #selector(composerLanePan))
         pan.delegate = self

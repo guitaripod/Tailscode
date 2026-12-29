@@ -79,6 +79,27 @@ final class ChatChip: UIControl {
         }
     }
 
+    /// Whether the chip is its glyph alone, its words left to a screen reader.
+    var isIconOnly = false {
+        didSet {
+            guard isIconOnly != oldValue else { return }
+            label.isHidden = isIconOnly
+            needsMeasure = true
+        }
+    }
+
+    /// Whether a press would do nothing now. The chip stays in its place, so nothing moves under a finger, and
+    /// still answers a hold.
+    var isDimmed = false {
+        didSet {
+            guard isDimmed != oldValue else { return }
+            alpha = isDimmed ? Self.dimmed : 1
+            accessibilityTraits = isDimmed ? [.button, .notEnabled] : .button
+        }
+    }
+
+    private static let dimmed: CGFloat = 0.45
+
     /// Lets the words be cut short when the row is out of room, before anything beside them gives way.
     func yields(downTo least: CGFloat) {
         let low = UILayoutPriority(240)
@@ -128,8 +149,7 @@ final class ChatChip: UIControl {
 
     override func didMoveToSuperview() {
         super.didMoveToSuperview()
-        guard superview != nil, let ceiling, isDescendant(ofAncestorOf: ceiling.reference) else { return }
-        self.ceiling = nil
+        guard superview != nil, let ceiling, !labelCeiling.isActive else { return }
         limitText(toShareOf: ceiling.reference, share: ceiling.share)
     }
 
@@ -177,10 +197,8 @@ final class ChatChip: UIControl {
     /// text is a sentence: a share of the room there is rather than a number of points, so a wide
     /// window gives it more and a narrow one less.
     func limitText(toShareOf reference: UIView, share: CGFloat) {
-        guard isDescendant(ofAncestorOf: reference) else {
-            ceiling = (reference, share)
-            return
-        }
+        ceiling = (reference, share)
+        guard isDescendant(ofAncestorOf: reference) else { return }
         labelCeiling.isActive = false
         labelCeiling = label.widthAnchor.constraint(
             lessThanOrEqualTo: reference.widthAnchor, multiplier: share)
@@ -241,7 +259,7 @@ final class ChatChip: UIControl {
     }
 
     override var isHighlighted: Bool {
-        didSet { alpha = isHighlighted ? 0.6 : 1 }
+        didSet { alpha = isDimmed ? Self.dimmed : isHighlighted ? 0.6 : 1 }
     }
 
     override var isEnabled: Bool {
@@ -343,14 +361,13 @@ final class ChatChip: UIControl {
 final class ChatFactsRow: UIView {
     private let scroll = FactsScrollView()
     private let stack = UIStackView()
-    private let chips: [ChatChip]
+    private var chips: [ChatChip] = []
     private weak var bleedHost: UIView?
     private var scrollLeading = NSLayoutConstraint()
     private var scrollTrailing = NSLayoutConstraint()
     private var slots = StatusBandSlots()
 
-    init(chips: [ChatChip]) {
-        self.chips = chips
+    init() {
         super.init(frame: .zero)
         scroll.showsHorizontalScrollIndicator = false
         scroll.alwaysBounceHorizontal = false
@@ -361,10 +378,6 @@ final class ChatFactsRow: UIView {
         stack.alignment = .center
         stack.spacing = CGFloat(ChatChrome.factChip(on: .touch).spacing)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        chips.forEach {
-            $0.isHidden = true
-            $0.onReveal = { [weak self] chip in self?.seat(chip) }
-        }
         scroll.addSubview(stack)
         addSubview(scroll)
         scrollLeading = scroll.leadingAnchor.constraint(equalTo: leadingAnchor)
@@ -385,6 +398,20 @@ final class ChatFactsRow: UIView {
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
             (row: ChatFactsRow, _) in row.resetSlots()
         }
+    }
+
+    /// Stands `arranged` in the row in their order, those with something to say, and `tail` after them all. A chip
+    /// that is no longer among them leaves, whatever it has to say.
+    func arrange(_ arranged: [ChatChip], tail: ChatChip?) {
+        for chip in chips where !arranged.contains(where: { $0 === chip }) {
+            chip.onReveal = nil
+            chip.removeFromSuperview()
+        }
+        chips = arranged
+        for chip in arranged { chip.onReveal = { [weak self] chip in self?.seat(chip) } }
+        let standing = arranged.filter { !$0.isHidden || $0.superview != nil } + [tail].compactMap { $0 }
+        for (place, chip) in standing.enumerated() { stack.insertArrangedSubview(chip, at: place) }
+        resetSlots()
     }
 
     /// A different type size is a different set of widths, so what was held at the old one is
@@ -447,7 +474,7 @@ final class ChatFactsRow: UIView {
         stack.insertArrangedSubview(chip, at: before)
     }
 
-    /// Whether any chip has something to say, and so whether the row takes room at all.
+    /// Whether any chip has something to say, which the tail never counts for, and so whether the row takes room at all.
     var hasContent: Bool { chips.contains { !$0.isHidden } }
 
     /// Each chip keeps the room of the widest it has been, as a minimum: the row scrolls, so a

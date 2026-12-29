@@ -332,6 +332,7 @@ extension ChatViewController {
                 viewModel.canFork ? forkAction() : nil, viewModel.supportsCompaction ? compactAction() : nil,
                 viewModel.canClear ? clearAction() : nil,
             ]),
+            section([BarPillMenu.editAction { [weak self] in self?.editBar() }]),
         ]
     }
 
