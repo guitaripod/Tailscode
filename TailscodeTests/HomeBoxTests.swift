@@ -98,7 +98,7 @@ struct HomeBoxTests {
         window.addSubview(bar)
         window.isHidden = false
         window.layoutIfNeeded()
-        bar.pills.image.update(slot: ImageStudio.shared.slot, sighting: nil, referenceMenu: UIMenu(children: []))
+        bar.pills.image.update(studio: ImageStudio.shared, referenceMenu: UIMenu(children: []))
         bar.pills.video.update(board: ForgeRunner.shared.board)
         for lane in lanes {
             bar.setLane(lane, animated: true)
