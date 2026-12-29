@@ -13,14 +13,19 @@ public struct CloudClient: CloudPainter {
     private let door: any CloudDoor
     private let session: URLSession
     private let model: @Sendable () -> CloudCatalog.Model?
+    private let note: @Sendable (String) -> Void
 
-    /// - Parameter model: what the catalog names now.
+    /// - Parameters:
+    ///   - note: hears why a finished picture could not be brought here, for a client's log. It never
+    ///     names the file, whose address is all it takes to open it.
+    ///   - model: what the catalog names now.
     public init(
-        door: any CloudDoor, session: URLSession = .shared,
+        door: any CloudDoor, session: URLSession = .shared, note: @escaping @Sendable (String) -> Void = { _ in },
         model: @escaping @Sendable () -> CloudCatalog.Model?
     ) {
         self.door = door
         self.session = session
+        self.note = note
         self.model = model
     }
 
@@ -102,13 +107,25 @@ public struct CloudClient: CloudPainter {
     public func fetch(_ painted: CloudPainted) async throws -> Data {
         var request = URLRequest(url: painted.url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.timeoutInterval = 60
-        let (data, response) = try await session.data(for: request)
-        switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
+        let (data, response): (Data, URLResponse)
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            note("a finished picture did not come: error \((error as NSError).code)")
+            throw error
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        switch status {
         case 200:
-            guard PictureHead.dimensions(data) != nil else { throw CloudRefusal(.silent) }
+            guard PictureHead.dimensions(data) != nil else {
+                note("a finished picture was no picture: \(data.count) bytes")
+                throw CloudRefusal(.silent)
+            }
             return await door.marked(data)
         case 404, 410: throw CloudRefusal(.gone)
-        default: throw URLError(.badServerResponse)
+        default:
+            note("a finished picture was not handed over: status \(status)")
+            throw URLError(.badServerResponse)
         }
     }
 

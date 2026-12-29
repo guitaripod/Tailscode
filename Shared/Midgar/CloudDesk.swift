@@ -63,9 +63,10 @@ extension CloudDesk {
     func start(_ services: TailscodeMidgar.Services) {
         guard client == nil else { return }
         let configuration = MidgarHTTPConfiguration(appID: TailscodeMidgar.appID)
-        let client = CloudClient(door: TailscodeCloudDoor(identity: services.identity, configuration: configuration)) {
-            ImageGenStore.cloudCatalog().model
-        }
+        let client = CloudClient(
+            door: TailscodeCloudDoor(identity: services.identity, configuration: configuration),
+            note: { MidgarLog.error("cloud: \($0)", category: .ui) },
+            model: { ImageGenStore.cloudCatalog().model })
         self.client = client
         store = services.store
         credits = MidgarCredits(
