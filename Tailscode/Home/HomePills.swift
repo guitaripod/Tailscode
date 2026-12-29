@@ -27,6 +27,7 @@ final class HomePills: UIView {
             guard offersDial != oldValue else { return }
             UIView.performWithoutAnimation {
                 seat()
+                setNeedsLayout()
                 layoutIfNeeded()
             }
         }
@@ -39,14 +40,15 @@ final class HomePills: UIView {
         }
     }
 
-    private let lane = ChatChip(kind: .control, fill: ChatChrome.choiceFill)
-    private let destination = ChatChip(kind: .control, fill: ChatChrome.choiceFill)
+    private let lane = ChatChip(kind: .control, row: .choices)
+    private let destination = ChatChip(kind: .control, row: .choices)
     private let actions = ChatChip.choice(symbol: "bolt.fill", title: String(localized: "Actions"))
     private let scroll = FactsScrollView()
     private let stack = UIStackView()
     private var shown = QuickAskLane.chat
     private static let arrival = "arrival"
-    private static let spacing = CGFloat(ChatChrome.factChip(on: .touch).spacing)
+    private static let spacing = CGFloat(ChatChrome.choiceChip(on: .touch).spacing)
+    private static let reach = CGFloat(ChatChrome.choiceChip(on: .touch).hit)
     /// The least of where a message goes that is still worth reading.
     private static let leastDestination: CGFloat = 76
     /// Holds the row to the width there is by cutting the destination short, for a lane whose pills are few
@@ -119,6 +121,7 @@ final class HomePills: UIView {
             say(next)
             seat()
             scroll.contentOffset.x = -scroll.contentInset.left
+            setNeedsLayout()
             layoutIfNeeded()
         }
         arrivals.forEach { $0.layer.removeAnimation(forKey: Self.arrival) }
@@ -168,20 +171,55 @@ final class HomePills: UIView {
         destination.menu = menu
         destination.showsMenuAsPrimaryAction = !opensChooser
         destination.accessibilityLabel = spoken
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        fitActions()
+        super.layoutSubviews()
+    }
+
+    /// Leaves Actions its bolt alone where its word would cost the machine's name its end.
+    private func fitActions() {
+        guard shown == .ask, bounds.width > 0 else { return }
+        let pills = [lane.fullWidth, destination.fullWidth, actions.fullWidth] + (dial.isHidden ? [] : [dial.fullWidth])
+        let wanted = pills.reduce(0, +) + Self.spacing * CGFloat(pills.count - 1)
+        actions.showsText = wanted <= bounds.width - 2 * Theme.Spacing.l
     }
 
     /// The pill under `point` or within a finger's reach of it, and the row itself where there is more of it
-    /// than fits. The air between and after the pills is the board's, which goes on under it.
+    /// than fits. The air between two pills is the nearer one's, so a thumb that lands there is not lost, and
+    /// the air after the last is the board's, which goes on under it.
     private func pill(at point: CGPoint, with event: UIEvent?) -> UIView? {
         guard !isHidden, alpha > 0.01, isUserInteractionEnabled else { return nil }
-        if TouchSlop.area(of: lane.frame).contains(point) { return lane }
-        guard TouchSlop.area(of: scroll.frame).contains(point) else { return nil }
+        if TouchSlop.area(of: lane.frame, minimum: Self.reach).contains(point) { return lane }
+        guard TouchSlop.area(of: scroll.frame, minimum: Self.reach).contains(point) else { return nil }
         let inner = scroll.frame.contains(point) ? point : TouchSlop.clamped(point, in: scroll.frame)
         guard let hit = scroll.hitTest(convert(inner, to: scroll), with: event) else { return nil }
         let isAir = hit === scroll || hit is UIStackView
         guard isAir else { return hit }
+        if let beside = pill(beside: inner, with: event) { return beside }
         let room = scroll.bounds.width - scroll.contentInset.left - scroll.contentInset.right
         return scroll.contentSize.width > room + 0.5 ? scroll : nil
+    }
+
+    /// The pill whose edge is within half a gap of `point`, which lies in the air of the row.
+    private func pill(beside point: CGPoint, with event: UIEvent?) -> UIView? {
+        let gap = Self.spacing / 2 + 0.5
+        if abs(point.x - lane.frame.maxX) <= gap { return lane }
+        for pill in Self.standing(in: stack) {
+            let frame = pill.convert(pill.bounds, to: self)
+            guard frame.insetBy(dx: -gap, dy: -Self.reach).contains(point) else { continue }
+            return pill.hitTest(convert(TouchSlop.clamped(point, in: frame), to: pill), with: event)
+        }
+        return nil
+    }
+
+    /// The pills that stand in `stack`, those of a lane's own furniture among them.
+    private static func standing(in stack: UIStackView) -> [UIView] {
+        stack.arrangedSubviews.filter { !$0.isHidden }.flatMap { view in
+            (view as? UIStackView).map(standing) ?? [view]
+        }
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { pill(at: point, with: event) != nil }
@@ -192,7 +230,7 @@ final class HomePills: UIView {
 extension ChatChip {
     /// A chip that makes a choice, in the row over Home's box.
     static func choice(symbol: String, title: String, tone: ActivityTone = .quiet, most: CGFloat = 180) -> ChatChip {
-        let chip = ChatChip(kind: .control, fill: ChatChrome.choiceFill)
+        let chip = ChatChip(kind: .control, row: .choices)
         chip.setSymbol(symbol, tone: tone)
         chip.text = title
         chip.limitText(toPoints: most)

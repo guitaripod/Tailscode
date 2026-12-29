@@ -412,6 +412,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
             return
         }
         dialPill.content = content
+        pills.setNeedsLayout()
         showsDial = true
     }
 
@@ -551,7 +552,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     }
 
     /// The bar is the box and its pills, a finger's reach past each, and none of the board that shows
-    /// between and beside the pills.
+    /// beside the pills.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         if pills.point(inside: convert(point, to: pills), with: event) { return true }
         return bounds.contains(point) && point.y >= bar.frame.minY - Theme.Spacing.xs

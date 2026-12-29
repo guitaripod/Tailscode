@@ -53,6 +53,19 @@ public enum ChatChrome {
         }
     }
 
+    /// The row of choices over Home's box: what the message is, where it goes, who answers. Each is
+    /// pressed often and with a thumb, and nothing under the row is being read, so on a phone it is
+    /// drawn larger than a fact and its target reaches the box beneath it.
+    public static func choiceChip(on surface: Surface) -> ChipMetrics {
+        switch surface {
+        case .touch:
+            return ChipMetrics(
+                height: 36, hit: 52, iconSize: 12, padding: 12, iconGap: 5, spacing: 6)
+        case .pointer:
+            return chip(on: .pointer)
+        }
+    }
+
     /// The font of the row of facts on `surface`.
     public static func factRole(on surface: Surface) -> TypeRole {
         surface == .touch ? .factChip : chipRole
@@ -107,9 +120,10 @@ public enum ChatChrome {
         }
     }
 
-    /// The fill of a row where every chip makes a choice, over Home's box: brighter than chips that are
-    /// only read, and quieter on a light canvas, where a whole row in one grey would look switched off.
-    public static let choiceFill = Fill(opaque: true, inkShare: 0.17, inkShareOnLight: 0.09, outlined: false)
+    /// The fill of every chip in a row over a phone's message box, a chat's facts and Home's choices
+    /// alike: bright enough to stand off what passes under it, and quieter on a light canvas, where a
+    /// whole row in one grey would look switched off.
+    public static let boxFill = Fill(opaque: true, inkShare: 0.17, inkShareOnLight: 0.09, outlined: false)
 
     /// Meaning rides the glyph and the dot, never the ink and never the fill: a tinted text on a
     /// tinted capsule fails the contrast the palette was corrected for, and a fact that exists

@@ -6,7 +6,7 @@ import UIKit
 
 /// Home's box, which is a chat's box with a row of pills over it: whatever lane it is in and however
 /// narrow it is, the pills never cover each other or leave the screen, the box keeps its one line, and
-/// what shows between the pills is still the board's to press.
+/// what shows beside the pills is still the board's to press.
 @MainActor
 struct HomeBoxTests {
     nonisolated private static let widths: [CGFloat] = [320, 375, 402, 440, 744]
@@ -64,7 +64,7 @@ struct HomeBoxTests {
         }
     }
 
-    @Test func theBoardIsPressedBetweenThePillsAndAPillIsPressedJustOutsideItself() {
+    @Test func theBoardIsPressedBesideThePillsAndAPillIsPressedJustOutsideItself() {
         let bar = bar(width: 440, destination: "studio")
         let pills = stood(in: bar)
         let last = pills[pills.count - 1]
@@ -75,6 +75,18 @@ struct HomeBoxTests {
             #expect(hit?.isDescendant(of: bar.pills) == true)
         }
         #expect(bar.hitTest(CGPoint(x: 200, y: bar.dictationBox.frame.midY), with: nil) != nil)
+    }
+
+    @Test(arguments: [QuickAskLane.chat, .ask]) func noFingerIsLostBetweenTwoPills(lane: QuickAskLane) {
+        let bar = bar(width: 420, lane: lane, destination: "macbook")
+        let pills = stood(in: bar)
+        #expect(pills.allSatisfy { $0.height >= 36 })
+        for x in stride(from: pills[0].minX, to: pills[pills.count - 1].maxX, by: 1) {
+            for y in [pills[0].minY - 7, pills[0].midY, pills[0].maxY + 7] {
+                let hit = bar.hitTest(CGPoint(x: x, y: y), with: nil)
+                #expect(hit is UIControl && hit?.isDescendant(of: bar.pills) == true, "\(lane) \(x) \(y)")
+            }
+        }
     }
 
     /// The bar in a window, walked through `lanes` the way a tap or a drag walks them, `pause` apart, and then

@@ -26,23 +26,35 @@ class SlopButton: UIButton {
     }
 }
 
-/// One chip of the chat's facts row, drawn from `ChatChrome.factChip`: a compact capsule with a
-/// small glyph, one type role, an opaque fill and a 44-point target.
+/// One chip of a row over a message box: a capsule with a small glyph, one type role, an opaque fill
+/// and a target larger than it is drawn. A chat's facts are the compact size (`ChatChrome.factChip`)
+/// and Home's choices the one a thumb presses (`ChatChrome.choiceChip`).
 ///
 /// The fill is the canvas with a share of the ink mixed in, never a translucent grey, so the
 /// transcript passing under the row cannot print through the chip. Tone is carried on the glyph
-/// alone; the words stay in the theme's ink. A control is outlined and a fact is not.
-///
-/// The row over Home's box is made of the same chips. There every one of them is a choice, so they
-/// all wear one fill (`ChatChrome.choiceFill`), and one can hold a menu: on the press
-/// (`showsMenuAsPrimaryAction`), or behind a hold beside a press of its own.
+/// alone; the words stay in the theme's ink. Every chip wears one fill (`ChatChrome.boxFill`), in a chat
+/// and on Home, and one can hold a menu: on the press (`showsMenuAsPrimaryAction`), or behind a hold
+/// beside a press of its own.
 @MainActor
 final class ChatChip: UIControl {
+    /// The row a chip stands in, which decides its size and nothing else.
+    enum Row {
+        case facts
+        case choices
+
+        fileprivate var metrics: ChatChrome.ChipMetrics {
+            self == .facts ? ChatChrome.factChip(on: .touch) : ChatChrome.choiceChip(on: .touch)
+        }
+        fileprivate var role: TypeRole {
+            self == .facts ? ChatChrome.factRole(on: .touch) : ChatChrome.chipRole
+        }
+    }
+
     let kind: ChatChrome.Kind
-    private let fill: ChatChrome.Fill
-    private let metrics = ChatChrome.factChip(on: .touch)
+    private let row: Row
+    private let metrics: ChatChrome.ChipMetrics
     private let iconView = UIImageView()
-    private let badge = ActivityBadgeView(pointSize: CGFloat(ChatChrome.factChip(on: .touch).iconSize))
+    private let badge: ActivityBadgeView
     private let label = UILabel()
     private let content = UIStackView()
     private var shownImage: UIImage?
@@ -54,9 +66,11 @@ final class ChatChip: UIControl {
     private var iconSlot: NSLayoutConstraint?
     private(set) var needsMeasure = true
 
-    init(kind: ChatChrome.Kind, fill: ChatChrome.Fill? = nil) {
+    init(kind: ChatChrome.Kind, row: Row = .facts) {
         self.kind = kind
-        self.fill = fill ?? ChatChrome.fill(kind)
+        self.row = row
+        metrics = row.metrics
+        badge = ActivityBadgeView(pointSize: CGFloat(row.metrics.iconSize))
         super.init(frame: .zero)
         build()
     }
@@ -108,6 +122,21 @@ final class ChatChip: UIControl {
             label.text = newValue
             needsMeasure = true
         }
+    }
+
+    /// Whether the words stand beside the glyph, which says enough by itself where a row is short of room.
+    var showsText: Bool {
+        get { !label.isHidden }
+        set {
+            guard label.isHidden == newValue else { return }
+            label.isHidden = !newValue
+            needsMeasure = true
+        }
+    }
+
+    /// The width the chip asks for with its words beside the glyph, whether or not they stand there now.
+    var fullWidth: CGFloat {
+        naturalWidth + (showsText ? 0 : ceil(label.intrinsicContentSize.width) + CGFloat(metrics.iconGap))
     }
 
     override var isHidden: Bool {
@@ -252,7 +281,7 @@ final class ChatChip: UIControl {
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        TouchSlop.area(of: bounds).contains(point)
+        TouchSlop.area(of: bounds, minimum: CGFloat(metrics.hit)).contains(point)
     }
 
     override func layoutSubviews() {
@@ -261,16 +290,12 @@ final class ChatChip: UIControl {
     }
 
     private func build() {
-        backgroundColor = Self.fillColor(fill)
+        backgroundColor = Self.fillColor(ChatChrome.boxFill)
         layer.cornerCurve = .continuous
-        if fill.outlined {
-            layer.borderWidth = 1
-            layer.borderColor = Theme.Color.separator.resolvedColor(with: traitCollection).cgColor
-        }
 
-        label.font = Theme.Ramp.font(ChatChrome.factRole(on: .touch))
+        label.font = Theme.Ramp.font(row.role)
         label.adjustsFontForContentSizeCategory = true
-        label.textColor = kind == .fact ? Theme.Color.secondaryLabel : Theme.Color.label
+        label.textColor = Theme.Color.label
         label.numberOfLines = 1
         label.lineBreakMode = .byTruncatingTail
         label.setContentCompressionResistancePriority(UILayoutPriority(999), for: .horizontal)
@@ -316,12 +341,8 @@ final class ChatChip: UIControl {
     }
 
     private func paint() {
-        backgroundColor = isAccented ? Theme.Color.accent : Self.fillColor(fill)
-        if fill.outlined {
-            layer.borderColor = Theme.Color.separator.resolvedColor(with: traitCollection).cgColor
-        }
-        label.textColor = isAccented
-            ? Theme.Color.onAccent : kind == .fact ? Theme.Color.secondaryLabel : Theme.Color.label
+        backgroundColor = isAccented ? Theme.Color.accent : Self.fillColor(ChatChrome.boxFill)
+        label.textColor = isAccented ? Theme.Color.onAccent : Theme.Color.label
         iconView.tintColor = isAccented ? Theme.Color.onAccent : Self.glyphColor(kind, tone: shownTone)
     }
 

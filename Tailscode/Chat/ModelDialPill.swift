@@ -10,8 +10,8 @@ import UIKit
 /// sheet. The model half wears its maker's mark and opens the models the moment a finger is down on it.
 /// The level half says the level in bars and their heat, never in a word, and is there while nothing
 /// else says it: a keyboard with a row of levels on it does (`PowerKeyboard.stands`), so the half folds
-/// away as that row comes and is back as it goes. It is read and never pressed: a level is picked on the
-/// keyboard's row, and a finger on the bars changes nothing. A hardware keyboard's chord lifts the ladder
+/// away as that row comes and is back as it goes. A finger on the bars opens the models too, where the
+/// level has its card: the whole chip is one target, and none of it changes a level by being touched. A hardware keyboard's chord lifts the ladder
 /// out as a rail (`EffortRailPresenter`), and to a screen reader the half is an adjustable element that
 /// steps one level at a time. Hue is who answers and heat is how hard, so colour sits on the mark and on the bars and the
 /// words stay in ink.
@@ -25,13 +25,10 @@ final class ModelDialPill: UIView {
         case form
 
         fileprivate var metrics: ChatChrome.ChipMetrics {
-            self == .form ? ChatChrome.chip(on: .touch) : ChatChrome.factChip(on: .touch)
+            self == .form ? ChatChrome.chip(on: .touch) : ChatChrome.choiceChip(on: .touch)
         }
-        fileprivate var role: TypeRole { self == .form ? ChatChrome.chipRole : ChatChrome.factRole(on: .touch) }
-        fileprivate var markSide: CGFloat { self == .form ? 16 : 14 }
-        fileprivate var barScale: CGFloat { self == .form ? 1 : 0.8 }
         fileprivate var fill: ChatChrome.Fill {
-            self == .form ? ChatChrome.fill(.control) : ChatChrome.choiceFill
+            self == .form ? ChatChrome.fill(.control) : ChatChrome.boxFill
         }
     }
 
@@ -170,14 +167,21 @@ final class ModelDialPill: UIView {
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        TouchSlop.area(of: bounds).contains(point)
+        TouchSlop.area(of: bounds, minimum: CGFloat(seat.metrics.hit)).contains(point)
     }
 
+    /// The whole chip is the model's button, the level's bars with it.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard !isHidden, alpha > 0.01, isUserInteractionEnabled, self.point(inside: point, with: event)
         else { return nil }
-        return super.hitTest(
-            bounds.contains(point) ? point : TouchSlop.clamped(point, in: bounds), with: event)
+        return content.choosesModel ? modelButton : self
+    }
+
+    /// The width the chip asks for with the level's half out, whether or not it is folded away now.
+    var fullWidth: CGFloat {
+        let folded = takesLevels && fold.isActive
+        let level = ceil(meter.intrinsicContentSize.width) + CGFloat(seat.metrics.padding) - Self.ending
+        return ceil(systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width) + (folded ? level : 0)
     }
 
     private func build() {
@@ -210,8 +214,6 @@ final class ModelDialPill: UIView {
             },
         ]
 
-        meter.scale = seat.barScale
-
         meter.translatesAutoresizingMaskIntoConstraints = false
         effortZone.clipsToBounds = true
         effortZone.addSubview(meter)
@@ -228,6 +230,11 @@ final class ModelDialPill: UIView {
         effortZone.isAccessibilityElement = false
         effortZone.accessibilityTraits = .adjustable
         effortZone.accessibilityLabel = String(localized: "Effort")
+        effortZone.onActivate = { [weak self] in
+            guard let self, self.isEnabled, self.content.choosesModel, let open = self.onOpenModels else { return false }
+            open()
+            return true
+        }
         effortZone.onIncrement = { [weak self] in self?.step(by: 1) }
         effortZone.onDecrement = { [weak self] in self?.step(by: -1) }
 
@@ -321,9 +328,9 @@ final class ModelDialPill: UIView {
 
     private func renderModel() {
         var config = modelButton.configuration ?? .plain()
-        config.image = content.markImage(side: seat.markSide, in: traitCollection)
+        config.image = content.markImage(side: 16, in: traitCollection)
         var title = AttributedString(content.modelWord)
-        title.font = Theme.Ramp.font(seat.role)
+        title.font = Theme.Ramp.font(ChatChrome.chipRole)
         config.attributedTitle = title
         modelButton.configuration = config
         modelButton.isUserInteractionEnabled = content.choosesModel
@@ -454,12 +461,15 @@ extension ModelDialPill.Content {
     }
 }
 
-/// The effort half of the pill, which has to say that it can be adjusted.
+/// The effort half of the pill, which has to say that it can be adjusted, and opens the models when
+/// it is activated.
 @MainActor
 private final class EffortZoneView: UIView {
+    var onActivate: (() -> Bool)?
     var onIncrement: (() -> Void)?
     var onDecrement: (() -> Void)?
 
+    override func accessibilityActivate() -> Bool { onActivate?() ?? false }
     override func accessibilityIncrement() { onIncrement?() }
     override func accessibilityDecrement() { onDecrement?() }
 }

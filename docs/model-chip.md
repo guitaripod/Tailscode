@@ -120,15 +120,20 @@ it where a chat's strip stands:
 - **One row in every lane.** The settings of a picture and of a video had a row of their own, in taller
   glass buttons, over the box's lane. They are pills in this one, after the machine, and scroll out from
   under the lane as facts do in a chat. Ask adds its Actions.
-- **Every pill there is a choice**, so all of them wear one fill (`ChatChrome.choiceFill`), a shade
-  quieter in light, where a whole row in one grey read as heavy. None has an arrow to say so.
+- **Every pill there is a choice**, so all of them wear one fill (`ChatChrome.boxFill`), a shade
+  quieter in light, where a whole row in one grey read as heavy. Since 2026-12-29 a chat's facts wear it
+  too: Marcus on the two, *these pills look better with their bg on home than inside chats*. None has an arrow to say so.
 - The place is what is cut short when the row runs out of room, never the model. The level is in its
   bars and their colour alone: a word beside them cost the machine's name its end.
 - **A finger drawn along the row only scrolls it.** The level's bars used to take that finger and walk the
   levels with it, so moving the row could change how hard the next message thinks. Marcus on 2026-12-27:
   remove it. On 2026-12-28 the tap that opened the rail and the hold that charged went too: *effort is
-  changed with the keyboard slider*. The bars only say the level, there and on the new-chat sheet.
-- What shows between the pills is the board, and a press there is the board's.
+  changed with the keyboard slider*. The bars set no level, there or on the new-chat sheet.
+- **The whole pill opens the models**, its bars too, since 2026-12-29: the list has the level's card.
+- **A pill is made for a thumb** (`ChatChrome.choiceChip`, 2026-12-29): 36 pt tall in the chip's own type,
+  with a target of 52 that reaches the box, and the air between two pills is the nearer one's. The facts of
+  a chat stay 24 pt. Where the row is short of room, Actions keeps its bolt and gives up its word.
+- What shows after the last pill is the board, and a press there is the board's.
 - **The row is the new lane's at once.** Every pill has its place and is pressed there from the first
   frame, and only what the last lane did not have fades in. The first build hid and showed pills inside
   the lane's spring: a stack view counts what it is told to hide in an animation, so a few walks through
