@@ -1,6 +1,6 @@
 # Cloud pictures in the Studio
 
-Designed and built 2026-12-29. Decisions D91 and D92 (the guardrails) in the Midgar monorepo (`roadmap/DECISIONS.md`), tasks P6.145 to P6.148. The server is live and answers an empty catalog to everybody but named testers, so no copy of the app shows Cloud until `midgar cloud on tailscode`. PixiePocket has the checks since the same day. What is left is the sale: *On the day it goes on sale*, below. Pictures only: video waits until these sell.
+Designed and built 2026-12-29. Decisions D91, D92 (the guardrails) and D93 (the free one in Max) in the Midgar monorepo (`roadmap/DECISIONS.md`), tasks P6.145 to P6.148. The server is live and answers an empty catalog to everybody but named testers, so no copy of the app shows Cloud until `midgar cloud on tailscode`. PixiePocket has the checks since the same day. What is left is the sale: *On the day it goes on sale*, below. Pictures only: video waits until these sell.
 
 The Studio paints on the person's own graphics card. Whoever has none that will do finds a page that ends in *Look Again*. Cloud pictures give that page something to press, and give everybody a second place to have a picture made.
 

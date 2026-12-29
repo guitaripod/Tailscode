@@ -409,7 +409,9 @@ final class StudioDockView: NSView, StudioDocking {
             menu.addItem(looking)
         } else {
             if brief.helperServers.isEmpty {
-                let none = NSMenuItem(title: ImageGenRewriteWords.noneFoundTitle, action: nil, keyEquivalent: "")
+                let none = NSMenuItem(
+                    title: ImageGenRewriteWords.noneFoundTitle(besideDevice: BriefDevice.helper != nil), action: nil,
+                    keyEquivalent: "")
                 none.isEnabled = false
                 none.toolTip = ImageGenRewriteWords.noneFoundHint
                 menu.addItem(none)

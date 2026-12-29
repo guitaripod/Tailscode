@@ -391,7 +391,7 @@ enum StudioHelperMenu {
                 if groups.isEmpty {
                     groups.append(
                         UIAction(
-                            title: ImageGenRewriteWords.noneFoundTitle,
+                            title: ImageGenRewriteWords.noneFoundTitle(besideDevice: BriefDevice.helper != nil),
                             subtitle: ImageGenRewriteWords.noneFoundHint, attributes: .disabled
                         ) { _ in })
                 }

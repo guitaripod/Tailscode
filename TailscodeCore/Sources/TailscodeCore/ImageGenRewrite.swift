@@ -95,6 +95,11 @@ public enum ImageGenRewriteWords {
     }
     public static var lookingTitle: String { Localized.text("Looking for models…") }
     public static var noneFoundTitle: String { Localized.text("No prompt helper found") }
+    /// The list's own line when no machine answered. Beside the device's model, which can write, it is only the
+    /// machines that are missing.
+    public static func noneFoundTitle(besideDevice: Bool) -> String {
+        besideDevice ? Localized.text("No model server answered") : noneFoundTitle
+    }
     public static var noneFoundHint: String {
         Localized.text(
             "Anything OpenAI-shaped will do: Ollama, llama-swap, llama.cpp, LM Studio or vLLM on the machine that paints or on this one")

@@ -109,7 +109,7 @@ extension ImageStudioViewController {
                 report(picture)
             case "delete": studio.desk.exhibit.map(askToDelete)
             case "menu": menus(in: dock.chips).first?.performPrimaryAction()
-            case "sizes": menus(in: dock.chips).dropFirst(2).first?.performPrimaryAction()
+            case "sizes": menus(in: dock.chips).dropFirst().first?.performPrimaryAction()
             case "writer":
                 studio.rememberDraft("a lighthouse")
                 takeWords()
