@@ -128,23 +128,17 @@ public struct ColosseumRegion: Sendable, Equatable {
     public var measure: ColosseumMeasure
 }
 
-/// Every line that is up, drawn once and packed on one sheet: shelves of like heights, each filled
-/// from the left. When the sheet is full the lines nobody has asked for the longest go first, and a
-/// shelf left empty is any height again.
+/// Every line that is up, drawn once and packed on one sheet. When it is full the lines nobody has asked for the longest
+/// go first, and one that has no room even then says so: a sheet begins half as high as it may ever have to be, since
+/// few screens fill more, and gives way to a whole one the first time that is not enough.
 final class ColosseumSheet {
-    private struct Shelf {
-        var y: Int
-        var height: Int
-        var spans: [(x: Int, width: Int)] = []
-    }
-
     static let pad = 2
 
     let width: Int
     let height: Int
     private let scribe: any ColosseumScribe
     private let scale: Double
-    private var shelves: [Shelf] = []
+    private var shelves: ColosseumShelves
     private var regions: [ColosseumLine: (region: ColosseumRegion, used: Double)] = [:]
     /// What each line takes; one that fits in a row is known by itself, whatever room it was given.
     private var measures: [ColosseumLine: (measure: ColosseumMeasure, used: Double)] = [:]
@@ -154,10 +148,16 @@ final class ColosseumSheet {
     static let keeps = 3.0
     private static let measuresKept = 1200
 
-    init(scribe: any ColosseumScribe, screen: ColosseumScreen) {
+    /// Whether a line went without a place on it that it would have had on a whole one.
+    private(set) var isShort = false
+
+    init(scribe: any ColosseumScribe, screen: ColosseumScreen, isWhole: Bool = false) {
         self.scribe = scribe
         scale = screen.scale
-        (width, height) = Self.size(for: screen)
+        let size = Self.size(for: screen)
+        width = size.width
+        height = isWhole ? size.height : Self.half(size.height)
+        shelves = ColosseumShelves(width: width, height: height)
     }
 
     /// A small window writes next to nothing, and a strip nothing at all.
@@ -167,8 +167,14 @@ final class ColosseumSheet {
         return (pixels > 1_600_000 ? 2048 : 1536, pixels > 6_500_000 ? 4096 : (pixels > 3_000_000 ? 3072 : 2048))
     }
 
+    /// How high a sheet begins that may have to be `height` high. A small window's is never larger than it has to be.
+    private static func half(_ height: Int) -> Int { height > 1024 ? height / 2 : height }
+
     /// Whether it is as large as `screen` needs one to be, and drawn for its pixels.
-    func suits(_ screen: ColosseumScreen) -> Bool { scale == screen.scale && Self.size(for: screen) == (width, height) }
+    func suits(_ screen: ColosseumScreen) -> Bool {
+        let size = Self.size(for: screen)
+        return scale == screen.scale && size.width == width && (height == size.height || height == Self.half(size.height))
+    }
 
     /// Nothing that was up is up any longer: any line not asked for again may give way at once.
     func wipe() {
@@ -204,8 +210,11 @@ final class ColosseumSheet {
         }
         let wide = Int((measure.width * scale).rounded(.up)) + Self.pad * 2
         let high = Int((measure.height * scale).rounded(.up)) + Self.pad * 2
-        guard wide > Self.pad * 2, high > Self.pad * 2, wide <= width, high <= height else { return nil }
-        guard let spot = spot(wide, high) ?? cleared(wide, high, at: time) else { return nil }
+        guard wide > Self.pad * 2, high > Self.pad * 2, wide <= width else { return nil }
+        guard high <= height, let spot = shelves.spot(wide, high) ?? cleared(wide, high, at: time) else {
+            isShort = true
+            return nil
+        }
         let pixels = scribe.draw(line, width: wide, height: high, scale: scale, pad: Self.pad)
         guard pixels.count == wide * high * 4 else { return nil }
         patches.append(ColosseumPatch(x: spot.x, y: spot.y, width: wide, height: high, pixels: pixels))
@@ -219,70 +228,14 @@ final class ColosseumSheet {
         return patches
     }
 
-    private func spot(_ wide: Int, _ high: Int) -> (x: Int, y: Int)? {
-        var best: (shelf: Int, x: Int, waste: Int)?
-        for (index, shelf) in shelves.enumerated() where shelf.height >= high {
-            let waste = shelf.height - high
-            guard waste <= max(6, high / 3), waste < best?.waste ?? .max, let x = gap(in: shelf, wide) else { continue }
-            best = (index, x, waste)
-        }
-        if let best {
-            insert(best.x, wide, shelf: best.shelf)
-            return (best.x, shelves[best.shelf].y)
-        }
-        if let empty = shelves.indices.filter({ shelves[$0].spans.isEmpty && shelves[$0].height >= high })
-            .min(by: { shelves[$0].height < shelves[$1].height })
-        {
-            let spare = shelves[empty].height - high
-            if spare > 12 {
-                shelves.insert(Shelf(y: shelves[empty].y + high, height: spare), at: empty + 1)
-                shelves[empty].height = high
-            }
-            insert(0, wide, shelf: empty)
-            return (0, shelves[empty].y)
-        }
-        let y = shelves.last.map { $0.y + $0.height } ?? 0
-        guard y + high <= height else { return nil }
-        shelves.append(Shelf(y: y, height: high, spans: [(0, wide)]))
-        return (0, y)
-    }
-
-    private func gap(in shelf: Shelf, _ wide: Int) -> Int? {
-        var x = 0
-        for span in shelf.spans {
-            if span.x - x >= wide { return x }
-            x = span.x + span.width
-        }
-        return width - x >= wide ? x : nil
-    }
-
-    private func insert(_ x: Int, _ wide: Int, shelf: Int) {
-        let at = shelves[shelf].spans.firstIndex { $0.x > x } ?? shelves[shelf].spans.count
-        shelves[shelf].spans.insert((x, wide), at: at)
-    }
-
     /// Room made by dropping what has gone unasked for, the longest first.
     private func cleared(_ wide: Int, _ high: Int, at time: Double) -> (x: Int, y: Int)? {
         let old = regions.filter { time - $0.value.used > Self.keeps }.sorted { $0.value.used < $1.value.used }
         for (line, kept) in old {
             regions[line] = nil
-            release(kept.region)
-            if let spot = spot(wide, high) { return spot }
+            shelves.release(x: kept.region.x, y: kept.region.y)
+            if let spot = shelves.spot(wide, high) { return spot }
         }
         return nil
-    }
-
-    private func release(_ region: ColosseumRegion) {
-        guard let index = shelves.firstIndex(where: { $0.y <= region.y && region.y < $0.y + $0.height }) else { return }
-        shelves[index].spans.removeAll { $0.x == region.x }
-        guard shelves[index].spans.isEmpty else { return }
-        if index + 1 < shelves.count, shelves[index + 1].spans.isEmpty {
-            shelves[index].height += shelves[index + 1].height
-            shelves.remove(at: index + 1)
-        }
-        if index > 0, shelves[index - 1].spans.isEmpty {
-            shelves[index - 1].height += shelves[index].height
-            shelves.remove(at: index)
-        }
     }
 }

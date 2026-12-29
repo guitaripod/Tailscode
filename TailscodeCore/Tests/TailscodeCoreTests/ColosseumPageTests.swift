@@ -338,6 +338,36 @@ struct ColosseumPageTests {
         #expect(sheet.takePatches().count > 600)
     }
 
+    @Test("a sheet begins half as high as it may have to be, and gives way to a whole one where the words have no room on it", arguments: ColosseumGlass.all.map(\.name))
+    func sheetGrows(name: String) throws {
+        let screen = try #require(ColosseumGlass.all.first { $0.name == name }).screen, composer = ColosseumComposer(scribe: CountingScribe())
+        let wall = try #require(AgentDemo.wallScenes(now: ColosseumGlass.day).first { $0.name == "crowded" }).wall
+        let brief = ColosseumBrief.of(wall, on: screen, hour: AgentDemo.hour(now: ColosseumGlass.day))
+        let page = composer.compose(brief, at: 0), high = try #require(composer.sheet).height
+        #expect(composer.sheet?.isShort == false && !page.inscriptions.isEmpty)
+        let ink = ColosseumInk(.white)
+        for n in 0..<600 {
+            _ = composer.sheet?.region(ColosseumLine([ColosseumRun("filler \(n) of a sheet that is full", ink)], size: 40, width: 600), at: 0.1)
+        }
+        #expect(composer.sheet?.isShort == true)
+        let turn = composer.sheetTurn, next = composer.compose(brief, at: 0.2)
+        #expect(next.inscriptions.count == page.inscriptions.count)
+        guard high * 2 == next.sheet.height else { return #expect(next.sheet.height == high && composer.sheetTurn == turn) }
+        #expect(composer.sheetTurn == turn + 1 && next.patches.count >= next.inscriptions.count / 2)
+    }
+
+    @Test("a line higher than half a sheet asks for a whole one and has its place there")
+    func highLineIsKept() throws {
+        let phone = try #require(ColosseumGlass.all.first { $0.name == "iPhone" }).screen, scribe = CountingScribe()
+        let half = ColosseumSheet(scribe: scribe, screen: phone), whole = ColosseumSheet(scribe: scribe, screen: phone, isWhole: true)
+        let words = Array(repeating: "a command that goes on", count: 24).joined(separator: " ")
+        let line = (1...40).lazy.map { ColosseumLine([ColosseumRun(words, ColosseumInk(.white))], size: Double($0), width: 300, lines: 200) }
+            .first { Int((half.measure($0, at: 0).height * phone.scale).rounded(.up)) > half.height }
+        let high = try #require(line)
+        #expect(half.region(high, at: 0) == nil && half.isShort)
+        #expect(whole.region(high, at: 0) != nil && !whole.isShort)
+    }
+
     @Test("what the wall was told carries over to the Colosseum, and what it is told comes back the same")
     func styleCarriesOver() {
         let before = #"{"approvals":"openChat","dimAfter":null,"effects":"off","keepAwake":"always","layout":"grid","night":"scheduled","showsClock":false,"showsHour":true,"showsRails":false,"still":false}"#

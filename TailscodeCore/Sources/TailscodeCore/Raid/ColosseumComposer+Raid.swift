@@ -145,6 +145,10 @@ extension ColosseumComposer {
     /// Composes a raid's page: the same words about the same agents as the board has, on plates that leave the
     /// middle of the screen to the fight, and what `bosses` are called, set before any of them comes in.
     func raid(_ brief: ColosseumBrief, bosses: [RaidBoss], brand: String = Localized.text("RAID"), at time: Double) -> ColosseumPage {
+        whole(on: brief.screen) { raided(brief, bosses: bosses, brand: brand, at: time) }
+    }
+
+    private func raided(_ brief: ColosseumBrief, bosses: [RaidBoss], brand: String, at time: Double) -> ColosseumPage {
         self.brief = brief
         self.time = time
         inks = ColosseumInks(brief.palette)

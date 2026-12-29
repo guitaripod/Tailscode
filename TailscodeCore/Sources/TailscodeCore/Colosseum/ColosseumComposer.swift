@@ -66,7 +66,21 @@ final class ColosseumComposer {
         return brief.style.showsStands || brief.style.showsHour
     }
 
-    func compose(_ brief: ColosseumBrief, at time: Double) -> ColosseumPage {
+    func compose(_ brief: ColosseumBrief, at time: Double) -> ColosseumPage { whole(on: brief.screen) { composed(brief, at: time) } }
+
+    /// What `compose` makes, once more on a whole sheet where the words had no room on the one that began half as high.
+    func whole(on screen: ColosseumScreen, _ compose: () -> ColosseumPage) -> ColosseumPage {
+        let page = compose()
+        guard let short = sheet, short.isShort else { return page }
+        let larger = ColosseumSheet(scribe: scribe, screen: screen, isWhole: true)
+        guard larger.height > short.height else { return page }
+        sheet = larger
+        sheetTurn += 1
+        sheetWipe += 1
+        return compose()
+    }
+
+    private func composed(_ brief: ColosseumBrief, at time: Double) -> ColosseumPage {
         self.brief = brief
         self.time = time
         inks = ColosseumInks(brief.palette)
