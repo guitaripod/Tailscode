@@ -53,6 +53,7 @@ extension ImageStudioViewController {
         #if DEBUG
             if let staged = FirstPictureStage.named { return page.show(staged.read(by: reader(of: staged))) }
         #endif
+        Task { [weak self] in self?.isToldOfReady = await NotificationManager.authorizationStatus() == .authorized }
         FirstPictureGate.desk.follow(lifetime: firstPictureLife) { [weak self] face in
             DispatchQueue.main.async { [weak self] in
                 MainThread.call { self?.heard(face) }

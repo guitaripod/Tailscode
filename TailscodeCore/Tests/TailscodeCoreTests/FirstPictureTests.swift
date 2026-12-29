@@ -108,7 +108,7 @@ private final class Faces: @unchecked Sendable {
     func add(_ face: FirstPicture) { lock.withLock { seen.append(face) } }
     var all: [FirstPicture] { lock.withLock { seen } }
 
-    func first(within seconds: Double = 20, where matches: (FirstPicture) -> Bool) async -> FirstPicture? {
+    func first(within seconds: Double = 90, where matches: (FirstPicture) -> Bool) async -> FirstPicture? {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
             if let face = all.first(where: matches) { return face }

@@ -292,7 +292,8 @@ final class FirstPictureView: UIView {
         guard ownLine.isBeingWritten else { return nil }
         let words = ownLine.words
         ownLine.putAway()
-        return words.isEmpty ? nil : words
+        let next = FirstPictureAsk.reading(words)
+        return next != asked && (next != nil || asked?.own != nil) ? words : nil
     }
 
     func restyle() {
