@@ -4,7 +4,7 @@ import Testing
 
 @testable import TailscodeCore
 
-@Suite("A reply to background work reporting back is a turn of its own")
+@Suite("A reply to background work reporting back stays in the turn of the prompt that began it")
 struct WorkBackTurnTests {
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -24,22 +24,23 @@ struct WorkBackTurnTests {
     }
     private var reply: ChatMessage { message("a2", .assistant, .text("The watcher stopped."), at: 65) }
 
-    @Test("the answer to the person stays the answer of their turn")
-    func split() {
-        let groups = NeuralTurnCache.groups(of: [asked, answer, report, reply])
-        #expect(groups.map { $0.map(\.id) } == [["a1", "n1"], ["a2"]])
-        let turns = NeuralTurns.partition(messages: [asked, answer, report, reply], running: false)
-        #expect(turns.count == 2)
+    @Test("the reply is more of the person's turn, and the answer to them stays in the chat")
+    func oneTurn() {
+        let all = [asked, answer, report, reply]
+        #expect(NeuralTurnCache.groups(of: all).map { $0.map(\.id) } == [["a1", "n1", "a2"]])
+        let turns = NeuralTurns.partition(messages: all, running: false)
+        #expect(turns.count == 1)
+        #expect(turns.first?.answerPartIDs == ["a1:p", "a2:p"])
     }
 
-    @Test("a note with no reply yet stays in its turn, and the reply arriving later splits it off")
+    @Test("a reply arriving after the note joins the turn the note is in")
     func streamed() {
         let cache = NeuralTurnCache()
         let before = cache.partitionList(messages: [asked, answer, report], running: false)
         #expect(before.count == 1)
         let all = [asked, answer, report, reply]
         let after = cache.partitionList(messages: all, running: true)
-        #expect(after.count == 2)
+        #expect(after.count == 1)
         #expect(after.array == NeuralTurns.partition(messages: all, running: true))
     }
 

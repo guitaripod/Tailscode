@@ -134,7 +134,7 @@ extension NeuralTurns {
     /// How a part counts toward the turn, found once and read twice. A failure's note counts as a
     /// file does: it keeps its row and is no step.
     private enum Class: UInt8 {
-        case other, file, step, card, words, shownWords
+        case other, file, step, card, words
     }
 
     /// The outline of one turn's messages, in one pass over their parts.
@@ -158,26 +158,25 @@ extension NeuralTurns {
         var classes: [Class] = []
         let partCount = messages.reduce(0) { $0 + $1.parts.count }
         classes.reserveCapacity(partCount)
-        var lastStep = -1
         var stopped = false
-        var trailingBytes = 0
-        var run: [Int] = []
-        var shown: [Int] = []
+        var words = NeuralTurnWords<Int>()
+        var wakes = NeuralWakes()
         for message in messages {
+            if wakes.wakes(message) {
+                words.wake()
+                stopped = false
+            }
             for part in message.parts {
                 let found: Class
                 switch part.kind {
-                case .reasoning(let words):
-                    found = hasWords(words) ? .step : .other
+                case .reasoning(let text):
+                    found = hasWords(text) ? .step : .other
                 case .tool(let call):
                     if call.status == .stopped { stopped = true }
                     found = isCard(call, kind: call.cachedKind, message: message) ? .card : .step
-                case .text(let words):
-                    found = hasWords(words) ? .words : .other
-                    if found == .words {
-                        trailingBytes += words.utf8.count
-                        run.append(classes.count)
-                    }
+                case .text(let text):
+                    found = hasWords(text) ? .words : .other
+                    if found == .words { words.say(classes.count, text) }
                 case .file:
                     found = .file
                 case .note(let note) where note.tellsFailure:
@@ -185,25 +184,14 @@ extension NeuralTurns {
                 case .compaction, .note, .unknown:
                     found = .other
                 }
-                if found == .step || found == .card {
-                    if !run.isEmpty {
-                        if supersedes(bytes: trailingBytes) { fold(&shown, in: &classes) }
-                        if wasShown(bytes: trailingBytes, afterStep: lastStep >= 0) {
-                            for position in run { classes[position] = .shownWords }
-                            shown.append(contentsOf: run)
-                        }
-                    }
-                    run.removeAll(keepingCapacity: true)
-                    lastStep = classes.count
-                    trailingBytes = 0
-                }
+                if found == .step || found == .card { words.step() }
                 classes.append(found)
             }
         }
-        if supersedes(bytes: trailingBytes) { fold(&shown, in: &classes) }
         let outcome = decide(stopped)
-        let holding = holdsTrailingWords(
-            running: outcome == .running, hasSteps: lastStep >= 0, bytes: trailingBytes)
+        let standing = words.settle(running: outcome == .running)
+        let ending = Set(standing.answers)
+        let held = Set(standing.held)
 
         var stepCount = 0
         var firstStep: (id: String, message: String)?
@@ -227,17 +215,17 @@ extension NeuralTurns {
                         }
                     }
                     noteStep(found == .card, message, part, &firstStep, &firstMember)
-                case .shownWords:
-                    stepCount += 1
-                    kept.insert(partID(message, part))
                 case .words:
-                    if position < lastStep {
-                        stepCount += 1
-                        noteStep(false, message, part, &firstStep, &firstMember)
-                    } else if !holding {
+                    if ending.contains(position) {
                         let id = partID(message, part)
                         answers.append(id)
                         kept.insert(id)
+                    } else if standing.shown.contains(position) {
+                        stepCount += 1
+                        kept.insert(partID(message, part))
+                    } else if !held.contains(position) {
+                        stepCount += 1
+                        noteStep(false, message, part, &firstStep, &firstMember)
                     }
                 case .file:
                     kept.insert(partID(message, part))
@@ -248,22 +236,14 @@ extension NeuralTurns {
         }
 
         let first = messages[0]
-        let last = messages[messages.count - 1]
         return NeuralTurnOutline(
             id: first.id, stepCount: stepCount, anchor: (firstMember ?? firstStep)?.id,
             anchorMessageID: (firstMember ?? firstStep)?.message, answerPartIDs: answers,
             boardPartIDs: boards, keptPartIDs: kept, messageIDs: messages.map(\.id),
             partCount: partCount, outcome: outcome, startedAt: first.createdAt,
-            endedAt: outcome == .running ? nil : last.completedAt,
+            endedAt: outcome == .running ? nil : NeuralWakes.ended(messages),
             modelID: messages.reversed().lazy.compactMap(\.modelID).first,
             effort: messages.reversed().lazy.compactMap(\.reasoningEffort).first)
-    }
-
-    /// Hands the notes the chat was showing back to the brain, because newer words took their
-    /// place (`NeuralTurns.supersedes(bytes:)`).
-    private static func fold(_ shown: inout [Int], in classes: inout [Class]) {
-        for position in shown { classes[position] = .words }
-        shown.removeAll(keepingCapacity: true)
     }
 
     private static func noteStep(

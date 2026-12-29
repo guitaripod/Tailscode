@@ -232,10 +232,11 @@ public enum NeuralReading {
         NeuralNoticeLine.tally(added, removed)
     }
 
-    /// How long the turn ran: its own start and end where known, the clock of its first and last
-    /// step otherwise, and the time so far while it is still running.
+    /// How long the agent worked in the turn: its own start and end where known, less the time it
+    /// waited for work it left running, the clock of its first and last step otherwise, and the
+    /// time so far while it is still running.
     public static func elapsed(_ turn: NeuralTurn, now: Date) -> TimeInterval? {
-        if let start = turn.startedAt {
+        if let start = turn.workedSince {
             let end = turn.endedAt ?? (turn.outcome == .running ? now : nil)
             if let end, end >= start { return end.timeIntervalSince(start) }
         }

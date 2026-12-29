@@ -350,7 +350,7 @@ public struct NeuralTurn: Identifiable, Sendable, Hashable {
     public var steps: [NeuralStep] {
         didSet { NeuralVerdict.settle(&steps, outcome: outcome, answered: !answerPartIDs.isEmpty) }
     }
-    /// The trailing text parts after the last tool or reasoning part: the answer, never a step.
+    /// The text parts that stand after the last tool or reasoning part: the answer, never a step.
     public var answerPartIDs: [String] {
         didSet { NeuralVerdict.settle(&steps, outcome: outcome, answered: !answerPartIDs.isEmpty) }
     }
@@ -370,6 +370,8 @@ public struct NeuralTurn: Identifiable, Sendable, Hashable {
     }
     public var startedAt: Date?
     public var endedAt: Date?
+    /// How long of the time between the agent was idle, waiting for work it left running.
+    public var waited: TimeInterval = 0
     public var modelID: String?
     public var effort: String?
     /// What every message of the turn cost together, the answer's included, in dollars as the
@@ -396,6 +398,9 @@ public struct NeuralTurn: Identifiable, Sendable, Hashable {
         self.costUSD = costUSD
         NeuralVerdict.settle(&self.steps, outcome: outcome, answered: !answerPartIDs.isEmpty)
     }
+
+    /// Where a clock that counts the agent's work, and not its waiting, began.
+    public var workedSince: Date? { startedAt?.addingTimeInterval(waited) }
 
     /// How the turn ended in the reader's terms: one that ended on an error without a word after
     /// it failed, and every other ending is its own.

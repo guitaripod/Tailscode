@@ -61,7 +61,6 @@ enum ChatRowBuilder {
         let writing = messages.last?.id
         var lastPrompt: ChatMessage?
         var brain: BrainLayout.Turn?
-        var workReportedBack = false
         let pictures = TurnPictures.read(in: messages, turnOpen: turnOpen, scans: scans)
         let unshown = pictures.unshown
         var sighting = TurnPictureGathering.Sighting()
@@ -78,13 +77,10 @@ enum ChatRowBuilder {
             switch message.role {
             case .user:
                 brain = nil
-                workReportedBack = false
             case .assistant:
-                if workReportedBack { brain = nil }
-                workReportedBack = false
                 if brain == nil, !brains.isEmpty { brain = brains.turn(startingAt: message.id) }
             case .system:
-                if message.opensHarnessTurn { workReportedBack = true }
+                break
             }
             if updates.hidden.contains(message.id) { continue }
             if message.role == .user, let heading = headings[message.id] {

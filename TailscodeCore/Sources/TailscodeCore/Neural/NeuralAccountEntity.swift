@@ -25,6 +25,7 @@ extension NeuralAccount {
         /// The pill's tone (quiet for a done turn, however it got there).
         public let tone: NeuralTone
         public let isRunning: Bool
+        /// Where the clock of the work began (`NeuralTurn.workedSince`).
         public let startedAt: Date?
         public let endedAt: Date?
         /// When the last step's message was written: where silence is counted from unless the
@@ -297,7 +298,7 @@ extension NeuralAccount {
             verdict: readings.verdict, verdictWord: readings.verdict.word,
             pillWord: readings.verdict.pillWord,
             clause: readings.clauseIsDetours ? readings.clause : nil,
-            tone: readings.verdict.pillTone, isRunning: running, startedAt: turn.startedAt,
+            tone: readings.verdict.pillTone, isRunning: running, startedAt: turn.workedSince,
             endedAt: turn.endedAt, lastStepAt: turn.steps.last?.at, stepCount: turn.steps.count,
             saidCount: said, thoughtCount: thoughts, detourCount: readings.detours,
             failedCount: readings.failed, detourWords: readings.onTheWay, nowTitle: nowTitle,

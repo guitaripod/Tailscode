@@ -6,7 +6,7 @@ import Testing
 @testable import Tailscode
 
 /// Background work reports back a line at a time. The chat shows the newest line alone, whose last
-/// word opens the ones before it, and Ironwit never takes the line of a turn that is not his.
+/// word opens the ones before it; where Ironwit draws the turn he holds those, under one prompt.
 @MainActor
 struct CleanUpdateRowsTests {
     private let chat = "clean-update-rows"
@@ -63,19 +63,32 @@ struct CleanUpdateRowsTests {
         }
     }
 
-    @Test(arguments: [(true, false), (true, true), (false, false), (false, true)])
-    func theNewestLineStandsAloneAndItsMarkOpensTheRest(brains: Bool, glancing: Bool) throws {
+    @Test(arguments: [false, true])
+    func oneIronwitHoldsTheWorkOfAPromptHoweverOftenItReportsBack(glancing: Bool) {
+        CleanChatLevels.set(.briefing, for: chat)
+        defer { CleanChatLevels.set(nil, for: chat) }
+        let drawn = rows(conversation(glancing: glancing), brains: true)
+        let brains = drawn.filter { row in
+            if case .brain = row.content { return true }
+            return false
+        }
+        #expect(brains.count == 1)
+        #expect(prose(drawn) == ["The builder runs in the background.", "The builder is at nine of nine."])
+    }
+
+    @Test(arguments: [false, true])
+    func theNewestLineStandsAloneAndItsMarkOpensTheRest(glancing: Bool) throws {
         CleanChatLevels.set(.briefing, for: chat)
         defer { CleanChatLevels.set(nil, for: chat) }
         let messages = conversation(glancing: glancing)
-        let folded = rows(messages, brains: brains)
+        let folded = rows(messages, brains: false)
         #expect(prose(folded) == ["The builder runs in the background.", "The builder is at nine of nine."])
         let mark = try #require(folded.last { $0.messageID == "p2" && $0.clean != nil }?.clean)
         #expect(mark.folded == 1 && !mark.unfolded)
 
         mark.toggle()
         defer { mark.toggle() }
-        let opened = rows(messages, brains: brains)
+        let opened = rows(messages, brains: false)
         #expect(
             prose(opened) == [
                 "The builder runs in the background.", "The builder is at three of nine.", "The builder is at nine of nine.",

@@ -114,6 +114,7 @@ public struct NeuralLiveCard: Sendable, Equatable {
     public let motion: NeuralMotion
     public let stepCount: Int
     public let saidCount: Int
+    /// Where the clock of the work began (`NeuralTurn.workedSince`).
     public let startedAt: Date?
     public let lastStepAt: Date?
     public let flight: Flight?
@@ -161,7 +162,7 @@ public struct NeuralLiveCard: Sendable, Equatable {
         motion = Self.motion(for: readings.verdict, state: model.state)
         stepCount = steps.count
         saidCount = steps.filter { NeuralReading.isNote($0) }.count
-        startedAt = turn.startedAt
+        startedAt = turn.workedSince
         lastStepAt = steps.last?.at
         isWaiting = readings.verdict == .needsYou
         var fresh = false

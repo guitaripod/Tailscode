@@ -48,16 +48,16 @@ import Testing
         #expect(read(messages, workIsHeld: true) == .none)
     }
 
-    @Test func aRunSkipsTheLinesIronwitHoldsAndKeepsTheirNotes() {
+    @Test func aTurnIronwitDrawsFoldsNothingOfItsOwn() {
         let glanced = message("p3", "Builder at 9 of 9.", tools: 2)
         let messages = [
             message("q", "Go.", role: .user), answer, note("n1"), message("p1", "Builder at 3 of 9."), note("n2"),
             message("p2", "Reading its output."), glanced,
         ]
-        let updates = read(messages, workIsHeld: true)
-        #expect(updates.hidden == ["n1", "p1", "n2"])
-        #expect(updates.bars.keys.sorted() == ["p3"])
-        #expect(updates.bars["p3"]?.folded == 1)
+        #expect(read(messages).bars["p3"]?.folded == 2)
+        #expect(read(messages, workIsHeld: true) == .none)
+        let asked = [message("q2", "Thanks. Status?", role: .user), message("s", "All green.")] + pings("r", 2)
+        #expect(read(messages + asked, workIsHeld: true).hidden == ["r1"])
     }
 
     @Test func aMarkNeverHangsOnWordsThatWorkInTheSameTurnTakes() {
@@ -80,7 +80,7 @@ import Testing
 
     @Test func aTurnStillOpenKeepsTheNewestSettledLineOnThePage() {
         let messages = [
-            message("q", "Go.", role: .user), answer, note("n1"), message("p1", "Builder at 3 of 9."), note("n2"),
+            message("q", "Go.", role: .user), message("first", "It builds in the background."), note("n1"), message("p1", "Builder at 3 of 9."), note("n2"),
             message("p2", "Reading its output."), message("p3", "Next"),
         ]
         #expect(read(messages, turnOpen: true, workIsHeld: true) == .none)
@@ -159,7 +159,7 @@ import Testing
 
     @Test func aNoteThatJustLandedLeavesTheOpenTurnBeforeItAlone() {
         let messages = [
-            message("q", "Go.", role: .user), answer, note("n1"), message("p1", "Builder at 3 of 9."), note("n2"),
+            message("q", "Go.", role: .user), message("first", "It builds in the background."), note("n1"), message("p1", "Builder at 3 of 9."), note("n2"),
             message("p2", "Reading its output."), note("n3"),
         ]
         #expect(read(messages, turnOpen: true, workIsHeld: true) == .none)
@@ -249,11 +249,9 @@ import Testing
             message("q", "Go.", role: .user), answer, note("n1"), message("p1", "Builder at 3 of 9."),
             note("n2", .failed), message("p2", "The builder failed; starting it again."),
         ]
-        for workIsHeld in [false, true] {
-            let updates = read(messages, workIsHeld: workIsHeld)
-            #expect(updates.hidden == ["n1", "p1"])
-            #expect(updates.bars["p2"]?.folded == 1)
-        }
+        #expect(read(messages).hidden == ["n1", "p1"])
+        #expect(read(messages).bars["p2"]?.folded == 1)
+        #expect(read(messages, workIsHeld: true) == .none)
     }
 
     @Test func theRunKeepsItsKeyAsNewLinesArrive() {

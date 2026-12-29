@@ -31,8 +31,8 @@ public struct NeuralAwaiting: Sendable, Hashable {
     }
 }
 
-/// Reads a conversation into brains: one turn per run of assistant messages, each turn's work as
-/// steps and its final words as the answer. The walk is one pass over the parts and reads a tool
+/// Reads a conversation into brains: one turn from each of the person's messages to their next, each
+/// turn's work as steps and its final words as the answer (`NeuralTurnWords`). The walk is one pass over the parts and reads a tool
 /// call by its name and its input only, never its summary, because a transcript is rebuilt for
 /// every token that streams in.
 public enum NeuralTurns {
@@ -87,8 +87,12 @@ public enum NeuralTurns {
         /// answer then talks about. It keeps its row in the chat, wherever in the turn it arrived,
         /// instead of disappearing into the brain with the step that read it.
         var files: [File]
+        /// Whose message it is, which says where work left running woke the agent again.
+        var sender = Sender.other
         /// How many of its leading parts were taken as an earlier reading left them.
         var kept = 0
+
+        enum Sender { case agent, report, other }
 
         struct File {
             let part: Int
@@ -153,7 +157,8 @@ public enum NeuralTurns {
             }
         }
         return MessageReading(
-            items: items, stepParts: stepParts, parts: message.parts.count, files: files, kept: kept)
+            items: items, stepParts: stepParts, parts: message.parts.count, files: files,
+            sender: message.opensHarnessTurn ? .report : message.role == .assistant ? .agent : .other, kept: kept)
     }
 
     /// How many leading parts two readings of a message have in common.
@@ -173,10 +178,11 @@ public enum NeuralTurns {
     ) -> Bool {
         guard before.count == after.count else { return false }
         let lastStep = after.lastIndex { $0.stepParts > 0 }
+        let trailing = trailingStart(after)
         for index in changed {
             let old = before[index]
             let new = after[index]
-            guard index >= lastStep ?? 0, old.parts == new.parts, old.items.count == new.items.count
+            guard index >= max(lastStep ?? 0, trailing), old.parts == new.parts, old.items.count == new.items.count
             else { return false }
             let moved = new.parts - new.kept
             guard moved <= new.items.count else { return false }
@@ -194,10 +200,18 @@ public enum NeuralTurns {
                 == holdsTrailingWords(running: running, hasSteps: lastStep != nil, bytes: now)
     }
 
-    /// The size of the words after a turn's last step.
+    /// Where the words the turn ends on may begin: the last time the agent was woken again.
+    private static func trailingStart(_ readings: [MessageReading]) -> Int {
+        guard let last = readings.lastIndex(where: { $0.sender == .agent }),
+            let report = readings[..<last].lastIndex(where: { $0.sender == .report })
+        else { return 0 }
+        return report + 1
+    }
+
+    /// The size of the words after a turn's last step, and after it was last woken.
     private static func trailingBytes(_ readings: [MessageReading]) -> Int {
         var bytes = 0
-        for reading in readings.reversed() {
+        for reading in readings[trailingStart(readings)...].reversed() {
             for item in reading.items.reversed() {
                 guard item.kind == .text else { return bytes }
                 bytes += item.step.text.utf8.count
@@ -213,33 +227,23 @@ public enum NeuralTurns {
         _ messages: [ChatMessage], readings: [MessageReading], running: Bool,
         awaiting: NeuralAwaiting
     ) -> (turn: NeuralTurn, outline: NeuralTurnOutline) {
-        var totalStepParts = 0
-        var count = 0
-        for reading in readings {
-            totalStepParts += reading.stepParts
-            count += reading.items.count
-        }
+        let count = readings.reduce(0) { $0 + $1.items.count }
         var steps: [NeuralStep] = []
         steps.reserveCapacity(count)
-        var answers: [String] = []
-        var seenStepParts = 0
-        let (shown, trailingBytes) = shownNotes(in: readings)
-        let holding = holdsTrailingWords(
-            running: running, hasSteps: totalStepParts > 0, bytes: trailingBytes)
+        let words = standingWords(of: messages, readings: readings, running: running)
+        let answers = words.answers
+        let unstepped = Set(answers + words.held)
+        let stretch = NeuralWakes.lastStretch(of: messages)
+        var stopped = false
         for (group, reading) in readings.enumerated() {
             for item in reading.items {
                 switch item.kind {
                 case .reasoning, .tool:
-                    seenStepParts += 1
+                    if group >= stretch, item.step.status == .stopped { stopped = true }
                     append(item, group: group, to: &steps)
                 case .text:
-                    if seenStepParts < totalStepParts {
-                        append(
-                            item, group: group, to: &steps,
-                            inChat: !shown.isEmpty && shown.contains(item.step.id))
-                    } else if !holding {
-                        answers.append(item.step.id)
-                    }
+                    guard !unstepped.contains(item.step.id) else { continue }
+                    append(item, group: group, to: &steps, inChat: words.shown.contains(item.step.id))
                 }
             }
         }
@@ -250,18 +254,16 @@ public enum NeuralTurns {
         regroup(&steps)
         let total = price(messages, onto: &steps)
         let first = messages[0]
-        let last = messages[messages.count - 1]
-        let outcome = readOutcome(
-            of: messages, hasStoppedStep: steps.contains { $0.status == .stopped }, running: running,
-            awaiting: awaiting)
+        let outcome = readOutcome(of: messages, hasStoppedStep: stopped, running: running, awaiting: awaiting)
         var turn = NeuralTurn(
             id: first.id, steps: steps, answerPartIDs: answers,
             memberMessageIDs: Set(messages.map(\.id)),
             outcome: outcome, startedAt: first.createdAt,
-            endedAt: outcome == .running ? nil : last.completedAt,
+            endedAt: outcome == .running ? nil : NeuralWakes.ended(messages),
             modelID: messages.reversed().lazy.compactMap(\.modelID).first,
             effort: messages.reversed().lazy.compactMap(\.reasoningEffort).first, costUSD: total)
-        let outline = outline(of: turn, shown: shown, readings: readings, messages: messages)
+        turn.waited = NeuralWakes.waited(in: messages, running: running)
+        let outline = outline(of: turn, shown: words.shown, readings: readings, messages: messages)
         turn.members = NeuralMembers(messages: messages, kept: outline.keptPartIDs)
         return (turn, outline)
     }
@@ -392,38 +394,21 @@ public enum NeuralTurns {
         steps.append(step)
     }
 
-    /// The notes the chat shows where they were read, and the size of the words after the turn's
-    /// last step. Words before a turn's first step are shown at once (nothing holds them), and words
-    /// after a step once they outgrow `heldAnswerBytes`; either way a call that follows makes them a
-    /// note, and taking a line the person has read back into the brain with nothing in its place is
-    /// what reads as output that vanished. Shorter words after a step were held and never shown, so
-    /// they go into the brain unseen. A shown note keeps its place only until the agent writes a
-    /// newer account of the work (`supersedes(bytes:)`): the chat keeps one account per turn, so
-    /// every note before it folds into the brain, where it is still a SAY step.
-    static func shownNotes(in readings: [MessageReading]) -> (ids: Set<String>, trailing: Int) {
-        var shown = Set<String>()
-        var run: [String] = []
-        var bytes = 0
-        var sawStep = false
-        for reading in readings {
+    private static func standingWords(
+        of messages: [ChatMessage], readings: [MessageReading], running: Bool
+    ) -> NeuralTurnWords<String>.Reading {
+        var words = NeuralTurnWords<String>()
+        var wakes = NeuralWakes()
+        for (message, reading) in zip(messages, readings) {
+            if wakes.wakes(message) { words.wake() }
             for item in reading.items {
                 switch item.kind {
-                case .reasoning, .tool:
-                    if !run.isEmpty {
-                        if supersedes(bytes: bytes) { shown.removeAll(keepingCapacity: true) }
-                        if wasShown(bytes: bytes, afterStep: sawStep) { shown.formUnion(run) }
-                    }
-                    run.removeAll(keepingCapacity: true)
-                    bytes = 0
-                    sawStep = true
-                case .text:
-                    run.append(item.step.id)
-                    bytes += item.step.text.utf8.count
+                case .reasoning, .tool: words.step()
+                case .text: words.say(item.step.id, item.step.text)
                 }
             }
         }
-        if supersedes(bytes: bytes) { shown.removeAll() }
-        return (shown, bytes)
+        return words.settle(running: running)
     }
 
     /// Whether a run of words is a newer account of the turn's work than every note before it, so
@@ -460,7 +445,7 @@ public enum NeuralTurns {
     /// and then took it away into the brain. Held words become the answer when they outgrow
     /// `heldAnswerBytes` or the turn ends, and a note when a call follows, and the steps only ever
     /// grow. Words that were shown stay shown when a call follows, until newer words of substance
-    /// take their place (`shownNotes`).
+    /// take their place (`NeuralTurnWords`).
     static func holdsTrailingWords(running: Bool, hasSteps: Bool, bytes: Int) -> Bool {
         running && hasSteps && bytes > 0 && bytes < heldAnswerBytes
     }
@@ -469,14 +454,16 @@ public enum NeuralTurns {
         text.contains { !$0.isWhitespace }
     }
 
+    /// How the turn ended, said by its last stretch: what was stopped or cut off before the agent
+    /// was woken again and went on is part of getting there.
     static func readOutcome(
         of messages: [ChatMessage], hasStoppedStep: Bool, running: Bool, awaiting: NeuralAwaiting
     ) -> NeuralOutcome {
         if running { return .running }
-        let last = messages[messages.count - 1]
+        let last = NeuralWakes.closing(messages)
         if last.error != nil { return .failed }
         if !awaiting.interrupted.isEmpty,
-            messages.contains(where: { awaiting.interrupted.contains($0.id) })
+            messages[NeuralWakes.lastStretch(of: messages)...].contains(where: { awaiting.interrupted.contains($0.id) })
         {
             return .interrupted
         }

@@ -11,10 +11,8 @@ import Foundation
 /// which set off each line, fold with the lines they set off, unless the work failed; one after the
 /// newest line stays, since it opens whatever comes next.
 ///
-/// Where Ironwit draws a turn's work (`workIsHeld`) the words before the turn's last step are already
-/// his, and a turn still open may yet hand him its newest: such a line is neither folded nor counted,
-/// since opening the fold would show nothing, and never the newest of a run, whose mark would go
-/// with it.
+/// Where Ironwit draws a turn's work (`workIsHeld`) and the turn has any, he holds the lines newer
+/// words took the place of (`NeuralTurnWords`), so nothing of that turn folds here.
 public struct CleanUpdates: Sendable, Equatable {
     /// The messages folded under a newer status line.
     public let hidden: Set<String>
@@ -52,15 +50,12 @@ public struct CleanUpdates: Sendable, Equatable {
         var notices: [String] = []
         var waiting: [String] = []
         var afterAssistant = false
-        var isPersonsTurn = true
-        var workReportedBack = false
-        var turnStart = (run: 0, notices: 0)
+        var isIronwits = false
         func close() {
             defer {
                 run.removeAll()
                 notices.removeAll()
                 waiting.removeAll()
-                turnStart = (0, 0)
             }
             guard run.count > 1, let newest = run.last else { return }
             let key = "updates:\(run[0])"
@@ -70,29 +65,23 @@ public struct CleanUpdates: Sendable, Equatable {
                 key: key, chat: chat, name: name, wordsBefore: 0, wordsAfter: 0, writer: nil,
                 place: nil, unfolded: unfolded, writing: false, folded: run.count - 1)
         }
-        func leaveTurnToIronwit() {
-            waiting = notices[turnStart.notices...] + waiting
-            notices.removeSubrange(turnStart.notices...)
-            run.removeSubrange(turnStart.run...)
-            if isPersonsTurn { afterAssistant = false }
-        }
         for (index, message) in messages.enumerated() {
             if message.role == .system {
                 if message.reportsWorkBack, message.parts.allSatisfy(Self.isQuietNote) { waiting.append(message.id) }
-                if message.opensHarnessTurn, afterAssistant { workReportedBack = true }
                 continue
             }
             if message.role == .user {
-                isPersonsTurn = true
-            } else if workReportedBack {
-                isPersonsTurn = false
-                turnStart = (run.count, notices.count)
-            }
-            workReportedBack = false
-            if workIsHeld, message.role == .assistant,
+                isIronwits = false
+            } else if workIsHeld, !isIronwits,
                 message.id == writing || scans.steps.scan(of: message, at: index, Self.takesStep)
             {
-                leaveTurnToIronwit()
+                isIronwits = true
+                run.removeAll()
+            }
+            if isIronwits {
+                notices.removeAll()
+                waiting.removeAll()
+                continue
             }
             if afterAssistant, message.role == .assistant, message.id != writing,
                 scans.statusLines.scan(of: message, at: index, isStatusLine)
@@ -107,8 +96,7 @@ public struct CleanUpdates: Sendable, Equatable {
         }
         scans.statusLines.trim(to: messages.count)
         scans.steps.trim(to: messages.count)
-        if workIsHeld, turnOpen { leaveTurnToIronwit() }
-        close()
+        if !(workIsHeld && turnOpen) { close() }
         return CleanUpdates(hidden: hidden, bars: bars)
     }
 
