@@ -58,7 +58,7 @@ struct CloudGateTests {
         #expect(rows.map(\.source) == [.plan, .given, .bought])
         #expect(rows[0].title == "50 from Pro, of up to 60")
         #expect(rows[0].detail.hasPrefix("10 more"), "what does not fit under the cap is not promised")
-        #expect(rows[1].title == "3 free" && rows[2].title == "8 bought")
+        #expect(rows[1].title == "3 free to start with" && rows[2].title == "8 bought")
         #expect(CloudWords.rows(standing(balance: 0, plan: .init(left: 60, cap: 60, monthly: 20, nextAt: day)))[0].detail == "full")
         #expect(CloudWords.rows(standing(balance: 0)).isEmpty)
     }

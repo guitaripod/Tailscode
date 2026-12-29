@@ -8,6 +8,7 @@ extension ProStage {
         case steering
         case servers
         case activities
+        case cloud
         case avatars
         case devices
         case delegate
@@ -19,6 +20,7 @@ extension ProStage {
             case ProSteering.perk.symbol: self = .steering
             case "server.rack": self = .servers
             case ProOffer.activitySymbol: self = .activities
+            case CloudPlans.perk.symbol: self = .cloud
             case AvatarGate.symbol: self = .avatars
             case "macbook.and.iphone": self = .devices
             case DelegateEntryPoint.symbol: self = .delegate

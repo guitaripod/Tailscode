@@ -5,7 +5,7 @@ import TailscodeCore
 
 /// Paints the cards of the Pro tour, one for each thing Pro adds, in the shape that thing takes: the session list
 /// with every machine in it, a Lock Screen that keeps a Live Activity for every running turn, a Mac and an iPhone
-/// that one purchase covers, the avatars of a pack, a task handed down to a local and a cloud tier and checked on its way back, and a
+/// that one purchase covers, a picture the cloud painted, the avatars of a pack, a task handed down to a local and a cloud tier and checked on its way back, and a
 /// session answered from the phone. A card carries no words of its own, only the names of the person's machines,
 /// marks and bars where words would stand, so it reads the same in every language.
 enum ProTourCards {
@@ -23,6 +23,7 @@ enum ProTourCards {
         case .steering: steering(inks)
         case .servers: servers(machines, inks)
         case .activities: activities(machines, inks)
+        case .cloud: cloud(inks)
         case .avatars: avatars(inks)
         case .devices: devices(inks)
         case .delegate: delegate(inks)
@@ -76,6 +77,24 @@ enum ProTourCards {
             canvas.fill(canvas.box(108, top + 64, 204, 12), radius: 6, with: inks.label, alpha: 0.18)
             canvas.fill(canvas.box(108, top + 64, 204 * done[turn], 12), radius: 6, with: tint)
         }
+        return canvas.image
+    }
+
+    /// A picture the cloud painted, and under it how many of the month's are left.
+    private static func cloud(_ inks: ProStage.Inks) -> CGImage? {
+        guard let canvas = ProCanvas(upright, ground: inks.surface) else { return nil }
+        canvas.wash(with: inks.special, strength: washStrength, reaching: 320)
+        let picture = canvas.box(26, 30, 348, 300)
+        canvas.fill(picture, radius: 30, with: deepened(inks))
+        canvas.fill(canvas.box(252, 72, 74, 74), radius: 37, with: inks.special)
+        canvas.glyph("mountain.2.fill", in: canvas.box(46, 128, 308, 196), ink: inks.info)
+        canvas.glyph("sparkles", in: canvas.box(58, 60, 72, 72), ink: inks.accent)
+        canvas.outline(picture, radius: 30, with: inks.label, alpha: 0.36, width: 5)
+        canvas.fill(canvas.box(26, 350, 348, 120), radius: 30, with: inks.label, alpha: plateStrength)
+        canvas.glyph(CloudWords.symbol, in: canvas.box(48, 374, 72, 72), ink: inks.accent)
+        canvas.fill(canvas.box(142, 384, wordWidths[0], 16), radius: 8, with: inks.label, alpha: 0.6)
+        canvas.fill(canvas.box(142, 420, 204, 14), radius: 7, with: inks.label, alpha: 0.18)
+        canvas.fill(canvas.box(142, 420, 142, 14), radius: 7, with: inks.accent)
         return canvas.image
     }
 

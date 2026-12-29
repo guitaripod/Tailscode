@@ -883144,19 +883144,19 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "月に%1$@枚のクラウド画像。使わなかった分は%2$@まで残ります。"
+            "value": "月に%1$@枚のクラウド画像。使わなかった分は%2$@まで残ります"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "한 달에 클라우드 이미지 %1$@장. 쓰지 않은 것은 %2$@까지 남아요."
+            "value": "한 달에 클라우드 이미지 %1$@장. 쓰지 않은 것은 %2$@까지 남아요"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ obrazów w chmurze miesięcznie. Niewykorzystane zostają, do %2$@."
+            "value": "%1$@ obrazów w chmurze miesięcznie. Niewykorzystane zostają, do %2$@"
           }
         },
         "pt-BR": {
@@ -883168,13 +883168,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每月 %1$@ 张云端图片。没用完的会保留，最多 %2$@。"
+            "value": "每月 %1$@ 张云端图片。没用完的会保留，最多 %2$@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每月 %1$@ 張雲端圖片。沒用完的會保留，最多 %2$@。"
+            "value": "每月 %1$@ 張雲端圖片。沒用完的會保留，最多 %2$@"
           }
         },
         "sv": {
@@ -883198,7 +883198,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ pilvikuvaa kuukaudessa. Käyttämättömät säilyvät enintään %2$@ asti."
+            "value": "%1$@ pilvikuvaa kuukaudessa. Käyttämättömät säilyvät enintään %2$@ asti"
           }
         },
         "is": {
@@ -899090,7 +899090,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "plein"
+            "value": "pleine"
           }
         },
         "it": {
@@ -899114,13 +899114,13 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pełne"
+            "value": "pełne"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "cheio"
+            "value": "cheia"
           }
         },
         "zh-Hans": {
@@ -899316,7 +899316,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nigdy nie wygasają"
+            "value": "nigdy nie wygasają"
           }
         },
         "pt-BR": {
@@ -899567,6 +899567,107 @@
           "stringUnit": {
             "state": "translated",
             "value": "notar %@ af %@"
+          }
+        }
+      }
+    },
+    "%@ free to start with": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ free to start with"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kostenlos zum Start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gratis para empezar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gratuites pour commencer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gratuite per iniziare"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最初の無料分 %@枚"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "처음 드리는 무료 %@장"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bezpłatnych na początek"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ grátis para começar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初始免费 %@ 张"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初始免費 %@ 張"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gratis att börja med"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gratis til at begynde med"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gratis til å begynne med"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ilmaista alkuun"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ókeypis til að byrja með"
           }
         }
       }

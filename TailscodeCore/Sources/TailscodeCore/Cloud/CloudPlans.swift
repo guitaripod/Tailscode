@@ -31,7 +31,7 @@ public enum CloudPlans {
     public static let rulesURL = URL(string: "https://midgarcorp.cc/tailscode/cloud")!
 
     /// What Pro says of them on its own sheet.
-    static var perk: ProOffer.Perk {
+    public static var perk: ProOffer.Perk {
         ProOffer.Perk(
             symbol: CloudWords.symbol,
             text: Localized.text(
@@ -67,7 +67,7 @@ extension CloudWords {
         }
         if standing.given > 0 {
             rows.append(
-                Row(source: .given, title: Localized.text("%@ free", "\(standing.given)"), detail: neverExpire))
+                Row(source: .given, title: Localized.text("%@ free to start with", "\(standing.given)"), detail: neverExpire))
         }
         if standing.bought > 0 {
             rows.append(
