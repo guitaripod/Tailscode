@@ -106,3 +106,12 @@ public enum TranscriptNoteReading {
         }
     }
 }
+
+extension TranscriptNote {
+    /// Work the agent left running that failed: the one ending the chat always shows, never folded
+    /// with the lines around it nor taken into a turn's work.
+    public var tellsFailure: Bool {
+        if case .workFinished(_, _, .failed) = subject { return true }
+        return false
+    }
+}

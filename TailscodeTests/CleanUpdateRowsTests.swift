@@ -24,12 +24,14 @@ struct CleanUpdateRowsTests {
         MessagePart(id: id, kind: .tool(ToolCall(id: id, name: "Bash", status: .completed)))
     }
 
-    private func note(_ id: String, at second: Double) -> ChatMessage {
+    private func note(
+        _ id: String, _ outcome: TranscriptNote.Outcome = .completed, at second: Double
+    ) -> ChatMessage {
         message(
             id, .system,
             [
                 MessagePart(
-                    id: "note", kind: .note(TranscriptNote(.workFinished("Builder", work: .agent, outcome: .completed))))
+                    id: "note", kind: .note(TranscriptNote(.workFinished("Builder", work: .agent, outcome: outcome))))
             ], at: second)
     }
 
@@ -84,5 +86,18 @@ struct CleanUpdateRowsTests {
                 "The builder runs in the background.", "The builder is at three of nine.", "The builder is at nine of nine.",
             ])
         #expect(opened.last { $0.messageID == "p2" && $0.clean != nil }?.clean?.unfolded == true)
+    }
+
+    @Test(arguments: [true, false])
+    func workThatFailedIsAlwaysSaid(brains: Bool) {
+        CleanChatLevels.set(.briefing, for: chat)
+        defer { CleanChatLevels.set(nil, for: chat) }
+        var messages = conversation()
+        messages[4] = note("n2", .failed, at: 30)
+        let notes = rows(messages, brains: brains).filter { row in
+            if case .note = row.content { return true }
+            return false
+        }
+        #expect(notes.map(\.messageID) == ["n2"])
     }
 }

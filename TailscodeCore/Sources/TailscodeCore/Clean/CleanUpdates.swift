@@ -8,8 +8,8 @@ import Foundation
 /// most). A reply of substance never folds: one that did more work than that, carries a picture,
 /// code or a table, asks the person something, or runs past `longest` words stands as it is and
 /// ends the run, as does the message still being written. The harness's notes that the work ended,
-/// which set off each line, fold with the lines they set off; one after the newest line stays, since
-/// it opens whatever comes next.
+/// which set off each line, fold with the lines they set off, unless the work failed; one after the
+/// newest line stays, since it opens whatever comes next.
 ///
 /// Where Ironwit draws a turn's work (`workIsHeld`) the words before the turn's last step are already
 /// his, and a turn still open may yet hand him its newest: such a line is neither folded nor counted,
@@ -80,7 +80,7 @@ public struct CleanUpdates: Sendable, Equatable {
         }
         for (index, message) in messages.enumerated() {
             if message.role == .system {
-                if message.reportsWorkBack, message.parts.allSatisfy(Self.isNote) { waiting.append(message.id) }
+                if message.reportsWorkBack, message.parts.allSatisfy(Self.isQuietNote) { waiting.append(message.id) }
                 if message.opensHarnessTurn, afterAssistant { workReportedBack = true }
                 continue
             }
@@ -114,8 +114,8 @@ public struct CleanUpdates: Sendable, Equatable {
         return CleanUpdates(hidden: hidden, bars: bars)
     }
 
-    private static func isNote(_ part: MessagePart) -> Bool {
-        if case .note = part.kind { return true }
+    private static func isQuietNote(_ part: MessagePart) -> Bool {
+        if case .note(let note) = part.kind { return !note.tellsFailure }
         return false
     }
 

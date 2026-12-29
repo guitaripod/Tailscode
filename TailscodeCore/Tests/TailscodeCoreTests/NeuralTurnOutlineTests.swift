@@ -199,6 +199,38 @@ struct NeuralTurnOutlineTests {
         #expect(outline.consumes("m1:p0") && !MediaMentions.isMention("m1:p0#mediax"))
     }
 
+    @Test("a note that work failed keeps its row and one that work ended does not", arguments: [AgentType.claudeCode, .openCode])
+    func failuresStay(agent: AgentType) {
+        func message(_ id: String, _ role: MessageRole, _ parts: [MessagePart]) -> ChatMessage {
+            ChatMessage(
+                id: id, role: role, agentType: agent, parts: parts, createdAt: Date(timeIntervalSince1970: 1_780_000_000))
+        }
+        func note(_ id: String, _ outcome: TranscriptNote.Outcome) -> ChatMessage {
+            let note = TranscriptNote(.workFinished("Builder", work: .agent, outcome: outcome))
+            return message(id, .system, [MessagePart(id: "note", kind: .note(note))])
+        }
+        func reply(_ id: String) -> ChatMessage {
+            message(
+                id, .assistant,
+                [
+                    MessagePart(id: "c", kind: .tool(ToolCall(id: "c-\(id)", name: "Bash", status: .completed))),
+                    MessagePart(id: "x", kind: .text("Words of \(id).")),
+                ])
+        }
+        let messages = [
+            message("q", .user, [MessagePart(id: "x", kind: .text("Go."))]), reply("a"), note("ok", .completed),
+            reply("b"), note("bad", .failed), reply("c"),
+        ]
+        var kept = Set<String>()
+        for group in turnGroups(messages) {
+            let outline = NeuralTurns.outline(messages: group, running: false, awaiting: .none)
+            let turn = NeuralTurns.partition(messages: group, running: false, awaiting: .none)[0]
+            #expect(OutlineAgreement.agrees(outline, with: turn, group: group))
+            kept.formUnion(outline.keptPartIDs)
+        }
+        #expect(kept.contains("bad:note") && !kept.contains("ok:note"))
+    }
+
     @Test("the anchor is the first member step and falls back to the first step when all are cards")
     func anchors() {
         let task = NeuralTurnFixtures.task("sub", out: ["done"])

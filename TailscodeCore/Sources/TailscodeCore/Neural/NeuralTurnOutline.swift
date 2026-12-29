@@ -26,7 +26,8 @@ public struct NeuralTurnOutline: Sendable, Hashable {
     /// nodes of the brain.
     public let boardPartIDs: [String]
     /// The parts of the turn's messages the brain does not consume and the client keeps its own
-    /// rows for: the answer, the cards, and a file handed back after the answer.
+    /// rows for: the answer, the cards, a file handed back after the answer, and a note that
+    /// background work failed.
     public let keptPartIDs: Set<String>
     /// One number for `keptPartIDs`, for a client that remembers what it built of a message: the
     /// rows of a message with neither the anchor nor a part in this set changed are what they were,
@@ -130,7 +131,8 @@ extension NeuralTurn {
 }
 
 extension NeuralTurns {
-    /// How a part counts toward the turn, found once and read twice.
+    /// How a part counts toward the turn, found once and read twice. A failure's note counts as a
+    /// file does: it keeps its row and is no step.
     private enum Class: UInt8 {
         case other, file, step, card, words, shownWords
     }
@@ -177,6 +179,8 @@ extension NeuralTurns {
                         run.append(classes.count)
                     }
                 case .file:
+                    found = .file
+                case .note(let note) where note.tellsFailure:
                     found = .file
                 case .compaction, .note, .unknown:
                     found = .other

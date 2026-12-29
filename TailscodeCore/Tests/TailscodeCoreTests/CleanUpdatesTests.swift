@@ -31,13 +31,13 @@ import Testing
         CleanUpdates.read(messages, level: level, name: level.title, turnOpen: turnOpen, workIsHeld: workIsHeld)
     }
 
-    private func note(_ id: String) -> ChatMessage {
+    private func note(_ id: String, _ outcome: TranscriptNote.Outcome = .completed) -> ChatMessage {
         ChatMessage(
             id: id, role: .system, agentType: .claudeCode,
             parts: [
                 MessagePart(
                     id: "\(id)/note",
-                    kind: .note(TranscriptNote(.workFinished("Tour builder", work: .agent, outcome: .completed))))
+                    kind: .note(TranscriptNote(.workFinished("Tour builder", work: .agent, outcome: outcome))))
             ], createdAt: Date())
     }
 
@@ -243,6 +243,18 @@ import Testing
         #expect(updates.hidden == ["n0", "p1", "n1", "p2", "n2"])
         #expect(updates.bars["p3"]?.folded == 2)
         #expect(read([message("q", "Go.", role: .user), answer, note("n0"), message("p1", "Builder at 3 of 9.")]) == .none)
+    }
+
+    @Test func aFailureAmongTheLinesIsNeverFolded() {
+        let messages = [
+            message("q", "Go.", role: .user), answer, note("n1"), message("p1", "Builder at 3 of 9."),
+            note("n2", .failed), message("p2", "The builder failed; starting it again."),
+        ]
+        for workIsHeld in [false, true] {
+            let updates = read(messages, workIsHeld: workIsHeld)
+            #expect(updates.hidden == ["n1", "p1"])
+            #expect(updates.bars["p2"]?.folded == 1)
+        }
     }
 
     @Test func theRunKeepsItsKeyAsNewLinesArrive() {

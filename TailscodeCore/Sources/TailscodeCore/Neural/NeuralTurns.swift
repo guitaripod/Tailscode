@@ -80,11 +80,12 @@ public enum NeuralTurns {
         var stepParts: Int
         /// How many parts the message has.
         var parts: Int
-        /// The files among them. A picture or file in a turn is something the reader is meant to
-        /// see: an agent shows a person a screenshot or a chart by looking at it, so the picture it
-        /// read mid-turn is the one its answer then talks about. It keeps its row in the chat,
-        /// wherever in the turn it arrived, instead of disappearing into the brain with the step
-        /// that read it.
+        /// The parts among them that keep their row in the chat: the files, and a note that work the
+        /// agent left running failed, which nobody should have to open a turn to learn. A picture or
+        /// file in a turn is something the reader is meant to see: an agent shows a person a
+        /// screenshot or a chart by looking at it, so the picture it read mid-turn is the one its
+        /// answer then talks about. It keeps its row in the chat, wherever in the turn it arrived,
+        /// instead of disappearing into the brain with the step that read it.
         var files: [File]
         /// How many of its leading parts were taken as an earlier reading left them.
         var kept = 0
@@ -144,6 +145,8 @@ public enum NeuralTurns {
                             at: message.createdAt, title: saidTitle, text: words),
                         kind: .text, part: index))
             case .file:
+                files.append(MessageReading.File(part: index, id: id))
+            case .note(let note) where note.tellsFailure:
                 files.append(MessageReading.File(part: index, id: id))
             case .compaction, .note, .unknown:
                 continue
