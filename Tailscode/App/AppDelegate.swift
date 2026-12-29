@@ -58,6 +58,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         ImageGenUpkeep.begin(also: {
             StudioClipFiles.prune()
             ImageExport.prune()
+            NamedMediaStore.prune()
         })
         AuraSpeaker.shared.warmIfOn()
         FlashingLights.follow()

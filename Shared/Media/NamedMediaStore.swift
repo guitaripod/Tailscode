@@ -46,6 +46,8 @@ final class NamedMediaStore {
         let aspect: Double?
         /// The type of what plays, which for a converted copy is the copy's.
         var mime: String? = nil
+        /// How large what plays is, where the server said.
+        var size: Int? = nil
     }
 
     /// The name a file is handed on under: its own, or for a copy the bridge converted (a WebM
@@ -146,6 +148,7 @@ final class NamedMediaStore {
         let began = clock.now
         let source: URL
         var servedMime: String?
+        var size: Int?
         do {
             if let local = CarriedMedia.file(of: file) {
                 source = local
@@ -156,6 +159,7 @@ final class NamedMediaStore {
                 guard served ?? MediaKind.playsOnApple(path: path) else { return .failure(.unplayable) }
                 source = stream.url
                 servedMime = stream.mime
+                size = stream.size
             } else {
                 guard MediaKind.playsOnApple(path: path) else { return .failure(.unplayable) }
                 if DemoMode.isActive, path.hasPrefix("/"),
@@ -170,6 +174,7 @@ final class NamedMediaStore {
             MidgarLog.info("named media unavailable: \(error)", category: .ui)
             return .failure(MediaTileReading.failure(error))
         }
+        if size == nil, source.isFileURL { size = try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize }
         let located = clock.now - began
         let asset = AVURLAsset(url: source)
         guard (try? await asset.load(.isPlayable)) == true else { return .failure(.unplayable) }
@@ -177,7 +182,7 @@ final class NamedMediaStore {
         let duration = seconds.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         guard kind == .video else {
             return .success(
-                Ready(source: source, duration: duration, poster: nil, aspect: nil, mime: servedMime))
+                Ready(source: source, duration: duration, poster: nil, aspect: nil, mime: servedMime, size: size))
         }
         let opened = clock.now - began
         let generator = AVAssetImageGenerator(asset: asset)
@@ -192,7 +197,7 @@ final class NamedMediaStore {
             "named video read: located \(located), opened \(opened), frame \(clock.now - began)",
             category: .performance)
         return .success(
-            Ready(source: source, duration: duration, poster: poster, aspect: aspect, mime: servedMime))
+            Ready(source: source, duration: duration, poster: poster, aspect: aspect, mime: servedMime, size: size))
     }
 
     /// The extension a type is written with, for asking whether Apple's players read it.
@@ -223,7 +228,7 @@ final class NamedMediaStore {
             CacheDiet.touch(target)
             return target
         }
-        _ = pruned
+        prune()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try await backend.fetchFile(file, to: target)
         return target
@@ -240,12 +245,12 @@ final class NamedMediaStore {
     }
 
     /// Drops what servers without tickets left in Caches more than three days ago, and the least
-    /// recently played past 1 GB, once a launch before the first file is fetched.
-    nonisolated private static let pruned: Void = {
+    /// recently played past 1 GB: before a file is fetched, and on the app's upkeep for as long as it lives.
+    nonisolated static func prune() {
         let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("named-media", isDirectory: true)
         CacheDiet.prune(directory, keep: 3 * 86400, cap: 1 << 30)
-    }()
+    }
 
     var isPaused: Bool { (player?.rate ?? 0) == 0 }
 

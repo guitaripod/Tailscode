@@ -121,7 +121,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MacDeskSense.start()
         MacStudioNotices.shared.start(main: controller)
         ImageStudio.resume()
-        ImageGenUpkeep.begin(also: { StudioClipFiles.prune() })
+        ImageGenUpkeep.begin(also: {
+            StudioClipFiles.prune()
+            NamedMediaStore.prune()
+        })
         FirstRunWindow.hooks = FirstRunWindow.Hooks(
             saved: { [weak controller] in
                 Task { [weak controller] in await controller?.sidebar.refresh() }
