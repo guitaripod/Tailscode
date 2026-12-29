@@ -191,6 +191,7 @@ final class FirstPictureView: UIView {
     private let title = UILabel()
     private let body = UILabel()
     private let facts = UIStackView()
+    private var factLines: [UILabel] = []
     private let bar = FirstPictureBar()
     private let measure = UILabel()
     private let starters = UIStackView()
@@ -366,6 +367,7 @@ final class FirstPictureView: UIView {
 
     private func writeFacts(_ face: FirstPicture) {
         facts.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        factLines = []
         machines.isHidden = face.choices.isEmpty
         let shown = face.choices.isEmpty ? face.facts : Array(face.facts.dropFirst())
         for fact in shown { facts.addArrangedSubview(row(fact)) }
@@ -389,6 +391,8 @@ final class FirstPictureView: UIView {
             })
     }
 
+    private static var markWidth: CGFloat { UIFontMetrics.default.scaledValue(for: 24) }
+
     private func row(_ fact: FirstPicture.Fact) -> UIView {
         let mark = UIImageView(
             image: UIImage(
@@ -396,8 +400,9 @@ final class FirstPictureView: UIView {
                 withConfiguration: UIImage.SymbolConfiguration(font: Theme.Ramp.font(.panelDetail), scale: .medium)))
         mark.tintColor = Theme.Color.accent
         mark.contentMode = .center
-        mark.widthAnchor.constraint(equalToConstant: UIFontMetrics.default.scaledValue(for: 24)).isActive = true
+        mark.widthAnchor.constraint(equalToConstant: Self.markWidth).isActive = true
         let label = UILabel()
+        factLines.append(label)
         label.numberOfLines = 0
         label.attributedText = NSAttributedString(
             string: fact.words, attributes: Theme.Ramp.attributes(.panelDetail, color: Theme.Color.label))
@@ -494,10 +499,17 @@ final class FirstPictureView: UIView {
 
     private func wordsHeight(within width: CGFloat) -> CGFloat {
         if !starters.isHidden { startersHeight.constant = startersGrid.height(within: width) }
+        tellFactsTheirWidth(within: width)
         return ceil(
             words.systemLayoutSizeFitting(
                 CGSize(width: width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
             ).height)
+    }
+
+    /// A fact that takes two lines is measured as two only by a label that knows how wide it will stand.
+    private func tellFactsTheirWidth(within width: CGFloat) {
+        let line = width - Self.markWidth - Theme.Spacing.s
+        for label in factLines where label.preferredMaxLayoutWidth != line { label.preferredMaxLayoutWidth = line }
     }
 
     private func layUnder(_ room: CGSize) {
