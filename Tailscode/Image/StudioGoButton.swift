@@ -81,6 +81,11 @@ final class StudioGoButton: UIButton {
         dress()
     }
 
+    private var saysItsWord: Bool { !traitCollection.preferredContentSizeCategory.isAccessibilityCategory }
+
+    /// The price stands where the mark would, which only happens where the word is there to be priced.
+    private var takesMarksPlace: Bool { note != nil && !isWide && saysItsWord }
+
     private func dress() {
         var config = Theme.Glass.buttonConfiguration(prominent: true)
         config.cornerStyle = .fixed
@@ -93,11 +98,11 @@ final class StudioGoButton: UIButton {
         config.imagePadding = isWide ? 6 : 3
         config.titleLineBreakMode = .byTruncatingTail
         config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4)
-        config.image = note != nil && !isWide ? nil : UIImage(
+        config.image = takesMarksPlace ? nil : UIImage(
             systemName: symbol,
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
         config.showsActivityIndicator = isBusy
-        if !traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
+        if saysItsWord {
             var title = AttributedString(words)
             if !isWide {
                 config.titleTextAttributesTransformer = nil

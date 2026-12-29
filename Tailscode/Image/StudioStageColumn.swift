@@ -115,7 +115,6 @@ final class StudioStageColumn: UIView, MediaStageFurniture {
         guard words != offered || details != offeredDetails else { return }
         offered = words
         offeredDetails = details
-        others.axis = details.contains { $0 != nil } ? .vertical : .horizontal
         if let first = words.first {
             var config = Theme.Glass.buttonConfiguration(prominent: true)
             config.cornerStyle = .capsule
@@ -124,6 +123,7 @@ final class StudioStageColumn: UIView, MediaStageFurniture {
             name.font = Theme.Ramp.font(.control)
             config.attributedTitle = name
             remedy.configuration = config
+            remedy.titleLabel?.textAlignment = .center
             remedy.accessibilityLabel = first
         }
         others.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -162,6 +162,7 @@ final class StudioStageColumn: UIView, MediaStageFurniture {
         grid.isHidden = !hasStarters
         remedy.isHidden = offered.isEmpty
         others.isHidden = offered.count < 2
+        turnOthers(within: min(clear.width - 2 * Theme.Spacing.xl, Self.widest))
         switch stand {
         case .mouth: return speakFromInside(clear)
         case .frame:
@@ -261,12 +262,41 @@ final class StudioStageColumn: UIView, MediaStageFurniture {
         }
     }
 
+    /// What `view` takes in `width`: a button whose words are wider than that wraps them, and its height is theirs.
     private func size(of view: UIView, within width: CGFloat) -> CGSize {
         let natural = view.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
         guard natural.width > width else { return natural }
-        return view.systemLayoutSizeFitting(
+        if let button = view as? UIButton { return CGSize(width: width, height: Self.height(of: button, within: width)) }
+        let fitted = view.systemLayoutSizeFitting(
             CGSize(width: width, height: 0), withHorizontalFittingPriority: .required,
             verticalFittingPriority: .fittingSizeLevel)
+        return CGSize(width: width, height: fitted.height)
+    }
+
+    /// How tall a button is whose words wrap in `width`, in the letters the button draws them with.
+    private static func height(of button: UIButton, within width: CGFloat) -> CGFloat {
+        guard let configuration = button.configuration, var title = configuration.attributedTitle else {
+            return button.intrinsicContentSize.height
+        }
+        if let dressed = configuration.titleTextAttributesTransformer, let worn = title.runs.first?.attributes {
+            title.setAttributes(dressed(worn))
+        }
+        let insets = configuration.contentInsets
+        let words = NSAttributedString(title).boundingRect(
+            with: CGSize(width: max(width - insets.leading - insets.trailing, 1), height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+        return ceil(words.height) + insets.top + insets.bottom
+    }
+
+    /// The lesser things to do stand beside each other while they fit, and under each other once their words do not.
+    private func turnOthers(within width: CGFloat) {
+        guard !others.isHidden else { return }
+        let abreast = others.arrangedSubviews.reduce(others.spacing * CGFloat(max(others.arrangedSubviews.count - 1, 0))) {
+            $0 + $1.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width
+        }
+        let isStacked = offeredDetails.contains { $0 != nil } || abreast > width
+        let axis: NSLayoutConstraint.Axis = isStacked ? .vertical : .horizontal
+        if others.axis != axis { others.axis = axis }
     }
 
     private func textHeight(within width: CGFloat) -> CGFloat {
