@@ -97,7 +97,8 @@ extension MainWindowController {
         var state = FirstRunState(platform: .mac)
         state.tailscale = welcomeTailscale
         if let welcomeFixture { state = welcomeFixture }
-        return EmptyWelcome.make(state, demoActive: ServerDirectory.shared.isDemoMode)
+        return EmptyWelcome.make(
+            state, demoActive: ServerDirectory.shared.isDemoMode, paints: CloudDesk.shared.isOffered)
     }
 
     /// A person whose only saved servers are former ones is shown the move to one server where a
@@ -130,6 +131,7 @@ extension MainWindowController {
         case .pasteLink: FirstRunWindow.present(way: .link)
         case .tryDemo: FirstRunWindow.enterDemoMode()
         case .showLocalChats: showLocalChats()
+        case .makePicture: presentStudio(lane: .image)
         case .openTailscale: openTailscaleFromWelcome()
         case .signIn: presentServers()
         case .move:

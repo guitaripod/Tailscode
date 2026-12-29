@@ -36,6 +36,13 @@ struct EmptyWelcomeTests {
         #expect(!EmptyWelcome.holdsNoRealServer(DemoWorld.profiles + [profile("real")]))
     }
 
+    @Test("A picture is offered last, and only by a copy the cloud paints for")
+    func aPictureNeedsNoMachine() {
+        #expect(!EmptyWelcome.make(state()).actions.contains { $0.intent == .makePicture })
+        let welcome = EmptyWelcome.make(state(), paints: true)
+        #expect(welcome.actions.last == EmptyWelcome.makePicture && welcome.primary?.intent == .setUpMachine)
+    }
+
     @Test("a healthy Tailscale leaves the machine as the next step, with one primary and two ways round")
     func machineIsNext() {
         let welcome = EmptyWelcome.make(state())

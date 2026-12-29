@@ -644,13 +644,13 @@ final class AppCoordinator: NSObject {
             return
         }
         if url.host() == "images" {
-            guard let home else {
+            guard home != nil || welcome != nil else {
                 pendingSessionLink = (url, Date())
                 return
             }
             pendingSessionLink = nil
             if let id = StudioCardLink.waiting(in: url) { StudioNotices.shared.stage(waiting: id) }
-            home.presentImage()
+            if let home { home.presentImage() } else { welcome?.openStudio() }
             return
         }
         if url.host() == DownloadCardLink.host {
@@ -737,10 +737,7 @@ final class AppCoordinator: NSObject {
     }
 
     private func openSetup(with text: String) {
-        guard
-            let nav = window.rootViewController as? UINavigationController,
-            let welcome = nav.viewControllers.first as? WelcomeViewController
-        else {
+        guard let welcome, let nav = welcome.navigationController else {
             MidgarLog.info(
                 "connect link ignored, the welcome screen is not showing", category: .lifecycle)
             return
@@ -750,6 +747,11 @@ final class AppCoordinator: NSObject {
             return
         }
         nav.dismiss(animated: true) { welcome.openSetup(link: text) }
+    }
+
+    /// The page a copy with no server stands on, while it does.
+    private var welcome: WelcomeViewController? {
+        (window.rootViewController as? UINavigationController)?.viewControllers.first as? WelcomeViewController
     }
 
     private var topPresenter: UIViewController? {
@@ -930,6 +932,7 @@ final class AppCoordinator: NSObject {
     private func makeOnboarding() -> UIViewController {
         let welcome = WelcomeViewController()
         welcome.onConnected = { [weak self] in self?.route(animated: true) }
+        welcome.onReturn = { [weak self] in self?.reconcileRoot() }
         welcome.onTryDemo = { [weak self] in
             guard let self else { return }
             self.pendingDemoLanding = true

@@ -54,6 +54,8 @@ Pictures of every screen: `docs/cloud-pictures-mocks/iphone-ways-in.png`, `iphon
 
 Pressing it opens the Studio with Cloud chosen and the keyboard up. It paints nothing by itself. This is the only place the app brings the cloud up; there is no banner on Home, no notice and no badge.
 
+A copy with no server never gets past the welcome, so the welcome has one quiet line under its others, *Make a picture, no machine needed* (`EmptyWelcome.makePicture`), which opens this page over it. It is there only while the cloud paints for this copy: on the iPhone, the iPad and the App Store's Mac.
+
 ### 3. Asked once
 
 The first Generate with Cloud chosen opens a sheet before anything is sent. It names what is sent (the words and the attached pictures), to whom (Midgar, OpenAI for the check, then Google, or OpenAI when Google is down), that neither trains on it, how long they keep a record (Google 55 days, OpenAI 30 when it paints and nothing when it only checks), that Midgar's copy is deleted once the picture is here, and the one rule: no nudity and nobody undressed. *Agree and Paint* or *Not Now*, which keeps the words. The answer is kept with its version and asked again if any of those facts change. Settings › Studio › Cloud Pictures shows it and takes it back.

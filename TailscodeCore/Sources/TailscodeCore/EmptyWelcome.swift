@@ -19,6 +19,8 @@ public struct EmptyWelcome: Sendable, Equatable {
         /// The chats Claude Code already keeps on this computer (``LocalChats``).
         case showLocalChats
         case copyCommand
+        /// The Studio, for somebody with no machine yet: a cloud picture needs none.
+        case makePicture
     }
 
     public struct Action: Sendable, Equatable, Identifiable {
@@ -83,7 +85,8 @@ public struct EmptyWelcome: Sendable, Equatable {
 
     /// - Parameter demoActive: whether the demo's servers are already what the app holds, in which
     ///   case offering the demo again would be a button that does nothing.
-    public static func make(_ state: FirstRunState, demoActive: Bool = false) -> EmptyWelcome {
+    /// - Parameter paints: whether this copy can make a picture with no machine at all.
+    public static func make(_ state: FirstRunState, demoActive: Bool = false, paints: Bool = false) -> EmptyWelcome {
         let plan = FirstRunPlan.make(state)
         let setUp = setUpMachine
         let paste = pasteLink
@@ -98,7 +101,16 @@ public struct EmptyWelcome: Sendable, Equatable {
         }
         return EmptyWelcome(
             title: welcomeTitle, detail: intro, agents: step.fix == nil ? FirstRunPlan.agentMarks : [],
-            step: step, primary: setUp, secondary: [paste] + (demo.map { [$0] } ?? []))
+            step: step, primary: setUp,
+            secondary: [paste] + (demo.map { [$0] } ?? []) + (paints ? [makePicture] : []))
+    }
+
+    /// The one thing to do here that takes no machine. It is offered only where the cloud paints, and opens the
+    /// Studio on its first picture page, which says who paints.
+    public static var makePicture: Action {
+        Action(
+            intent: .makePicture, title: Localized.text("Make a picture, no machine needed"),
+            help: Localized.text("Opens the Studio. The page there says who paints it and what it costs."))
     }
 
     static var setUpMachine: Action {

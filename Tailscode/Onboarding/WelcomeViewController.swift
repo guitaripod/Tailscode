@@ -11,11 +11,17 @@ import UIKit
 final class WelcomeViewController: UIViewController {
     var onConnected: (() -> Void)?
     var onTryDemo: (() -> Void)?
+    /// It is in front again after something stood over it, where a server may have been added.
+    var onReturn: (() -> Void)?
 
     private let scroll = UIScrollView()
     private let boards = UIStackView()
     private let pitch = UIStackView()
     private let preview = WelcomeTurnView()
+    private lazy var picture = makePlainLink(EmptyWelcome.makePicture.title) { [weak self] in self?.openStudio() }
+    private lazy var setUp = makePlainLink(String(localized: "Set up a machine")) { [weak self] in
+        self?.pushSetup(.command)
+    }
     private var isWide = false
     private var boardsWidth: NSLayoutConstraint!
 
@@ -40,6 +46,9 @@ final class WelcomeViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = Theme.Color.groupedBackground
         buildUI()
+        offerPicture()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(offerPicture), name: CloudDesk.didChange, object: nil)
         VerticalBar.observe(self) { welcome in welcome.refreshSideBar() }
         MidgarLog.info("welcome shown", category: .lifecycle)
     }
@@ -53,6 +62,7 @@ final class WelcomeViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("welcome")
+        onReturn?()
         #if DEBUG
             let environment = ProcessInfo.processInfo.environment
             if environment["TAILSCODE_WELCOME_DEMO"] == "1" {
@@ -108,9 +118,6 @@ final class WelcomeViewController: UIViewController {
         let existing = makePlainLink(String(localized: "I have a code or a link")) { [weak self] in
             self?.pushSetup(.alreadySetUp)
         }
-        let setUp = makePlainLink(String(localized: "Set up a machine")) { [weak self] in
-            self?.pushSetup(.command)
-        }
         let marks = AgentMarksRow(marks: FirstRunPlan.agentMarks)
         let avatars = WelcomeAvatarTable()
         avatars.onChoose = { [weak self] in self?.wear($0) }
@@ -129,14 +136,14 @@ final class WelcomeViewController: UIViewController {
         pitch.axis = .vertical
         pitch.spacing = Theme.Spacing.l
         [
-            headline, subtitle, marks, demo, existing, setUp, avatars, look, footnote,
+            headline, subtitle, marks, demo, existing, setUp, picture, avatars, look, footnote,
         ].forEach(pitch.addArrangedSubview)
         pitch.setCustomSpacing(Theme.Spacing.s, after: headline)
         pitch.setCustomSpacing(Theme.Spacing.m, after: subtitle)
         pitch.setCustomSpacing(Theme.Spacing.xl, after: marks)
         pitch.setCustomSpacing(Theme.Spacing.s, after: demo)
         pitch.setCustomSpacing(0, after: existing)
-        pitch.setCustomSpacing(Theme.Spacing.xl, after: setUp)
+        pitch.setCustomSpacing(Theme.Spacing.xl, after: picture)
         pitch.setCustomSpacing(Theme.Spacing.xl, after: avatars)
         pitch.setCustomSpacing(Theme.Spacing.m, after: look)
         pitch.translatesAutoresizingMaskIntoConstraints = false
@@ -266,6 +273,17 @@ final class WelcomeViewController: UIViewController {
     /// of everything under it. Text that is meant to wrap must say so.
     private static func letWrap(_ label: UILabel) {
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    }
+
+    /// A picture is the one thing to do here without a machine, and only while the cloud paints for this copy.
+    @objc private func offerPicture() {
+        picture.isHidden = !CloudDesk.shared.isOffered
+        pitch.setCustomSpacing(picture.isHidden ? Theme.Spacing.xl : 0, after: setUp)
+    }
+
+    /// The Studio over this page. It closes back to it, with what was made kept in the Studio.
+    func openStudio() {
+        StudioNavigationController.open(.image, over: self)
     }
 
     /// Every model wears `pack`, or the app's own cast. A pack is Pro's, which is asked about here and not before.

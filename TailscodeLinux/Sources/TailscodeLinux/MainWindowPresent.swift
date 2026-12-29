@@ -349,6 +349,7 @@ extension MainWindow {
         case .copyCommand:
             guard let command = pane?.shownWelcome?.step.command else { return }
             Gtk.copyToClipboard(command)
+        case .makePicture: break
         }
     }
 

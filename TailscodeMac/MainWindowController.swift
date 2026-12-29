@@ -183,6 +183,11 @@ final class MainWindowController: NSWindowController {
             MainThread.call { self?.iconsChanged() }
         }
         NotificationCenter.default.addObserver(
+            forName: CloudDesk.didChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainThread.call { self?.refreshWelcome() }
+        }
+        NotificationCenter.default.addObserver(
             forName: MacUpdateWatch.didChange, object: nil, queue: .main
         ) { [weak self] _ in
             MainThread.call { self?.updateMark?.render() }
