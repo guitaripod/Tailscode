@@ -12,7 +12,7 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../TailscodeCore"),
-        .package(url: "https://github.com/guitaripod/MidgarKit.git", "4.37.0"..<"5.0.0"),
+        .package(url: "https://github.com/guitaripod/MidgarKit.git", "4.38.0"..<"5.0.0"),
     ],
     targets: [
         .target(
