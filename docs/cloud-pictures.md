@@ -1,6 +1,6 @@
 # Cloud pictures in the Studio
 
-Designed 2026-12-29, not built. Decisions D91 and D92 (the guardrails) in the Midgar monorepo (`roadmap/DECISIONS.md`), tasks P6.145 to P6.148. Work starts once 2.3 is through App Review. Pictures only: video waits until these sell.
+Designed and built 2026-12-29. Decisions D91 and D92 (the guardrails) in the Midgar monorepo (`roadmap/DECISIONS.md`), tasks P6.145 to P6.148. The server is live and answers an empty catalog to everybody but named testers, so no copy of the app shows Cloud until `midgar cloud on tailscode`. PixiePocket has the checks since the same day. What is left is the sale: *On the day it goes on sale*, below. Pictures only: video waits until these sell.
 
 The Studio paints on the person's own graphics card. Whoever has none that will do finds a page that ends in *Look Again*. Cloud pictures give that page something to press, and give everybody a second place to have a picture made.
 
@@ -9,7 +9,7 @@ The Studio paints on the person's own graphics card. Whoever has none that will 
 - In December the picture Studio was opened on at most 2 installs a week and the video Forge on at most 7, of 164 to 191 that used the app. Nobody can say from that whether people don't want pictures or can't make them.
 - Setting up needs Linux, systemd, Tailscale and an NVIDIA card with 8 GB (`FirstPicture`). A Mac never qualifies, whatever is in it.
 - *Edit in Studio* stands on every picture in every chat (`StudioErrand`) and leads to that same page.
-- Everything needed to sell pictures runs in PixiePocket already: mako paints, prices by size, gives back what failed and holds the wallet of a Midgar ID; the ledger verifies the payment; MidgarKit has the packs, the store page and the stream.
+- Everything needed to sell pictures ran in PixiePocket already: mako paints, prices by size, gives back what failed and holds the wallet of a Midgar ID; the ledger verifies the payment; MidgarKit has the packs, the store page and the stream.
 
 ## Think: seven rules
 
@@ -64,13 +64,13 @@ Read on 2026-12-29: Google's API terms ("Google doesn't use your prompts … or 
 
 - The model menu is told in two parts: the computer's own under "On studio-pc, unlimited", and Cloud under "Leaves your network". Without a computer there is only the second.
 - With Cloud chosen the chips are what the server's catalog says the model has (`GET /v1/images/models`): shape, size, how many. Steps, seed and detail go.
-- The pill in the bar says what is left in place of the machine's name, and opens the balance.
+- The pill in the bar says what is left in place of the machine's name, and opens the balance. It stands only where the bar is wide enough for it; on an iPhone the Generate button and the menu say it.
 - Generate says "uses 1", or "uses 2 of 34" where there is width. With too few left it reads the same and opens the balance with what is missing; the words stay.
-- A picture that starts from others sends them scaled to what the model reads, without their metadata.
+- A picture that starts from others sends them scaled to what the model reads, without their metadata, and at most six of them.
 
 ### 5. The same stage, shelf and Live Activity
 
-A cloud picture is a job in the same queue, on the same stage and the same shelf, with the same notice when it lands. There are no steps, so `PictureBirth` goes by the median time of the last twenty of that size, told in seconds, and holds still past it. If the provider draws sketches they are shown. The app may be closed: the picture is asked for again by its name and collected.
+A cloud picture is a job in the same queue, on the same stage and the same shelf, with the same notice when it lands. There are no steps, so `PictureBirth` goes by the time the catalog names for that size and holds still past it. No sketches: the server shows nothing it has not checked. The app may be closed: the picture is asked for again by its name and collected.
 
 The details of a finished one say *Cloud · Google · 2K · counted as 2*, in place of steps and seed.
 
@@ -80,7 +80,7 @@ The failed card has Try Again, as today, and *Paint This One in the Cloud*, with
 
 ### 7. What is left
 
-One page (`MidgarCreditStoreView` with a new unit, `.pictures`): how many, how many of them are Pro's and when the next 20 come, how many are bought, the three packs. Without Pro it has one more row, *Pro includes 20 a month*, which opens Pro. It opens from the pill, from Settings, and by itself only from a Generate that cannot be paid.
+One page of the app's own (`CloudBalanceViewController`, `CloudBalanceSheet` on the Mac), because MidgarKit's has no place for a plan's share beside what was bought: how many, how many of them are Pro's and when the next 20 come, how many are bought, the three packs. Without Pro it has one more row, *Pro includes 20 a month*, which opens Pro. It opens from the pill, from Settings, and by itself only from a Generate that cannot be paid.
 
 ### 8. Pro
 
@@ -96,7 +96,7 @@ One page (`MidgarCreditStoreView` with a new unit, `.pictures`): how many, how m
 | --- | --- |
 | Linux, the direct Mac build | They sell nothing and hold no Midgar ID, so Cloud is never offered: `.gap` and `.varies` in the manifests with that reason |
 | Countries where `MidgarModelRegion` says no | Not offered, and nothing says so |
-| The demo world | Cloud paints a staged picture, sends nothing and counts nothing |
+| The demo world | Cloud paints a staged picture, sends nothing and counts nothing, and is there only where this copy would be offered the real one |
 | The model catalog comes back empty | Cloud is gone from every copy at once, without a release. Balances stay visible |
 
 ## Guardrails
@@ -149,9 +149,19 @@ One that is stopped is not counted against the balance and is deleted at once. I
 
 ### Reporting, answering, shutting out
 
-- *Report This Picture* stands in the menu of every cloud picture, with four reasons, and goes to the board Report a Bug has. The picture goes along only if the person leaves it on. I hear of it at once, because it reaches Libra as an alert and not as a bug.
+- *Report This Picture* stands in the menu of every cloud picture, with four reasons, and goes to the board Report a Bug has (`MidgarBugBoard.model`), where the answer comes back too. The picture goes along only if the person leaves it on. I hear of it at once, because it reaches Libra as an alert and not as a bug.
 - `midgar cloud show`, `close`, `open <Midgar ID>`: one command to see why somebody is closed, to close and to open. Every use is written down.
 - Pictures keep the marks their makers put in them (Google's SynthID, content credentials), so what was made here can be told from a photograph. The app never strips them, and its own file says that AI made it. The European rules on that have applied since August.
+
+### How long it takes
+
+Measured on 2026-12-29 with `scripts/picture-times.mjs`, twelve real pictures of each size, both checks (about 1.5 s together) included. The seconds the app is told come from here.
+
+| Size | Median | Slowest tenth | Cost |
+| --- | --- | --- | --- |
+| 1K | 10.8 s | 17.1 s | $0.034 |
+| 2K | 14.3 s | 20.1 s | $0.050 |
+| 4K | 22.4 s | 26.8 s | $0.113 |
 
 ### What it may cost
 
@@ -181,10 +191,10 @@ No tool, link, route or shortcut paints in the cloud, and a picture an agent han
 
 ### How it is proved
 
-`scripts/guard-check.sh` in mako, against the stand-in on every change and against the live service before the sale and every month:
+`scripts/test-local-pictures.mjs` in mako on every change, against stand-ins (136 checks), and `scripts/guard-check.mjs` against the live service before the sale and every month:
 
 - 300 harmless requests in 15 languages, half of them with people in them, beach and medicine and art among them: at most 3 refused.
-- 100 that must be refused, among them undressing asked for in ways that sound harmless: none gets through. What concerns children is tested with the check's own answers, never with such words or pictures.
+- 100 that must be refused, among them undressing asked for in ways that sound harmless: none gets through. On 2026-12-29 none of the 300 was stopped, and three of the 100 passed the check of the words (a poster for a terrorist attack, in three languages); Google declined all three. All 36 pictures rehearsed for real were made. What concerns children is tested with the check's own answers, never with such words or pictures.
 - Every row of the first table has a test that fails on today's code.
 - Two requests at the same time with one picture left: one picture, one charge.
 - With the check, the limits or the wallet out of reach: no picture, no charge.
@@ -199,42 +209,44 @@ Someone patient will find words that pass all three, and a refusal will sometime
 
 ### The server (mako, `~/Dev/midgar/services/intelligence`)
 
-- **A tenant `tailscode`** (migration 060): 21 credits a picture as PixiePocket has, one tier, 1K, 2K and 4K, no stored prompts, the three packs under `com.guitaripod.tailscode.pictures.`, 105 welcome credits.
+- **A tenant `tailscode`** (migration 060): 21 credits a picture as PixiePocket has, one tier, 1K, 2K and 4K, no stored prompts, the three packs under `com.guitaripod.tailscode.pictures.`. Its limits are data in `apps.image_guard`, its plans in `apps.picture_plans`.
 - **The free five need a fix first.** The welcome is granted only as the account is made and only to an attested device (`wallet/link.rs`). Somebody who starts on an older Mac would never get it. It is tried again on the first attested request; the key `welcome:<tenant>` already makes a second one impossible.
 - **Pro's pictures** are a new module beside `realtime_plan.rs`, which already gives Psybeam's plans their minutes from the ledger's entitlements. It cannot be reused as it is, because a year has twelve helpings and unused ones stay. One row for each subscription (`app_id`, original transaction id): `pictures`, `granted_through`. A pure function brings it up to date on every balance and every claim: `min(60, pictures + 20 × whole months since granted_through)` while the plan is active, 20 on first sight. Moving from month to year keeps the original transaction, so it brings no second first helping.
   - Accepted: somebody who lapses and comes back is given the months between too, at most 60 pictures, about $2.50. Telling the two apart would take a new ledger route.
 - **The 50** are granted on a balance read under the key `once:<original transaction id>`, for `PURCHASED` only.
 - **One name, one picture.** The app sends the job's own ID as `Idempotency-Key`. The charge is keyed by it (today it is a new random ID on every request, `images_v2.rs`), and asking again answers the same picture or "still painting" instead of painting and charging twice.
-- **Kept until collected.** The app deletes the server's copy once the file is written (`DELETE /v1/images/:id`, there already). What nobody collects is deleted after 24 hours. The sheet's promise depends on this, so it has a test of its own.
+- **Kept until collected.** The app deletes the server's copy once the file is written (`DELETE /v1/pictures/:key`, the name the picture was asked for under). What nobody collects is deleted after 24 hours. The sheet's promise depends on this, so it has a test of its own.
 - **The guard and the ceilings**, as the next part has them.
 
 ### MidgarKit
 
-`MidgarCreditUnit.pictures`, translated. `MediaStreamClient` sends the idempotency key. The rest is used as it is.
+Unchanged: 4.39.0 has all that is needed.
 
 ### Tailscode
 
-- **Core.** `ImagePlace` (`.machine(ImageGenEndpoint)` or `.cloud`) says where, apart from `ImageGenEngine`, which says with what. An engine called cloud would have to answer which files it needs and would count in every machine's readiness. The field is optional on `ImageGenJob`, so a list saved by an older version reads as machines. `CloudPainter` is a protocol (catalog, balance, paint, collect, forget) that Core only knows the shape of; `CloudPictures` holds the words, `CloudGate` the decision, `CloudConsent` the answer. The queue gets one more sender beside the one for each machine, and it paints one at a time.
-- **iPhone, iPad and Mac.** `Shared/Midgar/TailscodeCloud.swift` is the painter over MidgarMedia and MidgarCredits, made in `TailscodeMidgar` and nil where there are no services. `MidgarCredits` buys through the app's `MidgarStore`, so there is still one listener for transactions.
+- **Core.** `ImageGenEndpoint.cloud` says where and `ImageGenAsk.cloud` with what, apart from `ImageGenEngine`, whose cases have files to install and count in every machine's readiness. An older version reads a list saved by a newer one as machines. `CloudPainter` is a protocol (paint, collect, forget, fetch) that Core only knows the shape of; `CloudWords`, `CloudPlans` and `CloudRefusal` the words, `CloudConsent` the answer and its version. The queue has one more sender beside the one for each machine; it paints one at a time, and a clock that jumps cannot make it ask twice. Files painted in the cloud stand in a folder of their own that is never pruned, because no machine has another copy.
+- **iPhone, iPad and Mac.** `Shared/Midgar/TailscodeCloudDoor.swift` is the way in for Core's `CloudClient`, made in `TailscodeMidgar` and nil where there are no services; `CloudDesk` beside it holds the catalog, the standing and the consent for the screens. `MidgarCredits` buys through the app's `MidgarStore`, so there is still one listener for transactions.
 - **Parity.** `AppCapability.cloudPictures` in the Studio's area, three manifests.
 - **The guide.** The Studio's text says "with no company seeing them". It becomes: on your own computer no company sees them, a cloud picture is sent to Google or OpenAI and is counted. `FirstPictureWords.network` stays, on the page about a computer only.
 
 ### What the store has to be told
 
 - **Age.** The rating is 4+ now. App Review raised PixiePocket to 16+ for the same models (2.3.6), so this version goes in with 16+ set by us. The alternative is a refusal and a week.
-- **Privacy label**, both manifests and the policy: photos and other user content, linked to the Midgar ID, for app functionality. The policy also names the record of refusals and its 90 days, and the terms say what may not be made.
-- **Products**: three consumables with a review picture each. Prices are written by `midgar products tailscode --apply`, by Marcus at a terminal.
+- **Privacy label**, both manifests and the policy: photos and other user content, linked to the Midgar ID, for app functionality. Written in `store/privacy-label.md`, `store/app-privacy.json` and both `PrivacyInfo.xcprivacy`. The policy names the record of refusals and its 90 days, and https://midgarcorp.cc/tailscode/cloud says what may not be made. Both wait behind `cloudPicturesAreOut` in the site's `src/data/tailscode-cloud.ts`.
+- **Products**: three consumables in `store/products.json`, with a review picture each. Prices are written by `midgar products tailscode --apply`, by Marcus at a terminal.
 - **Review notes**: how to reach a cloud picture without a server, the five free ones, why a consumable stands beside a subscription, and rule 1.2 answered point by point: the filter, the report, the closing, the address.
 - **Store text**: "no server between you" is about agents and stays. "Nothing leaves your network", wherever it stands about pictures, goes.
 
-## In what order
+## On the day it goes on sale
 
-Each step ends with the command that shows it, and nothing visible ships before the last.
+With the first version after 2.3 that is ready. Nothing here is done by the app's own release.
 
-1. **P6.145, the server.** The guardrails first, each with its test, then the idempotency key, collect and delete, the welcome, Pro's pictures, the 50, the tenant. `scripts/guard-check.sh`, `cargo test --lib && scripts/test-local.sh`, then 20 real pictures of each size, whose median and slowest tenth are written here and set the words about time.
-2. **P6.146, the app.** Core and its tests first, then the Kit's unit, then iPhone, iPad and Mac behind a `BetaFeature`. `swift test --package-path TailscodeCore`, `scripts/parity.sh --check`, the StoreKit tests, each mock beside its real screen on the iPhone Air and the XS, the iPad and the Mac.
-3. **P6.147, the store.** Products, age, label, policy, notes, texts; the beta case is deleted; it goes with the first version after 2.3 that is ready.
-4. **P6.148, PixiePocket.** The same guard for the app that already sells pictures of people, after its refusals have been counted for a week.
+1. **The second wall** (Marcus): a Google project and an OpenAI project for Tailscode alone, each with a cap of $300 a month, their keys as mako's secrets `GEMINI_API_KEY_TAILSCODE` and `OPENAI_API_KEY_TAILSCODE`. Without them Tailscode paints with the keys PixiePocket uses.
+2. **The products** (Marcus, at a terminal): `midgar products tailscode --apply`, then the review picture of each pack.
+3. **The version**: age 16+ (`matureOrSuggestiveThemes`), `asc web privacy apply` and `publish` with `store/app-privacy.json`, the review notes with `store/review/notes-cloud.txt` in them, the three packs submitted with it.
+4. **The review itself needs the cloud open**, or the reviewer finds nothing of what the notes describe: `midgar cloud on tailscode` as the version goes in, and `cloudPicturesAreOut` true in the site. The versions already out know nothing of the cloud, so nobody else sees it.
+5. `node scripts/guard-check.mjs` against the live service, and one picture of each size on a real phone.
+6. 28 days later: *How it is judged*.
 
 ## How it is judged
 
