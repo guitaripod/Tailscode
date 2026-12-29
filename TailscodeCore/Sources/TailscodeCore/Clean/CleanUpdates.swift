@@ -11,6 +11,9 @@ import Foundation
 /// which set off each line, fold with the lines they set off, unless the work failed; one after the
 /// newest line stays, since it opens whatever comes next.
 ///
+/// What one model says to another is a talk, not a line taking an older one's place: a run ends where
+/// the floor passes on or somebody else speaks (docs/guests.md).
+///
 /// Where Ironwit draws a turn's work (`workIsHeld`) and the turn has any, he holds the lines newer
 /// words took the place of (`NeuralTurnWords`), so nothing of that turn folds here.
 public struct CleanUpdates: Sendable, Equatable {
@@ -51,6 +54,7 @@ public struct CleanUpdates: Sendable, Equatable {
         var waiting: [String] = []
         var afterAssistant = false
         var isIronwits = false
+        var speaker: String?
         func close() {
             defer {
                 run.removeAll()
@@ -66,6 +70,13 @@ public struct CleanUpdates: Sendable, Equatable {
                 place: nil, unfolded: unfolded, writing: false, folded: run.count - 1)
         }
         for (index, message) in messages.enumerated() {
+            if message.handsFloorOver || (message.role == .assistant && message.speaker?.handle != speaker) {
+                close()
+                afterAssistant = false
+                isIronwits = false
+            }
+            if message.role == .assistant { speaker = message.speaker?.handle }
+            if message.handsFloorOver { continue }
             if message.role == .system {
                 if message.reportsWorkBack, message.parts.allSatisfy(Self.isQuietNote) { waiting.append(message.id) }
                 continue

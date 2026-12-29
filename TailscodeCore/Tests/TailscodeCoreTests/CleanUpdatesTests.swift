@@ -41,6 +41,51 @@ import Testing
             ], createdAt: Date())
     }
 
+    private static let opus = ChatSpeaker(
+        handle: "opus", name: "Opus", model: "claude-opus-5", level: "high", machine: "studio", server: "s", run: "opus#1")
+
+    private func said(_ id: String, _ text: String, by speaker: ChatSpeaker? = nil, tools: Int = 0) -> ChatMessage {
+        var words = message(id, text, tools: tools)
+        words.speaker = speaker
+        return words
+    }
+
+    private func handover(_ id: String, from speaker: ChatSpeaker) -> ChatMessage {
+        var passed = note(id)
+        passed.speaker = speaker
+        return passed
+    }
+
+    @Test(arguments: [false, true]) func whatModelsSayToEachOtherNeverFolds(workIsHeld: Bool) {
+        let host = ChatSpeaker(handle: "gemma", name: "Gemma", model: "gemma4:27b", machine: "studio", server: "s", local: true)
+        let talk = [
+            message("q", "Is that right?", role: .user), said("o1", "No. It reads the whole photo first.", by: Self.opus),
+            handover("h1", from: Self.opus), said("g1", "I was wrong about the size.", tools: 1), handover("h2", from: host),
+            said("o2", "You fix it, and I check your work.", by: Self.opus), handover("h3", from: Self.opus),
+            said("g2", "It loads in the background now."), handover("h4", from: host),
+            said("o3", "It opens at once.", by: Self.opus),
+        ]
+        #expect(read(talk, workIsHeld: workIsHeld) == .none)
+        #expect(read(Array(talk.dropLast()), turnOpen: true, workIsHeld: workIsHeld) == .none)
+    }
+
+    @Test func severalModelsCalledAtOnceEachKeepTheirAnswer() {
+        let sonnet = ChatSpeaker(
+            handle: "sonnet", name: "Sonnet", model: "claude-sonnet-5", level: "high", machine: "studio", server: "s", run: "sonnet#1")
+        let answers = [
+            message("q", "Which one?", role: .user), said("o", "The first.", by: Self.opus), said("s", "The second.", by: sonnet),
+            said("own", "The first as well."),
+        ]
+        #expect(read(answers) == .none)
+    }
+
+    @Test func aModelsOwnStatusLinesStillFoldWithinItsTurn() {
+        let lines = (1...3).map { said("o\($0)", "The tests are at \($0) of 9.", by: Self.opus) }
+        let found = read([message("q", "Go.", role: .user), said("g", "I pass this on.")] + lines)
+        #expect(found.hidden == ["o2"])
+        #expect(found.bars["o3"]?.folded == 1)
+    }
+
     @Test func wordsIronwitHoldsAreNeitherFoldedNorCounted() {
         let glanced = message("i2", "The rerun passes; three proofs left before the commit.", tools: 2)
         let messages = [message("q", "Go.", role: .user), answer, message("i1", "Waiting on the rerun."), glanced]
