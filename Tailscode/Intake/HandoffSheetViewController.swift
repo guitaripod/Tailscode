@@ -67,6 +67,10 @@ final class HandoffSheetViewController: UIViewController {
     private var collection: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
 
+    /// A share brings the app forward from behind another one, and the system is already animating that,
+    /// so the sheet stands there when the app arrives instead of climbing up after it.
+    static func arrivesWithTheApp(_ state: UIApplication.State) -> Bool { state != .active }
+
     @discardableResult
     static func present(
         from presenter: UIViewController, handoff: Handoff, choices: Choices,
@@ -81,7 +85,7 @@ final class HandoffSheetViewController: UIViewController {
             presentation.prefersGrabberVisible = true
             presentation.prefersScrollingExpandsWhenScrolledToEdge = true
         }
-        presenter.present(nav, animated: true)
+        presenter.present(nav, animated: !arrivesWithTheApp(UIApplication.shared.applicationState))
         return sheet
     }
 

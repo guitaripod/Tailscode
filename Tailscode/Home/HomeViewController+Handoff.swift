@@ -213,7 +213,9 @@ extension HomeViewController {
     private func takeToStudio(_ handoff: Handoff, for errand: StudioErrand) {
         let presenter = navigationController ?? self
         Task { @MainActor [weak self] in
-            guard let file = handoff.files.first, let mime = Handoff.mime(of: file) else { return handoff.release() }
+            guard let shared = handoff.files.first, let file = await PhoneClipboard.sendable([shared]).first,
+                let mime = Handoff.mime(of: file)
+            else { return handoff.release() }
             let data = await Task.detached(priority: .userInitiated) { try? Data(contentsOf: file) }.value
             handoff.release()
             StudioCourier.carry(

@@ -3,7 +3,9 @@ import UniformTypeIdentifiers
 
 /// What one shared item is, and taking it into a drop. A web page is its address and a selection
 /// of text is its words; anything else — a photo, a file from Files, a PDF a viewer hands over — is
-/// copied as the file it is, a picture in a format a model reads when the item offers one.
+/// copied as the file it is. A photo is taken in the format it was shot in: asking for a JPEG makes
+/// the sharing app draw one while the person waits, and the app draws one anyway for a server that
+/// needs it (`PhoneClipboard.sendable`).
 enum ShareReading {
     enum Outcome {
         case words(String)
@@ -14,7 +16,6 @@ enum ShareReading {
 
     private static let readablePictures: [UTType] = [.png, .jpeg, .gif, .webP]
 
-    @MainActor
     static func take(_ provider: NSItemProvider, into folder: URL) async -> Outcome {
         let types = provider.registeredContentTypes
         let isFile =
@@ -35,14 +36,23 @@ enum ShareReading {
             return .nothing
         }
         let type =
-            types.first { type in readablePictures.contains { type.conforms(to: $0) } }
+            pictureType(among: types)
             ?? types.first { !$0.conforms(to: .url) && $0.conforms(to: .data) }
             ?? types.first { !$0.conforms(to: .url) }
             ?? .data
         return await file(from: provider, type: type, into: folder)
     }
 
-    @MainActor
+    /// The first picture format on offer when it is a camera's own, else the first one a model reads.
+    static func pictureType(among types: [UTType]) -> UTType? {
+        if let first = types.first(where: { $0.conforms(to: .image) }),
+            first.conforms(to: .heic) || first.conforms(to: .heif)
+        {
+            return first
+        }
+        return types.first { type in readablePictures.contains { type.conforms(to: $0) } }
+    }
+
     private static func words(from provider: NSItemProvider) async -> String? {
         await withCheckedContinuation { continuation in
             _ = provider.loadObject(ofClass: String.self) { value, _ in
@@ -51,7 +61,6 @@ enum ShareReading {
         }
     }
 
-    @MainActor
     private static func address(from provider: NSItemProvider) async -> String? {
         await withCheckedContinuation { continuation in
             _ = provider.loadObject(ofClass: URL.self) { value, _ in
@@ -60,7 +69,6 @@ enum ShareReading {
         }
     }
 
-    @MainActor
     private static func file(from provider: NSItemProvider, type: UTType, into folder: URL) async -> Outcome {
         let suggested = provider.suggestedName
         return await withCheckedContinuation { continuation in

@@ -6,17 +6,65 @@ import UniformTypeIdentifiers
 /// (`HandoffDrop`) and the app is opened on it, where the person chooses the chat, folder or
 /// machine it goes to; nothing is sent from here. A share the system does not let this open the
 /// app for is kept, and the app asks about it the next time it comes forward.
+///
+/// The app is what the person is waiting for, so nothing is drawn while the wait is short: the
+/// taking starts before the view is on screen and off the main thread, and the card comes up only
+/// for a share slow enough to need one.
 final class ShareViewController: UIViewController {
-    private let card = UIVisualEffectView(effect: ShareViewController.cardEffect)
-    private let mark = UIImageView()
-    private let message = UILabel()
-    private let done = UIButton(configuration: .borderedProminent())
+    private static let patience: Duration = .milliseconds(350)
+
+    private static let windowPatience: Duration = .seconds(2)
+
+    private lazy var card = UIVisualEffectView(effect: ShareViewController.cardEffect)
+    private lazy var mark = UIImageView()
+    private lazy var message = UILabel()
+    private lazy var done = UIButton(configuration: .borderedProminent())
+    private var isBuilt = false
+    private var isOver = false
+    private var hosted: CheckedContinuation<Void, Never>?
+    private let began = ContinuousClock.now
 
     override func viewDidLoad() {
         super.viewDidLoad()
         TailscodeLogging.configure()
+        let parcel = ShareParcel(providers: providers)
+        let taking = Task.detached(priority: .userInitiated) { await parcel.take() }
+        Task { [weak self] in
+            let outcome = await taking.value
+            await self?.deliver(outcome)
+        }
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.patience)
+            self?.showWaiting()
+        }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        settleInWindow()
+    }
+
+    private func settleInWindow() {
+        hosted?.resume()
+        hosted = nil
+    }
+
+    /// The app is asked for through the responder chain, which reaches it only from a view in a
+    /// window, and a small share can be ready before there is one. A window that never comes ends
+    /// the wait, and the drop is kept for the app to ask about.
+    private func waitForWindow() async {
+        guard viewIfLoaded?.window == nil else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.windowPatience)
+            self?.settleInWindow()
+        }
+        await withCheckedContinuation { hosted = $0 }
+    }
+
+    private func showWaiting() {
+        guard !isOver else { return }
         build()
-        Task { @MainActor [weak self] in await self?.collect() }
+        if !UIAccessibility.isReduceMotionEnabled { mark.addSymbolEffect(.pulse, options: .repeating) }
     }
 
     private static var cardEffect: UIVisualEffect {
@@ -25,6 +73,8 @@ final class ShareViewController: UIViewController {
     }
 
     private func build() {
+        guard !isBuilt else { return }
+        isBuilt = true
         view.backgroundColor = UIColor.black.withAlphaComponent(0.25)
         card.layer.cornerRadius = 28
         card.layer.cornerCurve = .continuous
@@ -32,7 +82,6 @@ final class ShareViewController: UIViewController {
         card.translatesAutoresizingMaskIntoConstraints = false
         mark.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 34, weight: .semibold)
         show(symbol: "paperplane.fill", tint: .systemBlue)
-        if !UIAccessibility.isReduceMotionEnabled { mark.addSymbolEffect(.pulse, options: .repeating) }
         message.text = String(localized: "Opening Tailscode…")
         message.font = .preferredFont(forTextStyle: .headline)
         message.adjustsFontForContentSizeCategory = true
@@ -71,49 +120,32 @@ final class ShareViewController: UIViewController {
         (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
     }
 
-    @MainActor
-    private func collect() async {
-        guard let drop = HandoffDrop.begin() else {
-            MidgarLog.error("share: the app group is not reachable", category: .lifecycle)
-            return say(String(localized: "Tailscode couldn't take this. Open Tailscode once, then share again."))
-        }
-        let files = drop.folder.appendingPathComponent(HandoffDrop.filesFolder, isDirectory: true)
-        var words: [String] = []
-        var left: [HandoffDrop.Left] = []
-        var copied = 0
-        for provider in providers {
-            switch await ShareReading.take(provider, into: files) {
-            case .words(let text): words.append(text)
-            case .file: copied += 1
-            case .left(let name, let bytes): left.append(HandoffDrop.Left(name: name, bytes: bytes))
-            case .nothing: continue
+    private func deliver(_ outcome: ShareParcel.Outcome) async {
+        switch outcome {
+        case .unreachable:
+            say(String(localized: "Tailscode couldn't take this. Open Tailscode once, then share again."))
+        case .empty:
+            say(String(localized: "There was nothing here Tailscode can take."))
+        case .dropped(let id):
+            let taken = ContinuousClock.now
+            await waitForWindow()
+            guard let link = HandoffDrop.link(for: id), openApp(link) else {
+                return say(
+                    String(localized: "Saved. Open Tailscode to choose where it goes."),
+                    symbol: "checkmark.circle.fill", tint: .systemGreen)
             }
+            finish()
+            MidgarLog.info(
+                "share: taken in \(taken - began), app asked for at \(ContinuousClock.now - began)",
+                category: .lifecycle)
         }
-        let text = words.joined(separator: "\n\n")
-        if !text.isEmpty {
-            try? Data(text.utf8).write(to: drop.folder.appendingPathComponent(HandoffDrop.wordsFile))
-        }
-        if !left.isEmpty, let data = try? JSONEncoder().encode(left) {
-            try? data.write(to: drop.folder.appendingPathComponent(HandoffDrop.leftFile))
-        }
-        MidgarLog.info(
-            "share: dropped \(copied) files, \(left.count) left, words \(!text.isEmpty)",
-            category: .lifecycle)
-        guard copied > 0 || !text.isEmpty || !left.isEmpty else {
-            try? FileManager.default.removeItem(at: drop.folder)
-            return say(String(localized: "There was nothing here Tailscode can take."))
-        }
-        guard let link = HandoffDrop.link(for: drop.id), openApp(link) else {
-            return say(
-                String(localized: "Saved. Open Tailscode to choose where it goes."), symbol: "checkmark.circle.fill",
-                tint: .systemGreen)
-        }
-        finish()
     }
 
     private func say(
         _ text: String, symbol: String = "exclamationmark.triangle.fill", tint: UIColor = .systemOrange
     ) {
+        isOver = true
+        build()
         mark.removeAllSymbolEffects()
         show(symbol: symbol, tint: tint)
         message.text = text
@@ -121,6 +153,7 @@ final class ShareViewController: UIViewController {
     }
 
     private func finish() {
+        isOver = true
         extensionContext?.completeRequest(returningItems: nil)
     }
 
