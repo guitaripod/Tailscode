@@ -104,6 +104,7 @@ extension MainWindow {
                 await UsagePanel.present(
                     parent: UnsafeMutableRawPointer(bitPattern: parentBits).map { ptr($0) },
                     initial: RangeDemo.reports(now: now),
+                    openUnitPage: { [weak self] in Gtk.onMain { [weak self] in self?.presentQuotaUnit() } },
                     refresh: { RangeDemo.reports(now: Date()) })
             }
         default:

@@ -6,7 +6,7 @@ import TailscodeCore
 enum SettingsAppearancePage {
     static func fill(_ page: UnsafeMutablePointer<GtkWidget>, _ context: SettingsContext) {
         installTheme(on: page, context: context)
-        installUsageMeters(on: page)
+        installUsageMeters(on: page, context: context)
         installReading(on: page, context: context)
         chatListGroup(on: page, context: context)
         SettingsTypeSection.install(on: page, context: context)
@@ -44,11 +44,12 @@ enum SettingsAppearancePage {
             to: faces)
     }
 
-    private static func installUsageMeters(on page: UnsafeMutablePointer<GtkWidget>) {
+    private static func installUsageMeters(on page: UnsafeMutablePointer<GtkWidget>, context: SettingsContext) {
         let group = SettingsRows.group(
             Localized.text("Usage meters"), on: page,
             description: Localized.text(
                 "The colours the usage bars, rings and gauges wear. Hetero walks the spectrum from violet to magenta; every Tailscode theme walks its own colours from accent to danger. Muted colors turns the chroma down for a board read all day."))
+        SettingsQuotaUnit.add(to: group, onChange: context.onLayoutChanged)
         let themes = UsageMeterTheme.all
         SettingsRows.add(
             SettingsRows.comboRow(

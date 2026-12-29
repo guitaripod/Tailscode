@@ -334,4 +334,13 @@ public struct QuotaUnitForm: Sendable, Equatable {
         guard unit.settled.kind == unit.kind else { return }
         QuotaUnitSetting.choose(unit)
     }
+
+    /// One press beside the limits themselves: counts in that entry of the list from now on. True when
+    /// the entry is a unit of the person's own, which is named and sized on the setting's own page.
+    public static func take(_ index: Int) -> Bool {
+        var form = QuotaUnitForm()
+        form.pick(index)
+        form.keep()
+        return index == form.options.count - 1
+    }
 }

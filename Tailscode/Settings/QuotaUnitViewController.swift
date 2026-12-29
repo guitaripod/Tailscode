@@ -14,6 +14,28 @@ final class QuotaUnitViewController: UIViewController, UICollectionViewDelegate 
     private var form = QuotaUnitForm()
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
+    /// Whether the page was opened to make a unit up, so its fields are what it owes first.
+    private var owesFields: Bool
+
+    init(toMakeUnit: Bool = false) {
+        owesFields = toMakeUnit
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard owesFields else { return }
+        owesFields = false
+        showFields()
+    }
+
+    /// Brings the fields of a unit of the person's own into view; they sit under a list as tall as a phone.
+    private func showFields() {
+        guard let path = dataSource.indexPath(for: .week) else { return }
+        collectionView.scrollToItem(at: path, at: .centeredVertically, animated: !UIAccessibility.isReduceMotionEnabled)
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -174,6 +196,7 @@ final class QuotaUnitViewController: UIViewController, UICollectionViewDelegate 
         form.pick(index)
         form.keep()
         apply(animated: true)
+        if index == form.options.count - 1 { showFields() }
     }
 }
 

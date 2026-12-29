@@ -125,9 +125,16 @@ extension MainWindowController {
                     self?.observeRange(fresh)
                     return fresh
                 },
-                onAnalytics: { [weak self] in self?.presentAnalytics() })
+                onAnalytics: { [weak self] in self?.presentAnalytics() },
+                onUnitPage: { [weak self] in self?.presentQuotaUnit() })
         }
         usageWindow?.present()
+    }
+
+    /// Settings, with what limits and costs are counted in at the top of its page.
+    func presentQuotaUnit() {
+        presentPreferences(page: PreferencesWindow.page(named: "appearance"))
+        preferencesWindow?.bring(rowSaying: QuotaUnitSetting.title)
     }
 
     /// The month in numbers, one window per app, held in a property because a window presented

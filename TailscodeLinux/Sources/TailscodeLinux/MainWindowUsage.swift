@@ -113,7 +113,10 @@ extension MainWindow {
     func presentUsage() {
         let initial = lastQuotas
         Task {
-            await UsagePanel.present(parent: sidebarPane, initial: initial) { [weak self] in
+            await UsagePanel.present(
+                parent: sidebarPane, initial: initial,
+                openUnitPage: { [weak self] in Gtk.onMain { [weak self] in self?.presentQuotaUnit() } }
+            ) { [weak self] in
                 let fresh = await Self.collectQuotas(
                     profiles: await ServerDirectory.shared.servers())
                 if !fresh.isEmpty {
@@ -125,6 +128,12 @@ extension MainWindow {
                 return fresh
             }
         }
+    }
+
+    /// Settings, on the row that says what limits and costs are counted in.
+    func presentQuotaUnit() {
+        presentSettings(page: .appearance)
+        SettingsWindow.openShell?.reveal(.appearance, row: QuotaUnitSetting.title)
     }
 
     /// Quota as a glance, not a paragraph. ``QuotaGlance`` decides what the foot of the chat list

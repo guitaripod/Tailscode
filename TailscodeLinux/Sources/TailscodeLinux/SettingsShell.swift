@@ -204,6 +204,20 @@ final class SettingsShell: @unchecked Sendable {
         return shownFindings
     }
 
+    /// Opens `page` on the row called `title`, as a search that found it would, and puts it at the top
+    /// so the rows that belong to it are in view under it.
+    func reveal(_ page: SettingsPage, row title: String) {
+        show(page)
+        guard let widget = built[page],
+            let finding = SettingsSearch.rows(of: page, in: widget).first(where: { $0.title == title })
+        else { return }
+        reveal(finding)
+        let row = Gtk.WeakWidget(finding.row)
+        Gtk.after(250) {
+            Gtk.onMain { row.widget.map(SettingsColosseum.scroll) }
+        }
+    }
+
     /// Opens the page a found row is on and brings the row to the eye: scrolled to, focused, and
     /// lit for a moment so it is the first thing seen. A row inside a closed expander or a folded
     /// section opens it.

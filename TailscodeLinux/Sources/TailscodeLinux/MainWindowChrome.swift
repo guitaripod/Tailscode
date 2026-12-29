@@ -326,6 +326,7 @@ extension MainWindow {
             forName: MoneySetting.didChange, object: nil, queue: nil
         ) { [weak self] _ in
             Gtk.onMain { [weak self] in
+                UsagePanel.redraw()
                 guard let self else { return }
                 self.renderUsage(self.lastQuotas)
                 self.applyLayoutPreferences()

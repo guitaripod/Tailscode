@@ -209,9 +209,14 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     /// Puts ``picturedRow`` at the top of the open page once the window has its final size, since
     /// a page flows its sections again at each width.
     func sitForPicture() {
-        guard let picturedRow, let content = window?.contentView else { return }
+        if let picturedRow { bring(rowSaying: picturedRow) }
+    }
+
+    /// Scrolls the open page until the row with these words is at its top.
+    func bring(rowSaying words: String) {
+        guard let content = window?.contentView else { return }
         content.layoutSubtreeIfNeeded()
-        guard let label = Self.label(saying: picturedRow, in: content),
+        guard let label = Self.label(saying: words, in: content),
             let page = label.enclosingScrollView?.documentView
         else { return }
         let row = label.convert(label.bounds, to: page)

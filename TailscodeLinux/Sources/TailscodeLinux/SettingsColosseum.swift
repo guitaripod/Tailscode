@@ -90,8 +90,8 @@ enum SettingsColosseum {
         }
     }
 
-    /// Moves the page's scrolled window so the group's title is at its top edge.
-    private static func scroll(to group: UnsafeMutablePointer<GtkWidget>) {
+    /// Moves the page's scrolled window so the group's title, or the row given, is at its top edge.
+    static func scroll(to group: UnsafeMutablePointer<GtkWidget>) {
         guard let window = gtk_widget_get_ancestor(group, gtk_scrolled_window_get_type()),
             let viewport = gtk_scrolled_window_get_child(op(window)), let content = gtk_viewport_get_child(op(viewport)),
             let adjustment = gtk_scrolled_window_get_vadjustment(op(window))

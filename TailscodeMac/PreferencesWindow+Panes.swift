@@ -373,6 +373,7 @@ extension PreferencesWindow {
 
         gap(column)
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Usage meters")))
+        column.addArrangedSubview(QuotaUnitRows(onChange: { [weak self] in self?.onTranscriptChanged() }))
         column.addArrangedSubview(
             popUpRow(
                 title: Localized.text("Meter theme"),
@@ -478,7 +479,6 @@ extension PreferencesWindow {
                 options: [MoneySetting.automatic(MoneySetting.regional)] + currencies.map(MoneySetting.label),
                 selected: MoneySetting.chosen.flatMap { currencies.firstIndex(of: $0) }.map { $0 + 1 } ?? 0,
                 action: #selector(currencyChanged)))
-        column.addArrangedSubview(QuotaUnitRows(onChange: { [weak self] in self?.onTranscriptChanged() }))
         column.addArrangedSubview(
             switchRow(
                 title: LinkEmbedsSetting.title,

@@ -29,11 +29,14 @@ final class UsagePanel: @unchecked Sendable {
     private var fronted: Bool
     private let windowHold: Gtk.WeakWidget
     private let boardHold: Gtk.WeakWidget
+    private let unitHold: Gtk.WeakWidget
+    private let openUnitPage: @Sendable () -> Void
     private let columnHold: Gtk.WeakWidget
 
     static func present(
         parent: UnsafeMutablePointer<GtkWidget>?,
         initial: [(String, UsageQuota)],
+        openUnitPage: @escaping @Sendable () -> Void,
         refresh: @escaping @Sendable () async -> [(String, UsageQuota)]
     ) async {
         if let open, let held = open.window {
@@ -45,7 +48,8 @@ final class UsagePanel: @unchecked Sendable {
         Gtk.onMain {
             let panel = UsagePanel(
                 parent: parentHold?.widget,
-                initial: initial, fronted: fronted, refresh: refresh)
+                initial: initial, fronted: fronted, openUnitPage: openUnitPage,
+                refresh: refresh)
             open = panel
             panel.render()
             panel.startRefresh()
@@ -65,11 +69,13 @@ final class UsagePanel: @unchecked Sendable {
 
     private init(
         parent: UnsafeMutablePointer<GtkWidget>?, initial: [(String, UsageQuota)], fronted: Bool,
+        openUnitPage: @escaping @Sendable () -> Void,
         refresh: @escaping @Sendable () async -> [(String, UsageQuota)]
     ) {
         self.quotas = initial
         self.refresh = refresh
         self.fronted = fronted
+        self.openUnitPage = openUnitPage
         let width = Self.width(near: parent)
         let (window, content) = Dialogs.window(
             title: Localized.text("Usage"), parent: parent, width: width)
@@ -80,6 +86,10 @@ final class UsagePanel: @unchecked Sendable {
         Gtk.addClass(board, "usage-board")
         gtk_box_append(ptr(content), board)
         boardHold = Gtk.WeakWidget(board)
+
+        let unit = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        gtk_box_append(ptr(content), unit)
+        unitHold = Gtk.WeakWidget(unit)
 
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 12)
         columnHold = Gtk.WeakWidget(column)
@@ -148,6 +158,27 @@ final class UsagePanel: @unchecked Sendable {
         windowHold.widget
     }
 
+    /// Draws the open panel again: what its numbers are counted in was changed somewhere else.
+    static func redraw() { open?.render() }
+
+    /// What the numbers under it are counted in, and the list that changes it. The entries that want
+    /// more than a press open Settings on that row.
+    private func renderUnit() {
+        guard let unit = unitHold.widget else { return }
+        Gtk.removeChildren(of: unit)
+        gtk_box_append(ptr(unit), Gtk.label(QuotaUnitSetting.title, css: "dim", selectable: false))
+        let openPage = openUnitPage
+        let menu = Gtk.menuButton(
+            QuotaUnitForm().unit.label, css: ["usage-arrangement"],
+            rows: {
+                QuotaUnitForm().options.enumerated().map { index, option in
+                    (title: option, detail: nil, action: { if QuotaUnitForm.take(index) { openPage() } })
+                } + [(title: Localized.text("Settings…"), detail: nil, action: openPage)]
+            })
+        Tip.set(menu, QuotaUnitSetting.explanation)
+        gtk_box_append(ptr(unit), menu)
+    }
+
     private func change(_ edit: (inout QuotaBoardPreferences) -> Void) {
         QuotaBoardStore.update(edit)
         render()
@@ -180,6 +211,8 @@ final class UsagePanel: @unchecked Sendable {
             choices: QuotaBoard.choices(
                 holdings: holdings, offers: offers, preferences: preferences),
             preferences: preferences)
+
+        renderUnit()
 
         Gtk.removeChildren(of: column)
         let visible = QuotaBoard.arrange(holdings, preferences: preferences)

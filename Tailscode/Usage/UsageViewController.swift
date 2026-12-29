@@ -33,6 +33,7 @@ final class UsageViewController: UIViewController {
     private let errorLabel = UILabel()
     private let titleView = UsageTitleView()
     private let boardBar = BoardBar()
+    private let unitRow = QuotaUnitMenuRow()
     lazy var sideBar = UsageSideBar(
         actions: .init(
             refresh: { [weak self] in self?.refreshFromBar() },
@@ -186,6 +187,7 @@ final class UsageViewController: UIViewController {
 
         contentStack.addArrangedSubview(errorLabel)
         contentStack.addArrangedSubview(boardBar)
+        contentStack.addArrangedSubview(unitRow)
         contentStack.addArrangedSubview(heroCard)
         contentStack.addArrangedSubview(cardsStack)
         contentStack.addArrangedSubview(monthCard)
@@ -388,6 +390,10 @@ final class UsageViewController: UIViewController {
             QuotaBoard.choices(holdings: holdings, offers: [], preferences: preferences),
             change: applyChange)
         navigationItem.rightBarButtonItems = [BoardBar.arrangeItem(preferences: preferences, change: applyChange)]
+        unitRow.render { [weak self] toMakeUnit in
+            self?.navigationController?.pushViewController(
+                QuotaUnitViewController(toMakeUnit: toMakeUnit), animated: true)
+        }
         explain(.usage)
 
         let trail = RangeStore.trail

@@ -312,17 +312,21 @@ final class UsagePanelViewController: NSViewController {
     private let calmSwitch = NSButton(
         checkboxWithTitle: Localized.text("Muted colors"), target: nil, action: nil)
     private let meterPicker = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let unitPicker = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let onUnitPage: () -> Void
 
     static let openingSize = NSSize(width: 960, height: 680)
 
     init(
         initial: [(String, UsageQuota)],
         refresh: @escaping () async -> [(String, UsageQuota)],
-        onAnalytics: @escaping () -> Void
+        onAnalytics: @escaping () -> Void,
+        onUnitPage: @escaping () -> Void
     ) {
         self.quotas = initial
         self.refresh = refresh
         self.onAnalytics = onAnalytics
+        self.onUnitPage = onUnitPage
         self.balance = DeepSeekBalance.cached
         super.init(nibName: nil, bundle: nil)
         NotificationCenter.default.addObserver(
@@ -362,6 +366,25 @@ final class UsagePanelViewController: NSViewController {
         meterPicker.target = self
         meterPicker.action = #selector(meterThemePicked)
         meterPicker.toolTip = Localized.text("Which colours the meters wear")
+
+        unitPicker.controlSize = .small
+        unitPicker.target = self
+        unitPicker.action = #selector(unitPicked)
+        unitPicker.toolTip = QuotaUnitSetting.explanation
+        unitPicker.setAccessibilityLabel(QuotaUnitSetting.title)
+        let unitRow = NSStackView(views: [
+            RowKit.label(
+                QuotaUnitSetting.title, font: MacTheme.Ramp.font(.panelLabel),
+                color: MacTheme.Color.secondaryLabel),
+            unitPicker, RowKit.spacer(),
+        ])
+        unitRow.orientation = .horizontal
+        unitRow.alignment = .centerY
+        unitRow.spacing = MacTheme.Spacing.s
+        unitRow.edgeInsets = NSEdgeInsets(
+            top: MacTheme.Spacing.xs, left: MacTheme.Spacing.l, bottom: MacTheme.Spacing.xs,
+            right: MacTheme.Spacing.l)
+        unitRow.translatesAutoresizingMaskIntoConstraints = false
 
         column.spacing = MacTheme.Spacing.m
         column.edgeInsets = NSEdgeInsets(
@@ -403,7 +426,7 @@ final class UsagePanelViewController: NSViewController {
             right: MacTheme.Spacing.l)
         footer.translatesAutoresizingMaskIntoConstraints = false
 
-        let content = FillingStack(views: [boardBar, scroll, footer])
+        let content = FillingStack(views: [boardBar, unitRow, scroll, footer])
         content.spacing = 0
         content.translatesAutoresizingMaskIntoConstraints = false
 
@@ -459,6 +482,27 @@ final class UsagePanelViewController: NSViewController {
         let on = calmSwitch.state == .on
         guard on != QuotaBoardStore.current.calmColors else { return }
         QuotaBoardStore.update { $0.calmColors = on }
+    }
+
+    /// Writes the list over the limits: every entry, then the way to the setting's own page. A unit of
+    /// the person's own is called what they called it.
+    private func fillUnits() {
+        let form = QuotaUnitForm()
+        unitPicker.menu?.removeAllItems()
+        for (index, option) in form.options.enumerated() {
+            let title = index == form.selected ? form.unit.label : option
+            unitPicker.menu?.addItem(NSMenuItem(title: title, action: nil, keyEquivalent: ""))
+        }
+        unitPicker.menu?.addItem(.separator())
+        unitPicker.menu?.addItem(NSMenuItem(title: Localized.text("Settings…"), action: nil, keyEquivalent: ""))
+        unitPicker.selectItem(at: form.selected)
+    }
+
+    @objc private func unitPicked() {
+        let index = unitPicker.indexOfSelectedItem
+        let wantsPage = index >= QuotaUnitForm().options.count || QuotaUnitForm.take(index)
+        fillUnits()
+        if wantsPage { onUnitPage() }
     }
 
     @objc private func meterThemePicked() {
@@ -556,6 +600,7 @@ final class UsagePanelViewController: NSViewController {
         calmSwitch.state = preferences.calmColors ? .on : .off
         meterPicker.selectItem(
             at: UsageMeterTheme.all.firstIndex(of: preferences.meterTheme) ?? 0)
+        fillUnits()
         boardBar.addArrangedSubview(arrangementPicker)
         boardBar.addArrangedSubview(meterPicker)
         boardBar.addArrangedSubview(leadSwitch)
@@ -941,10 +986,11 @@ final class UsageWindowController: NSWindowController {
     init(
         initial: [(String, UsageQuota)],
         refresh: @escaping () async -> [(String, UsageQuota)],
-        onAnalytics: @escaping () -> Void
+        onAnalytics: @escaping () -> Void,
+        onUnitPage: @escaping () -> Void
     ) {
         panel = UsagePanelViewController(
-            initial: initial, refresh: refresh, onAnalytics: onAnalytics)
+            initial: initial, refresh: refresh, onAnalytics: onAnalytics, onUnitPage: onUnitPage)
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: UsagePanelViewController.openingSize),
             styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
