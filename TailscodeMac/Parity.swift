@@ -215,6 +215,7 @@ enum ParityManifest {
                         "The key is held in the same Keychain the profiles use, the fetch is local and throttled, and the plan's session and weekly windows are drawn as ordinary gauges — with the plan's cost, no invented reset — in the sidebar strip, the quota panel and the settings row. What it does not yet reach is the model chooser's walls: those read the quota list MainWindowController.collectQuotas gathers, which the Ollama reading is folded into only at the usage surfaces, not into the chooser's own copy."),
                 appStore: .notApplicable("a copy from the App Store takes no key bought from an AI provider (App Review 3.1.1)"),
                 because: "ProviderKeys.areTaken is false inside the sandbox, so the store copy neither asks for the key nor reads one")
+        case .openRouterBalance: return .implemented("collectQuotas")
         case .sessionSpend: return .implemented("SpendPanelViewController")
         case .contextWindow: return .implemented("RangePanelViewController")
         case .range: return .implemented("RangePanelViewController")
@@ -326,6 +327,7 @@ enum ParityManifest {
                 "DrawSlotView",
                 missing:
                     "A pane becomes a draw slot from the chooser's Make an image row and is the Studio's Image lane at pane size — the same stage, dock and shelf strip over a studio of its own — and the layout snapshot restores that the pane was one and which machine it painted on. What the snapshot does not carry is the words last typed there, because the draw record it shares with the other desks is the machine's address alone.")
+        case .deviceImageGen: return .gap("the device engine ships on iPhone and iPad first; a Mac paints through a machine's ComfyUI")
         case .livePreview: return .implemented("PreviewSlotView")
         case .previewLenses: return .gap("the Mac pane draws the picture and its chips only; the Compare, Inspect, Quality, Matrix and Rewind lenses are not built here yet")
         case .previewTouch: return .gap("the Mac pane shows the picture but does not send the host a touch, a scroll or a key yet; the host and PreviewTouchReading in Core already support it")

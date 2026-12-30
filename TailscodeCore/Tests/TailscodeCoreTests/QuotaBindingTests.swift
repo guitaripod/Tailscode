@@ -244,6 +244,30 @@ struct QuotaBindingTests {
         #expect(deepByTitle["GPT-5.6 Luna"]?.wall == nil)
     }
 
+    @Test("The OpenRouter balance walls only the models its door runs, and never a free one")
+    func openRouterWalls() {
+        let catalog = [
+            ModelInfo(
+                id: "openrouter/qwen/qwen3-coder", name: "Qwen3 Coder", providerID: "openrouter"),
+            ModelInfo(id: "z-ai/glm-5-air:free", name: "GLM-5 Air", providerID: "openrouter"),
+            ModelInfo(id: "claude-sonnet-4-5", name: "Claude Sonnet 4.5", providerID: "anthropic"),
+            ModelInfo(
+                id: "deepseek-v4-flash-direct", name: "DeepSeek V4 Flash Direct",
+                providerID: "deepseek"),
+            ModelInfo(id: "qwen3:latest", name: "Qwen3", providerID: "ollama"),
+        ]
+        let empty = ModelChooser(
+            models: catalog, selected: nil, recents: [],
+            quotas: [quota("OpenRouter", [gauge("Balance", 1.0)])])
+        let byTitle = Dictionary(
+            uniqueKeysWithValues: empty.rows.filter { !$0.isAuto }.map { ($0.title, $0) })
+        #expect(byTitle["Qwen3 Coder"]?.wall != nil)
+        #expect(byTitle["GLM-5 Air"]?.wall == nil, "a free model spends no credits")
+        #expect(byTitle["Claude Sonnet 4.5"]?.wall == nil)
+        #expect(byTitle["DeepSeek V4 Flash Direct"]?.wall == nil)
+        #expect(byTitle["Qwen3"]?.wall == nil, "the balance does not bill a local model")
+    }
+
     @Test("A chat's chooser admits the quotas its backend spends against")
     func relevantFamilies() {
         let quotas = [

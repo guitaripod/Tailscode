@@ -80,13 +80,14 @@ extension AppCapability {
         case .usageWidgets:
             .widgets
         case .usageGauges, .quotaExhaustion, .quotaScoping, .usagePanel, .liveMeters, .usageAnalytics,
-            .deepseekBalance, .ollamaCloudUsage, .sessionSpend, .range, .localCurrency, .quotaUnit:
+            .deepseekBalance, .ollamaCloudUsage, .openRouterBalance, .sessionSpend, .range,
+            .localCurrency, .quotaUnit:
             .usage
         case .carMode:
             .carMode
         case .livePreview, .previewLenses, .previewTouch:
             .livePreview
-        case .firstPicture, .cloudPictures, .imageGenSlot, .imageLane, .imageLibrary, .studioGallery, .imagePromptHelper, .imageLivePreview, .imageQueue,
+        case .firstPicture, .cloudPictures, .imageGenSlot, .deviceImageGen, .imageLane, .imageLibrary, .studioGallery, .imagePromptHelper, .imageLivePreview, .imageQueue,
             .imageNotices, .renderOutside, .photoMarkup, .studioSheet, .studioErrands, .videoForge, .forgeEntry,
             .forgeSetup, .mediaReadiness, .forgeHistory, .videoLane,
             .videoPromptHelper, .videoLivePreview, .videoFirstFrame, .videoSound, .videoEstimate, .videoLight:

@@ -258,6 +258,7 @@ extension FeatureArea {
                 [
                     Localized.text("Money is an estimate at the makers' public prices, not a bill."),
                     Localized.text("What you use outside your machines shows only in the makers' own limits."),
+                    Localized.text("A prepaid balance — DeepSeek's, or OpenRouter's read through your server — shows as money rather than a bar, and an empty one stops its own models."),
                     Localized.text("A unit of your own is priced from what your servers saw, so a plan you also use elsewhere looks a little smaller than it is."),
                 ]
             )

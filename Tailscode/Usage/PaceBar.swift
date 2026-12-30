@@ -102,6 +102,7 @@ final class PaceBar: UIView {
         case "grok": return Theme.Color.grok
         case "opencode": return Theme.Color.opencode
         case "deepseek": return Theme.Color.modelFamily(.deepseek)
+        case "openrouter": return Theme.Color.brandMark(.openRouter)
         case "ollama-cloud": return Theme.Color.ollamaCloud
         default: return Theme.Color.accent
         }

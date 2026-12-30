@@ -27,6 +27,7 @@ private enum WidgetBrand {
         case "opencode": return Color(hex: "#35c2b4")
         case "grok": return Color(hex: ModelTint.authoredHex(.grok, isDark: dark))
         case "deepseek": return Color(hex: ModelTint.authoredHex(.deepseek, isDark: dark))
+        case "openrouter": return Color(hex: "#ff5d55")
         case "ollama-cloud": return Color(hex: dark ? "#f0f0f0" : "#1a1a1a")
         default: return nil
         }
@@ -116,6 +117,7 @@ struct WidgetPalette {
         case "opencode": return Color(hex: palette.brandOpencode)
         case "grok": return Color(hex: palette.brandGrok)
         case "deepseek": return Color(hex: palette.brandDeepseek)
+        case "openrouter": return Color(hex: palette.brandOpenrouter)
         case "ollama-cloud": return Color(hex: palette.brandOllama)
         default: return nil
         }

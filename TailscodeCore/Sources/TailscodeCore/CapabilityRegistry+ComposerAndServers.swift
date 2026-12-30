@@ -364,6 +364,12 @@ extension CapabilityRegistry {
             id: .ollamaCloudUsage, area: "status", title: "Ollama Cloud usage",
             spec:
                 "Ollama models served by ollama.com itself are metered by the account's plan — a session window (about five hours) and a weekly window, each a fraction of the cap — and the usage surfaces read them from the account's own vantage: an optional API key stored with the platform's secret store, read once per refresh from ollama.com/api/usage (an undocumented endpoint, so every failure degrades to absence rather than error), rendered as two account-wide gauges with the plan's four-week cost as a detail and no invented reset. The wall is Ollama Cloud's alone: the billing rule marks only models reached through the ollama-cloud door, never the local ollama server, whose usage is unlimited by definition. No key means no card rather than an error, and the settings row states whether a key is set. A copy from the App Store takes no provider's key and shows none of this (ProviderKeys, App Review 3.1.1)."),
+
+        CapabilityDefinition(
+            id: .openRouterBalance, area: "status", title: "OpenRouter prepaid balance",
+            spec:
+                "OpenRouter models are metered by the account's prepaid credits, and the usage surfaces read them from the machine that spends them: the server the agents run on holds the OpenRouter key, asks openrouter.ai/api/v1/credits with it (/usage/openrouter, one more route beside the grok and opencode-go ones), and every app folds the answer in like any other provider's report — no key is ever carried by an app, so a copy from the App Store shows the same card (App Review 3.1.1 is kept because the key never leaves the machine). The card is a balance rather than quota bars — the money left, with what the account has been worth and has spent as details, no invented cap and no reset countdown — and an empty balance reads as the wall it is: the provider's card says used up and the chooser marks only models whose door is OpenRouter's (the billing rule in QuotaBinding.bills), never a :free one, which spends no credits, and never a neighbour's. A machine that holds no OpenRouter key says nothing rather than erroring (no_account), so the card appears where the account lives."),
+
         CapabilityDefinition(
             id: .toasts, area: "status", title: "Transient notices",
             spec: "Short-lived confirmations/errors appear as toasts that never steal focus."),

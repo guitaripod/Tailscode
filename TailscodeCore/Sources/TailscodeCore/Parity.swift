@@ -193,6 +193,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case usageAnalytics
     case deepseekBalance
     case ollamaCloudUsage
+    case openRouterBalance
     case sessionSpend
     case contextWindow
     case range
@@ -281,6 +282,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case watchAccounts
     case browserSlot
     case imageGenSlot
+    case deviceImageGen
     case livePreview
     case previewLenses
     case previewTouch

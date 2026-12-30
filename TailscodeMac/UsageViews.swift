@@ -25,6 +25,7 @@ enum UsageFormat {
         switch slug {
         case "claude": return MacTheme.Color.claude
         case "opencode": return MacTheme.Color.opencode
+        case "openrouter": return MacTheme.Color.brandMark(.openRouter)
         case "grok":
             return ThemePalette.color(
                 \.brandGrok,

@@ -117,6 +117,11 @@ public enum QuotaBinding {
         {
             return false
         }
+        if slug == "openrouter",
+            probeID.lowercased().contains(":free") || probeName.lowercased().contains(":free")
+        {
+            return false
+        }
         guard let selection else {
             guard model != nil || name != nil else { return true }
             return house(slug, matchesFamilyOf: name ?? "", id: model ?? "")
@@ -146,6 +151,11 @@ public enum QuotaBinding {
         case "claude": return family.key == "claude"
         case "grok": return family.key == "grok"
         case "deepseek": return family.key == "deepseek"
+        case "openrouter":
+            switch family.key {
+            case "claude", "grok", "deepseek": return false
+            default: return true
+            }
         case "ollama-cloud": return lowerID.contains("ollama-cloud") || lowerName.contains("ollama-cloud")
         default: return true
         }

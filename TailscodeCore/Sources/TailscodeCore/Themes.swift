@@ -49,6 +49,7 @@ public struct Palette: Equatable, Sendable {
     public var brandOpencode: String
     public var brandGrok: String
     public var brandDeepseek: String
+    public var brandOpenrouter: String
     public var brandOllama: String
     /// The shell pane wears the theme too: sixteen ANSI colors plus its own fg/bg, because a
     /// terminal that stays black inside a Solarized window is a hole in the design. These stay
@@ -94,6 +95,7 @@ public struct Palette: Equatable, Sendable {
         self.brandOpencode = "#35c2b4"
         self.brandGrok = ModelTint.authoredHex(.grok, isDark: isDark)
         self.brandDeepseek = ModelTint.authoredHex(.deepseek, isDark: isDark)
+        self.brandOpenrouter = "#ff5d55"
         self.brandOllama = isDark ? "#f0f0f0" : "#1a1a1a"
         self.terminalFg = terminalFg ?? text
         self.terminalBg = terminalBg ?? canvas
@@ -120,6 +122,7 @@ public struct Palette: Equatable, Sendable {
         copy.brandOpencode = fix(brandOpencode, Contrast.readable)
         copy.brandGrok = fix(brandGrok, Contrast.readable)
         copy.brandDeepseek = fix(brandDeepseek, Contrast.readable)
+        copy.brandOpenrouter = fix(brandOpenrouter, Contrast.readable)
         copy.brandOllama = fix(brandOllama, Contrast.readable)
         return copy
     }
@@ -142,6 +145,7 @@ public struct Palette: Equatable, Sendable {
             ("brandOpencode", brandOpencode, canvas, Contrast.readable),
             ("brandGrok", brandGrok, canvas, Contrast.readable),
             ("brandDeepseek", brandDeepseek, canvas, Contrast.readable),
+            ("brandOpenrouter", brandOpenrouter, canvas, Contrast.readable),
             ("brandOllama", brandOllama, canvas, Contrast.readable),
             ("onAccent/warn", onAccent, warn, Contrast.readable),
             ("onAccent/danger", onAccent, danger, Contrast.readable),

@@ -365,12 +365,14 @@ extension MatrixStylesheet {
         .brand-omp { color: \(brandOmp(in: palette)); }
         .brand-grok { color: \(palette.brandGrok); }
         .brand-deepseek { color: \(palette.brandDeepseek); }
+        .brand-openrouter { color: \(palette.brandOpenrouter); }
         .brand-ollama-cloud { color: \(palette.brandOllama); }
         .gauge-fill-claude { background-color: \(palette.brandClaude); border-radius: 3px; }
         .gauge-fill-opencode { background-color: \(palette.brandOpencode); border-radius: 3px; }
         .gauge-fill-omp { background-color: \(brandOmp(in: palette)); border-radius: 3px; }
         .gauge-fill-grok { background-color: \(palette.brandGrok); border-radius: 3px; }
         .gauge-fill-deepseek { background-color: \(palette.brandDeepseek); border-radius: 3px; }
+        .gauge-fill-openrouter { background-color: \(palette.brandOpenrouter); border-radius: 3px; }
         .gauge-fill-ollama-cloud { background-color: \(palette.brandOllama); border-radius: 3px; }
         .usage-card {
             background-color: \(canvasRaised);
@@ -411,6 +413,7 @@ extension MatrixStylesheet {
         .usage-chip.chip-opencode:checked { color: \(palette.brandOpencode); }
         .usage-chip.chip-grok:checked { color: \(palette.brandGrok); }
         .usage-chip.chip-deepseek:checked { color: \(palette.brandDeepseek); }
+        .usage-chip.chip-openrouter:checked { color: \(palette.brandOpenrouter); }
         .usage-chip.chip-ollama-cloud:checked { color: \(palette.brandOllama); }
         .usage-chip.usage-chip-offer { border-style: dashed; }
         .usage-arrangement { \(t(.control)) }

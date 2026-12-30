@@ -504,7 +504,12 @@ final class UsageViewController: UIViewController {
     private static func caption(_ gauge: UsageQuota.Gauge, in quota: UsageQuota) -> String {
         if QuotaBoard.isBalance(gauge) {
             if gauge.fraction >= QuotaSurface.exhaustedFloor {
-                return String(localized: "Top up to keep DeepSeek models running")
+                switch ProviderBrand.slug(quota.providerName) {
+                case "openrouter":
+                    return String(localized: "Top up to keep OpenRouter models running")
+                default:
+                    return String(localized: "Top up to keep DeepSeek models running")
+                }
             }
             let made = quota.details.map { "\($0.key) \($0.value)" }
             return made.isEmpty ? "—" : made.joined(separator: " · ")
