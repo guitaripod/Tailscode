@@ -367,6 +367,9 @@ final class BrainAskCardView: UIView {
 final class BrainNowView: UIView {
     var onTap: ((String) -> Void)?
 
+    /// Narrower than this an argument is a letter or an ellipsis, so it is left out.
+    private static let argumentFloor: CGFloat = 56
+
     private let pulse = UIView()
     private let label = UILabel()
     private let title = UILabel()
@@ -471,7 +474,8 @@ final class BrainNowView: UIView {
         let titleWidth = min(ceil(titleSize.width) + 1, max(0, age.frame.minX - x - 8))
         title.frame = CGRect(x: x, y: y, width: titleWidth, height: row)
         x = title.frame.maxX + 8
-        argument.frame = CGRect(x: x, y: y + (row - ceil(argument.attributedText?.size().height ?? 14)) / 2, width: max(0, age.frame.minX - x - 8), height: ceil(argument.attributedText?.size().height ?? 14))
+        let room = max(0, age.frame.minX - x - 8)
+        argument.frame = CGRect(x: x, y: y + (row - ceil(argument.attributedText?.size().height ?? 14)) / 2, width: room >= Self.argumentFloor ? room : 0, height: ceil(argument.attributedText?.size().height ?? 14))
         y += row + 2
         if (output.attributedText?.length ?? 0) > 0 {
             let height = ceil(
