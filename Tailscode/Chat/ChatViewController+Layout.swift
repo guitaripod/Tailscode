@@ -158,8 +158,6 @@ extension ChatViewController {
         noticeStack.isHidden = true
         noticeStack.translatesAutoresizingMaskIntoConstraints = false
         factsRow.translatesAutoresizingMaskIntoConstraints = false
-        factsScrim.translatesAutoresizingMaskIntoConstraints = false
-        factsScrim.isHidden = true
         composerAccessories.axis = .vertical
         composerAccessories.spacing = Theme.Spacing.xs
         composerAccessories.alignment = .leading
@@ -185,16 +183,9 @@ extension ChatViewController {
             liftScrim.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             liftScrim.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
-        view.addSubview(factsScrim)
         view.addSubview(composerAccessories)
         factsRow.bleed(to: view)
         NSLayoutConstraint.activate([
-            factsScrim.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            factsScrim.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            factsScrim.topAnchor.constraint(
-                equalTo: factsRow.topAnchor, constant: -CGFloat(ChatChrome.transcriptToChrome)),
-            factsScrim.bottomAnchor.constraint(
-                equalTo: composer.topAnchor, constant: Theme.Spacing.xs),
         ])
 
         transcriptBottom = collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
@@ -328,7 +319,7 @@ extension ChatViewController {
 
     func refreshAgentsChip() {
         let live = viewModel.liveSubagentCount
-        defer { factsRow.refresh(); syncFactsScrim() }
+        defer { factsRow.refresh() }
         guard live > 0 else {
             agentsChip.isHidden = true
             return
@@ -340,10 +331,6 @@ extension ChatViewController {
         agentsChip.isHidden = false
     }
 
-    func syncFactsScrim() {
-        factsScrim.isHidden = !factsRow.hasContent
-    }
-
     func configureBackgroundChip() {
         backgroundChip.addAction(
             UIAction { [weak self] _ in self?.presentBackgroundWork() }, for: .touchUpInside)
@@ -352,7 +339,7 @@ extension ChatViewController {
     /// Work the machine carries between turns, shown while the conversation is in that state and
     /// not otherwise. It breathes like any work in flight, and stands still under reduced motion.
     func updateBackgroundChip(for facts: StatusFacts) {
-        defer { factsRow.refresh(); syncFactsScrim() }
+        defer { factsRow.refresh() }
         let kind: ActivityKind
         switch facts.phase {
         case .background(let tasks): kind = .inBackground(tasks: tasks)
@@ -423,7 +410,6 @@ extension ChatViewController {
             goalChip.isHidden = true
         }
         factsRow.refresh()
-        syncFactsScrim()
         guard let settled = state.goal, settled.isMet, previous?.isActive == true,
             previous?.condition == settled.condition
         else { return }

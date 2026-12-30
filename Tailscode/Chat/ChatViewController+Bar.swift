@@ -41,7 +41,6 @@ extension ChatViewController {
         factsRow.arrange(chips, tail: barEditChip)
         refreshBarVerbs()
         factsRow.refresh()
-        syncFactsScrim()
     }
 
     private var barReadings: [BarButton: ChatChip] {
@@ -73,7 +72,6 @@ extension ChatViewController {
         if let keep = barVerbs.first(where: { $0.item.button == .keep })?.chip { wearSaved(on: keep) }
         guard moved else { return }
         factsRow.refresh()
-        syncFactsScrim()
     }
 
     private func wearSaved(on chip: ChatChip) {

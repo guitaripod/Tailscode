@@ -5,7 +5,7 @@ import UIKit
 extension ChatViewController {
     /// The views that leave together when the box steps aside: the box, the chips over it and the
     /// fade the chips stand on.
-    private var boxParts: [UIView] { [composer, composerAccessories, factsScrim] }
+    private var boxParts: [UIView] { [composer, composerAccessories] }
 
     func watchReadingRoom() {
         placeStatusShade()

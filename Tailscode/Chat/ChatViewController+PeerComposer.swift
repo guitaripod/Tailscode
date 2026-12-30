@@ -147,7 +147,9 @@ extension ChatViewController {
         askedByButton.isHidden = asked == nil
         guard let asked else { return }
         var config = UIButton.Configuration.plain()
-        config.contentInsets = NSDirectionalEdgeInsets(top: 2, leading: 4, bottom: 2, trailing: 4)
+        config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 10, bottom: 4, trailing: 10)
+        config.background.backgroundColor = ChatChip.fillColor(ChatChrome.boxFill)
+        config.cornerStyle = .capsule
         config.image = UIImage(
             systemName: "arrow.turn.down.right",
             withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .small))
@@ -346,6 +348,7 @@ final class PeerLinesView: UIStackView {
         spacing = 2
         isHidden = true
         isAccessibilityElement = false
+        backUp()
     }
 
     @available(*, unavailable) required init(coder: NSCoder) { fatalError() }
@@ -362,6 +365,16 @@ final class PeerLinesView: UIStackView {
             label.accessibilityLabel = line.pieces.map(\.text).joined()
             addArrangedSubview(index == 0 && line.kind != .asks ? marked(label) : label)
         }
+    }
+
+    /// The lines' own card, in the chips' fill, since the transcript runs on underneath them.
+    private func backUp() {
+        backgroundColor = ChatChip.fillColor(ChatChrome.boxFill)
+        layer.cornerRadius = Theme.Spacing.m
+        layer.cornerCurve = .continuous
+        isLayoutMarginsRelativeArrangement = true
+        directionalLayoutMargins = NSDirectionalEdgeInsets(
+            top: Theme.Spacing.xs, leading: Theme.Spacing.m, bottom: Theme.Spacing.xs, trailing: Theme.Spacing.m)
     }
 
     /// The first line with the beta mark at its end.

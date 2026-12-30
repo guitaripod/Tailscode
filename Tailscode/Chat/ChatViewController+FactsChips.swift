@@ -81,7 +81,7 @@ extension ChatViewController {
     @objc private func previewHostsChanged() { updatePreviewChip() }
 
     func updatePreviewChip() {
-        defer { factsRow.refresh(); syncFactsScrim() }
+        defer { factsRow.refresh() }
         previewChip.isHidden = viewModel.previewTarget == nil
     }
 
@@ -105,7 +105,7 @@ extension ChatViewController {
     }
 
     private func updateGitChip() {
-        defer { factsRow.refresh(); syncFactsScrim() }
+        defer { factsRow.refresh() }
         guard let git, git.isRepository else {
             gitChip.isHidden = true
             return
@@ -170,7 +170,7 @@ extension ChatViewController {
     /// every token of an answer, and writing a button's configuration — which UIKit answers with a
     /// full update and a layout pass — to say the same words again is a cost per token for nothing.
     func updateSpendChip() {
-        defer { factsRow.refresh(); syncFactsScrim() }
+        defer { factsRow.refresh() }
         guard let spend = spendReading.value, !spend.isEmpty else {
             spendChip.isHidden = true
             shownSpendBadge = nil
@@ -213,7 +213,7 @@ extension ChatViewController {
     }
 
     func updateContextChip(range: RangeGlance?) {
-        defer { factsRow.refresh(); syncFactsScrim() }
+        defer { factsRow.refresh() }
         guard let contextFill else {
             contextChip.isHidden = true
             shownContext = nil
@@ -267,7 +267,7 @@ extension ChatViewController {
     }
 
     func updateRangeChips(_ range: RangeGlance?) {
-        defer { factsRow.refresh(); syncFactsScrim() }
+        defer { factsRow.refresh() }
         if let wall = range?.wallWords() {
             wallChip.text = wall
             wallChip.accessibilityLabel = String(localized: "Runs out \(wall)")

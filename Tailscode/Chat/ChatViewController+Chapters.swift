@@ -18,7 +18,7 @@ extension ChatViewController {
         let words = ChapterReading.fact(chapters: chapterSource.count, compactions: compactionCount)
         let shown = words != nil
         guard chaptersChip.isHidden == shown || chaptersChip.text != words else { return }
-        defer { factsRow.refresh(); syncFactsScrim() }
+        defer { factsRow.refresh() }
         chaptersChip.isHidden = !shown
         chaptersChip.text = words
         chaptersChip.accessibilityLabel = words

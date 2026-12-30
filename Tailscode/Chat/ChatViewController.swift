@@ -237,7 +237,6 @@ final class ChatViewController: UIViewController {
     /// The buttons and the words the person put on this chat's bar, by the pill's id.
     var barVerbs: [(item: BarItem, chip: ChatChip)] = []
     lazy var barEditChip = ChatChip.barEdit { [weak self] in self?.editBar() }
-    let factsScrim = FadeScrimView(fade: CGFloat(ChatChrome.transcriptToChrome))
     let findBar = UIView()
     lazy var findField = UISearchTextField()
     lazy var findCountLabel = UILabel()
