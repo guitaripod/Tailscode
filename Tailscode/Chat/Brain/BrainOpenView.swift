@@ -29,7 +29,6 @@ struct BrainActions {
 @MainActor
 final class BrainOpenView: UIView, BrainBrowsing {
     let stage = BrainStageView()
-    let stageBand = UIView()
     let wordmark = UILabel()
     let chips = BrainFilterBar()
     var madeList: BrainStepListView?
@@ -82,9 +81,6 @@ final class BrainOpenView: UIView, BrainBrowsing {
     let standIn = CALayer()
     /// When the stage's picture arrived, for the short cross-fade from the stand-in to it.
     var stageArrivedAt: CFTimeInterval?
-    /// The card's rectangle in the row, which the stage's backdrop grows out of and folds back
-    /// into, so the card's ground becomes the stage's in one shape.
-    var bandOrigin: CGRect = .zero
     let sweepLayer = CAGradientLayer()
     let sweepMask = CAGradientLayer()
     let stageLights = BrainLightsLayer()
@@ -136,7 +132,6 @@ final class BrainOpenView: UIView, BrainBrowsing {
         traitOverrides[BrainTypeScale.self] = CGFloat(initial.typeScale)
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self, UITraitPreferredContentSizeCategory.self, BrainTypeScale.self]) { (view: BrainOpenView, _) in view.traitsChanged() }
         clipsToBounds = true
-        addSubview(stageBand)
         addSubview(stage)
         wordmark.isAccessibilityElement = false
         wordmark.isUserInteractionEnabled = false
@@ -294,11 +289,6 @@ final class BrainOpenView: UIView, BrainBrowsing {
         super.layoutSubviews()
         let split = metrics.arrangement == .split
         placeStage(rect(metrics.stage))
-        if !isMoving {
-            stageBand.frame = restingBand
-            stageBand.layer.cornerRadius = 0
-        }
-        stageBand.backgroundColor = stage.backgroundColor
         stageLights.layout(in: stage.bounds)
         placeWordmark()
         if !metrics.isPhone { chips.frame = rect(metrics.filterChips ?? .zero) }
@@ -340,14 +330,6 @@ final class BrainOpenView: UIView, BrainBrowsing {
         focusRing.borderColor = Theme.Color.accent.wash(0.55).resolvedColor(with: traitCollection).cgColor
         placeSweep(CGRect(x: 0, y: 0, width: stage.bounds.width * 0.4, height: stage.bounds.height))
         updateLeader(animated: false)
-    }
-
-    /// Where the stage's backdrop rests: behind the stage beside a split account, across the row
-    /// otherwise.
-    var restingBand: CGRect {
-        let stageRect = rect(metrics.stage)
-        return metrics.arrangement == .split
-            ? stageRect : CGRect(x: 0, y: stageRect.minY, width: bounds.width, height: stageRect.height)
     }
 
     /// Puts the stage where it rests by its bounds and centre, never its frame: a move holds the

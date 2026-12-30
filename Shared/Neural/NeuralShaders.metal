@@ -136,8 +136,37 @@ static float3 sweepLight(constant NeuralInteriorUniforms &u, float2 uv, float co
     return u.sweepTone.rgb * band * u.sweepAmount * (0.14 * coverage + min(luma * 1.2, 1.0));
 }
 
+/// The sRGB transfer curve, to find how much alpha a stored colour needs: the surface holds the
+/// encoded colour premultiplied, and a colour above its own alpha is not a valid premultiplied
+/// pixel for the compositor.
+static float srgbEncode(float value) {
+    float clamped = clamp(value, 0.0, 1.0);
+    return clamped <= 0.0031308 ? clamped * 12.92 : 1.055 * pow(clamped, 1.0 / 2.4) - 0.055;
+}
+
+/// The sRGB transfer curve undone, for a value the target is about to encode.
+static float srgbDecode(float value) {
+    return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4);
+}
+
+/// A colour worked out over the page, as the least that must be laid over that page to show it:
+/// premultiplied in the encoded space a compositor blends in, with an alpha of at least
+/// `coverage`. Over the flat page it is the same picture, and over a page with a sky the sky shows
+/// where the head is not.
+static float4 liftedOffPage(float3 color, float3 page, float coverage) {
+    if (coverage >= 1.0) return float4(color, 1.0);
+    float3 shown = float3(srgbEncode(color.r), srgbEncode(color.g), srgbEncode(color.b));
+    float3 under = float3(srgbEncode(page.r), srgbEncode(page.g), srgbEncode(page.b));
+    float3 lighter = (shown - under) / max(1.0 - under, 1e-4);
+    float3 darker = (under - shown) / max(under, 1e-4);
+    float3 needed = max(lighter, darker);
+    float alpha = clamp(max(coverage, max(needed.r, max(needed.g, needed.b))), 0.0, 1.0);
+    float3 laid = clamp(shown - under * (1.0 - alpha), 0.0, alpha);
+    return float4(srgbDecode(laid.r), srgbDecode(laid.g), srgbDecode(laid.b), alpha);
+}
+
 /// The interior: the page under the glass, then the channels' light added on top by screen
-/// blend. The dome is drawn from its mesh and the dive does not move it.
+/// blend, and the page taken out again. The dome is drawn from its mesh and the dive does not move it.
 fragment float4 neuralInteriorFragment(
     NeuralVarying in [[stage_in]], constant NeuralInteriorUniforms &u [[buffer(0)]],
     texture2d<float> interior [[texture(0)]], texture2d<float> m0 [[texture(1)]],
@@ -158,15 +187,7 @@ fragment float4 neuralInteriorFragment(
     float3 add = glow + sweepLight(u, uv, color.a, luma);
     add = add / (1.0 + 0.2 * add);
     float3 result = 1.0 - (1.0 - base) * (1.0 - clamp(add, 0.0, 1.0));
-    return float4(result, 1.0);
-}
-
-/// The sRGB transfer curve, to find how much alpha a stored colour needs: the surface holds the
-/// encoded colour premultiplied, and a colour above its own alpha is not a valid premultiplied
-/// pixel for the compositor.
-static float srgbEncode(float value) {
-    float clamped = clamp(value, 0.0, 1.0);
-    return clamped <= 0.0031308 ? clamped * 12.92 : 1.055 * pow(clamped, 1.0 / 2.4) - 0.055;
+    return liftedOffPage(result, u.background.rgb, color.a);
 }
 
 /// The dive's zoom about the centre: a point in the output is read from this one.

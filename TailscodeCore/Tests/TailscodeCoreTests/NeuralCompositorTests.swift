@@ -268,6 +268,22 @@ private struct ReferenceRenderer {
     }
 }
 
+extension NeuralSurface {
+    /// The picture as a flat page of this colour shows it, blended as a compositor does.
+    fileprivate func laid(on page: NeuralRGB) -> NeuralSurface {
+        let under = [page.b, page.g, page.r].map { (pow(Double($0), 1 / 2.2) * 255).rounded() }
+        var out = self
+        for index in stride(from: 0, to: bytes.count, by: 4) {
+            let through = 1 - Double(bytes[index + 3]) / 255
+            for k in 0..<3 {
+                out.bytes[index + k] = UInt8(min(255, (Double(bytes[index + k]) + under[k] * through).rounded()))
+            }
+            out.bytes[index + 3] = 255
+        }
+        return out
+    }
+}
+
 private func maxDifference(_ surface: NeuralSurface, _ reference: [Int]) -> Int {
     var worst = 0
     for index in 0..<reference.count {
@@ -303,7 +319,7 @@ struct NeuralCompositorTests {
         let pair = composite.renderFull(frame)
         let reference = ReferenceRenderer(
             width: 64, height: 40, table: NeuralTestWorld.table(), layers: NeuralTestWorld.layers())
-        #expect(maxDifference(pair.interior, reference.interior(frame, time: 0)) <= 1)
+        #expect(maxDifference(pair.interior.laid(on: reference.table.background), reference.interior(frame, time: 0)) <= 1)
         #expect(maxDifference(pair.front, reference.front(frame, time: 0)) <= 1)
     }
 
@@ -314,7 +330,7 @@ struct NeuralCompositorTests {
         let pair = composite.renderFull(frame)
         let reference = ReferenceRenderer(
             width: 64, height: 40, table: NeuralTestWorld.table(), layers: NeuralTestWorld.layers())
-        #expect(maxDifference(pair.interior, reference.interior(frame, time: 0)) <= 1)
+        #expect(maxDifference(pair.interior.laid(on: reference.table.background), reference.interior(frame, time: 0)) <= 1)
         #expect(maxDifference(pair.front, reference.front(frame, time: 0)) <= 1)
     }
 
@@ -334,7 +350,7 @@ struct NeuralCompositorTests {
         let pair = composite.renderFull(frame, time: 1.7)
         let reference = ReferenceRenderer(
             width: 64, height: 40, table: NeuralTestWorld.table(), layers: NeuralTestWorld.layers())
-        #expect(maxDifference(pair.interior, reference.interior(frame, time: 1.7)) <= 1)
+        #expect(maxDifference(pair.interior.laid(on: reference.table.background), reference.interior(frame, time: 1.7)) <= 1)
         #expect(maxDifference(pair.front, reference.front(frame, time: 1.7)) <= 1)
     }
 
@@ -345,7 +361,7 @@ struct NeuralCompositorTests {
         let pair = composite.renderFull(frame)
         let reference = ReferenceRenderer(
             width: 64, height: 40, table: NeuralTestWorld.table(spill: false), layers: NeuralTestWorld.layers())
-        #expect(maxDifference(pair.interior, reference.interior(frame, time: 0)) <= 1)
+        #expect(maxDifference(pair.interior.laid(on: reference.table.background), reference.interior(frame, time: 0)) <= 1)
         #expect(maxDifference(pair.front, reference.front(frame, time: 0)) <= 1)
     }
 
@@ -357,7 +373,7 @@ struct NeuralCompositorTests {
         #expect(pair.interior.width == 32 && pair.front.height == 20)
         let reference = ReferenceRenderer(
             width: 32, height: 20, table: NeuralTestWorld.table(), layers: NeuralTestWorld.layers())
-        #expect(maxDifference(pair.interior, reference.interior(frame, time: 0)) <= 1)
+        #expect(maxDifference(pair.interior.laid(on: reference.table.background), reference.interior(frame, time: 0)) <= 1)
         #expect(maxDifference(pair.front, reference.front(frame, time: 0)) <= 1)
 
         composite.setSize(width: 96, height: 60)
@@ -365,21 +381,24 @@ struct NeuralCompositorTests {
         #expect(large.interior.width == 96 && large.interior.bytes.count == 96 * 60 * 4)
         let big = ReferenceRenderer(
             width: 96, height: 60, table: NeuralTestWorld.table(), layers: NeuralTestWorld.layers())
-        #expect(maxDifference(large.interior, big.interior(frame, time: 0)) <= 1)
+        #expect(maxDifference(large.interior.laid(on: big.table.background), big.interior(frame, time: 0)) <= 1)
         #expect(maxDifference(large.front, big.front(frame, time: 0)) <= 1)
     }
 
-    @Test("the interior is opaque and the front is a valid premultiplied surface")
+    @Test("both surfaces are valid premultiplied pictures, and nothing is painted where the head is not")
     func surfaceInvariants() {
         let composite = compositor()
         let pair = composite.renderFull(NeuralTestWorld.busyFrame())
         for index in stride(from: 0, to: pair.interior.bytes.count, by: 4) {
-            #expect(pair.interior.bytes[index + 3] == 255)
-            let alpha = pair.front.bytes[index + 3]
-            #expect(pair.front.bytes[index] <= alpha)
-            #expect(pair.front.bytes[index + 1] <= alpha)
-            #expect(pair.front.bytes[index + 2] <= alpha)
+            for surface in [pair.interior, pair.front] {
+                let alpha = surface.bytes[index + 3]
+                #expect(surface.bytes[index] <= alpha)
+                #expect(surface.bytes[index + 1] <= alpha)
+                #expect(surface.bytes[index + 2] <= alpha)
+            }
         }
+        #expect(Array(pair.interior.bytes.prefix(4)) == [0, 0, 0, 0])
+        #expect(Array(pair.interior.bytes.suffix(4)) == [0, 0, 0, 0])
     }
 
     @Test("an offline frame is darker than a rest frame")
@@ -483,7 +502,7 @@ struct NeuralCompositorTests {
         let crunched = composite.renderFull(crunching)
         let reference = ReferenceRenderer(
             width: 64, height: 40, table: NeuralTestWorld.table(), layers: NeuralTestWorld.layers())
-        #expect(maxDifference(crunched.interior, reference.interior(crunching, time: 0)) <= 1)
+        #expect(maxDifference(crunched.interior.laid(on: reference.table.background), reference.interior(crunching, time: 0)) <= 1)
         #expect(crunched.interior != compositor().renderFull(sweeping).interior)
     }
 

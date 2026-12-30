@@ -107,8 +107,8 @@ final class NeuralFramePacer: @unchecked Sendable {
     }
 }
 
-/// Draws the head with Metal: the interior, an opaque pass over the dome's mesh, and the front,
-/// the chassis with the eye, ear and rib glow and the glass over it, premultiplied over nothing,
+/// Draws the head with Metal: the interior, a pass over the dome's mesh, and the front,
+/// the chassis with the eye, ear and rib glow and the glass over it, both premultiplied over nothing,
 /// as the browser mock stacks them and as `NeuralCompositor` computes them on the CPU.
 ///
 /// A frame costs one uniform write into a three-deep ring, one command buffer and no allocation of
@@ -309,7 +309,6 @@ final class NeuralHeadRenderer {
 private struct NeuralPreparedFrame {
     let slotOffset: Int
     let key: NeuralPipelineKey
-    let background: NeuralRGB
 }
 
 private struct NeuralOffscreen {
@@ -353,8 +352,7 @@ extension NeuralHeadRenderer {
                 centre: SIMD2<Float>(Float(dive.center.x), Float(dive.center.y)),
                 chassisScale: dive.chassisScale, glassScale: dive.glassScale, fade: dive.fade))
         return NeuralPreparedFrame(
-            slotOffset: offset, key: NeuralPipelineKey(frame: frame, spill: colours.spill),
-            background: colours.background)
+            slotOffset: offset, key: NeuralPipelineKey(frame: frame, spill: colours.spill))
     }
 
     fileprivate func retainedTexture(width: Int, height: Int) -> MTLTexture? {
@@ -381,9 +379,7 @@ extension NeuralHeadRenderer {
         attachment.texture = target
         attachment.loadAction = .clear
         attachment.storeAction = .store
-        attachment.clearColor = MTLClearColor(
-            red: Double(prepared.background.r), green: Double(prepared.background.g),
-            blue: Double(prepared.background.b), alpha: 1)
+        attachment.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         guard let encoder = commands.makeRenderCommandEncoder(descriptor: interiorPass) else {
             return false
         }

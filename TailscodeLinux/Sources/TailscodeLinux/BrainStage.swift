@@ -240,9 +240,9 @@ final class BrainStage: @unchecked Sendable {
     init(owner: BrainView) {
         self.owner = owner
         inks = BrainInks(palette: MatrixTheme.palette, face: owner.model.face)
-        interior = tailscode_layer_new(1)!
-        merged = tailscode_layer_new(1)!
-        front = tailscode_layer_new(0)!
+        interior = tailscode_layer_new()!
+        merged = tailscode_layer_new()!
+        front = tailscode_layer_new()!
         let holder = CanvasHolder()
         nodes = holder.make(kind: .nodes)
         let leaderHolder = CanvasHolder()

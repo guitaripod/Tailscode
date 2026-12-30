@@ -17,8 +17,8 @@ GtkWidget *tailscode_canvas_new(TailscodeCanvasDraw draw, void *data, void (*des
 GtkWidget *tailscode_list_canvas_new(TailscodeCanvasDraw draw, void *data, void (*destroy)(void *));
 
 /// A drawing area that paints one ARGB32 image surface the caller fills with `tailscode_layer_blit`.
-/// `opaque` replaces what is under it; otherwise the surface is laid over it, premultiplied.
-GtkWidget *tailscode_layer_new(gboolean opaque);
+/// The surface is laid over what is under it, premultiplied.
+GtkWidget *tailscode_layer_new(void);
 
 /// Gives the layer a surface of `width` by `height` device pixels drawn at `scale` device pixels
 /// per logical one, cleared to transparent. A layer already that size is left as it is.

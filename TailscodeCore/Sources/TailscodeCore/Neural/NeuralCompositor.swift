@@ -17,8 +17,9 @@ public struct NeuralSurface: Sendable, Equatable {
     public var bytesPerRow: Int { width * 4 }
 }
 
-/// What the two shader passes produce: the interior, opaque, and the front (chassis, glow and
-/// glass), premultiplied, laid over it.
+/// What the two shader passes produce: the interior and the front (chassis, glow and glass) laid
+/// over it, both premultiplied and transparent where the head is not, so whatever page they are
+/// laid on shows around it.
 public struct NeuralSurfacePair: Sendable, Equatable {
     public var interior: NeuralSurface
     public var front: NeuralSurface
@@ -102,7 +103,8 @@ public struct NeuralToneTable: Sendable, Equatable {
     public var danger: NeuralRGB
     public var quiet: NeuralRGB
     public var identity: NeuralRGB
-    /// The page behind the head, in linear light.
+    /// The page behind the head, in linear light: what the light is blended against. It is never in
+    /// the picture itself.
     public var background: NeuralRGB
     /// Whether the glow may spill past the chassis: false on a light palette.
     public var spill: Bool
@@ -677,6 +679,7 @@ final class NeuralLayers: @unchecked Sendable {
         let output = NeuralUnsafe(base.pointer)
         let source = NeuralConst(UnsafePointer(interior.pointer))
         let codec = pointers
+        let page = NeuralKernels.pageBytes(background)
         let w = width
         NeuralParallel.rows(0..<height) { rows in
             for y in rows {
@@ -688,10 +691,9 @@ final class NeuralLayers: @unchecked Sendable {
                         codec.linear[Int(source.pointer[offset + 1])],
                         codec.linear[Int(source.pointer[offset + 2])])
                     let mixed = bg * (1 - a) + lin * a
-                    output.pointer[offset] = codec.encode(mixed.z)
-                    output.pointer[offset + 1] = codec.encode(mixed.y)
-                    output.pointer[offset + 2] = codec.encode(mixed.x)
-                    output.pointer[offset + 3] = 255
+                    NeuralKernels.storeLifted(
+                        mixed, page: page, coverage: source.pointer[offset + 3], layers: codec,
+                        dest: output.pointer + offset)
                 }
             }
         }
@@ -829,6 +831,7 @@ struct NeuralFrameParams: Sendable {
     var earGain: SIMD3<Float>
     var sweepTone: SIMD3<Float>
     var background: SIMD3<Float>
+    var page: SIMD3<Float>
     var sweep: Float
     var sweepAmount: Float
     var crunch: Float
@@ -881,6 +884,7 @@ struct NeuralFrameParams: Sendable {
         let sweepColor = table.color(for: frame.sweepTone)
         sweepTone = SIMD3(sweepColor.r, sweepColor.g, sweepColor.b)
         background = SIMD3(table.background.r, table.background.g, table.background.b)
+        page = NeuralKernels.pageBytes(table.background)
         sweep = frame.sweep
         sweepAmount = frame.sweepAmount
         crunch = frame.crunch

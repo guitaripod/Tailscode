@@ -576,9 +576,6 @@ public struct NeuralTransitionFrame: Sendable, Equatable {
     public var sweepPhase: Double
     /// From the zones' card brightness (0) to their rest brightness (1).
     public var zoneLift: Double
-    /// The stage's backdrop: none through a desk's move, which brings it in once the move has
-    /// landed, and rising as the card's surface fades under a finger.
-    public var stageBandAlpha: Double
     public var nodes: NeuralNodeReveal
     /// How much of every wire is drawn, and of every tie.
     public var wireDraw: Double
@@ -666,7 +663,7 @@ extension NeuralTransition {
                 cardTextAlpha: cardShare, cardTextOffsetX: 0, cardSurfaceAlpha: cardShare,
                 edge: NeuralEdgeFollow(x: card.picture.x - NeuralTransition.edgeGap, alpha: cardShare),
                 nowCrossfade: handoff, countsCrossfade: handoff, rowHeight: height(at: g),
-                sweepAmount: 0, sweepPhase: 0, zoneLift: shown, stageBandAlpha: shown,
+                sweepAmount: 0, sweepPhase: 0, zoneLift: shown,
                 nodes: NeuralNodeReveal(
                     count: move.nodeCount, clock: 0, start: 0, stagger: 0, length: 1,
                     closing: !opening, uniform: shown),
@@ -705,7 +702,6 @@ extension NeuralTransition {
                     ? NeuralTransition.sweepStrength * sin(Double.pi * sweepWindow) : 0,
                 sweepPhase: sweeping ? sweepWindow : 0,
                 zoneLift: NeuralTransition.easeOutCubic(sweepWindow),
-                stageBandAlpha: isTouch ? NeuralTransition.smoothstep(0, 0.3, g) : 0,
                 nodes: NeuralNodeReveal(
                     count: move.nodeCount, clock: te, start: 120, stagger: stagger,
                     length: move.isStrained ? 180 : 30, closing: false, uniform: nil,

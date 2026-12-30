@@ -14,8 +14,6 @@ extension BrainOpenView {
         stage.alpha = CGFloat(frame.travellerAlpha)
         placeStandIn(traveller, alpha: CGFloat(frame.travellerAlpha) * (1 - stageArrival()))
         wordmark.alpha = CGFloat(NeuralTransition.smoothstep(0.7, 1, frame.progress))
-        stageBand.alpha = CGFloat(frame.stageBandAlpha)
-        morphBand(progress: CGFloat(frame.progress))
         stage.layer.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         stage.transform = CGAffineTransform(
             translationX: traveller.midX - stageRect.midX, y: traveller.midY - stageRect.midY
@@ -51,9 +49,6 @@ extension BrainOpenView {
         } else {
             releaseStandIn()
         }
-        if stageBand.alpha < 1 {
-            UIView.animate(withDuration: 0.15) { self.stageBand.alpha = 1 }
-        }
         stage.transform = .identity
         stageLights.opacity = 0
         sweepLayer.opacity = 0
@@ -70,26 +65,6 @@ extension BrainOpenView {
         setNeedsLayout()
         updateLeader(animated: true)
     }
-
-    /// The backdrop as the card's shape grown toward its own: the card's rectangle and corners at
-    /// the start, the stage's band at the end, on the head's own progress.
-    private func morphBand(progress: CGFloat) {
-        let to = restingBand
-        guard bandOrigin.width > 0 else {
-            stageBand.frame = to
-            return
-        }
-        let t = min(max(progress, 0), 1)
-        func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * t }
-        stageBand.frame = CGRect(
-            x: mix(bandOrigin.minX, to.minX), y: mix(bandOrigin.minY, to.minY),
-            width: mix(bandOrigin.width, to.width), height: mix(bandOrigin.height, to.height))
-        stageBand.layer.cornerCurve = .continuous
-        stageBand.layer.cornerRadius = Self.cardCorner * (1 - t)
-    }
-
-    /// The card's corner, which the backdrop starts from and returns to.
-    static let cardCorner: CGFloat = 12
 
     /// How far the stage's own picture has taken over from the stand-in: none until it has a frame,
     /// then all of it over 90 ms, so the head never goes blank and never jumps.

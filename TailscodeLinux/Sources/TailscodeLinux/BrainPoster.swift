@@ -149,9 +149,13 @@ enum BrainPoster {
 
     static func toneTable(palette: Palette, face: NeuralFace, card: NeuralShare.Card) -> NeuralToneTable {
         var table = NeuralToneTable(palette: palette, face: face)
-        let ground = Contrast.blend(card.palette.canvas, card.palette.canvasEnd, 0.12) ?? card.palette.canvas
-        table.background = linear(ground)
+        table.background = linear(ground(of: card))
         return table
+    }
+
+    /// The colour the head stands on in a poster.
+    private static func ground(of card: NeuralShare.Card) -> String {
+        Contrast.blend(card.palette.canvas, card.palette.canvasEnd, 0.12) ?? card.palette.canvas
     }
 
     private static func linear(_ hex: String) -> NeuralRGB {
@@ -301,7 +305,7 @@ enum BrainPoster {
         }
         let frame = model.frame(time: 0, reduceMotion: true)
         var pair = compositor.renderFull(frame, dive: .none, time: 0)
-        let ground = edgeColor(of: pair.interior)
+        let ground = Contrast.channels(ground(of: card)) ?? (0, 0, 0)
         cairo_set_source_rgb(cr, ground.red, ground.green, ground.blue)
         cairo_new_path(cr)
         cairo_rectangle(cr, box.x, box.y, box.width, box.height)
@@ -347,16 +351,6 @@ enum BrainPoster {
             cairo_restore(cr)
             cairo_surface_destroy(source)
         }
-    }
-
-    /// The colour at the middle of the picture's left edge.
-    private static func edgeColor(of surface: NeuralSurface) -> (red: Double, green: Double, blue: Double) {
-        guard surface.width > 0, surface.height > 0 else { return (0, 0, 0) }
-        let at = (surface.height / 2) * surface.bytesPerRow
-        return (
-            Double(surface.bytes[at + 2]) / 255, Double(surface.bytes[at + 1]) / 255,
-            Double(surface.bytes[at]) / 255
-        )
     }
 
     /// The fallback for a machine with no layers: the glyph's silhouette large on the poster's own

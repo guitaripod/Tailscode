@@ -219,8 +219,8 @@ enum BrainPictures {
     /// Lets go of every picture, for a harness that wants the memory back.
     static func dropAll() { entries.removeAll() }
 
-    /// The two surfaces laid over one another into one bitmap: the interior, opaque, and the front,
-    /// premultiplied, over it.
+    /// The two surfaces laid over one another into one bitmap, transparent where the head is not:
+    /// the interior and the front over it.
     private static func compose(_ pair: NeuralSurfacePair) -> CGImage? {
         let width = pair.interior.width
         let height = pair.interior.height

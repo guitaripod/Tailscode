@@ -36,11 +36,13 @@ enum NeuralShareHero {
         return UIGraphicsImageRenderer(size: target, format: format).image { context in
             let cg = context.cgContext
             let bounds = CGRect(origin: .zero, size: target)
-            if let interior = image(of: pair.interior, premultiplied: false) {
+            inks.canvas.setFill()
+            cg.fill(bounds)
+            if let interior = image(of: pair.interior) {
                 drawUpright(interior, in: bounds, context: cg)
             }
             NeuralPosterNodes.paint(model: model, inks: inks, size: target, in: cg)
-            if let front = image(of: pair.front, premultiplied: true) {
+            if let front = image(of: pair.front) {
                 drawUpright(front, in: bounds, context: cg)
             }
         }
@@ -72,15 +74,15 @@ enum NeuralShareHero {
             height: height)
     }
 
-    private static func image(of surface: NeuralSurface, premultiplied: Bool) -> CGImage? {
+    private static func image(of surface: NeuralSurface) -> CGImage? {
         guard surface.width > 0, surface.height > 0,
             let provider = CGDataProvider(data: Data(surface.bytes) as CFData)
         else { return nil }
-        let alpha: CGImageAlphaInfo = premultiplied ? .premultipliedFirst : .noneSkipFirst
         return CGImage(
             width: surface.width, height: surface.height, bitsPerComponent: 8, bitsPerPixel: 32,
             bytesPerRow: surface.bytesPerRow, space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGBitmapInfo(rawValue: alpha.rawValue | CGBitmapInfo.byteOrder32Little.rawValue),
+            bitmapInfo: CGBitmapInfo(
+                rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue),
             provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 
@@ -118,6 +120,7 @@ struct NeuralPosterInks {
     let dim: UIColor
     let special: UIColor
     let accent: UIColor
+    let canvas: UIColor
     let panel: UIColor
     let isDark: Bool
 
@@ -133,6 +136,7 @@ struct NeuralPosterInks {
         special = Self.hex(palette.special)
         accent = Self.hex(palette.accent)
         isDark = palette.isDark
+        self.canvas = Self.hex(palette.canvas)
         let canvas = Contrast.channels(palette.canvas) ?? (0.05, 0.05, 0.05)
         panel =
             palette.isDark

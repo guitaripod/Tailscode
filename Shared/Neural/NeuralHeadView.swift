@@ -43,7 +43,7 @@ private final class NeuralObservers: @unchecked Sendable {
     deinit { removeAll() }
 }
 
-/// The head on screen: an opaque Metal layer for the interior, a transparent layer for the nodes
+/// The head on screen: a Metal layer for the interior, transparent where the head is not, a transparent layer for the nodes
 /// that a client fills, and a transparent Metal layer for the front, stacked in that order at the
 /// design's 640 by 420 aspect and centred in the view's bounds.
 ///
@@ -308,8 +308,9 @@ extension NeuralHeadView {
             layer.isHidden = true
             layer.device = NeuralMetalContext.shared?.device
         }
-        interiorLayer.isOpaque = true
+        interiorLayer.isOpaque = false
         frontLayer.isOpaque = false
+        interiorLayer.backgroundColor = nil
         frontLayer.backgroundColor = nil
         interiorLayer.name = "neural interior"
         frontLayer.name = "neural front"

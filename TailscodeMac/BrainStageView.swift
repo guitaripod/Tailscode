@@ -15,8 +15,8 @@ struct BrainReveal {
 /// the zone names laid between its interior and its glass, the ring of the cursor and of the
 /// step being previewed, and what a person can do with it.
 ///
-/// The stage is content, drawn straight on the transcript's canvas (the head's own background is
-/// the canvas), never glass. It holds no model: the pane's `BrainStore` does, and every change
+/// The stage is content, drawn straight on the transcript's canvas, whose sky shows around the
+/// head, never glass. It holds no model: the pane's `BrainStore` does, and every change
 /// is made through the row (`BrainSurfaceHost`) and read back, so the head, the nodes, the list,
 /// the account and the footer all draw from one value. A hover previews the step and rings its
 /// node, a click puts the cursor on it, a zone's name dives into the zone, double-clicking a Task

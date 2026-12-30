@@ -302,10 +302,48 @@ enum NeuralKernels {
         added = added / (SIMD3<Float>(repeating: 1) + added * 0.2)
         let lifted = clamp01(added)
         let color = SIMD3<Float>(repeating: 1) - (SIMD3<Float>(repeating: 1) - base) * (SIMD3<Float>(repeating: 1) - lifted)
-        dest[0] = layers.encode(color.z)
-        dest[1] = layers.encode(color.y)
-        dest[2] = layers.encode(color.x)
-        dest[3] = 255
+        storeLifted(color, page: params.page, coverage: rgba.w, layers: layers, dest: dest)
+    }
+
+    /// The page's colour as the bytes it is shown in, blue, green, red.
+    static func pageBytes(_ page: NeuralRGB) -> SIMD3<Float> {
+        let codec = NeuralCodec.shared
+        return SIMD3(
+            Float(codec.encode(page.b)), Float(codec.encode(page.g)), Float(codec.encode(page.r)))
+    }
+
+    /// Writes a colour worked out over the page as the least that must be laid over that page to
+    /// show it, premultiplied, with an alpha of at least `coverage`: the shader's `liftedOffPage`.
+    /// Over the flat page it is the same picture, and over a page with a sky the sky shows where
+    /// the head is not.
+    @_optimize(speed)
+    @inline(__always)
+    static func storeLifted(
+        _ color: SIMD3<Float>, page: SIMD3<Float>, coverage: UInt8, layers: NeuralLayerPointers,
+        dest: UnsafeMutablePointer<UInt8>
+    ) {
+        let blue = layers.encode(color.z)
+        let green = layers.encode(color.y)
+        let red = layers.encode(color.x)
+        guard coverage < 255 else {
+            dest[0] = blue
+            dest[1] = green
+            dest[2] = red
+            dest[3] = 255
+            return
+        }
+        let one = SIMD3<Float>(repeating: 1)
+        let shown = SIMD3<Float>(Float(blue), Float(green), Float(red))
+        let lighter = (shown - page) / pointwiseMax(one * 255 - page, one)
+        let darker = (page - shown) / pointwiseMax(page, one)
+        let needed = pointwiseMax(lighter, darker).max()
+        let alpha = min(max(Float(coverage), (needed * 255).rounded(.up)), 255)
+        let laid = shown - page * (1 - alpha * (1.0 / 255))
+        let kept = pointwiseMin(pointwiseMax(laid, SIMD3(repeating: 0)), one * alpha) + one * 0.5
+        dest[0] = UInt8(kept.x)
+        dest[1] = UInt8(kept.y)
+        dest[2] = UInt8(kept.z)
+        dest[3] = UInt8(alpha)
     }
 
     @_optimize(speed)

@@ -58,7 +58,6 @@ GtkWidget *tailscode_list_canvas_new(TailscodeCanvasDraw draw, void *data, void 
 
 typedef struct {
     cairo_surface_t *surface;
-    gboolean opaque;
     int width;
     int height;
     double scale;
@@ -106,7 +105,7 @@ static void layer_draw(GtkDrawingArea *area, cairo_t *cr, int width, int height,
     }
     double stretch = layer_stretch(layer->held ? layer->held_height : layer->height / layer->scale, height);
     if (stretch != 1.0) cairo_scale(cr, stretch, stretch);
-    cairo_set_operator(cr, layer->opaque ? CAIRO_OPERATOR_SOURCE : CAIRO_OPERATOR_OVER);
+    cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
     if (layer->held) cairo_set_source_surface(cr, layer->held, -layer->held_ox, 0);
     else cairo_set_source_surface(cr, layer->surface, -layer->ox, -layer->oy);
     gboolean exact = !layer->held && layer->zoom == 1.0 && stretch == 1.0 && layer->scale >= (double)gtk_widget_get_scale_factor(GTK_WIDGET(area));
@@ -122,10 +121,9 @@ static void layer_free(gpointer raw) {
     g_free(layer);
 }
 
-GtkWidget *tailscode_layer_new(gboolean opaque) {
+GtkWidget *tailscode_layer_new(void) {
     GtkWidget *area = gtk_drawing_area_new();
     TailscodeLayer *layer = g_new0(TailscodeLayer, 1);
-    layer->opaque = opaque;
     layer->zoom = 1.0;
     layer->cx = 0.5;
     layer->cy = 0.5;

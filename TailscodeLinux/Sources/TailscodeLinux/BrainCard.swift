@@ -337,8 +337,6 @@ final class BrainCard: @unchecked Sendable {
         cairo_save(cr)
         BrainPainter.round(cr, 0, 0, width, height, 8)
         cairo_clip(cr)
-        cairo_set_source_rgba(cr, inks.canvas.red, inks.canvas.green, inks.canvas.blue, 1)
-        cairo_paint(cr)
         let liveHead = paintLiveHead(cr, rect: rect)
         if liveHead {
         } else if let restPicture {

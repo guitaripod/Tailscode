@@ -50,16 +50,14 @@ struct NeuralTouchMoveTests {
         #expect(close.frame(at: 1).cardTextAlpha == 1)
     }
 
-    @Test("the backdrop rises as the card's surface fades, and the content leaves early in a closing")
+    @Test("the card's surface is gone once the turn is open, and the content leaves early in a closing")
     func groundAndContent() {
         let open = move(.open)
-        #expect(open.frame(at: 0).stageBandAlpha == 0 && open.frame(at: 1).stageBandAlpha == 1)
         #expect(open.frame(at: 1).cardSurfaceAlpha == 0)
         let close = move(.close)
         let gone = close.frame(at: T.touchContentLeaves)
         #expect(gone.contentTime == 0 && gone.readoutAlpha == 0 && gone.footerAlpha == 0)
         #expect(close.frame(at: 0.2).contentTime > 0, "the content fades over frames, not in one")
-        #expect(T.make(.open, metrics: metrics, nodeCount: 12).frame(at: 0.5).stageBandAlpha == 0)
     }
 
     @Test("a reversal turns round where it is: geometry and content continue from the same frame")

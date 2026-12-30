@@ -110,16 +110,8 @@ final class BrainStageView: UIView {
             ink = BrainInk(palette: palette, face: model.face)
             field.recolor(ink)
         }
-        backgroundColor = Self.canvasColor(palette)
         head.apply(model: model, palette: palette, reduceMotion: reduceMotion, dive: currentDive)
         field.refresh(model: model, time: time, reduceMotion: reduceMotion)
-    }
-
-    /// The palette's own canvas, which the head is baked on, so the stage reads as one plate even
-    /// where the screen's ground is the platform's.
-    private static func canvasColor(_ palette: Palette) -> UIColor {
-        guard let channels = Contrast.channels(palette.canvas) else { return .clear }
-        return UIColor(red: channels.red, green: channels.green, blue: channels.blue, alpha: 1)
     }
 
     private var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }

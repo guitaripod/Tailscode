@@ -700,7 +700,6 @@ final class BrainRowView: UIView {
     /// closing one.
     private func applyFrame(_ frame: NeuralTransitionFrame, opening: Bool) {
         clipsToBounds = true
-        openView?.bandOrigin = card.frame
         currentHeight = CGFloat(frame.rowHeight)
         card.applyMove(frame: frame, opening: opening, originX: cardInset)
         if let metrics { openView?.apply(frame: frame, from: metrics, opening: opening, live: transition?.live ?? false) }
