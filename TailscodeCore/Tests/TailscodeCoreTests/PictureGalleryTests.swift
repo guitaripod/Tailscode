@@ -185,60 +185,6 @@ import Testing
         #expect(PictureShape.shape(of: -1) == PictureShape.placeholderAspect)
     }
 
-    @Test func aTurnsPicturesGatherUnderItsCardInTheOrderTheyArrived() {
-        let marks: [TurnPictureGathering.Mark] = [
-            .boundary, .card, .other, .picture, .other, .picture, .picture, .other,
-        ]
-        #expect(TurnPictureGathering.order(marks) == [0, 1, 3, 5, 6, 2, 4, 7])
-    }
-
-    @Test func aTurnWithoutACardGathersItsPicturesAtItsFirstOne() {
-        let marks: [TurnPictureGathering.Mark] = [
-            .boundary, .other, .picture, .other, .picture, .other, .picture, .other,
-        ]
-        #expect(TurnPictureGathering.order(marks) == [0, 1, 2, 4, 6, 3, 5, 7])
-        let twoTurns: [TurnPictureGathering.Mark] = [
-            .boundary, .picture, .other, .picture, .boundary, .other, .picture, .other, .picture,
-        ]
-        #expect(TurnPictureGathering.order(twoTurns) == [0, 1, 3, 2, 4, 5, 6, 8, 7])
-        let rows = ["t", "p", "x", "q"]
-        let gathered = TurnPictureGathering.gathered(rows) { row in
-            (row == "p" || row == "q") ? .picture : .other
-        }
-        #expect(gathered == ["t", "p", "q", "x"])
-    }
-
-    @Test func theStripStandsInTheSamePlaceWhateverArrivesAfterIt() {
-        let lines: [TurnPictureGathering.Mark] = [.boundary, .other, .picture, .other]
-        let grown: [TurnPictureGathering.Mark] = lines + [.picture, .other, .picture]
-        let before = TurnPictureGathering.order(lines)
-        let after = TurnPictureGathering.order(grown)
-        #expect(Array(after.prefix(3)) == Array(before.prefix(3)))
-        #expect(after[3] == 4 && after[4] == 6)
-    }
-
-    @Test func aBoundaryEndsTheTurnAndAPictureBeforeAnyCardStays() {
-        let marks: [TurnPictureGathering.Mark] = [
-            .picture, .card, .picture, .boundary, .other, .picture, .card, .other, .picture,
-        ]
-        #expect(TurnPictureGathering.order(marks) == [0, 1, 2, 3, 4, 5, 6, 8, 7])
-        let rows = ["p", "c", "x", "q"]
-        let gathered = TurnPictureGathering.gathered(rows) { row in
-            row == "c" ? .card : (row == "p" || row == "q") ? .picture : .other
-        }
-        #expect(gathered == ["p", "c", "q", "x"])
-        #expect(TurnPictureGathering.gathered(["x", "y"]) { _ in .other } == ["x", "y"])
-    }
-
-    @Test func aTurnsVideosGatherUnderItsPictures() {
-        #expect(
-            TurnPictureGathering.order([.card, .video, .other, .picture, .rest, .video, .other])
-                == [0, 3, 4, 1, 5, 2, 6])
-        #expect(TurnPictureGathering.order([.other, .video, .other, .video]) == [0, 1, 3, 2])
-        #expect(TurnPictureGathering.order([.video, .boundary, .other, .video]) == [0, 1, 2, 3])
-        #expect(TurnPictureGathering.order([.video, .other, .picture, .video]) == [2, 0, 3, 1])
-    }
-
     @Test func neighbouringVideosAreOneStripAndALoneOneStands() {
         func folded(_ rows: [String]) -> [String] {
             VideoStrip.folded(rows, video: { $0.hasPrefix("v") ? $0 : nil }) { first, all in
@@ -260,17 +206,5 @@ import Testing
         for (upper, lower) in zip(open.tiles, open.tiles.dropFirst(shut.tiles.count)) {
             #expect(lower.y >= upper.y + upper.height + VideoStrip.nameHeight)
         }
-    }
-
-    @Test func aMessageOfPicturesThatGatherUnderTheCardLeavesNothingInPlace() {
-        var sighting = TurnPictureGathering.Sighting()
-        let read: [[TurnPictureGathering.Mark]] = [
-            [.boundary], [.card, .other], [.picture, .picture], [], [.other], [.boundary],
-            [.picture], [.picture],
-        ]
-        let stays = read.map { sighting.stays($0) }
-        #expect(
-            stays == [true, true, false, false, true, true, true, false],
-            "pictures after the card move up to it; a turn without a card keeps its first picture in place and gathers the next one up to it")
     }
 }

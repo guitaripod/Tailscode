@@ -278,32 +278,12 @@ extension TranscriptRow {
     }
 
     /// The rows without the pictures on the way to the ones that count (`TurnPictures`), taken out before
-    /// runs fold and pictures gather, so the transcript reads as if they had never arrived.
+    /// runs fold and pictures fold, so the transcript reads as if they had never arrived.
     static func shown(_ rows: [TranscriptRow], hiding unshown: Set<String>) -> [TranscriptRow] {
         guard !unshown.isEmpty else { return rows }
         return rows.filter { row in
             guard case .file(_, let mine, _) = row.kind, !mine else { return true }
             return !unshown.contains(row.key)
-        }
-    }
-
-    /// What a row is to the gathering of a turn's pictures: the turn's card, a picture the agent
-    /// made, the person's own words or files that end a turn, or anything else. A picture from the
-    /// web belongs to the words around it and stays among them.
-    static func pictureMark(_ row: TranscriptRow) -> TurnPictureGathering.Mark {
-        switch row.kind {
-        case .brain: return .card
-        case .pictureFeed: return .rest
-        case .pictures(let tiles):
-            return tiles.first.flatMap { WebPicture.address(of: $0.reference) } == nil ? .picture : .other
-        case .videos: return .video
-        case .file(let reference, let mine, _):
-            if mine { return .boundary }
-            guard WebPicture.address(of: reference) == nil else { return .other }
-            if MediaKind.of(reference) == .video { return .video }
-            return (reference.mime ?? "").hasPrefix("image/") ? .picture : .other
-        case .userText, .pastedText, .turnBreak: return .boundary
-        default: return .other
         }
     }
 
@@ -320,7 +300,6 @@ extension TranscriptRow {
     /// not an image. The gallery is named after its first picture, so a picture arriving beside it
     /// changes the gallery's value and not its identity.
     static func gallery(_ rows: [TranscriptRow]) -> [TranscriptRow] {
-        let rows = TurnPictureGathering.gathered(rows, mark: pictureMark)
         func picture(_ row: TranscriptRow) -> GalleryPicture? {
             guard case .file(let reference, let mine, _) = row.kind, !mine,
                 (reference.mime ?? "").hasPrefix("image/")

@@ -64,7 +64,6 @@ enum ChatRowBuilder {
         var brain: BrainLayout.Turn?
         let pictures = TurnPictures.read(in: messages, turnOpen: turnOpen, scans: scans)
         let unshown = pictures.unshown
-        var sighting = TurnPictureGathering.Sighting()
         for message in messages {
             guard seenMessageIDs.insert(message.id).inserted else { continue }
             defer {
@@ -116,13 +115,12 @@ enum ChatRowBuilder {
             }
             let contentStart = rows.count
             /// A time is put above what a message draws where it stays, and a message the brain took
-            /// whole draws nothing, as does one whose pictures were only looked at or gather up
-            /// under the turn's card: a stamp left standing there is a date over an empty gap, and
-            /// the next stamp is measured from what the reader can see, not from the hidden message.
+            /// whole draws nothing, as does one whose pictures were only looked at: a stamp left
+            /// standing there is a date over an empty gap, and the next stamp is measured from what
+            /// the reader can see, not from the hidden message.
             func datedBySightedRows() {
-                let marks = rows[contentStart...].lazy
-                    .filter { !Self.isUnshown($0, among: unshown) }.map(Self.pictureMark)
-                guard sighting.stays(marks) else { return }
+                guard rows[contentStart...].contains(where: { !Self.isUnshown($0, among: unshown) })
+                else { return }
                 if let made = stamp() { rows.insert(made, at: leading) }
                 dating.saw(message.createdAt)
             }
@@ -417,7 +415,7 @@ enum ChatRowBuilder {
         #if DEBUG
             let t2 = ContinuousClock.now
         #endif
-        let docked = dockVideos(dockPictures(TurnPictureGathering.gathered(railed, mark: Self.pictureMark)))
+        let docked = dockVideos(dockPictures(railed))
         #if DEBUG
             let t3 = ContinuousClock.now
             BuilderTimings.fuse += Self.ms(t1 - t0)
@@ -521,20 +519,6 @@ enum ChatRowBuilder {
     private static func isUnshown(_ row: ChatRow, among unshown: Set<String>) -> Bool {
         guard row.role != .user, case .image = row.content else { return false }
         return unshown.contains(row.id)
-    }
-
-    /// What a row is to the gathering of a turn's pictures: the turn's card, a picture the agent
-    /// made, the person's own words or files that end a turn, or anything else. A picture from the
-    /// web belongs to the words around it and stays among them.
-    private static func pictureMark(_ row: ChatRow) -> TurnPictureGathering.Mark {
-        if row.role == .user { return .boundary }
-        switch row.content {
-        case .brain: return .card
-        case .image(let file): return WebPicture.address(of: file) == nil ? .picture : .other
-        case .file: return agentVideo(row) == nil ? .other : .video
-        case .pictureFeed: return .rest
-        default: return .other
-        }
     }
 
     /// The video a row of the agent's draws, or nil for any other row and for one whose file is known

@@ -175,12 +175,6 @@ import Testing
         #expect(scans.turnPictures.made - before == 10)
     }
 
-    @Test func theLineStandsUnderTheStrip() {
-        #expect(TurnPictureGathering.order([.card, .other, .rest, .picture, .picture, .other]) == [0, 3, 4, 2, 1, 5])
-        #expect(TurnPictureGathering.order([.boundary, .other, .rest, .other]) == [0, 1, 2, 3])
-        #expect(TurnPictureGathering.order([.picture, .rest, .other, .picture]) == [0, 3, 1, 2])
-    }
-
     @Test("the feed's tiles fill the width, and only those near the screen are built")
     func feedLayout() {
         let layout = PictureFeedLayout(count: 100, width: 1000)

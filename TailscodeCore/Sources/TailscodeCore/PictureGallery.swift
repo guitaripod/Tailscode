@@ -4,11 +4,10 @@ import Foundation
 ///
 /// A turn that looked at sixteen screenshots used to spend sixteen pictures of height on them, and
 /// then a two-row sheet as tall as one picture, which still read as a wall in the middle of a
-/// conversation. The pictures are one fact about the turn, so they rest as a single row of small
-/// rounded squares under the turn's card, and a press on a tile opens that picture in the viewer,
-/// paged, where it can actually be read. The arrangement is arithmetic, so a client only places
-/// views at the rectangles it is handed and asks again when its width changes.
-///
+/// conversation. Consecutive pictures the agent made rest where it drew them as a single row of
+/// small rounded squares, and a press on a tile opens that picture in the viewer, paged, where it
+/// can actually be read. The arrangement is arithmetic, so a client only places views at the
+/// rectangles it is handed and asks again when its width changes.
 /// The contract every client draws, in one place:
 /// - A lone picture is one tile of its own shape, flush left: as tall as `side`, or as wide as the
 ///   row allows and only as tall as that makes it, so nothing around it is left empty. It is never
@@ -17,7 +16,7 @@ import Foundation
 ///   shapes it has seen and measures the row again when a new one lands.
 /// - Two pictures or more are one row of squares `stripSide(for:)` tall, `stripGap` apart, flush
 ///   left, as many as the row holds (never more than `maximumColumns`). The block is that one tile
-///   tall, so a turn's pictures cost a line or two of text, not a picture.
+///   tall, so a run of pictures costs a line or two of text, not a picture.
 /// - What the row cannot draw is counted in a corner chip on the last tile (`badge(on:textWidth:)`),
 ///   never over the whole tile.
 public enum PictureGalleryLayout: Sendable {
@@ -159,111 +158,6 @@ public enum PictureGalleryLayout: Sendable {
             Tile(index: index, x: Double(index) * (width + gap), y: 0, width: width, height: tile)
         }
         return Arrangement(tiles: tiles, hidden: count - shown)
-    }
-}
-
-/// Where a turn's pictures are drawn: together, in one place, whichever way the turn's work is drawn.
-///
-/// An agent looks at a picture between steps, so the pictures of one turn arrive between the notes
-/// and cards the chat keeps, and each run of them used to become its own gallery: three walls of
-/// thumbnails in one turn, none of them next to the work that made them. A turn's pictures are one
-/// thing to see, so every picture after the turn's anchor moves up to stand right under it, in the
-/// order it arrived, and the client's gallery fold then makes them one strip. The anchor is the
-/// turn's Ironwit card when it has one, and the turn's first picture when its work is drawn as
-/// lines, so the strip is the same strip with Ironwit on or off and a picture arriving later
-/// changes the strip rather than adding a row. A boundary (the person's next prompt, a turn break)
-/// ends the turn. The line that opens the rest of them (`PictureFeedLine`) stands right under the
-/// strip, or where it was put when the turn shows no picture and has no card. The turn's videos
-/// gather the same way under the pictures, so a turn that renders ten clips is one strip of them.
-public enum TurnPictureGathering {
-    public enum Mark: Sendable, Equatable {
-        case card
-        case picture
-        /// A video the agent made or named, which stands under the turn's pictures.
-        case video
-        /// The line that opens the rest of the turn's pictures, which stands under the ones shown.
-        case rest
-        case boundary
-        case other
-    }
-
-    /// The order to draw rows in, as indices into `marks`: under the anchor the pictures, then the
-    /// line that opens the rest of them, then the videos.
-    public static func order(_ marks: [Mark]) -> [Int] {
-        var order: [Int] = []
-        order.reserveCapacity(marks.count)
-        var pictures: Int?
-        var videos: Int?
-        for (index, mark) in marks.enumerated() {
-            switch mark {
-            case .card:
-                order.append(index)
-                pictures = order.count
-                videos = order.count
-            case .picture:
-                let at = pictures ?? order.count
-                order.insert(index, at: at)
-                pictures = at + 1
-                videos = (videos ?? at) + 1
-            case .rest:
-                order.insert(index, at: pictures ?? order.count)
-                videos = videos.map { $0 + 1 }
-            case .video:
-                let at = videos ?? order.count
-                order.insert(index, at: at)
-                videos = at + 1
-                if pictures == nil { pictures = at }
-            case .boundary:
-                pictures = nil
-                videos = nil
-                order.append(index)
-            case .other:
-                order.append(index)
-            }
-        }
-        return order
-    }
-
-    /// `rows` with every turn's pictures moved under its card, or under its first picture when the
-    /// turn has no card.
-    public static func gathered<Row>(_ rows: [Row], mark: (Row) -> Mark) -> [Row] {
-        let marks = rows.map(mark)
-        guard marks.contains(where: { $0 == .picture || $0 == .rest || $0 == .video }) else { return rows }
-        return order(marks).map { rows[$0] }
-    }
-
-    /// Reads a transcript's rows in order, a message at a time, and says whether anything a
-    /// message drew stays where it was drawn once the turn's pictures have gathered: a picture
-    /// that is not the turn's anchor moves up to it, so a message that drew only such pictures
-    /// leaves nothing at its own place, and whatever dates or heads that place stands over a gap.
-    public struct Sighting: Sendable {
-        private var anchored = false
-
-        public init() {}
-
-        /// Whether any of one message's rows, given as their marks, stays in place.
-        public mutating func stays(_ marks: some Sequence<Mark>) -> Bool {
-            var stays = false
-            for mark in marks {
-                switch mark {
-                case .card:
-                    anchored = true
-                    stays = true
-                case .picture, .video:
-                    guard !anchored else { continue }
-                    anchored = true
-                    stays = true
-                case .rest:
-                    if !anchored { stays = true }
-                case .boundary:
-                    anchored = false
-                    stays = true
-                case .other:
-                    stays = true
-                }
-            }
-            return stays
-        }
     }
 }
 

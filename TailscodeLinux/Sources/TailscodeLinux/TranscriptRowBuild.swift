@@ -296,7 +296,7 @@ extension TranscriptRow {
     }
 
     /// The rows without the pictures that are the work on the way (`TurnPictures`), taken out before
-    /// runs fold and pictures gather, so the transcript reads as if they had never arrived.
+    /// runs fold and pictures fold, so the transcript reads as if they had never arrived.
     static func shown(_ rows: [TranscriptRow], hiding unshown: Set<String>) -> [TranscriptRow] {
         guard !unshown.isEmpty else { return rows }
         return rows.filter { row in
@@ -305,29 +305,11 @@ extension TranscriptRow {
         }
     }
 
-    /// What a row is to the gathering of a turn's pictures: the turn's card, a picture the agent
-    /// made, the person's own words or files that end a turn, or anything else. A picture from the
-    /// web belongs to the words around it and stays among them.
-    static func pictureMark(_ row: TranscriptRow) -> TurnPictureGathering.Mark {
-        switch row.kind {
-        case .brain: return .card
-        case .file(let reference, let mine):
-            if mine { return .boundary }
-            guard WebPicture.address(of: reference) == nil else { return .other }
-            if MediaKind.of(reference) == .video { return .video }
-            return (reference.mime ?? "").hasPrefix("image/") ? .picture : .other
-        case .pictureFeed: return .rest
-        case .userText, .pastedText, .turnBreak: return .boundary
-        default: return .other
-        }
-    }
-
     /// Consecutive pictures the agent made become one gallery. A picture that is the person's own
     /// stays where it is — it belongs to the prompt it was sent with — and so does anything that is
     /// not an image. The gallery is named after its first picture, so a picture arriving beside it
     /// changes the gallery's value and not its identity.
     static func gallery(_ rows: [TranscriptRow]) -> [TranscriptRow] {
-        let rows = TurnPictureGathering.gathered(rows, mark: pictureMark)
         func picture(_ row: TranscriptRow) -> GalleryPicture? {
             guard case .file(let reference, let mine) = row.kind, !mine,
                 (reference.mime ?? "").hasPrefix("image/")

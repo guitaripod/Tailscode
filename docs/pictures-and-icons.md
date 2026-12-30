@@ -26,9 +26,11 @@ done. Everything that showed it read the path:
 
 `TurnPictures` (Core) decides once for all three clients. `PictureSeries` reads which files are versions
 of one picture from their names. A turn that has ended shows the pictures its closing words name; one
-at work, or one whose words name none, shows the newest version of each, six at the most. Everything
-the turn made or looked at stands behind one line under the strip, "What the model saw 29 ›"
-(`PictureFeedLine`), and a turn with nothing left out has no line.
+at work, or one whose words name none, shows the newest version of each, six at the most. Pictures are
+drawn where the turn made them and never moved up to a card; consecutive ones fold into one strip where
+they stand. Everything the turn made or looked at but does not show stands behind one line after the
+message its first picture stands in, "What the model saw 29 ›" (`PictureFeedLine`), and a turn with
+nothing left out has no line.
 
 The line opens the feed: newest stretch first, each under what the agent said before it, with the
 version on each square, a frame round those the chat shows, and All, Made and Looked at where there

@@ -40,8 +40,8 @@ extension ChatChecks {
             return "other"
         }
         try expect(
-            lineNames == ["m:a,m:b", "other"],
-            "with Ironwit off a turn's pictures still gather into one strip at its first: \(lineNames)")
+            lineNames == ["m:a", "other", "m:b"],
+            "pictures rest where they were drawn and only neighbours fold: \(lineNames)")
         try expect(TranscriptRow.gallery(gathered) == gathered, "gathering is idempotent")
         let side = PictureGalleryLayout.side(metrics: ChatLayout.metrics, width: ImagePreview.deskWidth)
         let strip = PictureGalleryLayout.grid(count: 10, side: side, available: 420)
@@ -65,11 +65,11 @@ extension ChatChecks {
         let clips = TranscriptRow.gallery([
             clip("a.mp4"), TranscriptRow(key: "m:t", kind: .reasoning("between")), clip("b.mp4"), clip("c.mp4"),
         ])
-        guard clips.count == 2, case .videos(let strip) = clips[0].kind else {
-            throw SelfTestFailure("a turn's videos gather into one strip: \(clips.map(\.key))")
+        guard clips.count == 3, case .videos(let strip) = clips[2].kind else {
+            throw SelfTestFailure("neighbouring videos fold into one strip where they are: \(clips.map(\.key))")
         }
         try expect(
-            strip.map(\.key) == ["m:a.mp4", "m:b.mp4", "m:c.mp4"] && clips[0].key == "m:a.mp4",
+            strip.map(\.key) == ["m:b.mp4", "m:c.mp4"] && clips[2].key == "m:b.mp4",
             "a strip of videos holds them in order under the first one's key")
         try expect(TranscriptRow.gallery(clips) == clips, "gathering videos twice changes nothing")
         if case .file = TranscriptRow.gallery([clip("a.mp4")])[0].kind {} else {

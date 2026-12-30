@@ -528,11 +528,10 @@ extension SelfTest {
             }
         }
         try expect(
-            described == ["gallery:m:a,m:b,m:c", "prose", "mine", "file", "gallery:m:d"],
-            "a turn's pictures share one row at its first, with no Ironwit card to stand under; a person's own ends the turn and a document stays as it was: \(described)")
+            described == ["gallery:m:a,m:b", "prose", "gallery:m:c", "mine", "file", "gallery:m:d"],
+            "pictures rest where they were drawn and only neighbours fold; a person's own and a document stay as they were: \(described)")
         try expect(
-            gather[0].key == "m:a" && gather[0].holdsPicture("m:b") && gather[0].holdsPicture("m:c")
-                && !gather[0].holdsPicture("m:d"),
+            gather[0].key == "m:a" && gather[0].holdsPicture("m:b") && !gather[0].holdsPicture("m:d"),
             "a gallery is named after its first picture and knows which pixels it draws")
         try expect(
             TranscriptRow.gallery(gather) == gather,
@@ -561,11 +560,11 @@ extension SelfTest {
         let clips = TranscriptRow.gallery([
             clip("a.mp4"), TranscriptRow(key: "m:t", kind: .reasoning("between")), clip("b.mp4"), clip("c.mp4"),
         ])
-        guard clips.count == 2, case .videos(let strip) = clips[0].kind else {
-            throw SelfTestFailure("a turn's videos gather into one strip: \(clips.map(\.key))")
+        guard clips.count == 3, case .videos(let strip) = clips[2].kind else {
+            throw SelfTestFailure("neighbouring videos fold into one strip where they are: \(clips.map(\.key))")
         }
         try expect(
-            strip.map(\.key) == ["m:a.mp4", "m:b.mp4", "m:c.mp4"] && clips[0].key == "m:a.mp4",
+            strip.map(\.key) == ["m:b.mp4", "m:c.mp4"] && clips[2].key == "m:b.mp4",
             "a strip of videos holds them in order under the first one's key")
         try expect(TranscriptRow.gallery(clips) == clips, "gathering videos twice changes nothing")
         if case .file = TranscriptRow.gallery([clip("a.mp4")])[0].kind {} else {

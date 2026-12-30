@@ -108,7 +108,7 @@ public struct PictureFeed: Sendable, Equatable {
     public var subtitle: String { PictureGalleryReading.label(count: count) }
 }
 
-/// The line under a turn's pictures that opens everything the agent worked through.
+/// The line after a turn's pictures that opens everything the agent worked through.
 public struct PictureFeedLine: Sendable, Equatable, Hashable {
     /// The id of the message that began the turn, which is what `TurnPictures.feed` is asked for.
     public let turn: String
