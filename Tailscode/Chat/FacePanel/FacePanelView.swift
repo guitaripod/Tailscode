@@ -29,13 +29,15 @@ final class FacePanelView: UIView {
     /// Said once the panel has begun to leave, so whoever holds it lets go.
     var onClose: (() -> Void)?
 
-    /// Whose view the panel is while it hangs in the window: a menu opens only from under some controller's own view.
+    /// The controller the panel hangs under in the window: a menu opens only from under some controller's own view. The
+    /// panel rides a fresh view of the owner's each hang, for iOS 27 raises when a view one controller let go of becomes
+    /// another's again.
     var owner: Owner?
 
     final class Owner: UIViewController {
-        init(_ panel: FacePanelView) {
+        init(_ carrier: UIView) {
             super.init(nibName: nil, bundle: nil)
-            view = panel
+            view = carrier
         }
 
         @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

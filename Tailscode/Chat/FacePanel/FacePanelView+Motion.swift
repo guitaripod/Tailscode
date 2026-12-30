@@ -32,13 +32,18 @@ extension FacePanelView {
     /// Hangs over everything in `window`, still out of sight, where it keeps its size when the window's changes, so a
     /// resize never pays for it.
     func hang(in window: UIWindow) {
-        if superview !== window {
+        if owner?.view?.superview !== window {
             stand(away: true)
             allPanes.forEach { $0.dissolve() }
-            owner = Owner(self)
-            window.addSubview(self)
+            let carrier = UIView()
+            carrier.frame = window.bounds
+            carrier.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            carrier.isUserInteractionEnabled = false
+            owner = Owner(carrier)
+            carrier.addSubview(self)
+            window.addSubview(carrier)
         }
-        if isAway { frame = window.bounds }
+        if isAway { frame = owner?.view?.bounds ?? window.bounds }
     }
 
     /// Out of sight it is drawn by nobody and takes no touch. It says so by its own `alpha`, never by its layer's
@@ -47,6 +52,7 @@ extension FacePanelView {
         isAway = away
         alpha = away ? 0 : 1
         isUserInteractionEnabled = !away
+        owner?.view?.isUserInteractionEnabled = !away
         accessibilityElementsHidden = away
         accessibilityViewIsModal = !away
     }
@@ -54,6 +60,7 @@ extension FacePanelView {
     /// Lets go of the window.
     func takeDown() {
         removeFromSuperview()
+        owner?.view?.removeFromSuperview()
         owner = nil
         onClose = nil
         leavesForGood = false
@@ -117,6 +124,7 @@ extension FacePanelView {
         closings += 1
         let closing = closings
         isUserInteractionEnabled = false
+        owner?.view?.isUserInteractionEnabled = false
         accessibilityViewIsModal = false
         accessibilityElementsHidden = true
         onClose?()
