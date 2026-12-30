@@ -370,6 +370,36 @@ extension HuntWar {
         }
     }
 
+    /// Whether there is next to no ground behind it to give way over, seen from the tiger.
+    func isAtEnd(_ index: Int) -> Bool {
+        let at = agents[index].gait.at, side: Float = at.x < tiger.at.x ? -1 : 1
+        return field.reach(at: at.z, half: 0.5) - side * at.x < 0.5
+    }
+
+    /// Lets go of whoever the tiger has had at an end of the ground for a moment: every step back from there is into the
+    /// wall, so it goes round behind the tiger instead.
+    mutating func free() {
+        for index in agents.indices {
+            let to = agents[index].gait.at - tiger.at
+            guard tiger.isUp, agents[index].hero.leaving == nil, !agents[index].isFixed, abs(to.x) < 2, abs(to.z) < 1.4, isAtEnd(index) else {
+                agents[index].pressed = nil
+                continue
+            }
+            let since = agents[index].pressed ?? clock
+            agents[index].pressed = since
+            guard clock - since > 0.45, agents[index].owes == nil, agents[index].slip == nil, agents[index].hero.act.move != .dash, tiger.mood != .leaping else { continue }
+            pass(index)
+        }
+    }
+
+    /// Has it jump round behind the tiger to the ground on its other side.
+    mutating func pass(_ index: Int) {
+        let to = agents[index].gait.at - tiger.at, side: Float = to.x < 0 ? -1 : 1
+        agents[index].pressed = nil
+        agents[index].rests = max(agents[index].rests, clock + 0.8)
+        throwback(index, by: RaidPlace(-side * (abs(to.x) + 2.3), 0, 0), lasts: 0.46, high: 0.30, isPast: true)
+    }
+
     private mutating func spread(_ passed: Float) {
         let k = 1 - exp(-passed * 26), there = agents.indices.filter { !isLoose(agents[$0]) }
         for (n, a) in there.enumerated() {

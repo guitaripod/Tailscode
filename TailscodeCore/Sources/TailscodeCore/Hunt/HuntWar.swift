@@ -35,6 +35,8 @@ struct HuntAgent: Sendable {
     var rests = 0.0
     /// Since when the tiger has a blow for it that will land: a call or a turn of its that failed.
     var owes: Double?
+    /// Since when the tiger has had it at an end of the ground, with nowhere left to run.
+    var pressed: Double?
     /// Where it dashes in from.
     var start = RaidPlace()
 
@@ -207,6 +209,7 @@ struct HuntWar: Sendable {
         for index in agents.indices { plan(index) }
         hunt(passed)
         vault()
+        free()
         for index in agents.indices { run(index, passed) }
         part(passed)
         for index in agents.indices { bend(index, passed) }

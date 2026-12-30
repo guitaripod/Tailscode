@@ -35,6 +35,11 @@ struct HuntTiger: Sendable {
     var gave = -9.0
     /// Whether the paw of this swat has come down, and whether it has been put anywhere yet.
     var hasStruck = false
+    /// Where it stood when it last ran or leapt anywhere worth the name, and how many swats it has given since.
+    var stood: Float = 0
+    var swats = 0
+    /// Whether it has just turned round to whoever it is after.
+    var hasTurned = false
     var isNew = true
 
     var isUp: Bool { mood != .asleep && mood != .lying && mood != .waking }
@@ -115,6 +120,7 @@ extension HuntWar {
             rate = 1.35
             if tiger.play.isOver(of: reels) {
                 tiger.facing = -tiger.facing
+                tiger.hasTurned = true
                 rest(0.02)
             }
         }
@@ -137,6 +143,7 @@ extension HuntWar {
     /// On its feet with nothing begun: it looks for somebody, turns to them and goes.
     private mutating func ready() {
         guard clock >= tiger.until else { return }
+        if abs(tiger.at.x - tiger.stood) > 1.2 { (tiger.stood, tiger.swats) = (tiger.at.x, 0) }
         guard agents.contains(where: \.isIn) else {
             if agents.contains(where: { $0.hero.stance == .frozen && $0.hero.leaving == nil }) { return prowl() }
             if isIdle(for: 5) {
@@ -145,19 +152,24 @@ extension HuntWar {
             }
             return
         }
-        guard let index = prey() else { return prowl() }
+        let turnedTo = tiger.hasTurned ? index(of: tiger.target).flatMap { agents[$0].isIn || agents[$0].owes != nil ? $0 : nil } : nil
+        tiger.hasTurned = false
+        guard let index = turnedTo ?? prey() else { return prowl() }
         tiger.target = agents[index].id
         let to = agents[index].gait.at - tiger.at
         if to.x * Float(tiger.facing) < -0.15 { return turn() }
         let isOwed = agents[index].owes != nil
-        if abs(to.x) < 1.9, abs(to.z) < 0.9, !isOwed || chance() < 0.4 { return swat() }
-        if !isOwed, chance() < 0.22, clock - tiger.gave > 3 {
+        if abs(to.x) < 1.9, abs(to.z) < 0.9, isOwed ? chance() < 0.4 : !isRestless { return swat() }
+        if !isOwed, !isRestless, chance() < 0.22, clock - tiger.gave > 3 {
             film(.stalk)
             return be(.stalking, for: 0.7 + Double(chance()) * 0.9)
         }
         film(.gallop)
         be(.chasing, for: field.isLine ? 1.5 : 2.4)
     }
+
+    /// Whether it has swatted about itself from one spot for long enough, and goes for the open side now.
+    private var isRestless: Bool { tiger.swats >= 2 }
 
     /// Whom it goes after: whoever it owes a blow, and else one near it that it was not after a moment ago. In a line that
     /// is always the next one on either side, for it never passes anybody.
@@ -172,6 +184,7 @@ extension HuntWar {
             let to = agents[index].gait.at - tiger.at
             var worth = to.long + (agents[index].id == tiger.target ? 1.8 : 0) + (to.x * Float(tiger.facing) < 0 ? 1.1 : 0) + chance() * 2.4
             if field.isLine { worth -= roomBeyond(index) * 0.5 }
+            if isRestless { worth -= (field.reach(at: tiger.at.z, half: 0.5) - (to.x < 0 ? -1 : 1) * tiger.at.x) * 3 }
             return (index, worth)
         }
         return scored.min { $0.1 < $1.1 }?.0
@@ -253,6 +266,7 @@ extension HuntWar {
 
     private mutating func swat() {
         tiger.hasStruck = false
+        tiger.swats += 1
         film(.swat)
         be(.swatting)
     }
@@ -261,7 +275,7 @@ extension HuntWar {
     private mutating func pounce(on index: Int) {
         guard let reels, let flight = reels[.leap].flight else { return }
         let to = agents[index].gait.at, way = Float(tiger.facing), isOwed = agents[index].owes != nil, long = HuntField.long * 0.42
-        var goal = RaidPlace(to.x - way * (isOwed ? long * 0.7 : long), 0, field.isLine ? 0 : to.z)
+        var goal = RaidPlace(to.x - way * (isOwed ? long * 0.7 : (isRestless ? -0.6 : long)), 0, field.isLine ? 0 : to.z)
         goal.x = tiger.at.x + way * ColosseumFloat.clamp((goal.x - tiger.at.x) * way, 0.5, 4.2)
         tiger.leap = HuntTiger.Leap(from: tiger.at, to: field.holds(goal, half: HuntField.long * 0.5))
         film(.leap, skips: max(0, flight.lowerBound - 0.10))
@@ -315,6 +329,10 @@ extension HuntWar {
             let to = agents[index].gait.at - tiger.at
             guard to.x * way > 0, abs(to.x) < 2.0, abs(to.z) < 1.0 else { continue }
             if agents[index].hero.act.move == .dash { agents[index].hero.act = RaidAct() }
+            guard !isAtEnd(index) else {
+                pass(index)
+                continue
+            }
             throwback(index, by: RaidPlace(way * 1.25, 0, field.isLine ? 0 : to.z * 0.5), lasts: 0.38, high: 0.42)
         }
     }

@@ -35,6 +35,7 @@ struct HuntTests {
     }
 
     private static let strip = ColosseumScreen(width: 338, height: 44, scale: 3, insets: .init(left: 8, right: 8), isGlimpse: true)
+    private static let shortStrip = ColosseumScreen(width: 268, height: 44, scale: 3, insets: .init(left: 8, right: 8), isGlimpse: true)
     private static let phone = ColosseumScreen(width: 402, height: 874, scale: 3, insets: .init(top: 62, bottom: 34))
 
     private static let desk = ColosseumScreen(width: 1200, height: 800, scale: 1)
@@ -70,6 +71,32 @@ struct HuntTests {
             if zip(places, places.dropFirst()).contains(where: { $1 - $0 < 0.62 }) { covered += 1 }
         }
         #expect(Double(covered) / Double(frames) < 0.06, "\(covered) of \(frames)")
+    }
+
+    @Test("the tiger never holds anybody at an end of the ground", arguments: [1, 2, 3, 5], ["strip", "short strip", "phone", "desk"])
+    func nobodyIsPinned(agents: Int, name: String) throws {
+        let screens = ["strip": Self.strip, "short strip": Self.shortStrip, "phone": Self.phone, "desk": Self.desk]
+        var chase = try Chase(try #require(screens[name]), agents: agents), since: [String: Double] = [:], longest = 0.0, held = 0.0, now = 0.0
+        let field = chase.sight.field
+        var stood = (from: Float(0), to: Float(0), since: 0.0), longestStood = 0.0
+        func watch(_ war: HuntWar) {
+            now += 1.0 / 60
+            stood = (min(stood.from, war.tiger.at.x), max(stood.to, war.tiger.at.x), stood.since)
+            if stood.to - stood.from > 1.2 { stood = (war.tiger.at.x, war.tiger.at.x, now) }
+            longestStood = max(longestStood, now - stood.since)
+            for agent in war.agents {
+                let isPinned = field.reach(at: agent.gait.at.z, half: 0.5) - abs(agent.x) < 0.35 && abs(agent.x - war.tiger.at.x) < 1.9 && abs(agent.gait.at.z - war.tiger.at.z) < 1.2
+                guard isPinned else { since[agent.id] = nil; continue }
+                held += 1.0 / 60
+                longest = max(longest, now - (since[agent.id] ?? now))
+                since[agent.id] = since[agent.id] ?? now
+            }
+        }
+        for round in 0..<20 {
+            let outcome: AgentOutcome = round % 3 == 0 ? .done : .running
+            chase.go(6, (0..<agents).map { Self.tile($0, steps: round % 4 == 3 ? [] : [Self.call(round / 3 + $0, outcome)]) }, each: watch)
+        }
+        #expect(longest < 1.6 && longestStood < 9, "\(longest) \(longestStood)")
     }
 
     @Test("opened up nobody stands in front of anybody for long", arguments: [2, 4, 6], [Self.phone, Self.desk])
