@@ -30,6 +30,8 @@ final class StudioDockView: NSView, StudioDocking {
     private var popover: NSPopover?
 
     static let baseHeight: CGFloat = StudioTheme.dockBase
+    private static let enhanceHeight: CGFloat = 24
+    private static let enhanceInset: CGFloat = 7
 
     init(brief: any StudioBriefing) {
         self.brief = brief
@@ -47,6 +49,8 @@ final class StudioDockView: NSView, StudioDocking {
         words.minimumLines = 2
         words.minimumHeight = 56
         words.maximumLines = 6
+        words.footClearance = Self.enhanceHeight + Self.enhanceInset
+        words.onFieldHeightChanged = { [weak self] in self?.followWords() }
         words.translatesAutoresizingMaskIntoConstraints = false
         words.setAccessibilityLabel(ImageGenStudioWords.wordsTitle)
         words.onChanged = { [weak self] in self?.wordsChanged() }
@@ -79,7 +83,7 @@ final class StudioDockView: NSView, StudioDocking {
             chipRow.topAnchor.constraint(greaterThanOrEqualTo: slotView.bottomAnchor, constant: rowGap),
             chipRow.topAnchor.constraint(greaterThanOrEqualTo: words.bottomAnchor, constant: rowGap),
             enhance.trailingAnchor.constraint(equalTo: words.trailingAnchor, constant: -8),
-            enhance.bottomAnchor.constraint(equalTo: words.bottomAnchor, constant: -7),
+            enhance.bottomAnchor.constraint(equalTo: words.bottomAnchor, constant: -Self.enhanceInset),
         ])
         let rowTop = chipRow.topAnchor.constraint(equalTo: content.topAnchor, constant: pad + 56 + rowGap)
         rowTop.priority = .defaultLow
@@ -207,11 +211,7 @@ final class StudioDockView: NSView, StudioDocking {
             return
         }
         updateRewriteCard()
-        let height = preferredHeight(forWidth: bounds.width)
-        if abs(height - lastHeight) > 0.5 {
-            lastHeight = height
-            onHeightChange?()
-        }
+        followWords()
     }
 
     func rewriteChanged() {
@@ -252,11 +252,16 @@ final class StudioDockView: NSView, StudioDocking {
         lastDraft = brief.draftWords
         go.isEnabled = brief.isBusy || canGenerate
         enhance.state = enhanceState
+        followWords()
+    }
+
+    /// The box measures itself a moment after its words change, so the dock asks for its height again
+    /// when the box has taken its own.
+    private func followWords() {
         let height = preferredHeight(forWidth: bounds.width)
-        if abs(height - lastHeight) > 0.5 {
-            lastHeight = height
-            onHeightChange?()
-        }
+        guard abs(height - lastHeight) > 0.5 else { return }
+        lastHeight = height
+        onHeightChange?()
     }
 
     private func takePastedPicture() -> Bool {

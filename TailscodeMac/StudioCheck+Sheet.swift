@@ -31,11 +31,11 @@ extension StudioCheck {
         }
     }
 
-    private final class FocusProbe: NSView {
+    final class FocusProbe: NSView {
         override var acceptsFirstResponder: Bool { true }
     }
 
-    private static func offscreen(_ width: CGFloat, _ height: CGFloat) -> (NSWindow, FocusProbe) {
+    static func offscreen(_ width: CGFloat, _ height: CGFloat) -> (NSWindow, FocusProbe) {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: width, height: height),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],

@@ -109,6 +109,13 @@ final class PromptEditor: NSView {
         didSet { scheduleMeasure() }
     }
 
+    /// The strip along the box's foot that belongs to a control standing on it, the Studio's Enhance.
+    /// One line of words clears it by being above it; from the second on the words stop over the strip
+    /// and the box is taller by it, so they are never read through the control.
+    var footClearance: CGFloat = 0 {
+        didSet { scheduleMeasure() }
+    }
+
     /// A box that is the largest thing on its surface — the quick ask's — draws no edge at rest
     /// and sets its words a size up; the vim modes still colour the edge, since that is the mode
     /// speaking rather than the box.
@@ -675,7 +682,6 @@ final class PromptEditor: NSView {
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
             context.allowsImplicitAnimation = true
             footer.alphaValue = shown ? 1 : 0
-            self.scrollBottom?.constant = -self.footerRoom
             self.measureField(animated: motion)
         } completionHandler: { [weak self] in
             MainActor.assumeIsolated {
@@ -726,6 +732,9 @@ final class PromptEditor: NSView {
         }
     }
 
+    /// The measure without the hop, for the self-test, which holds the main queue while it runs.
+    func measureNow() { measureField() }
+
     private func measureField(animated: Bool = false, through animator: Bool = false) {
         guard let font = textView.font else { return }
         let line = ceil(font.ascender - font.descender + font.leading)
@@ -733,6 +742,7 @@ final class PromptEditor: NSView {
         let floor = max(line * CGFloat(max(1, minimumLines)) + inset, minimumHeight + footerRoom)
         let ceiling = max(floor, line * CGFloat(maximumLines ?? Self.composerLines) + inset)
         var wanted = floor
+        var clearance: CGFloat = 0
         if !textView.string.isEmpty {
             var used = floor
             if let layout = textView.textLayoutManager {
@@ -742,8 +752,10 @@ final class PromptEditor: NSView {
                 manager.ensureLayout(for: container)
                 used = manager.usedRect(for: container).height + inset
             }
-            wanted = max(floor, min(ceiling, ceil(used)))
+            if used - inset > line * 1.5 { clearance = footClearance }
+            wanted = max(floor, min(ceiling, ceil(used)) + clearance)
         }
+        scrollBottom?.constant = -(footerRoom + clearance)
         if !animator, let settleTarget, abs(settleTarget - wanted) <= 0.5 { return }
         guard let fieldHeight, abs(fieldHeight.constant - wanted) > 0.5 else { return }
         if animator {

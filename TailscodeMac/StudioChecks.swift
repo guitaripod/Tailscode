@@ -43,6 +43,7 @@ enum StudioCheck {
         tileMenus(expect)
         capsulePresses(expect)
         dockPresses(expect)
+        longWords(expect)
         pastedWords(expect)
         anotherPass(expect)
         paneNames(expect)
