@@ -51,7 +51,9 @@ with details? Then we don't need the pill.* So the strip is facts alone, all of 
   party, and under it the level in bars and how many tokens the model holds; in a wide window the server
   too. Who answers, how hard and with what are one glance, at the top, where they do not move.
 - **It fits the bar it is in** (`ModelBarView.fit`). A bar that runs short is given back the server, the
-  window, the bars and then the name, until the mark stands alone. It is never wider than what the face leaves
+  window, the bars and then the name, until the mark stands alone. A name longer than its room is set
+  smaller to fit it first (down to `0.6` of its size) and cut only at the smallest it may be, so a long
+  name a person chose is never mid-word for nothing. It is never wider than what the face leaves
   of its half (`giveModelRoom`), and the back button is its arrow alone, or the bar moves the face.
 - **One zone.** The level is not set there: it is a key on the keyboard, a tile on the list's own card,
   `/effort`, or a chord. To a screen reader the view is adjustable and steps the

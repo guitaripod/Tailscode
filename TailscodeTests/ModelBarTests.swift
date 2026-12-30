@@ -50,6 +50,12 @@ struct ModelBarTests {
         #expect(ModelBarView.holds(200_000) == "200k")
     }
 
+    @Test func aLongNameIsSetSmallerBeforeItIsCut() {
+        let name = bar("Optimus Alpha").subviews.compactMap { $0 as? UILabel }.first { $0.text == "Optimus Alpha" }
+        #expect(name?.adjustsFontSizeToFitWidth == true)
+        #expect(name?.minimumScaleFactor == 0.6)
+    }
+
     @Test func aFingerDownOpensTheModels() {
         let bar = bar()
         var opened = 0

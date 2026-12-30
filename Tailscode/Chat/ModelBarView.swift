@@ -6,8 +6,8 @@ import UIKit
 /// The maker's mark, the model's name, and under it what is worth knowing about the model as it stands:
 /// the level as bars in their own heat, never as a word, and how much it can hold. It takes the room the
 /// bar has and gives up what matters least first (`Fit`): the server, the window, the bars, then the
-/// name, until the mark stands alone. A finger down on it opens the models; there is nothing else here to
-/// wait for, so nothing waits for the finger to lift.
+/// name, which is set smaller before it is cut, until the mark stands alone. A finger down on it opens
+/// the models; there is nothing else here to wait for, so nothing waits for the finger to lift.
 @MainActor
 final class ModelBarView: UIControl {
     struct Content: Equatable {
@@ -90,6 +90,8 @@ final class ModelBarView: UIControl {
         mark.contentMode = .center
         name.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold))
         name.textColor = Theme.Color.label
+        name.adjustsFontSizeToFitWidth = true
+        name.minimumScaleFactor = 0.6
         detail.font = Theme.Ramp.font(.panelDetail)
         detail.textColor = Theme.Color.secondaryLabel
         for label in [name, detail] {
