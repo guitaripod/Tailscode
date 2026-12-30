@@ -1,6 +1,6 @@
 # Cloud pictures in the Studio
 
-Designed and built 2026-12-29. Decisions D91, D92 (the guardrails), D93 (Max) and D94 (one free picture, in Max) in the Midgar monorepo (`roadmap/DECISIONS.md`), tasks P6.145 to P6.148. The server is live and answers an empty catalog to everybody but named testers, so no copy of the app shows Cloud until `midgar cloud on tailscode`. PixiePocket has the checks since the same day. What is left is the sale: *On the day it goes on sale*, below. Pictures only: video waits until these sell.
+Designed and built 2026-12-29. Decisions D91, D92 (the guardrails), D93 (Max) and D94 (one free picture, in Max) in the Midgar monorepo (`roadmap/DECISIONS.md`), tasks P6.145 to P6.148. The server is live and open since 2026-12-30; `midgar cloud off tailscode` empties the catalog and takes Cloud out of every copy. PixiePocket has the checks since the same day. What is left is the sale: *On the day it goes on sale*, below. Pictures only: video waits until these sell.
 
 The Studio paints on the person's own graphics card. Whoever has none that will do finds a page that ends in *Look Again*. Cloud pictures give that page something to press, and give everybody a second place to have a picture made.
 
@@ -250,10 +250,10 @@ Unchanged: 4.39.0 has all that is needed.
 
 With the first version after 2.3 that is ready. Nothing here is done by the app's own release.
 
-1. **OpenAI's limit** (Marcus): raise it from $20 to $40 a month before Cloud opens. Everybody who updates has a free picture and not only newcomers, the free ones may come to $30 in a month, and past the limit PixiePocket's pictures in Max stop too. Google's stays until pictures sell. The day's ceilings are in `image_guard.ceilings` on mako's `apps` row, changed without a deploy.
-2. **The products** (Marcus, at a terminal): `midgar products tailscode --apply`, then the review picture of each pack.
-3. **The version**: age 16+ (`matureOrSuggestiveThemes`), `asc web privacy apply` and `publish` with `store/app-privacy.json`, the review notes with `store/review/notes-cloud.txt` in them (App Store Connect takes 4,000 characters, and 2.3's own are nearly that, so theirs are cut to what is still asked), the three packs submitted with it.
-4. **The review itself needs the cloud open**, or the reviewer finds nothing of what the notes describe: `midgar cloud on tailscode` as the version goes in, and `cloudPicturesAreOut` true in the site. The versions already out know nothing of the cloud, so nobody else sees it.
+1. **OpenAI's limit**: nothing to do. The balance tops itself up, and Marcus chose on 2026-12-30 to watch it himself. The day's ceilings are in `image_guard.ceilings` on mako's `apps` row, changed without a deploy.
+2. **The products** (Marcus, at a terminal, because the registry's `price_change` is `manual-only`): `midgar products tailscode --apply`. The review picture (`store/shots/review/cloud-pictures.png`) and the note of each pack go along with it.
+3. **The version**: age 16+ (`matureOrSuggestiveThemes`), which App Store Connect takes only once the Mac's 2.3 has left review, since both platforms share it; `asc web privacy apply` and `publish` with `store/app-privacy.json`; the review notes, `store/review/notes-2.4.txt` and `notes-2.4-mac.txt`, which have the cloud's part in them; the three packs submitted with it.
+4. **The server is open** since 2026-12-30 (`midgar cloud on tailscode`): the versions in the store know nothing of the cloud, so only TestFlight sees it. It stays open for the review. `cloudPicturesAreOut` in the site turns true as the version goes in.
 5. `node scripts/guard-check.mjs` against the live service, and one picture of each size on a real phone, Max among them.
 6. 28 days later: *How it is judged*.
 
