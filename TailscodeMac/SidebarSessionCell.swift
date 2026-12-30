@@ -317,7 +317,7 @@ final class SidebarSessionCell: NSView {
         glyph.textColor = MacTheme.Color.accent
 
         title.stringValue = (dress.nested ? "↳ " : "") + model.title
-        title.font = MacTheme.Ramp.font(model.emphasis == .strong ? .rowTitleStrong : .rowTitle)
+        title.font = MacTheme.Ramp.font(ChatRowInk.titleRole(model.emphasis))
         title.textColor = Self.titleColor(model, chosen: isChosen)
 
         let plan = SessionRowPlan.eligible(
@@ -363,15 +363,16 @@ final class SidebarSessionCell: NSView {
 
         detail.font = MacTheme.Ramp.font(.panelFootnote)
         let strength = ChatRowInk.chipOpacity(model.emphasis)
+        let facts = ChatRowInk.factsOpacity(model.emphasis)
         metaLadder = plan.metaLadder
-        detailFits = metaLadder.map { Self.detailLine($0, mark: plan.projectMark, strength: strength) }
+        detailFits = metaLadder.map { Self.detailLine($0, mark: plan.projectMark, strength: strength, facts: facts) }
         detail.attributedStringValue = detailFits.first ?? NSAttributedString()
         age.stringValue = plan.figure
         age.toolTip = model.time.spoken
         let ageFace = NSFont.monospacedDigitSystemFont(
             ofSize: MacTheme.Ramp.font(.panelFootnote).pointSize, weight: .regular)
         age.font = ageFace
-        age.textColor = MacTheme.Color.secondaryLabel
+        age.textColor = MacTheme.Color.secondaryLabel(at: facts)
         measure(metaLadder, ageFace: ageFace)
 
         spokenFacts = SessionRowSpoken(row: model, plan: plan, master: master?.master.name)
@@ -426,7 +427,7 @@ final class SidebarSessionCell: NSView {
     /// there is news, the last line and the inset again. The table asks it of every row, so it
     /// reads only faces and widths it has already measured once.
     static func height(for model: SessionRowModel, dress: SidebarRowDress, width: CGFloat) -> CGFloat {
-        let face = MacTheme.Ramp.font(model.emphasis == .strong ? .rowTitleStrong : .rowTitle)
+        let face = MacTheme.Ramp.font(ChatRowInk.titleRole(model.emphasis))
         var height = SidebarRowMetrics.inset * 2 + SidebarRowMetrics.lineHeight(face)
             + SidebarRowMetrics.gap + SidebarRowMetrics.detailHeight()
         if let said = dress.news {
@@ -642,9 +643,9 @@ final class SidebarSessionCell: NSView {
 
     /// One saying of the last line: the project, the machine and the agent, then the model.
     static func detailLine(
-        _ meta: SessionRowPlan.Meta, mark: ProjectMark? = nil, strength: Double
+        _ meta: SessionRowPlan.Meta, mark: ProjectMark? = nil, strength: Double, facts: Double = 1
     ) -> NSAttributedString {
-        let whole = NSMutableAttributedString(attributedString: detailText(SessionRowFacets(project: meta.project, server: meta.server, agent: meta.agent, moved: meta.moved, figure: "")))
+        let whole = NSMutableAttributedString(attributedString: detailText(SessionRowFacets(project: meta.project, server: meta.server, agent: meta.agent, moved: meta.moved, figure: ""), strength: facts))
         let gap = NSAttributedString(string: "  ", attributes: [.font: MacTheme.Ramp.font(.panelFootnote)])
         let text = NSMutableAttributedString()
         if meta.project != nil, let mark = mark.flatMap({ ProjectMarkText.run($0, strength: strength) }) {
@@ -662,9 +663,7 @@ final class SidebarSessionCell: NSView {
     /// The title's ink on the three rungs: the chosen row and anything waiting, unread or busy at
     /// full strength, a settled row that has been read one step back.
     static func titleColor(_ model: SessionRowModel, chosen: Bool) -> NSColor {
-        let strength = chosen ? 1 : ChatRowInk.titleOpacity(model.emphasis)
-        return strength == 1
-            ? MacTheme.Color.label : MacTheme.Color.label.withAlphaComponent(strength)
+        MacTheme.Color.label(at: chosen ? 1 : ChatRowInk.titleOpacity(model.emphasis))
     }
 
     /// The last line never wraps: what does not fit is cut at its end, the model first.
@@ -793,7 +792,7 @@ final class SidebarSessionCell: NSView {
     static func chipText(
         _ chip: ModelChip, strength: Double = 1, effort saysEffort: Bool = true
     ) -> NSAttributedString {
-        let font = MacTheme.Ramp.font(.rowMeta)
+        let font = MacTheme.Ramp.font(.panelFootnote)
         func inked(_ color: NSColor) -> NSColor {
             strength == 1 ? color : color.withAlphaComponent(color.alphaComponent * strength)
         }
@@ -829,14 +828,14 @@ final class SidebarSessionCell: NSView {
     /// Two weights on one line: the project a person recognises the chat by, then the machine it
     /// lives on a step quieter behind it. One colour for both is a line that has to be read word
     /// by word to find the only part that identifies anything.
-    private static func detailText(_ facets: SessionRowFacets) -> NSAttributedString {
+    private static func detailText(_ facets: SessionRowFacets, strength: Double) -> NSAttributedString {
         let text = NSMutableAttributedString()
         let font = MacTheme.Ramp.font(.panelFootnote)
         if let project = facets.project {
             text.append(
                 NSAttributedString(
                     string: project,
-                    attributes: [.font: font, .foregroundColor: MacTheme.Color.secondaryLabel]))
+                    attributes: [.font: font, .foregroundColor: MacTheme.Color.secondaryLabel(at: strength)]))
         }
         if let origin = facets.origin {
             text.append(

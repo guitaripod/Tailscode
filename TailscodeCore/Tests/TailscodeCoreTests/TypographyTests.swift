@@ -37,6 +37,7 @@ import Testing
     @Test func aNameOutweighsItsDetail() {
         #expect(Typography.spec(.toolName).weight > Typography.spec(.toolDetail).weight)
         #expect(Typography.spec(.rowTitleStrong).weight > Typography.spec(.rowTitle).weight)
+        #expect(Typography.spec(.rowTitleUnread).weight > Typography.spec(.rowTitleStrong).weight)
         #expect(Typography.spec(.toolName).ratio == Typography.spec(.toolDetail).ratio)
     }
 

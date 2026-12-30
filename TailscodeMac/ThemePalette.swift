@@ -16,6 +16,7 @@ enum ThemePalette {
     private struct Key: Hashable {
         let slot: AnyKeyPath
         let theme: String
+        var strength: Double = 1
     }
 
     nonisolated(unsafe) private static var colours: [Key: NSColor] = [:]
@@ -61,6 +62,30 @@ enum ThemePalette {
         lock.lock()
         colours[key] = made
         lock.unlock()
+        return made
+    }
+
+    /// A slot at a share of its own strength, resolved again whenever the appearance turns.
+    /// `withAlphaComponent` on a dynamic colour keeps only the side it was asked on, and sets the
+    /// share outright where the system's own ink is already translucent.
+    static func faded(
+        _ slot: KeyPath<Palette, String> & Sendable, to strength: Double, system: NSColor
+    ) -> NSColor {
+        let whole = color(slot, system: system)
+        guard strength < 1 else { return whole }
+        let key = Key(slot: slot, theme: ThemeSelection.themeID, strength: strength)
+        lock.lock()
+        defer { lock.unlock() }
+        if let hit = colours[key] { return hit }
+        let made = NSColor(name: nil) { appearance in
+            var ink = whole
+            appearance.performAsCurrentDrawingAppearance {
+                let plain = whole.usingColorSpace(.sRGB) ?? whole
+                ink = plain.withAlphaComponent(plain.alphaComponent * CGFloat(strength))
+            }
+            return ink
+        }
+        colours[key] = made
         return made
     }
 

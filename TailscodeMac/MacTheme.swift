@@ -16,6 +16,13 @@ enum MacTheme {
         static var secondaryLabel: NSColor {
             ThemePalette.color(\.textDim, system: .secondaryLabelColor)
         }
+        /// The label and the dim register stepped back by a share of their own strength.
+        static func label(at strength: Double) -> NSColor {
+            ThemePalette.faded(\.text, to: strength, system: .labelColor)
+        }
+        static func secondaryLabel(at strength: Double) -> NSColor {
+            ThemePalette.faded(\.textDim, to: strength, system: .secondaryLabelColor)
+        }
         /// The third register has no slot of its own: it is the dim one walked a third of the way
         /// back into the canvas. It sits below the contrast floor by construction, so it carries
         /// ornament — a chevron, a rule, a count beside a fact — and never a fact alone.

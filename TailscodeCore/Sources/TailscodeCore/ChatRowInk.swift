@@ -6,7 +6,7 @@ import Foundation
 /// want something. So the ink is spent in that order: weight for the rows that are waiting or
 /// unread, full strength for the ones that are busy, and one step back for everything that is
 /// settled and has been seen. The figures are here rather than in each client because a list that
-/// dims by 84% on one desk and 70% on another is two lists.
+/// dims by 66% on one desk and 80% on another is two lists.
 public enum ChatRowInk {
     public enum Emphasis: Hashable, Sendable {
         /// Waiting on the person, or unread: the heavier face at full strength.
@@ -73,14 +73,22 @@ public enum ChatRowInk {
         return state.activity == nil ? .receded : .plain
     }
 
-    /// A read row's title against the label colour. The mocks tried 68%, which finds an unread row
-    /// instantly and greys the nine rows in ten a person scans to resume something.
-    public static let recededTitle = 0.84
+    /// The title's face on each rung: bold for a row that is looked for, regular for every other.
+    public static func titleRole(_ emphasis: Emphasis) -> TypeRole {
+        emphasis == .strong ? .rowTitleUnread : .rowTitle
+    }
+
+    /// A read row's title against the label colour. At 84% a list of read rows looked unread, with
+    /// nothing beside it to compare against, so read has to look read by itself.
+    public static let recededTitle = 0.66
     /// A read row's model chip against its own hues, so the rainbow on a row nobody needs to look
     /// at is never the brightest thing in the list.
-    public static let recededChip = 0.62
+    public static let recededChip = 0.55
+    /// A read row's project and its worked time against their own ink, so its last line sits under
+    /// its title and never beside it.
+    public static let recededFacts = 0.72
     /// The quoted answer on an unread row, a step under its title.
-    public static let quotedNews = 0.8
+    public static let quotedNews = 0.82
 
     public static func titleOpacity(_ emphasis: Emphasis) -> Double {
         emphasis == .receded ? recededTitle : 1
@@ -88,6 +96,10 @@ public enum ChatRowInk {
 
     public static func chipOpacity(_ emphasis: Emphasis) -> Double {
         emphasis == .receded ? recededChip : 1
+    }
+
+    public static func factsOpacity(_ emphasis: Emphasis) -> Double {
+        emphasis == .receded ? recededFacts : 1
     }
 
     /// How many lines the news may take. A quoted answer is the payload and a question is the

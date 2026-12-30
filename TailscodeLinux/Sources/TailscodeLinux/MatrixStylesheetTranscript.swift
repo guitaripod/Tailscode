@@ -34,7 +34,7 @@ extension MatrixStylesheet {
         .selection-flow > flowboxchild { padding: 0; min-width: 0; background: none; }
         .selection-split-header { \(t(.sectionLabel)) opacity: 0.5; }
         .row-title { \(t(.rowTitle)) color: \(text); }
-        .row-title-unread { \(t(.rowTitleStrong)) color: \(text); }
+        .row-title-unread { \(t(.rowTitleUnread)) color: \(text); }
         .row-title-read { \(t(.rowTitle)) color: alpha(\(text), \(ChatRowInk.recededTitle)); }
         .row-state { min-width: \(c(1.0)); }
         .row-flag { \(t(.rowNote)) color: \(text); opacity: 0.45; }
@@ -58,6 +58,7 @@ extension MatrixStylesheet {
         .row-project-arrived { animation: row-project-arrive 240ms ease-out; }
         .row-project-traced { \(t(.rowStamp)) opacity: 0.55; color: \(text); }
         .row-age { \(t(.rowStamp)) opacity: 0.7; color: \(text); }
+        .row-facts-read { opacity: \(0.8 * ChatRowInk.recededFacts); }
         .row-focused .row-project, .row-focused .row-age { opacity: 1; }
         .row-note { color: \(accent); \(t(.rowNote)) opacity: 0.55; }
         .section-header {

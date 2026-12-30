@@ -93,7 +93,7 @@ final class SidebarRowHeights {
 /// table asking how tall the row is read these, so a row is always as tall as it is laid out.
 @MainActor
 enum SidebarRowMetrics {
-    static let inset: CGFloat = 4
+    static let inset: CGFloat = 6
     static let gap: CGFloat = 2
     static let leading: CGFloat = 2
     static let trailing: CGFloat = 4
@@ -134,19 +134,10 @@ enum SidebarRowMetrics {
         return height
     }
 
-    /// The last line's height: one line holding both faces it can be set in, the folder's and the
-    /// model chip's, so a row with a chip and a row without stand the same height.
+    /// The last line's height. The model chip is set in the line's own face, so a row with a chip
+    /// and a row without stand the same height.
     static func detailHeight() -> CGFloat {
-        let footnote = MacTheme.Ramp.font(.panelFootnote)
-        let meta = MacTheme.Ramp.font(.rowMeta)
-        let key = "detail|\(footnote.pointSize)|\(meta.pointSize)"
-        if let height = lines[key] { return height }
-        let line = NSMutableAttributedString(string: "Ag", attributes: [.font: footnote])
-        line.append(NSAttributedString(string: " Ag", attributes: [.font: meta]))
-        ruler.attributedStringValue = line
-        let height = SidebarSessionCell.drawn(ruler).height
-        lines[key] = height
-        return height
+        lineHeight(MacTheme.Ramp.font(.panelFootnote))
     }
 
     /// How much wider a label draws than its words: the padding its cell sets them in by.
@@ -185,9 +176,8 @@ enum SidebarRowMetrics {
         return offset
     }
 
-    /// Where the last line's baseline sits under the top of its label. The model chip's face stands
-    /// no taller than the line's own, so it does not move it, whatever AppKit answers for the two
-    /// together.
+    /// Where the last line's baseline sits under the top of its label. The model chip
+    /// is set in the same face, so it does not move it.
     static func detailBaseline() -> CGFloat {
         let footnote = MacTheme.Ramp.font(.panelFootnote)
         let key = "detail-baseline|\(footnote.pointSize)"

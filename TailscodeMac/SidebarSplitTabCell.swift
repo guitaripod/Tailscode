@@ -110,9 +110,8 @@ final class SidebarSplitTabCell: NSView {
         glyph.textColor = MacTheme.Color.accent
         title.stringValue = model.title
         let emphasis = ChatRowInk.emphasis(state: state, unread: model.unread)
-        title.font = MacTheme.Ramp.font(emphasis == .strong ? .rowTitleStrong : .rowTitle)
-        title.textColor = MacTheme.Color.label.withAlphaComponent(
-            ChatRowInk.titleOpacity(emphasis))
+        title.font = MacTheme.Ramp.font(ChatRowInk.titleRole(emphasis))
+        title.textColor = MacTheme.Color.label(at: ChatRowInk.titleOpacity(emphasis))
         let facets = model.facets()
         detail.font = MacTheme.Ramp.font(.panelFootnote)
         detail.stringValue = [facets.project, facets.origin, facets.moved].compactMap { $0 }

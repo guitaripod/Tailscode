@@ -21,7 +21,7 @@ Ranked by what it costs a person looking for the chat that needs them.
 ## Principles
 
 - **The chat-list column is where the eye runs, and a mark in it always means something.** Every row wears its agent's face there (`AgentCrest`, the face the Agents board wears), and the face's badge corner holds the state (waiting, working, failed, offline), an hourglass while the chat waits for memory, or the unread dot. A read row at rest has a dimmed face and an empty corner. The dot never trails a title again.
-- **Three rungs of ink.** Waiting on you and unread are semibold at full strength. Working is regular at full strength. Read is regular one step back (84% title, 62% chip). Read must still pass for body text: the mocks tried 68% and it greys the nine rows in ten a person scans to resume something.
+- **Three rungs of ink.** Waiting on you and unread are bold at full strength. Working is regular at full strength. Read is regular one step back (66% title, 55% chip, 72% project and worked time). Read has to look read with no unread row beside it to compare: at 84% it did not.
 - **A row with news says it, in words, on its own line.** What a waiting turn wants, what a working one is on, that it failed, that its machine went quiet, and for a finished turn nobody has seen: the first words of the answer. A read row at rest says nothing and stays two lines, so height itself is a signal.
 - **The title has its line to itself.** No pills. State is the mark in the column plus the news line. Pinned and saved are a small glyph, drawn only where the heading does not already say it (a pinned chat listed under WORKING).
 - **Who and where, then with what.** The last line leads with the project a person recognises the chat by, then the machine, then, at rest, when it last moved, then the model chip, then how long its agent has worked in it, in a column of its own. The chip keeps its hues and steps back with the row.
@@ -76,9 +76,9 @@ The hourglass is Core's (`Hourglass`): the sand runs for as long as the chat wil
 
 ## Mocks, and what looking at them changed
 
-- **The ladder decided the dimming.** A (weight and dot only) left the rainbow on a read row as the brightest thing in the list. C (68% / 45%) found unread instantly and made the archive grey. B (84% / 62%) is the design.
+- **The ladder decided the dimming.** A (weight and dot only) left the rainbow on a read row as the brightest thing in the list. C (68% / 45%) found unread instantly and made the archive grey. B (84% / 62%) was the design until 2026-12-30: with every row in view read, nothing on the Mac said so, and the list looked unread. Read is 66% / 55% and unread is bold since then.
 - **An unread answer gets two lines on the desktops too.** One line cut "Dark mode is in for Settings: every row reads from the pal…" at exactly the word that mattered. Unread rows are few; the second line is the payload.
-- **Needs-you is semibold.** In the first pass a waiting row was regular weight under an amber heading and read as quieter than the unread row below it.
+- **Needs-you is as heavy as unread.** In the first pass a waiting row was regular weight under an amber heading and read as quieter than the unread row below it.
 - **The failed line is red, not grey.** It was drawn in the unread ink and looked like an excerpt.
 - **The phone keeps its gutter.** Dropping the tile on a read row and pulling the title left was tried on paper and rejected: the titles of one list would start at two edges. The tile was cleared instead, and is now the agent's face, dimmed (2026-12-20).
 - **The list is about a fifth taller for the same chats.** Headings in time and three-line rows cost height; the titles gained the width the pills had.

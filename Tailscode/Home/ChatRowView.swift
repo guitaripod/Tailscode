@@ -147,6 +147,13 @@ struct ChatRowFacts: Equatable {
         }
     }
 
+    /// The dim register at the share a read row's facts keep, asked again on each side of the
+    /// appearance because the system's own dim ink is translucent already.
+    private static let readFacts = UIColor { traits in
+        let ink = Theme.Color.secondaryLabel.resolvedColor(with: traits)
+        return ink.withAlphaComponent(ink.cgColor.alpha * ChatRowInk.recededFacts)
+    }
+
     /// The last line's words at one length of the ladder: the project a step up from the machine
     /// and the agent, and the model after them in its own tint.
     ///
@@ -155,10 +162,10 @@ struct ChatRowFacts: Equatable {
     ///   column.
     @MainActor static func metaText(
         _ meta: SessionRowPlan.Meta, mark: ProjectMark? = nil, figure: String? = nil, chipTrails: Bool = true,
-        strength: Double = 1
+        strength: Double = 1, facts: Double = 1
     ) -> NSAttributedString {
         var pieces: [(text: String, color: UIColor)] = []
-        if let project = meta.project { pieces.append((project, Theme.Color.secondaryLabel)) }
+        if let project = meta.project { pieces.append((project, facts == 1 ? Theme.Color.secondaryLabel : Self.readFacts)) }
         if let origin = meta.origin { pieces.append((origin, Theme.Color.tertiaryLabel)) }
         if let figure { pieces.append((figure, Theme.Color.tertiaryLabel)) }
         if let moved = meta.moved { pieces.append((moved, Theme.Color.tertiaryLabel)) }
@@ -461,7 +468,7 @@ final class ChatRowContentView: UIView, UIContentView {
         }
 
         if before?.title != facts.title || before?.emphasis != facts.emphasis || before == nil {
-            titleLabel.font = Theme.Ramp.font(facts.emphasis == .strong ? .rowTitleStrong : .rowTitle)
+            titleLabel.font = Theme.Ramp.font(ChatRowInk.titleRole(facts.emphasis))
             titleLabel.textColor = Theme.Color.label.withAlphaComponent(
                 ChatRowInk.titleOpacity(facts.emphasis))
             titleLabel.numberOfLines = large ? 0 : 1
@@ -495,6 +502,7 @@ final class ChatRowContentView: UIView, UIContentView {
         }
         metaLabel.numberOfLines = large ? 0 : 1
         figureLabel.text = facts.figure
+        figureLabel.alpha = ChatRowInk.factsOpacity(facts.emphasis)
         fittedFor = nil
         if let before, before.plan.project == nil, facts.plan.project != nil, before.title == facts.title {
             nameProject()
@@ -527,7 +535,8 @@ final class ChatRowContentView: UIView, UIContentView {
         func spell(_ meta: SessionRowPlan.Meta) -> NSAttributedString {
             if let known = spelled[meta] { return known }
             let words = ChatRowFacts.metaText(
-                meta, mark: facts.plan.projectMark, figure: large ? facts.inlineFigure : nil, strength: strength)
+                meta, mark: facts.plan.projectMark, figure: large ? facts.inlineFigure : nil, strength: strength,
+                facts: ChatRowInk.factsOpacity(facts.emphasis))
             spelled[meta] = words
             return words
         }

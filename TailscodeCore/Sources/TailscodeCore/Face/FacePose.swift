@@ -80,7 +80,7 @@ public enum FaceBadge: Sendable, Hashable {
         switch self {
         case .none: return (0, 0)
         case .unread:
-            let dot = max(7, (side * 0.24).rounded())
+            let dot = max(9, (side * 0.3).rounded())
             return (dot, dot + 2 * max(2, (side * 0.055).rounded()))
         case .hourglass:
             let mark = max(12, (side * 0.38).rounded())

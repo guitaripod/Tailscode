@@ -766,6 +766,7 @@ enum SidebarRow {
             }
             let label = Gtk.label(project, css: "row-project", selectable: false)
             gtk_widget_set_name(label, Words.project)
+            if model.emphasis == .receded { Gtk.addClass(label, "row-facts-read") }
             if let origin = model.entry.session.projectOrigin { Tip.set(label, origin) }
             gtk_box_append(ptr(line), label)
         }
@@ -795,6 +796,7 @@ enum SidebarRow {
         gtk_box_append(ptr(line), spacer)
         let age = Gtk.label(plan.figure, css: "row-age", selectable: false)
         gtk_widget_set_name(age, Words.figure)
+        if model.emphasis == .receded { Gtk.addClass(age, "row-facts-read") }
         Tip.set(age, model.time.spoken)
         gtk_label_set_ellipsize(op(age), PANGO_ELLIPSIZE_NONE)
         gtk_label_set_xalign(op(age), 1)

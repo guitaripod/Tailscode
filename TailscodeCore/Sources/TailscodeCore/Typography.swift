@@ -159,6 +159,9 @@ public enum TypeRole: String, CaseIterable, Sendable {
 
     case rowTitle
     case rowTitleStrong
+    /// The title of a chat that is unread or waits on the person, two weights over a read one so
+    /// the difference is seen without comparing.
+    case rowTitleUnread
     case rowDetail
     case rowMeta
     case rowStamp
@@ -311,6 +314,8 @@ public enum Typography {
             return TypeSpec(axis: .chrome, family: .prose, ratio: 0.92)
         case .rowTitleStrong:
             return TypeSpec(axis: .chrome, family: .prose, ratio: 0.92, weight: .semibold)
+        case .rowTitleUnread:
+            return TypeSpec(axis: .chrome, family: .prose, ratio: 0.92, weight: .bold)
         case .rowDetail:
             return TypeSpec(axis: .chrome, family: .mono, ratio: 0.78)
         case .rowMeta:
@@ -408,7 +413,7 @@ public enum Typography {
             return .structure
         case .panelTitle, .panelLabel, .panelDetail, .panelFootnote, .control:
             return .panel
-        case .rowTitle, .rowTitleStrong, .rowDetail, .rowMeta, .rowStamp, .rowNote, .sectionLabel,
+        case .rowTitle, .rowTitleStrong, .rowTitleUnread, .rowDetail, .rowMeta, .rowStamp, .rowNote, .sectionLabel,
             .hint:
             return .navigation
         case .statusLine, .statusSentence, .segment, .pill, .badge, .paneIdentity, .chip, .factChip, .tierName,
