@@ -41,6 +41,9 @@ final class BrainCardView: UIView {
     let clauses = UILabel()
     let liveHeadline = UILabel()
     let liveCounts = UILabel()
+    /// The counts whole, kept beside the label so a cut to the room a long verdict leaves can be
+    /// re-fit wider when the verdict shortens or the card grows.
+    var liveCountSource: String?
     let nowLabel = UILabel()
     let nowTrailing = UILabel()
     let quoteLabel = UILabel()

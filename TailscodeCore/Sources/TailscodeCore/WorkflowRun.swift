@@ -447,7 +447,9 @@ public enum WorkflowRunAssembly {
     /// Oh My Pi), which answers with the run's own result rather than a background launch's ids.
     /// The call's status is then the run's: running while it runs, and its answer the moment it
     /// stops. Read as a launch, such a run never left "Starting…" while its agents worked, and
-    /// read "Working…" for ever once it had finished.
+    /// read "Working…" for ever once it had finished. A backend that reports no agents at all is
+    /// why a running call reads as running even before one appears: "Starting…" would then be the
+    /// card's word for the whole of the run.
     private static func heldEnding(
         of call: ToolCall, output: String, agents: [WorkflowAgent]
     ) -> (state: WorkflowRun.State, finishedAt: Date?, result: String?) {
@@ -455,7 +457,7 @@ public enum WorkflowRunAssembly {
         case .pending:
             return (.launching, nil, nil)
         case .running:
-            return (agents.isEmpty ? .launching : .running, nil, nil)
+            return (.running, nil, nil)
         case .stopped:
             return (.stopped(Localized.text("Workflow stopped")), lastMovement(of: agents), nil)
         case .error:
@@ -583,6 +585,18 @@ public enum WorkflowRunCheck {
         expect(live.isLive, "and reads as live")
         expect(live.activityIcon.motion == .turning, "so its mark turns")
         expect(live.finishedAt == nil, "and it has not ended")
+
+        let heldCall = ToolCall(
+            id: "call-held", name: "workflow", status: .running, input: .object([:]), output: "")
+        let held = WorkflowRunAssembly.runs(
+            launches: [WorkflowRunAssembly.Launch(call: heldCall, at: started)], agents: [])
+        expect(held.count == 1, "a held workflow call is a run of its own")
+        expect(
+            held[0].state == .running,
+            "a held run whose call runs is running, before any agent appears")
+        expect(
+            held[0].headline(at: now) == Localized.text("Working…"),
+            "and says Working, never Starting, on a backend that reports no agents")
 
         let done = folded(
             reporting: BackgroundOutcome(

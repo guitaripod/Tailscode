@@ -240,7 +240,7 @@ struct WorkflowRunTests {
 
         #expect(runs[0].name == "hinta-best")
         #expect(runs[0].phases.isEmpty)
-        #expect(runs[0].state == .launching)
+        #expect(runs[0].state == .running)
     }
 
     @Test("The completion notification gives up its task and its answer")
@@ -612,7 +612,7 @@ struct WorkflowRunTests {
         }
 
         let starting = WorkflowRunAssembly.runs(launches: [held("a", .running)], agents: [])
-        #expect(starting[0].state == .launching)
+        #expect(starting[0].state == .running, "a held run reads its call: running is running, before any agent appears")
 
         let both = WorkflowRunAssembly.runs(
             launches: [held("a", .running), held("b", .running)],

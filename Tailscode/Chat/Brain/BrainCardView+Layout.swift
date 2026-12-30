@@ -349,10 +349,12 @@ extension BrainCardView {
                 x: verdictFrame.maxX + 10, y: layout.headline.minY,
                 width: max(0, min(counts + 2, headlineWidth - verdictFrame.width - 10)),
                 height: layout.headline.height)
+            fittedCounts(toWidth: liveCounts.frame.width)
             liveHeadline.textAlignment = .natural
         } else {
             liveHeadline.frame = layout.liveHeadline
             liveCounts.frame = layout.liveCounts
+            fittedCounts(toWidth: layout.liveCounts.width)
         }
         liveCounts.isHidden = liveCounts.isHidden || (layout.liveCounts == .zero && layout.narrow)
         chipHost.frame = bounds
