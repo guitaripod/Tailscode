@@ -10,6 +10,84 @@ extension ChatViewController {
         return dataSource.itemIdentifier(for: path) == key
     }
 
+    /// Every cell a transcript row can be drawn by, for any list that draws rows.
+    static func registerTranscriptCells(on list: UICollectionView) {
+        list.register(TextBubbleCell.self, forCellWithReuseIdentifier: TextBubbleCell.reuseID)
+        list.register(
+            PendingSendCell.self, forCellWithReuseIdentifier: PendingSendCell.reuseID)
+        list.register(CodeBlockCell.self, forCellWithReuseIdentifier: CodeBlockCell.reuseID)
+        list.register(TableCell.self, forCellWithReuseIdentifier: TableCell.reuseID)
+        list.register(
+            TableDraftCell.self, forCellWithReuseIdentifier: TableDraftCell.reuseID)
+        list.register(
+            ImageBubbleCell.self, forCellWithReuseIdentifier: ImageBubbleCell.reuseID)
+        list.register(VideoTileCell.self, forCellWithReuseIdentifier: VideoTileCell.reuseID)
+        list.register(VideoStripCell.self, forCellWithReuseIdentifier: VideoStripCell.reuseID)
+        list.register(Model3DCell.self, forCellWithReuseIdentifier: Model3DCell.reuseID)
+        list.register(AudioLineCell.self, forCellWithReuseIdentifier: AudioLineCell.reuseID)
+        list.register(PermissionCell.self, forCellWithReuseIdentifier: PermissionCell.reuseID)
+        list.register(
+            ActivityGroupCell.self, forCellWithReuseIdentifier: ActivityGroupCell.reuseID)
+        list.register(
+            NeuralBrainCell.self, forCellWithReuseIdentifier: NeuralBrainCell.reuseID)
+        list.register(
+            SubagentCardCell.self, forCellWithReuseIdentifier: SubagentCardCell.reuseID)
+        list.register(
+            WorkflowCardCell.self, forCellWithReuseIdentifier: WorkflowCardCell.reuseID)
+        list.register(
+            SubagentGroupCell.self, forCellWithReuseIdentifier: SubagentGroupCell.reuseID)
+        list.register(PeerCardCell.self, forCellWithReuseIdentifier: PeerCardCell.reuseID)
+        list.register(PeerGroupCell.self, forCellWithReuseIdentifier: PeerGroupCell.reuseID)
+        list.register(ChatAskerCell.self, forCellWithReuseIdentifier: ChatAskerCell.reuseID)
+        list.register(
+            ThinkingCell.self, forCellWithReuseIdentifier: ThinkingCell.reuseID)
+        list.register(
+            QuestionCell.self, forCellWithReuseIdentifier: QuestionCell.reuseID)
+        list.register(
+            CompactionCell.self, forCellWithReuseIdentifier: CompactionCell.reuseID)
+        list.register(
+            ModelSeamCell.self, forCellWithReuseIdentifier: ModelSeamCell.reuseID)
+        list.register(ChatVoiceCell.self, forCellWithReuseIdentifier: ChatVoiceCell.reuseID)
+        list.register(
+            ChapterHeadingCell.self, forCellWithReuseIdentifier: ChapterHeadingCell.reuseID)
+        list.register(
+            CarriedLineCell.self, forCellWithReuseIdentifier: CarriedLineCell.reuseID)
+        list.register(
+            PastedTextCell.self, forCellWithReuseIdentifier: PastedTextCell.reuseID)
+        list.register(
+            TaskBoardCell.self, forCellWithReuseIdentifier: TaskBoardCell.reuseID)
+        list.register(
+            AnswerlessTurnCell.self, forCellWithReuseIdentifier: AnswerlessTurnCell.reuseID)
+        list.register(
+            ResponseStatsCell.self, forCellWithReuseIdentifier: ResponseStatsCell.reuseID)
+        list.register(CleanHoldingCell.self, forCellWithReuseIdentifier: CleanHoldingCell.reuseID)
+        list.register(CleanAskingCell.self, forCellWithReuseIdentifier: CleanAskingCell.reuseID)
+        list.register(
+            InterruptedTurnCell.self, forCellWithReuseIdentifier: InterruptedTurnCell.reuseID)
+        list.register(
+            MasterDebriefCell.self, forCellWithReuseIdentifier: MasterDebriefCell.reuseID)
+        list.register(
+            DesignBoardCell.self, forCellWithReuseIdentifier: DesignBoardCell.reuseID)
+        list.register(
+            LinkRailCell.self, forCellWithReuseIdentifier: LinkRailCell.reuseID)
+        list.register(
+            PictureGalleryCell.self, forCellWithReuseIdentifier: PictureGalleryCell.reuseID)
+        list.register(
+            PictureFeedLineCell.self, forCellWithReuseIdentifier: PictureFeedLineCell.reuseID)
+        list.register(
+            TranscriptNoteCell.self, forCellWithReuseIdentifier: TranscriptNoteCell.reuseID)
+        list.register(
+            ProviderRetryCell.self, forCellWithReuseIdentifier: ProviderRetryCell.reuseID)
+        list.register(
+            RevertBannerCell.self, forCellWithReuseIdentifier: RevertBannerCell.reuseID)
+        list.register(
+            FailedTurnCell.self, forCellWithReuseIdentifier: FailedTurnCell.reuseID)
+        list.register(
+            QueuePausedCell.self, forCellWithReuseIdentifier: QueuePausedCell.reuseID)
+        list.register(
+            QueuedLevelCell.self, forCellWithReuseIdentifier: QueuedLevelCell.reuseID)
+    }
+
     func configureLayout() {
         var config = UICollectionLayoutListConfiguration.themed(.plain)
         config.showsSeparators = false
@@ -42,80 +120,7 @@ extension ChatViewController {
         touchWatch.delegate = self
         collectionView.addGestureRecognizer(touchWatch)
         installCleanPinch()
-        collectionView.register(TextBubbleCell.self, forCellWithReuseIdentifier: TextBubbleCell.reuseID)
-        collectionView.register(
-            PendingSendCell.self, forCellWithReuseIdentifier: PendingSendCell.reuseID)
-        collectionView.register(CodeBlockCell.self, forCellWithReuseIdentifier: CodeBlockCell.reuseID)
-        collectionView.register(TableCell.self, forCellWithReuseIdentifier: TableCell.reuseID)
-        collectionView.register(
-            TableDraftCell.self, forCellWithReuseIdentifier: TableDraftCell.reuseID)
-        collectionView.register(
-            ImageBubbleCell.self, forCellWithReuseIdentifier: ImageBubbleCell.reuseID)
-        collectionView.register(VideoTileCell.self, forCellWithReuseIdentifier: VideoTileCell.reuseID)
-        collectionView.register(VideoStripCell.self, forCellWithReuseIdentifier: VideoStripCell.reuseID)
-        collectionView.register(Model3DCell.self, forCellWithReuseIdentifier: Model3DCell.reuseID)
-        collectionView.register(AudioLineCell.self, forCellWithReuseIdentifier: AudioLineCell.reuseID)
-        collectionView.register(PermissionCell.self, forCellWithReuseIdentifier: PermissionCell.reuseID)
-        collectionView.register(
-            ActivityGroupCell.self, forCellWithReuseIdentifier: ActivityGroupCell.reuseID)
-        collectionView.register(
-            NeuralBrainCell.self, forCellWithReuseIdentifier: NeuralBrainCell.reuseID)
-        collectionView.register(
-            SubagentCardCell.self, forCellWithReuseIdentifier: SubagentCardCell.reuseID)
-        collectionView.register(
-            WorkflowCardCell.self, forCellWithReuseIdentifier: WorkflowCardCell.reuseID)
-        collectionView.register(
-            SubagentGroupCell.self, forCellWithReuseIdentifier: SubagentGroupCell.reuseID)
-        collectionView.register(PeerCardCell.self, forCellWithReuseIdentifier: PeerCardCell.reuseID)
-        collectionView.register(PeerGroupCell.self, forCellWithReuseIdentifier: PeerGroupCell.reuseID)
-        collectionView.register(ChatAskerCell.self, forCellWithReuseIdentifier: ChatAskerCell.reuseID)
-        collectionView.register(
-            ThinkingCell.self, forCellWithReuseIdentifier: ThinkingCell.reuseID)
-        collectionView.register(
-            QuestionCell.self, forCellWithReuseIdentifier: QuestionCell.reuseID)
-        collectionView.register(
-            CompactionCell.self, forCellWithReuseIdentifier: CompactionCell.reuseID)
-        collectionView.register(
-            ModelSeamCell.self, forCellWithReuseIdentifier: ModelSeamCell.reuseID)
-        collectionView.register(ChatVoiceCell.self, forCellWithReuseIdentifier: ChatVoiceCell.reuseID)
-        collectionView.register(
-            ChapterHeadingCell.self, forCellWithReuseIdentifier: ChapterHeadingCell.reuseID)
-        collectionView.register(
-            CarriedLineCell.self, forCellWithReuseIdentifier: CarriedLineCell.reuseID)
-        collectionView.register(
-            PastedTextCell.self, forCellWithReuseIdentifier: PastedTextCell.reuseID)
-        collectionView.register(
-            TaskBoardCell.self, forCellWithReuseIdentifier: TaskBoardCell.reuseID)
-        collectionView.register(
-            AnswerlessTurnCell.self, forCellWithReuseIdentifier: AnswerlessTurnCell.reuseID)
-        collectionView.register(
-            ResponseStatsCell.self, forCellWithReuseIdentifier: ResponseStatsCell.reuseID)
-        collectionView.register(CleanHoldingCell.self, forCellWithReuseIdentifier: CleanHoldingCell.reuseID)
-        collectionView.register(CleanAskingCell.self, forCellWithReuseIdentifier: CleanAskingCell.reuseID)
-        collectionView.register(
-            InterruptedTurnCell.self, forCellWithReuseIdentifier: InterruptedTurnCell.reuseID)
-        collectionView.register(
-            MasterDebriefCell.self, forCellWithReuseIdentifier: MasterDebriefCell.reuseID)
-        collectionView.register(
-            DesignBoardCell.self, forCellWithReuseIdentifier: DesignBoardCell.reuseID)
-        collectionView.register(
-            LinkRailCell.self, forCellWithReuseIdentifier: LinkRailCell.reuseID)
-        collectionView.register(
-            PictureGalleryCell.self, forCellWithReuseIdentifier: PictureGalleryCell.reuseID)
-        collectionView.register(
-            PictureFeedLineCell.self, forCellWithReuseIdentifier: PictureFeedLineCell.reuseID)
-        collectionView.register(
-            TranscriptNoteCell.self, forCellWithReuseIdentifier: TranscriptNoteCell.reuseID)
-        collectionView.register(
-            ProviderRetryCell.self, forCellWithReuseIdentifier: ProviderRetryCell.reuseID)
-        collectionView.register(
-            RevertBannerCell.self, forCellWithReuseIdentifier: RevertBannerCell.reuseID)
-        collectionView.register(
-            FailedTurnCell.self, forCellWithReuseIdentifier: FailedTurnCell.reuseID)
-        collectionView.register(
-            QueuePausedCell.self, forCellWithReuseIdentifier: QueuePausedCell.reuseID)
-        collectionView.register(
-            QueuedLevelCell.self, forCellWithReuseIdentifier: QueuedLevelCell.reuseID)
+        Self.registerTranscriptCells(on: collectionView)
 
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         skyView.translatesAutoresizingMaskIntoConstraints = false

@@ -4,10 +4,9 @@ import UIKit
 
 extension ChatViewController: PictureGalleryCellDelegate {
     func pictureGalleryCell(_ cell: PictureGalleryCell, didTapPictureAt index: Int) {
-        let items = galleryImages()
-        guard !items.isEmpty,
-            let rowID = collectionView.indexPath(for: cell).flatMap({ dataSource.itemIdentifier(for: $0) })
-        else { return }
+        let items = galleryImages(on: pictureShelf(of: cell))
+        let shelf = pictureShelf(of: cell)
+        guard !items.isEmpty, let rowID = rowID(of: cell, on: shelf) else { return }
         let start = items.firstIndex { $0.id == Self.pictureID(row: rowID, index: index) } ?? 0
         openViewer(items, at: start)
     }
@@ -21,8 +20,9 @@ extension ChatViewController: PictureGalleryCellDelegate {
 
 extension ChatViewController: ImageBubbleCellDelegate {
     func imageBubbleCell(_ cell: ImageBubbleCell, didTap image: UIImage, from view: UIView) {
-        let items = galleryImages()
-        let id = collectionView.indexPath(for: cell).flatMap { dataSource.itemIdentifier(for: $0) }
+        let shelf = pictureShelf(of: cell)
+        let items = galleryImages(on: shelf)
+        let id = rowID(of: cell, on: shelf)
         let start = items.firstIndex { $0.id == id } ?? 0
         guard !items.isEmpty else { return }
         openViewer(items, at: start)
@@ -105,8 +105,11 @@ extension ChatViewController: ImageBubbleCellDelegate {
     /// Every picture in the conversation, in the order it was said, so the
     /// viewer can swipe across the whole chat from whichever one was tapped. A strip contributes
     /// each of its pictures, named by the strip's row and the picture's place in it.
-    fileprivate func galleryImages() -> [GalleryImage] {
-        dataSource.snapshot().itemIdentifiers.flatMap { id -> [GalleryImage] in
+    fileprivate func galleryImages(
+        on shelf: (list: UICollectionView, ids: [String], rows: [String: ChatRow])
+    ) -> [GalleryImage] {
+        shelf.ids.flatMap { id -> [GalleryImage] in
+            let rowsByID = shelf.rows
             if case .image(let file)? = rowsByID[id]?.content {
                 return [GalleryImage(id: id, file: file, localData: nil)]
             }
@@ -135,11 +138,17 @@ extension ChatViewController: ImageBubbleCellDelegate {
         }
     }
 
+    fileprivate func rowID(
+        of cell: UICollectionViewCell, on shelf: (list: UICollectionView, ids: [String], rows: [String: ChatRow])
+    ) -> String? {
+        shelf.list.indexPath(for: cell).flatMap { shelf.ids.indices.contains($0.item) ? shelf.ids[$0.item] : nil }
+    }
+
     fileprivate static func pictureID(row: String, index: Int) -> String { "\(row)#\(index)" }
 
     /// The row a gallery picture is drawn in and its place among that row's pictures: a lone
     /// picture is its row, a strip's picture is its row and a number.
-    private func pictureAddress(_ id: String) -> (row: String, index: Int) {
+    private func pictureAddress(_ id: String, in rowsByID: [String: ChatRow]) -> (row: String, index: Int) {
         if rowsByID[id] != nil { return (id, 0) }
         guard let mark = id.lastIndex(of: "#"), let index = Int(id[id.index(after: mark)...]) else {
             return (id, 0)
@@ -152,9 +161,10 @@ extension ChatViewController: ImageBubbleCellDelegate {
     var pictureHomes: (String) -> PictureHome? {
         { [weak self] id in
             guard let self else { return nil }
-            let address = self.pictureAddress(id)
-            guard let path = self.dataSource.indexPath(for: address.row),
-                let cell = self.collectionView.cellForItem(at: path) as? PictureHoming
+            let shelf = self.pictureShelf(of: nil)
+            let address = self.pictureAddress(id, in: shelf.rows)
+            guard let item = shelf.ids.firstIndex(of: address.row),
+                let cell = shelf.list.cellForItem(at: IndexPath(item: item, section: 0)) as? PictureHoming
             else { return nil }
             return cell.pictureHome(at: address.index)
         }

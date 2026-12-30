@@ -43,6 +43,12 @@ extension ChatViewController {
             landed: { [weak self] id in self?.brainLanded(id) },
             moved: { [weak self] id, opening, progress in
                 self?.brainMoved(id, opening: opening, progress: progress)
+            },
+            feed: { [weak self] turnID in
+                guard let self else { return nil }
+                let feed = TurnFeedView(chat: self, turnID: turnID)
+                self.turnFeed = feed
+                return feed
             })
     }
 
@@ -97,7 +103,7 @@ extension ChatViewController {
 
     /// Reply puts the quoted words in the composer and puts the cursor under them; nothing is sent,
     /// because the agent is talked back to through the ordinary send.
-    private func replyFromBrain(_ quote: String) {
+    func replyFromBrain(_ quote: String) {
         let existing = composer.currentText
         let draft = existing.isEmpty ? quote : existing + "\n\n" + quote
         composer.setDraft(draft, focus: true, cursorAtEnd: true)

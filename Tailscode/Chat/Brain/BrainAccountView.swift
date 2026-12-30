@@ -13,16 +13,31 @@ import UIKit
 final class BrainAccountView: UIView, UICollectionViewDelegate {
     let env: BrainAccountEnv
 
-    private let header = BrainAccountHeaderView()
+    let header = BrainAccountHeaderView()
     private let askCard = BrainAskCardView()
     private let nowView = BrainNowView()
     private let rule = UIView()
-    private var collection: UICollectionView!
+    var collection: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Int, String>!
     private let detailScroll = UIScrollView()
     private let detailEmpty = UILabel()
     private var detailCard: BrainStepCard?
-    private let pill = UIButton(type: .system)
+    let pill = UIButton(type: .system)
+
+    /// The turn drawn by the chat's own cells, which stands in the story's place in a phone's
+    /// sheet.
+    var feed: TurnFeedView? {
+        didSet {
+            guard feed !== oldValue else { return }
+            oldValue?.removeFromSuperview()
+            collection.isHidden = feed != nil
+            if let feed {
+                insertSubview(feed, aboveSubview: collection)
+                feed.onUserScroll = { [weak self] in self?.handScrolled() }
+            }
+            setNeedsLayout()
+        }
+    }
 
     private var items: [BrainAccountItem] = []
     private var index: [String: Int] = [:]
@@ -308,6 +323,10 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         self.whole = whole
         let next = scope.map { whole.scoped(to: $0) } ?? whole
         account = next
+        if let feed {
+            refreshFeed(feed, account: next)
+            return
+        }
         if isScrollHeld {
             heldRefresh = (prompt, answer)
             env.now = BrainDebug.now
@@ -385,6 +404,13 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     /// of the first item in view, stands where it stood. `moves` slides what is under a pressed
     /// item to its new place instead of putting it there.
     func restyle(holding held: String?, moves: Bool) {
+        if let feed {
+            feed.refresh()
+            followCursor()
+            pill.isHidden = !env.list.showsFollowPill || telling?.leads == true
+            onFolds?()
+            return
+        }
         if isScrollHeld, held == nil {
             heldRestyle = true
             return
@@ -519,6 +545,10 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
 
     /// Opens the line `step` is in and the step's card, for a page that begins at it.
     func visit(_ step: String) {
+        if let feed {
+            feed.open(step: step)
+            return
+        }
         env.interaction.folds.visit(step: step, line: items.first { $0.isWork && $0.stepIDs.contains(step) }?.id)
         restyle()
         layoutIfNeeded()
@@ -569,7 +599,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
-    private func followCursor() {
+    func followCursor() {
         let cursor = env.cursor
         defer { lastCursor = cursor }
         guard let cursor, cursor != lastCursor else { return }
@@ -581,6 +611,10 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     /// read with what was done, or the step's own row where that is too far down its line to be
     /// seen from there. A step in view already moves nothing.
     func reveal(step id: String, animated: Bool = true) {
+        if let feed {
+            if !isPressing { feed.reveal(step: id, animated: animated) }
+            return
+        }
         guard !isPressing, let account, let item = account.item(containing: id), let at = index[item.id] else { return }
         collection.layoutIfNeeded()
         if let row = rowFrame(of: id, in: item.id), env.isPage || env.inlineCards,
@@ -621,6 +655,10 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     }
 
     func scrollToEnd(animated: Bool) {
+        if let feed {
+            feed.scrollToEnd(animated: animated)
+            return
+        }
         collection.layoutIfNeeded()
         let target = max(0, collection.contentSize.height - collection.bounds.height)
         collection.setContentOffset(
@@ -628,6 +666,10 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     }
 
     func scrollToStart(animated: Bool = true) {
+        if let feed {
+            feed.scrollToStart(animated: animated)
+            return
+        }
         collection.setContentOffset(.zero, animated: animated && !UIAccessibility.isReduceMotionEnabled)
     }
 
@@ -649,7 +691,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         collection.setContentOffset(CGPoint(x: 0, y: target), animated: false)
     }
 
-    private func refreshPinned() {
+    func refreshPinned() {
         guard let account else { return }
         let model = env.model
         let vitals = account.vitals(now: env.now, lastActivity: env.lastActivity)
@@ -819,10 +861,13 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
             gist.frame = CGRect(x: 0, y: y, width: width, height: height)
             y += height
         }
-        collection.isHidden = leads
+        collection.isHidden = leads || feed != nil
+        feed?.isHidden = leads
         env.viewportHeight = twoColumns ? bounds.height : max(0, bounds.height - y - (env.isPage ? Self.pageReaderLead + pageInset : 0))
         let collectionWidth = twoColumns ? story : min(width, split ? CGFloat(NeuralStageMetrics.storyMax) : width)
         collection.frame = CGRect(x: 0, y: y, width: collectionWidth, height: max(0, bounds.height - y))
+        feed?.frame = collection.frame
+        feed?.bottomInset = 12 + pageInset
         collection.contentInset = UIEdgeInsets(top: env.isPage ? 0 : 4, left: 0, bottom: 12 + pageInset, right: 0)
         if twoColumns, let detail = metrics.detail {
             let x = CGFloat(detail.x - metrics.account.x)
@@ -919,7 +964,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         }
     #endif
 
-    var scroller: UIScrollView { collection }
+    var scroller: UIScrollView { feed?.list ?? collection }
     var tellingFrame: CGRect { gist.isHidden ? .zero : gist.frame }
     var switchFrame: CGRect { gistSwitch.isHidden ? .zero : gistSwitch.frame }
     var itemCount: Int { items.count }

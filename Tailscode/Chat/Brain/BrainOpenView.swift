@@ -18,6 +18,8 @@ struct BrainActions {
     var landed: (String) -> Void
     /// A frame of a move: the turn, whether it is opening, and how far the head has come.
     var moved: (String, Bool, Double) -> Void
+    /// The turn drawn by the chat's own cells, for the phone's account sheet.
+    var feed: @MainActor (String) -> TurnFeedView?
 }
 
 /// The open brain: the head as a small map with its zone chips, the step list beside it (or, on a

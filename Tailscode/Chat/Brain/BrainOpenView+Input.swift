@@ -61,6 +61,7 @@ extension BrainOpenView {
             controller.presentedViewController == nil
         else { return }
         account.scope = stage?.numbers
+        account.feed = actions?.feed(turnID)
         if stage == nil { store?.mutate(turnID) { _ = $0.openWhole() } }
         let sheet = BrainReaderViewController(
             account: account, focus: focus ?? browseModel?.pinnedStep, showsFilters: stage == nil)
@@ -133,6 +134,7 @@ extension BrainOpenView {
     /// The page has gone: the account is put away and the card's list goes back to its start.
     private func leftReader() {
         madeAccount?.scope = nil
+        madeAccount?.feed = nil
         madeAccount?.onFolds = nil
         madeAccount?.pageBar = nil
         madeAccount?.removeFromSuperview()

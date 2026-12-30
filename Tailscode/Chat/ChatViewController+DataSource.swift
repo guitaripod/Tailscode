@@ -222,7 +222,7 @@ extension ChatViewController {
         }
     }
 
-    private func rowCell(
+    func rowCell(
         _ collectionView: UICollectionView, _ indexPath: IndexPath, _ id: String, row: ChatRow
     ) -> UICollectionViewCell {
         switch row.content {
@@ -232,7 +232,7 @@ extension ChatViewController {
             let fold = row.role == .user ? self.promptFold(text, row: id) : nil
             let cell = self.bubble(
                 collectionView, indexPath, fold?.shown ?? text, row.role, reasoning: false,
-                cascade: self.cascade.tail(for: id, traits: self.traitCollection),
+                cascade: self.cascadeTail(for: id, in: collectionView),
                 foldLine: fold?.line, clean: row.clean)
             if let bubble = cell as? TextBubbleCell {
                 self.offerCleanToggle(row.clean, on: bubble)
@@ -245,7 +245,7 @@ extension ChatViewController {
                 withReuseIdentifier: CodeBlockCell.reuseID, for: indexPath) as! CodeBlockCell
             cell.configure(
                 block, expanded: self.expandedReasoning.contains(id),
-                cascade: self.cascade.tail(for: id, traits: self.traitCollection)
+                cascade: self.cascadeTail(for: id, in: collectionView)
             ) {
                 [weak self] in self?.toggleReasoning(id)
             }
@@ -473,6 +473,11 @@ extension ChatViewController {
             withReuseIdentifier: TextBubbleCell.reuseID, for: indexPath) as! TextBubbleCell
         cell.configure(text: "", role: .system, reasoning: false)
         return cell
+    }
+
+    /// The wave writes the chat's own list only; any other list shows the words as they stand.
+    private func cascadeTail(for id: String, in list: UICollectionView) -> CascadeTail? {
+        list === collectionView ? cascade.tail(for: id, traits: traitCollection) : nil
     }
 
     func bubble(

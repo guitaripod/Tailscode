@@ -100,6 +100,13 @@ extension BrainOpenView {
     /// Opens every work line, or folds them all and puts their cards away.
     func setAllLines(open: Bool) {
         guard let account = madeAccount else { return }
+        if let feed = account.feed {
+            feed.setAllLines(open: open)
+            Theme.Haptics.selection()
+            pauseFollowing()
+            reader?.showFolds(anyOpen: feed.hasOpenLines)
+            return
+        }
         if open {
             env.interaction.folds.open(lines: account.lineIDs)
         } else {
@@ -112,7 +119,8 @@ extension BrainOpenView {
 
     /// Whether any work line is open: what the button that opens or folds them all offers.
     var hasOpenLines: Bool {
-        madeAccount?.lineIDs.contains { env.interaction.folds.isOpen(line: $0) } ?? false
+        madeAccount?.feed?.hasOpenLines
+            ?? madeAccount?.lineIDs.contains { env.interaction.folds.isOpen(line: $0) } ?? false
     }
 
     /// Somebody is reading here, so a running turn stops carrying the page to its end.

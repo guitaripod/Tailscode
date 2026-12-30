@@ -95,6 +95,7 @@ extension ChatViewController {
     }
 
     func remeasureRows(_ ids: Set<String>) {
+        turnFeed?.remeasure(ids)
         var snapshot = dataSource.snapshot()
         let standing = snapshot.itemIdentifiers.filter(ids.contains)
         guard !standing.isEmpty else { return }
@@ -223,6 +224,7 @@ extension ChatViewController {
             expandedReasoning.insert(key)
         }
         Theme.Haptics.selection()
+        turnFeed?.remeasure([id])
         var snapshot = dataSource.snapshot()
         guard snapshot.indexOfItem(id) != nil else { return }
         snapshot.reconfigureItems([id])
@@ -247,7 +249,9 @@ extension ChatViewController {
             expandedReasoning.remove(id)
         }
         refocusCascade(on: id)
+        turnFeed?.remeasure([id])
         var snapshot = dataSource.snapshot()
+        guard snapshot.indexOfItem(id) != nil else { return }
         snapshot.reconfigureItems([id])
         applyTranscript(snapshot, animatingDifferences: false)
         if opened { revealToggledRow(id) }
@@ -264,6 +268,7 @@ extension ChatViewController {
         } else {
             expandedReasoning.remove(id)
         }
+        turnFeed?.remeasure([id])
         var snapshot = dataSource.snapshot()
         guard snapshot.indexOfItem(id) != nil else { return }
         snapshot.reconfigureItems([id])

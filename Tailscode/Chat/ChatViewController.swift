@@ -45,6 +45,8 @@ final class ChatViewController: UIViewController {
     var rowsByID: [String: ChatRow] = [:]
     /// The conversation the rows were last built from, for what is asked of its pictures.
     var pictureSource: (messages: [ChatMessage], turnOpen: Bool)?
+    /// The turn being read in the account sheet, while it is up.
+    weak var turnFeed: TurnFeedView?
     /// The 3D models of this chat, and the one that is open: over the chat, or beside it in a panel.
     lazy var modelDesk = Model3DDesk(self)
     weak var openModel: Model3DViewController?
