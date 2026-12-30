@@ -418,7 +418,9 @@
           "name": "10 張雲端圖片",
           "description": "用於 Studio，永不過期。"
         }
-      }
+      },
+      "reviewScreenshot": "shots/review/cloud-pictures.png",
+      "reviewNote": "A pack of 10 cloud pictures for the Studio, used up as pictures are made; they never expire and need no subscription. To see it: Settings > Cloud Pictures, or on the first page tap \"Make a picture, no machine needed\", make the free first picture, and Generate again: the page with the three packs opens."
     },
     {
       "productId": "com.guitaripod.tailscode.pictures.40",
@@ -490,7 +492,9 @@
           "name": "40 張雲端圖片",
           "description": "用於 Studio，永不過期。"
         }
-      }
+      },
+      "reviewScreenshot": "shots/review/cloud-pictures.png",
+      "reviewNote": "A pack of 40 cloud pictures for the Studio, used up as pictures are made; they never expire and need no subscription. To see it: Settings > Cloud Pictures, or on the first page tap \"Make a picture, no machine needed\", make the free first picture, and Generate again: the page with the three packs opens."
     },
     {
       "productId": "com.guitaripod.tailscode.pictures.120",
@@ -562,7 +566,9 @@
           "name": "120 張雲端圖片",
           "description": "用於 Studio，永不過期。"
         }
-      }
+      },
+      "reviewScreenshot": "shots/review/cloud-pictures.png",
+      "reviewNote": "A pack of 120 cloud pictures for the Studio, used up as pictures are made; they never expire and need no subscription. To see it: Settings > Cloud Pictures, or on the first page tap \"Make a picture, no machine needed\", make the free first picture, and Generate again: the page with the three packs opens."
     }
   ]
 }
