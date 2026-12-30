@@ -306,7 +306,9 @@ extension HuntWar {
     mutating func bend(_ index: Int, _ passed: Double) {
         let k = Float(passed), speed = agents[index].gait.speed, fast = (speed.x * speed.x + speed.z * speed.z * 0.5).squareRoot()
         let isFleeing = tiger.target == agents[index].id && tiger.mood == .chasing && fast > 1.2, run = ColosseumFloat.unit(fast / 2.6)
-        let looks: Float = isFleeing || (agents[index].hero.leaving == nil && !agents[index].isIn && fast > 0.6) ? speed.x : tiger.at.x - agents[index].x
+        if isFleeing, clock - agents[index].glanced > 0.7 + Double(agents[index].hero.seed % 6) * 0.12 { agents[index].glanced = clock }
+        let isGlancing = isFleeing && clock - agents[index].glanced < 0.32
+        let looks: Float = (isFleeing && !isGlancing) || (agents[index].hero.leaving == nil && !agents[index].isIn && fast > 0.6) ? speed.x : tiger.at.x - agents[index].x
         if looks * agents[index].gait.facing < -0.25, clock - agents[index].turned > 0.28, !agents[index].isFixed {
             agents[index].gait.facing = looks < 0 ? -1 : 1
             agents[index].turned = clock

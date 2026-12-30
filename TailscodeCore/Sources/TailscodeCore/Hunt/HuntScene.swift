@@ -61,7 +61,8 @@ struct HuntScene {
         let passed = ColosseumMath.clamp(time - (at ?? time), 0, 0.2), lean = hand.board.lean
         sight = sight.nearing(aim, by: 1 - exp(-passed * 5))
         war.field = sight.field
-        let goal = isStill ? 0 : war.tiger.at.x * 0.12 + Float(lean.x) * 0.12, near: Float = isStill || sight.isStrip ? 1 : war.tiger.mood == .leaping ? 1.045 : war.tiger.mood == .chasing ? 1.02 : 1
+        let isTarget = war.agents.first { $0.id == war.tiger.target }
+        let goal = isStill ? 0 : war.tiger.at.x * 0.12 + (isTarget.map { Float($0.x) } ?? 0) * 0.05 + Float(lean.x) * 0.12, near: Float = isStill || sight.isStrip ? 1 : war.tiger.mood == .leaping ? 1.045 : war.tiger.mood == .chasing ? 1.02 : 1
         if at == nil {
             (aside, zoom) = (goal, near)
         } else {

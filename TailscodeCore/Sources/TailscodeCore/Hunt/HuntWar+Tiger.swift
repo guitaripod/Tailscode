@@ -38,6 +38,14 @@ struct HuntTiger: Sendable {
     /// Where it stood when it last ran or leapt anywhere worth the name, and how many swats it has given since.
     var stood: Float = 0
     var swats = 0
+    /// The attack begun last, so the next one can be a different one.
+    var lastAttack: TigerClip?
+    /// Whether the swat now on is a wide sweep or a sharp pop.
+    var sweep = false
+    /// Since when it last roared of its own accord, so that is not every time.
+    var roared = -9.0
+    /// How bold it is: up when a blow lands on one of them, down when one lands on it.
+    var temper: Float = 0.5
     /// Whether it has just turned round to whoever it is after.
     var hasTurned = false
     var isNew = true
@@ -60,6 +68,9 @@ struct HuntTiger: Sendable {
         up = 0
         leap = nil
         target = nil
+        lastAttack = nil
+        sweep = false
+        temper = 0.5
         mood = isAwake ? .ready : .asleep
         since = time
         until = time + 0.5
@@ -158,9 +169,11 @@ extension HuntWar {
         tiger.target = agents[index].id
         let to = agents[index].gait.at - tiger.at
         if to.x * Float(tiger.facing) < -0.15 { return turn() }
-        let isOwed = agents[index].owes != nil
-        if abs(to.x) < 1.9, abs(to.z) < 0.9, isOwed ? chance() < 0.4 : !isRestless { return swat() }
-        if !isOwed, !isRestless, chance() < 0.22, clock - tiger.gave > 3 {
+        let isOwed = agents[index].owes != nil, isNear = abs(to.x) < 1.9 && abs(to.z) < 0.9
+        let isThrong = agents.count { $0.isIn && ($0.gait.at - tiger.at).long < 2.6 } >= 3
+        if !isOwed, isThrong, clock - tiger.roared > 7, chance() < 0.2 + 0.3 * tiger.temper { return roar() }
+        if isNear, isOwed ? chance() < 0.4 : (!isRestless && (tiger.lastAttack != .swat || chance() < 0.35)) { return swat() }
+        if !isOwed, !isRestless, chance() < 0.22 - 0.1 * tiger.temper, clock - tiger.gave > 3 {
             film(.stalk)
             return be(.stalking, for: 0.7 + Double(chance()) * 0.9)
         }
@@ -260,6 +273,8 @@ extension HuntWar {
 
     private mutating func roar() {
         tiger.hasStruck = false
+        tiger.roared = clock
+        tiger.lastAttack = .roar
         film(.roar)
         be(.roaring)
     }
@@ -267,6 +282,8 @@ extension HuntWar {
     private mutating func swat() {
         tiger.hasStruck = false
         tiger.swats += 1
+        tiger.lastAttack = .swat
+        tiger.sweep = chance() < 0.4
         film(.swat)
         be(.swatting)
     }
@@ -274,10 +291,11 @@ extension HuntWar {
     /// Off the ground and down on where one of them is, or was.
     private mutating func pounce(on index: Int) {
         guard let reels, let flight = reels[.leap].flight else { return }
-        let to = agents[index].gait.at, way = Float(tiger.facing), isOwed = agents[index].owes != nil, long = HuntField.long * 0.42
+        let to = agents[index].gait.at, way = Float(tiger.facing), isOwed = agents[index].owes != nil, long = HuntField.long * 0.42 * (0.8 + 0.5 * chance())
         var goal = RaidPlace(to.x - way * (isOwed ? long * 0.7 : (isRestless ? -0.6 : long)), 0, field.isLine ? 0 : to.z)
         goal.x = tiger.at.x + way * ColosseumFloat.clamp((goal.x - tiger.at.x) * way, 0.5, 4.2)
         tiger.leap = HuntTiger.Leap(from: tiger.at, to: field.holds(goal, half: HuntField.long * 0.5))
+        tiger.lastAttack = .leap
         film(.leap, skips: max(0, flight.lowerBound - 0.10))
         be(.leaping)
         guard !isOwed else { return }
@@ -311,30 +329,38 @@ extension HuntWar {
         tiger.play.go(passed, rate: 1, of: reels)
         if !leap.hasLanded, tiger.play.moment >= flight.upperBound {
             tiger.leap?.hasLanded = true
-            thuds.append(Thud(at: tiger.at + RaidPlace(Float(tiger.facing) * 0.7, 0, 0.1), time: clock, size: 1))
+            thuds.append(Thud(at: tiger.at + RaidPlace(Float(tiger.facing) * 0.7, 0, 0.1), time: clock, size: 0.85 + 0.3 * chance()))
+            hitStop = 3
             pay(reach: 1.7)
+            if let after = index(of: tiger.target), agents[after].isIn {
+                let to = agents[after].gait.at - tiger.at
+                if abs(to.x) < 1.9, abs(to.z) < 0.9, chance() < 0.25 + 0.3 * tiger.temper { return swat() }
+            }
         }
         guard tiger.play.moment >= flight.upperBound + 0.30 else { return }
         tiger.up = 0
         tiger.leap = nil
-        rest(0.18 + Double(chance()) * 0.35)
+        rest(0.18 + Double(chance()) * 0.35 * (1.2 - Double(tiger.temper)))
     }
 
     /// The paw comes down: on whoever it owes a blow, and in front of whoever else is there, who jumps back.
     private mutating func strike() {
         tiger.hasStruck = true
-        let way = Float(tiger.facing), hit = pay(reach: 2.1)
-        if !hit { claws.append(Claw(at: tiger.at + RaidPlace(way * HuntField.long * 0.58, 0.85, 0.2), time: clock, way: way, lands: false, seed: draw())) }
+        let way = Float(tiger.facing), isSweep = tiger.sweep, hit = pay(reach: 2.1)
+        let reach: Float = isSweep ? 2.6 : 1.6, by: Float = isSweep ? 1.5 : 1.0, high: Float = isSweep ? 0.30 : 0.55, lasts = isSweep ? 0.50 : 0.32
+        if !hit { claws.append(Claw(at: tiger.at + RaidPlace(way * HuntField.long * (isSweep ? 0.66 : 0.50), 0.85, 0.2), time: clock, way: way, lands: false, seed: draw())) }
         for index in agents.indices where agents[index].hero.leaving == nil && !agents[index].isFixed && agents[index].slip == nil {
             let to = agents[index].gait.at - tiger.at
-            guard to.x * way > 0, abs(to.x) < 2.0, abs(to.z) < 1.0 else { continue }
+            guard to.x * way > 0, abs(to.x) < reach, abs(to.z) < 1.0 else { continue }
             if agents[index].hero.act.move == .dash { agents[index].hero.act = RaidAct() }
             guard !isAtEnd(index) else {
                 pass(index)
                 continue
             }
-            throwback(index, by: RaidPlace(way * 1.25, 0, field.isLine ? 0 : to.z * 0.5), lasts: 0.38, high: 0.42)
+            let jitter = Float(agents[index].hero.seed % 5) * 0.03
+            throwback(index, by: RaidPlace(way * by, 0, field.isLine ? 0 : to.z * 0.5), lasts: lasts + Double(jitter), high: high + jitter)
         }
+        if hit { hitStop = 2 }
     }
 
     /// Lands on one it owes a blow, if that is within reach, and tells whether it did.
@@ -348,9 +374,13 @@ extension HuntWar {
         agents[index].owes = nil
         agents[index].hero.hurt = clock
         agents[index].hero.act = RaidAct()
-        agents[index].rests = clock + 1.4
+        agents[index].rests = clock + 1.4 - 0.4 * Double(tiger.temper)
         claws.append(Claw(at: agents[index].gait.at + RaidPlace(0, 0.55, 0.15), time: clock, way: way, lands: true, seed: draw()))
-        if !agents[index].isFixed || agents[index].hero.stance == .knockout { throwback(index, by: RaidPlace(way * 1.5, 0, 0), lasts: 0.5, high: 0.7) }
+        if !agents[index].isFixed || agents[index].hero.stance == .knockout {
+            let jitter = Float(agents[index].hero.seed % 5) * 0.04
+            throwback(index, by: RaidPlace(way * (1.2 + 0.6 * chance()), 0, 0), lasts: 0.42 + Double(jitter), high: 0.6 + jitter)
+        }
+        tiger.temper = min(1, tiger.temper + 0.15)
         return true
     }
 
@@ -369,6 +399,8 @@ extension HuntWar {
         guard tiger.isUp, strike.kind != .scan else { return }
         tiger.flash = max(tiger.flash, 0.35 + 0.65 * Float(strike.weight))
         tiger.stings += 1
+        tiger.temper = max(0, tiger.temper - 0.08)
+        if strike.weight > 0.55 { hitStop = max(hitStop, 2) }
         let isHeavy = strike.weight > 0.55, isBusy = tiger.mood == .leaping || tiger.mood == .hurting || tiger.mood == .turning
         guard !isBusy, clock - tiger.gave > (isHeavy ? 1.6 : 3.2), isHeavy || tiger.stings >= 4 else { return }
         tiger.gave = clock

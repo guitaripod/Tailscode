@@ -63,6 +63,8 @@ What keeps that cheap:
 
 `HuntWar` is pure: readings of the wall and a clock in, who is where out. It takes itself on in steps of a sixtieth. An agent runs from the tiger the more the nearer it is, away from the edges and from the others; a call that comes back sends it at the tiger with the weapon and the word the raid gives that call. The tiger has moods (`HuntTiger.Mood`), and each is a film.
 
+Its attacks are not the same twice over. A swat is either a wide low sweep or a sharp high pop (`HuntTiger.sweep`), a pounce's reach varies, it roars of its own accord when three or more are about it and not too soon after the last (`HuntTiger.roared`), and it can chain a swat straight off a pounce that landed. `HuntTiger.temper` rises with every blow it lands and falls with every one it takes, so it grows bolder or warier across a fight; heavy blows hold the whole hunt still a couple of steps for weight (`HuntWar.hitStop`), and one that flees turns its face back at the tiger now and then (`HuntAgent.glanced`). The camera leans a little toward whoever it is after, so the hunt is readable.
+
 `HuntScene` draws it with the raid's own hand (`RaidScene`, `isBossless`), so an agent's weapon, aura, words and blows are the ones it has in the raid. What it adds is the grass: the painting is the ground, and tufts of that same painting stand before every foot.
 
 ### From one room to the next

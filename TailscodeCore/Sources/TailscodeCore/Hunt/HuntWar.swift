@@ -39,6 +39,8 @@ struct HuntAgent: Sendable {
     var pressed: Double?
     /// Where it dashes in from.
     var start = RaidPlace()
+    /// When it last turned its face back at the tiger as it runs from it.
+    var glanced = -9.0
 
     var id: String { hero.id }
     var x: Float { gait.at.x }
@@ -85,6 +87,8 @@ struct HuntWar: Sendable {
     private var seed: UInt64 = 7
     /// Since when nobody has been at work.
     private var idleSince: Double?
+    /// How many steps the whole hunt holds still for the weight of a blow that landed.
+    var hitStop = 0
 
     /// The longest step it takes at once, and the most it catches up on.
     private static let step = 1.0 / 60, most = 0.25
@@ -205,6 +209,7 @@ struct HuntWar: Sendable {
     private mutating func noteIdle() { idleSince = agents.contains(where: \.isIn) ? nil : idleSince ?? clock }
 
     private mutating func go(_ passed: Double) {
+        if hitStop > 0 { hitStop -= 1; return }
         noteIdle()
         for index in agents.indices { plan(index) }
         hunt(passed)
