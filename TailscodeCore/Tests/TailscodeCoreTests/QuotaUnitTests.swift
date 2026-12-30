@@ -31,6 +31,15 @@ struct QuotaUnitTests {
         #expect(QuotaUnit(showsLeft: true).amount(of: gauge(0.82)) == "18% left")
     }
 
+    @Test("Money tells what is left to spend")
+    func moneyCountsDown() {
+        let money = QuotaUnit(kind: .money)
+        #expect(money.amount(of: gauge(0.4, used: 4, limit: 10)) == "$6.00 left")
+        #expect(money.brief(of: gauge(0.4, used: 4, limit: 10)) == "$6.00 left")
+        #expect(money.amount(of: gauge(0.5, worth: 100)).hasSuffix(" left"))
+        #expect(money.amount(of: gauge(0.75, worth: 100)).contains("25"))
+    }
+
     @Test("A week is its share of the number the person gave, exactly, whether or not its worth is known")
     func weekIsExact() {
         #expect(bare(gold.amount(of: gauge(0.82, weeks: 1))) == "8200 / 10000 G")
@@ -60,8 +69,8 @@ struct QuotaUnitTests {
         #expect(bare(gold.amount(of: gauge(0.5, worth: 1090, weeks: 0.2))) == "1000 / 2000 G")
         #expect(gold.amount(of: gauge(0.5)) == "50%")
         let money = QuotaUnit(kind: .money)
-        #expect(money.amount(of: gauge(0.5)) == "50%")
-        #expect(money.amount(of: gauge(0.4, used: 4, limit: 10)) == "$4.00 / $10.00")
+        #expect(money.amount(of: gauge(0.5)) == "50% left")
+        #expect(money.amount(of: gauge(0.4, used: 4, limit: 10)) == "$6.00 left")
         #expect(bare(money.amount(of: gauge(0.5, worth: 1000, weeks: 1))).hasPrefix("~"))
     }
 

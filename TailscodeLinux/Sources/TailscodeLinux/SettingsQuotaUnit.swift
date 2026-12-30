@@ -64,6 +64,7 @@ enum SettingsQuotaUnit {
 
     private static func show(_ held: Held) {
         for row in held.own { row.widget.map { gtk_widget_set_visible($0, held.form.isOwn ? 1 : 0) } }
+        held.left?.widget.map { gtk_widget_set_visible($0, held.form.offersLeft ? 1 : 0) }
         say(held)
     }
 

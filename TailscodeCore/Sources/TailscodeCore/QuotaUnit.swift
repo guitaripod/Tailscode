@@ -92,6 +92,10 @@ extension QuotaUnit {
 
     private func marked(_ number: String) -> String { isShare ? number + "%" : "\(number) \(mark)" }
 
+    /// Whether a window is told by what is left of it. Money always is: what matters of money is how much
+    /// there still is to spend.
+    public var countsDown: Bool { showsLeft || kind == .money }
+
     /// A window with all there is to say of it: what is gone and what a full one holds, or what is left.
     public func amount(of gauge: UsageQuota.Gauge) -> String {
         let share = min(max(gauge.fraction, 0), 1)
@@ -101,13 +105,7 @@ extension QuotaUnit {
                 return QuotaSurface.spendAmount(used, limit, currency: gauge.currency)
             }
         case .money:
-            if showsLeft { break }
-            if let used = gauge.usedUSD, let limit = gauge.limitUSD {
-                return QuotaSurface.spendAmount(used, limit, currency: gauge.currency)
-            }
-            if let worth = gauge.worthUSD {
-                return "~\(Money.price(worth * share)) / \(Money.price(worth))"
-            }
+            break
         case .own:
             if !showsLeft, !isShare, let whole = gauge.weeks.map({ $0 * week }) {
                 return "\(Self.number(whole * share, of: whole)) / \(marked(Self.number(whole, of: whole)))"
@@ -119,13 +117,13 @@ extension QuotaUnit {
     /// A window as one figure, for a ring, a strip and a widget.
     public func brief(of gauge: UsageQuota.Gauge) -> String {
         let used = min(max(gauge.fraction, 0), 1)
-        let share = showsLeft ? 1 - used : used
+        let share = countsDown ? 1 - used : used
         let figure: String
         switch kind {
         case .percent: figure = Self.percent(share)
         case .money:
             if let used = gauge.usedUSD, let limit = gauge.limitUSD {
-                figure = QuotaGlance.money(showsLeft ? max(limit - used, 0) : used, gauge.currency)
+                figure = QuotaGlance.money(max(limit - used, 0), gauge.currency)
             } else if let worth = gauge.worthUSD {
                 figure = "~" + Money.price(worth * share)
             } else {
@@ -134,7 +132,7 @@ extension QuotaUnit {
         case .own:
             figure = gauge.weeks.map { marked(Self.short(share * $0 * week, of: $0 * week)) } ?? Self.percent(share)
         }
-        return showsLeft ? Localized.text("%@ left", figure) : figure
+        return countsDown ? Localized.text("%@ left", figure) : figure
     }
 
     /// What `usd` is in the unit, at `weekUSD` for a full week. Nil where the unit is no currency.
@@ -280,6 +278,9 @@ public struct QuotaUnitForm: Sendable, Equatable {
         case .own: return 2 + (presets.firstIndex { $0.name == unit.name && $0.symbol == unit.symbol } ?? presets.count)
         }
     }
+
+    /// Whether the choice between what is gone and what is left is the person's to make.
+    public var offersLeft: Bool { unit.kind != .money }
 
     /// Whether there is a unit to name.
     public var isOwn: Bool { unit.kind == .own }

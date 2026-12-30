@@ -160,8 +160,10 @@ final class QuotaUnitViewController: UIViewController, UICollectionViewDelegate 
             snapshot.appendSections([.own])
             snapshot.appendItems([.name, .symbol, .week], toSection: .own)
         }
-        snapshot.appendSections([.left])
-        snapshot.appendItems([.left], toSection: .left)
+        if form.offersLeft {
+            snapshot.appendSections([.left])
+            snapshot.appendItems([.left], toSection: .left)
+        }
         dataSource.apply(snapshot, animatingDifferences: animated)
         redraw(snapshot.itemIdentifiers)
     }

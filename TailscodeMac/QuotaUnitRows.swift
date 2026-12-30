@@ -14,6 +14,7 @@ final class QuotaUnitRows: NSStackView, NSTextFieldDelegate {
     private let left = NSSwitch()
     private let preview = QuotaUnitPreviewBlock()
     private var own: [NSView] = []
+    private var leftRow = NSView()
 
     init(onChange: @escaping () -> Void) {
         self.onChange = onChange
@@ -49,9 +50,10 @@ final class QuotaUnitRows: NSStackView, NSTextFieldDelegate {
         left.target = self
         left.action = #selector(leftChanged)
         left.setAccessibilityLabel(QuotaUnitSetting.leftTitle)
+        leftRow = SettingsRow.make(title: QuotaUnitSetting.leftTitle, trailing: [left])
         let rows =
             [SettingsRow.make(title: QuotaUnitSetting.title, detail: QuotaUnitSetting.explanation, trailing: [list]), preview]
-            + own + [SettingsRow.make(title: QuotaUnitSetting.leftTitle, trailing: [left])]
+            + own + [leftRow]
         for row in rows {
             addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
@@ -66,12 +68,14 @@ final class QuotaUnitRows: NSStackView, NSTextFieldDelegate {
         week.stringValue = form.weekText
         left.state = form.unit.showsLeft ? .on : .off
         own.forEach { $0.isHidden = !form.isOwn }
+        leftRow.isHidden = !form.offersLeft
         preview.show(form.preview)
     }
 
     private func keep() {
         form.keep()
         list.selectItem(at: form.selected)
+        leftRow.isHidden = !form.offersLeft
         preview.show(form.preview)
         onChange()
     }
