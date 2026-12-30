@@ -1,10 +1,11 @@
 import TailscodeCore
 import UIKit
 
-/// The window into the Colosseum across the phone's bar.
+/// The window into the Colosseum across the bar.
 extension HomeViewController {
-    /// Whether the bar holds it: on a phone's stack, whose bar lies along the top.
-    var showsBarWindow: Bool { workspace == nil && ColosseumGlimpseView.isAvailable && !VerticalBar.isPresent(in: traitCollection) }
+    /// Whether the bar holds it: wherever the bar lies along the top — the phone's stack or the
+    /// window's columns — and Metal can draw the world in it.
+    var showsBarWindow: Bool { ColosseumGlimpseView.isAvailable && !VerticalBar.isPresent(in: traitCollection) }
 
     /// What a long press on it offers, made as it opens: whoever waits for the person and whoever is at work, each with
     /// what can be done about it, what has ended, and then where to go from here.

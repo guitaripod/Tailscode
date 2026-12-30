@@ -81,7 +81,7 @@ final class HomeViewController: UIViewController {
     let agentsOrb = AgentsOrbButton()
     lazy var agentsItem = makeAgentsItem()
     lazy var agentsBarItem = makeAgentsBarItem()
-    /// The phone's window into the Colosseum, across its bar.
+    /// The window into the Colosseum, across the bar.
     let barWindow = ColosseumBarWindow()
     /// What goes on over every chat, as the board last drew it.
     var agentsSignal = PresenceSignal()

@@ -113,9 +113,10 @@ extension HomeViewController {
 
     /// The phone's bar is the agents': all of it right of the sidebar's button is one window into the Colosseum
     /// (`ColosseumBarWindow`), opened in one press whatever Home is showing. Every tool has its place in the
-    /// sidebar and the composer is the new chat, so nothing else stands there. A bar down a side edge, which has no
-    /// such room and no sidebar, carries the Colosseum's mark and one button for the tools, and a device Metal cannot
-    /// draw on keeps the orb. A render
+    /// sidebar and the composer is the new chat, so nothing else stands there. In columns — a large iPhone
+    /// turned on its side, an iPad — the same window takes the orb's place at Home's root, and the pencil
+    /// stands beside it. A bar down a side edge, which has no such room and no sidebar, carries the Colosseum's
+    /// mark and one button for the tools, and a device Metal cannot draw on keeps the orb. A render
     /// that is out is the exception, because the light round its button is how the app says where
     /// a clip or a picture is — that button stays in the bar for as long as the light is lit. The
     /// iPad keeps its pencil: beside a chat list, where no box is in reach, starting a chat is the
@@ -130,11 +131,11 @@ extension HomeViewController {
             + "\u{1}making=\(making)\u{1}vertical=\(vertical)\u{1}window=\(showsBarWindow)"
         guard state != appliedComposeButtonState else { return }
         appliedComposeButtonState = state
-        let agents = vertical ? agentsBarItem : agentsItem
+        let bead = vertical ? agentsBarItem : agentsItem
         var items =
             workspace == nil
-            ? (showsBarWindow ? [] : [agents, toolsItem(for: servers)])
-            : [agents, newChatItem(for: servers)]
+            ? (showsBarWindow ? [] : [bead, toolsItem(for: servers)])
+            : showsBarWindow ? [newChatItem(for: servers)] : [bead, newChatItem(for: servers)]
         navigationItem.titleView = showsBarWindow ? barWindow : nil
         if making { items.append(studioItem) }
         navigationItem.rightBarButtonItems = items
