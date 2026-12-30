@@ -68,6 +68,10 @@ public final class MeterSurface {
     var sight: MeterVisibility = .hidden
     var sightAsked: TimeInterval?
     var enlisted = false
+    private(set) var awaitingCommit = false
+    #if canImport(UIKit)
+        private var commitWatch: UIUpdateLink?
+    #endif
 
     public init(shape: MeterShape) {
         self.shape = shape
@@ -128,6 +132,49 @@ public final class MeterSurface {
         }
     }
 
+    /// Marks the frame just presented with the transaction as holding its drawable until that
+    /// transaction commits, after which the meter may present one that way again. UIKit says when
+    /// the commit happened: it comes with the display's next update, well after the run loop's next
+    /// turn.
+    func holdUntilCommitted() {
+        awaitingCommit = true
+        #if canImport(UIKit)
+            if let host = layer.superlayer?.delegate as? UIView {
+                let watch = commitWatch ?? makeCommitWatch(on: host)
+                commitWatch = watch
+                watch.isEnabled = true
+                return
+            }
+        #endif
+        let observer = CFRunLoopObserverCreateWithHandler(
+            nil, CFRunLoopActivity.beforeWaiting.rawValue, false, Self.afterCoreAnimation
+        ) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.awaitingCommit = false }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+    }
+
+    /// Past the order Core Animation commits at.
+    private static let afterCoreAnimation: CFIndex = 2_000_001
+
+    #if canImport(UIKit)
+        private func makeCommitWatch(on host: UIView) -> UIUpdateLink {
+            let watch = UIUpdateLink(view: host)
+            watch.addAction(to: .afterCATransactionCommit) { [weak self] link, _ in
+                link.isEnabled = false
+                self?.awaitingCommit = false
+            }
+            watch.requiresContinuousUpdates = true
+            return watch
+        }
+
+        private func forgetCommitWatch() {
+            commitWatch?.isEnabled = false
+            commitWatch = nil
+            awaitingCommit = false
+        }
+    #endif
+
     /// Joins the stage while the view is in a window; leaves it when it is not.
     public func setInWindow(_ inWindow: Bool) {
         if inWindow {
@@ -135,6 +182,9 @@ public final class MeterSurface {
             MeterStage.shared.drawNow(self)
         } else {
             MeterStage.shared.dismiss(self)
+            #if canImport(UIKit)
+                forgetCommitWatch()
+            #endif
         }
     }
 
@@ -240,6 +290,7 @@ public final class MeterStage {
     private let gpuTotals = GPUTotals()
 
     private static let watchRate = 2
+    private static let slowDrawable: Double = 50
     /// How long a meter's answer to whether it is seen is trusted. Asking walks its view's
     /// ancestors and cost more than drawing it did; a meter that scrolls out keeps moving a
     /// quarter of a second unseen, and one that scrolls in shows its last frame as long.
@@ -299,7 +350,15 @@ public final class MeterStage {
 
     /// Draws one meter now, inside the current transaction: for a meter that has just been laid out
     /// or has just appeared, which must not show a stale or empty frame for even one refresh.
+    ///
+    /// Only once a transaction: a frame presented with it keeps its drawable until the commit, so a
+    /// list resizing a meter over and over in one layout pass used up all of them and the next ask
+    /// waited a second for a commit that could not come. A later resize is drawn by the clock.
     func drawNow(_ surface: MeterSurface) {
+        guard !surface.awaitingCommit else {
+            surface.invalidate()
+            return
+        }
         let time = now()
         guard sight(of: surface, at: time, fresh: true) != .hidden, let renderer = MeterRenderer.shared,
             let (draw, tempo) = surface.prepare(at: time, liveliness: liveliness(for: surface)),
@@ -310,7 +369,7 @@ public final class MeterStage {
         }
         surface.layer.presentsWithTransaction = true
         defer { surface.layer.presentsWithTransaction = false }
-        guard let drawable = surface.layer.nextDrawable() else {
+        guard let drawable = timedDrawable(surface.layer) else {
             surface.invalidate()
             return
         }
@@ -318,11 +377,27 @@ public final class MeterStage {
         commands.commit()
         commands.waitUntilScheduled()
         drawable.present()
+        surface.holdUntilCommitted()
         stats.draws += 1
         surface.dirty = false
         surface.lastTempo = tempo
         surface.lastDrawn = time
         if tempo != .rest { wake() }
+    }
+
+    /// The layer's next drawable for a frame the main thread waits on, said in the log when the
+    /// wait was long enough to be seen as a hitch.
+    private func timedDrawable(_ layer: CAMetalLayer) -> CAMetalDrawable? {
+        let start = CACurrentMediaTime()
+        let drawable = layer.nextDrawable()
+        let waited = (CACurrentMediaTime() - start) * 1000
+        if waited > Self.slowDrawable {
+            MidgarLog.info(
+                "meter: waited \(Int(waited)) ms for a drawable\(drawable == nil ? " and got none" : "") "
+                    + "on a \(Int(layer.drawableSize.width))x\(Int(layer.drawableSize.height)) layer",
+                category: .ui)
+        }
+        return drawable
     }
 
     /// Whether `surface` can be seen, asked again once its last answer is ``recheck`` old or when
