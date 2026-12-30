@@ -12,6 +12,8 @@ final class CloudBalanceSheet: CloudSheet {
         let needs: Int
         /// Has it painted in Max for nothing, where that is still to be had.
         var free: (@MainActor () -> Void)?
+        /// Has the person's own computer paint it, where there is one.
+        var home: CloudWayHome?
         let go: @MainActor () -> Void
     }
 
@@ -88,6 +90,7 @@ final class CloudBalanceSheet: CloudSheet {
                 let words = CloudRefusal(.short, left: standing.left).sentence()
                 add(Self.words(words, .panelDetail, MacTheme.Color.secondaryLabel), gap: MacTheme.Spacing.m)
             }
+            if let home = waiting.home { addWayHome(home) }
         }
         if let closed = standing.closed, closed.isInForce() { add(closing(closed, left: standing.left)) }
         add(balance(standing), gap: 18)
@@ -106,6 +109,16 @@ final class CloudBalanceSheet: CloudSheet {
             self?.close(then: go)
         }
         button.setAccessibilityIdentifier("cloud.free")
+        add(button, gap: 18)
+    }
+
+    /// The computer instead, which is never counted.
+    private func addWayHome(_ home: CloudWayHome) {
+        let button = Self.button(CloudAct.onMachine.title(machine: home.machine)) { [weak self] in
+            self?.hasGoneOn = true
+            self?.close(then: home.go)
+        }
+        button.setAccessibilityIdentifier("cloud.home")
         add(button, gap: 18)
     }
 

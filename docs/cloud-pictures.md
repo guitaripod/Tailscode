@@ -83,6 +83,26 @@ The details of a finished one say *Cloud · Google · 2K · counted as 2*, in pl
 
 The failed card has Try Again, as today, and *Paint This One in the Cloud*, with what it uses and that it leaves the network. The job moves to the cloud and is taken back from the computer first if it may have arrived (`takeBack`), so one press never makes two pictures. The same row stands in the menu of a picture waiting its turn behind others.
 
+### 6b. Both at hand
+
+Somebody with a computer and the cloud never has to choose one of them for good. Which paints the next picture stays as it was chosen; everything below is one press for one picture, with what it takes said on it. Nothing switches by itself in either direction. The code is `ImageStudio+Both`, and `CloudPair` in Core.
+
+| Where they stand | What is there |
+| --- | --- |
+| About to paint | The menu of models has the computer's first and says when it is not answering. Holding Generate (the arrow beside it on the Mac) has *One from Each*: one picture from the computer and one from the cloud. |
+| A computer's picture they like | *Finish in the Cloud*: that very picture larger and cleaner, at 2K, 4K or Max. *Same Words in the Cloud*: another, painted afresh. |
+| A cloud picture | *Same Words on arch*, which is never counted, and *Finish* at any size over its own. |
+| Two that belong together | *Compare* leads the row under the picture and goes to the other in the same place, and back. A draft and what was finished from it come first, then the newest of the same words and starting pictures. |
+| Waiting its turn, or failed at home | *Paint This One in the Cloud*, second after Try Again. Not where this device has no room, which the cloud cannot help with. |
+| Lacks an engine's files | The engine that is there, or what is missing; then the cloud. |
+| Too few pictures left | The page of packs has *Paint on arch Instead*. |
+| On the shelf | A cloud on the tiles the cloud painted, where a computer has some too. |
+
+- *One from Each* asks the cloud first: consent and what is left can stand in the way, and then the words are still in the box and the computer was not asked. It is not there for a copy that may not steer, or while the computer is away.
+- A picture is finished from itself and its own words. The instruction that goes with them (`CloudWords.finishing`) is added as it leaves (`ImageGenAsk.cloudWords`), so the caption, the details and *Use its words* keep what the person wrote. `ImageGenAsk.finishes` is written down with the picture, added and never renamed. What the draft itself started from stays at home.
+- One that is being finished is never offered to the computer, which has it already; one against the rules is not either.
+- None of it stands over a picture that is still being painted at home, and nothing about the cloud leads the row under a computer's picture but Compare, which only goes to one that was asked for.
+
 ### 7. What is left
 
 One page of the app's own (`CloudBalanceViewController`, `CloudBalanceSheet` on the Mac), because MidgarKit's has no place for a plan's share beside what was bought: how many, how many of them are Pro's and when the next 20 come, how many are bought, the three packs. Without Pro it has one more row, *Pro includes 20 a month*, which opens Pro. It opens from the pill, from Settings, and by itself only from a Generate that cannot be paid.

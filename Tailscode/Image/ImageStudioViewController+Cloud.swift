@@ -20,9 +20,9 @@ extension ImageStudioViewController {
         case .consent(let then):
             view.endEditing(true)
             CloudConsentViewController.present(over: self, agreed: then)
-        case .more(let needs, let free, let then):
+        case .more(let needs, let free, let home, let then):
             view.endEditing(true)
-            CloudBalanceViewController.present(over: self, waiting: .init(needs: needs, free: free, go: then))
+            CloudBalanceViewController.present(over: self, waiting: .init(needs: needs, free: free, home: home, go: then))
         case .words(let ask):
             recall(ask)
             promptView.becomeFirstResponder()

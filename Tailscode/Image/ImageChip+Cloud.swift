@@ -18,7 +18,7 @@ extension ImageChip {
                 studio.choose(engine: engine)
             }
             machine = UIMenu(
-                title: CloudWords.onMachine(studio.endpoint.shortName), options: .displayInline, children: engines.children)
+                title: CloudWords.onMachine(studio.endpoint.shortName, isAway: studio.isMachineAway), options: .displayInline, children: engines.children)
         } else {
             machine = UIMenu(
                 options: .displayInline,

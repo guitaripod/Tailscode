@@ -41,6 +41,17 @@ extension ImageGenDemo.Scene {
         made[ImageGenExhibit.made(picture).id] = 3
     }
 
+    /// The computer's picture on the stage, and the cloud's of the same words beside it.
+    mutating func landFromBoth(now: Date, file: (Int) -> String?) {
+        landFromCloud(now: now, file: file)
+        let job = ImageGenJob(
+            endpoint: ImageGenDemo.endpoint, ask: ImageGenAsk(prompt: Self.words, engine: .quality, aspect: .portrait),
+            seed: 481_723, askedAt: now.addingTimeInterval(-41), expected: 41)
+        desk.sent([job])
+        land(job, as: 0, left: 0, file: file)
+        desk.slot.setEngine(.quality)
+    }
+
     mutating func refuseInCloud(_ refusal: CloudRefusal, now: Date) {
         chooseCloud()
         var job = asked(at: now.addingTimeInterval(-9))

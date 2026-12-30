@@ -11,6 +11,8 @@ final class CloudBalanceViewController: CloudPageViewController {
         let needs: Int
         /// Has it painted in Max for nothing, where that is still to be had.
         var free: (@MainActor () -> Void)?
+        /// Has the person's own computer paint it, where there is one.
+        var home: CloudWayHome?
         let go: @MainActor () -> Void
     }
 
@@ -90,6 +92,7 @@ final class CloudBalanceViewController: CloudPageViewController {
                 let words = CloudRefusal(.short, left: standing.left).sentence()
                 add(label(words, .panelDetail, Theme.Color.secondaryLabel), gap: Theme.Spacing.m)
             }
+            if let home = waiting.home { add(wayHome(home), gap: 20) }
         }
         if let closed = standing.closed, closed.isInForce() { add(closing(closed, left: standing.left)) }
         add(balance(standing), gap: 20)
@@ -116,6 +119,19 @@ final class CloudBalanceViewController: CloudPageViewController {
         group.axis = .vertical
         group.spacing = Theme.Spacing.m
         return group
+    }
+
+    /// The computer instead, which is never counted.
+    private func wayHome(_ home: CloudWayHome) -> UIView {
+        let button = SecondaryButton(title: CloudAct.onMachine.title(machine: home.machine))
+        button.accessibilityIdentifier = "cloud.home"
+        button.addAction(
+            UIAction { [weak self] _ in
+                Theme.Haptics.tap()
+                self?.hasGoneOn = true
+                self?.dismiss(animated: true, completion: home.go)
+            }, for: .touchUpInside)
+        return button
     }
 
     private func setNeedsHeight() { view.setNeedsLayout() }

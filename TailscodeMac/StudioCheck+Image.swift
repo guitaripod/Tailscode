@@ -64,6 +64,12 @@ extension StudioCheck {
         expect(
             StudioRemedy.refused(engine: .quality, sighting: nil) == [.missing, .wake],
             "and with nothing known about it, what is missing and another look")
+        let cloud = StudioRemedy.inCloud(uses: 1, left: 5)
+        expect(
+            StudioRemedy.refused(engine: .quality, sighting: nil, cloud: cloud) == [.missing, cloud, .wake]
+                && StudioRemedy.refused(engine: .quality, sighting: scene.sighting, cloud: cloud)[1] == cloud
+                && StudioRemedy.failed(cloud: cloud) == [.retry, cloud, .putAway],
+            "the cloud is the second thing to do about a computer that could not, and never the first")
         expect(StudioRemedy.failed.first == .retry, "a render that failed is tried again before anything else")
     }
 

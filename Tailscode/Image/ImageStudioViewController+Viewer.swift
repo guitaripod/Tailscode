@@ -128,6 +128,7 @@ extension ImageStudioViewController {
         let making = section(studio.hasWords(exhibit) ? [.again, .several, .recall] : []).children
         return UIMenu(children: [
             UIMenu(options: .displayInline, children: Array(making.prefix(1)) + (best.map { [$0] } ?? []) + making.dropFirst()),
+            UIMenu(options: .displayInline, children: otherPainterRows(exhibit, leaving: leaving)),
             on,
             UIMenu(options: .displayInline, children: copyRows(exhibit)),
             exhibit.cloud == nil

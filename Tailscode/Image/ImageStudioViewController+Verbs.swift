@@ -51,12 +51,22 @@ extension ImageStudioViewController {
     /// bar has room to be read.
     private static let besideLead: [ImageGenAction] = [.reference, .save]
 
-    /// The one thing to try next, where there is one: a first picture's change, or the free picture in Max.
+    /// The one thing to try next, where there is one: a first picture's change, the other half of a pair, or the free
+    /// picture in Max.
     private func leadingVerb(on exhibit: ImageGenExhibit) -> StudioVerb? {
         if let change = studio.firstChange(of: exhibit) {
             return StudioVerb(title: change.title, hint: change.prompt, symbol: change.symbol, leads: true) { [weak self] in
                 Theme.Haptics.tap()
                 self?.studio.make(change, of: exhibit)
+            }
+        }
+        if let other = studio.pair(of: exhibit) {
+            return StudioVerb(
+                title: CloudWords.compare, hint: CloudWords.compareHint(other, machine: studio.endpoint.shortName),
+                symbol: CloudWords.compareSymbol, leads: true
+            ) { [weak self] in
+                Theme.Haptics.selection()
+                self?.studio.show(other)
             }
         }
         guard studio.offersFreeMax(of: exhibit) else { return nil }
@@ -71,6 +81,46 @@ extension ImageStudioViewController {
         return [
             UIAction(title: title, image: UIImage(systemName: CloudWords.maxSymbol)) { [weak self] _ in
                 self?.studio.paintInMax(exhibit)
+            }
+        ]
+    }
+
+    /// What the other painter can do with it: finish this very picture in the cloud, or paint its words afresh.
+    ///
+    /// - Parameter leaving: takes the person back to the studio first, from a viewer that stands over it.
+    func otherPainterRows(
+        _ exhibit: ImageGenExhibit, leaving: @escaping (@escaping () -> Void) -> Void = { $0() }
+    ) -> [UIMenuElement] {
+        var rows: [UIMenuElement] = []
+        let sizes = studio.finishes(of: exhibit)
+        if !sizes.isEmpty {
+            let menu = UIMenu(
+                title: CloudWords.finish, image: UIImage(systemName: CloudWords.finishSymbol),
+                children: sizes.map { size in
+                    UIAction(title: size.size.name, subtitle: studio.finishLine(size)) { [weak self] _ in
+                        leaving { self?.studio.finish(exhibit, at: size.size) }
+                    }
+                })
+            menu.subtitle = CloudWords.leaves
+            rows.append(menu)
+        }
+        if let title = studio.otherPainterTitle(for: exhibit) {
+            let symbol = exhibit.cloud == nil ? CloudWords.symbol : "desktopcomputer"
+            rows.append(
+                UIAction(title: title, image: UIImage(systemName: symbol)) { [weak self] _ in
+                    leaving { self?.studio.paintOnTheOther(exhibit) }
+                })
+        }
+        return rows
+    }
+
+    /// The other painter for one that waits its turn or did not come.
+    private func moveRow(_ job: ImageGenJob) -> [UIMenuElement] {
+        guard let move = studio.moveTitle(for: job) else { return [] }
+        let symbol = job.endpoint.isCloud ? "desktopcomputer" : CloudWords.symbol
+        return [
+            UIAction(title: move.title, subtitle: move.detail, image: UIImage(systemName: symbol)) { [weak self] _ in
+                self?.studio.moveToOther(job)
             }
         ]
     }
@@ -111,6 +161,7 @@ extension ImageStudioViewController {
         return [
             UIMenu(options: .displayInline, children: isLed ? rows([.share, .again], on: exhibit) : []),
             UIMenu(options: .displayInline, children: words ? maxRow(exhibit) + rows([.several, .recall], on: exhibit) : []),
+            UIMenu(options: .displayInline, children: otherPainterRows(exhibit)),
             UIMenu(options: .displayInline, children: goingOn(from: exhibit)),
             UIMenu(options: .displayInline, children: rows([.open], on: exhibit) + copyRows(exhibit)),
             UIMenu(options: .displayInline, children: leavingRows(exhibit) + shelfRows()),
@@ -228,6 +279,7 @@ extension ImageStudioViewController: UIContextMenuInteractionDelegate {
                 section(run(onStage || isShown ? [.open] : [.stage, .open])),
                 section(run([.save, .share, .copy])),
                 section(run([.again]) + maxRow(exhibit) + run([.several, .recall])),
+                section(otherPainterRows(exhibit)),
                 section(run([.reference]) + goingOn(from: exhibit)),
                 section(copyRows(exhibit)),
                 section(leavingRows(exhibit) + (onStage ? shelfRows() : [])),
@@ -267,6 +319,7 @@ extension ImageStudioViewController: UIContextMenuInteractionDelegate {
                     [weak self] _ in self?.studio.putAway(job)
                 })
         }
+        rows += moveRow(job)
         rows.append(
             UIAction(
                 title: ImageGenAction.recall.title, image: UIImage(systemName: ImageGenAction.recall.symbol)

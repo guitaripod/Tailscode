@@ -63,6 +63,17 @@ extension ImageStudioViewController {
         holdFocus()
     }
 
+    /// The same words painted by the computer and by the cloud, one picture each.
+    func renderOnBoth() {
+        let words = (promptView.text ?? "").trimmed()
+        guard canRender else { return }
+        view.endEditing(true)
+        studio.rememberDraft(promptView.text ?? "")
+        studio.submitToBoth(prompt: words)
+        shelf.rack.setOpen(false)
+        holdFocus()
+    }
+
     /// Has the box say what the brief does, where the brief was changed by something other than typing:
     /// it was sent and is empty, or a render was stopped and its words are back.
     func followBrief() {
@@ -115,8 +126,13 @@ extension ImageStudioViewController {
             subtitle: studio.helper.map(ImageGenWords.enhanceHint) ?? ImageGenWords.enhanceLookingHint,
             image: UIImage(systemName: "wand.and.stars")
         ) { [weak self] _ in self?.enhancePressed() }
+        let both = UIAction(
+            title: CloudWords.oneFromEach, subtitle: studio.bothDetail,
+            image: UIImage(systemName: CloudWords.oneFromEachSymbol)
+        ) { [weak self] _ in self?.renderOnBoth() }
         return [
             UIMenu(title: studio.estimateLine, options: .displayInline, children: several),
+            UIMenu(options: .displayInline, children: studio.offersBoth ? [both] : []),
             UIMenu(options: .displayInline, children: [enhance]),
         ]
     }

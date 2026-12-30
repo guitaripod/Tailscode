@@ -79,6 +79,9 @@ protocol StudioBriefing: StudioWriting {
     var isAsking: Bool { get }
     func rememberDraft(_ words: String)
     func submit(prompt: String, count: Int)
+    /// What having the computer and the cloud each paint one takes. Nil where there are not both.
+    var oneFromEachDetail: String? { get }
+    func submitToEach(prompt: String)
     func stop()
     func followWriter(aspect: ImageGenAspect?)
     func chips() -> [StudioChip]
@@ -96,6 +99,8 @@ protocol StudioBriefing: StudioWriting {
 extension StudioBriefing {
     var goCost: StudioGoButton.Cost? { nil }
     var isAsking: Bool { false }
+    var oneFromEachDetail: String? { nil }
+    func submitToEach(prompt: String) {}
     var footLine: String { estimateLine }
     func refreshLibrary() { library.refresh() }
 }
@@ -106,6 +111,10 @@ extension ImageStudio: StudioBriefing {
     }
 
     var footLine: String { cloudEstimate ?? estimateLine }
+
+    var oneFromEachDetail: String? { offersBoth ? bothDetail : nil }
+
+    func submitToEach(prompt: String) { submitToBoth(prompt: prompt) }
 
     /// The box asks for what will be done with what is held.
     var wordsPlaceholder: String {

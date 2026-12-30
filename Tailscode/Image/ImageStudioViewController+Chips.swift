@@ -10,7 +10,7 @@ extension ImageStudioViewController {
             + "|\(slot.cutout)|\(slot.seed.chip)|\(slot.negative)|\(studio.canHoldSeed)"
             + "|\(traitCollection.preferredContentSizeCategory.rawValue)"
             + "|\(slot.cutoutApplies)|\(slot.negativeApplies)|\(slot.paintsInCloud)|\(studio.offersCloud)"
-            + "|\(studio.hasMachine)|\(CloudDesk.shared.told.map(CloudWords.left) ?? "")"
+            + "|\(studio.hasMachine)|\(studio.isMachineAway)|\(CloudDesk.shared.told.map(CloudWords.left) ?? "")"
         updateStartFrom()
         guard identity != appliedChips else { return }
         appliedChips = identity

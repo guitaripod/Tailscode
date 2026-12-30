@@ -19,11 +19,19 @@ enum StudioRemedy: Equatable {
     /// For a picture that did not arrive.
     static let failed: [StudioRemedy] = [.retry, .putAway, .machine]
 
+    /// The same where the cloud could make this one: the computer is asked again first.
+    static func failed(cloud: StudioRemedy?) -> [StudioRemedy] {
+        cloud.map { [.retry, $0, .putAway] } ?? failed
+    }
+
     /// For one that was not sent, because the machine lacks what `engine` needs: the engine it does
-    /// have, the list of what is missing, and another look.
-    static func refused(engine: ImageGenEngine, sighting: ImageGenSighting?) -> [StudioRemedy] {
+    /// have, the list of what is missing, and another look. The cloud, where it is offered, is the second.
+    static func refused(
+        engine: ImageGenEngine, sighting: ImageGenSighting?, cloud: StudioRemedy? = nil
+    ) -> [StudioRemedy] {
         let other = sighting?.readyEngines.first { $0 != engine }
-        return [other.map(StudioRemedy.useEngine), .missing, .wake].compactMap { $0 }
+        let own = [other.map(StudioRemedy.useEngine), .missing].compactMap { $0 }
+        return own.prefix(1) + [cloud].compactMap { $0 } + own.dropFirst() + [.wake]
     }
 
     var title: String {
@@ -67,30 +75,36 @@ struct StudioTrouble: Equatable {
 extension ImageStudio {
     /// What stands on the stage about a picture that did not arrive.
     func trouble(with job: ImageGenJob) -> StudioTrouble {
-        if let refusal = job.refusal { return trouble(refusal) }
+        if let refusal = job.refusal { return trouble(refusal, of: job.ask) }
         let title = job.failure ?? job.line()
-        guard offersCloud, sighting?.reachable == false, !job.endpoint.isCloud, CloudDesk.shared.model != nil else {
-            return StudioTrouble(title: title, detail: job.ask.prompt, remedies: StudioRemedy.failed)
+        let cloud = job.endpoint.isCloud || job.lacksRoomHere ? nil : cloudRemedy
+        guard let cloud, sighting?.reachable == false else {
+            return StudioTrouble(title: title, detail: job.ask.prompt, remedies: StudioRemedy.failed(cloud: cloud))
         }
         return StudioTrouble(
             symbol: "exclamationmark.triangle", tone: .waiting, title: title, detail: CloudWords.machineAway,
-            remedies: [
-                .retry, .inCloud(uses: CloudDesk.shared.takes(CloudDesk.shared.firstSize), left: CloudDesk.shared.left),
-            ])
+            remedies: [.retry, cloud])
+    }
+
+    /// The cloud for the one picture the computer did not make, where there is a cloud.
+    private var cloudRemedy: StudioRemedy? {
+        guard offersCloud, CloudDesk.shared.model != nil else { return nil }
+        return .inCloud(uses: CloudDesk.shared.takes(CloudDesk.shared.firstSize), left: CloudDesk.shared.left)
     }
 
     /// The same for a press that was not sent.
     func troubleSending(_ reason: String) -> StudioTrouble {
-        if let refusal = cloudRefusal { return trouble(refusal) }
+        if let refusal = cloudRefusal { return trouble(refusal, of: refused?.ask) }
         return StudioTrouble(
             title: reason, detail: StudioWords.nothingSent,
-            remedies: StudioRemedy.refused(engine: refused?.ask.engine ?? slot.engine, sighting: sighting))
+            remedies: StudioRemedy.refused(engine: refused?.ask.engine ?? slot.engine, sighting: sighting,
+                cloud: cloudRemedy))
     }
 
-    private func trouble(_ refusal: CloudRefusal) -> StudioTrouble {
+    private func trouble(_ refusal: CloudRefusal, of ask: ImageGenAsk?) -> StudioTrouble {
         StudioTrouble(
             symbol: refusal.symbol, tone: refusal.isWait ? .waiting : .notice, title: refusal.title,
             detail: refusal.sentence(left: CloudDesk.shared.standing?.left),
-            remedies: acts(for: refusal).map { .cloud($0, machine: endpoint.shortName) })
+            remedies: acts(for: refusal, of: ask).map { .cloud($0, machine: endpoint.shortName) })
     }
 }

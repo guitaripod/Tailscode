@@ -201,9 +201,8 @@ extension ImageGenQueue {
 extension ImageGenJob {
     /// What is asked of the cloud. An edit keeps the shape of what it starts from, as it does on a machine.
     var cloudOrder: CloudOrder {
-        let unwanted = ask.negative.trimmingCharacters(in: .whitespacesAndNewlines)
-        return CloudOrder(
-            name: remoteID, words: ask.prompt + (unwanted.isEmpty ? "" : CloudWords.leavingOut(unwanted)),
+        CloudOrder(
+            name: remoteID, words: ask.cloudWords,
             aspect: ask.references.isEmpty ? ask.aspect : nil, size: ask.cloud ?? .oneK, cutout: ask.cutout,
             references: ask.references.map { ImageGenFiles.current($0.path) })
     }

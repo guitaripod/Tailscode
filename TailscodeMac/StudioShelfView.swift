@@ -404,6 +404,32 @@ final class StudioTileItem: NSCollectionViewItem {
     func setFace(_ face: StudioTileFace) { tile?.setFace(face) }
 }
 
+/// The mark on a picture the cloud painted, in the corner of its tile.
+@MainActor
+final class StudioCloudMark: NSView {
+    static let side: CGFloat = 18
+    private let symbol = NSImageView()
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.cornerRadius = Self.side / 2
+        layer?.backgroundColor = NSColor.black.withAlphaComponent(0.55).cgColor
+        symbol.image = StudioTheme.symbol(CloudWords.symbol + ".fill", size: 9)
+        symbol.contentTintColor = .white
+        addSubview(symbol)
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        symbol.frame = bounds
+    }
+}
+
 @MainActor
 final class StudioTileView: NSView {
     var onClick: ((Int) -> Void)?
@@ -418,6 +444,7 @@ final class StudioTileView: NSView {
     private let badge = StudioPill()
     private let length = StudioPill()
     private let glyph = NSImageView()
+    private let cloud = StudioCloudMark()
 
     init() {
         super.init(frame: .zero)
@@ -448,6 +475,8 @@ final class StudioTileView: NSView {
         addSubview(glyph)
         addSubview(badge)
         addSubview(length)
+        addSubview(cloud)
+        cloud.isHidden = true
         badge.isHidden = true
         length.isHidden = true
         setAccessibilityRole(.button)
@@ -493,6 +522,7 @@ final class StudioTileView: NSView {
         bar.isHidden = true
         badge.isHidden = true
         length.isHidden = true
+        cloud.isHidden = true
         glyph.image = nil
         picture.opacity = 1
     }
@@ -507,6 +537,8 @@ final class StudioTileView: NSView {
         case (.picture, false): fallback = Localized.text("Picture")
         }
         setAccessibilityLabel(item.words.isEmpty ? fallback : item.words)
+        setAccessibilityValue(item.isCloud ? CloudWords.name : nil)
+        cloud.isHidden = !item.isCloud
         setSelected(selected)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -591,6 +623,8 @@ final class StudioTileView: NSView {
         glyph.frame = NSRect(x: bounds.midX - 12, y: bounds.midY - 12, width: 24, height: 24)
         let size = badge.fittingSize
         badge.frame = NSRect(x: 6, y: 6, width: size.width, height: size.height)
+        cloud.frame = NSRect(
+            x: 5, y: bounds.height - 5 - StudioCloudMark.side, width: StudioCloudMark.side, height: StudioCloudMark.side)
         let long = length.fittingSize
         length.frame = NSRect(
             x: bounds.width - 6 - long.width, y: bounds.height - 6 - long.height, width: long.width,

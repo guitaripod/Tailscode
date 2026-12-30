@@ -39,7 +39,7 @@ struct CloudMaxTests {
         #expect(studio.maxTitle(of: best) == nil, "there is nothing better to ask for")
         var asked: (needs: Int, isFree: Bool)?
         studio.stepHandler = { step in
-            guard case .more(let needs, let free, _) = step else { return false }
+            guard case .more(let needs, let free, _, _) = step else { return false }
             asked = (needs, free != nil)
             return true
         }
@@ -55,7 +55,7 @@ struct CloudMaxTests {
         defer { CloudDesk.shared.followDemo() }
         studio.choose(cloud: .twoK)
         studio.stepHandler = { step in
-            guard case .more(let needs, let free?, _) = step else { return false }
+            guard case .more(let needs, let free?, _, _) = step else { return false }
             #expect(needs == 2)
             Task { free() }
             return true

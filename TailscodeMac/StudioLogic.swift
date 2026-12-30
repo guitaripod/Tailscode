@@ -23,10 +23,13 @@ struct StudioShelfItem: Equatable, Sendable, Identifiable {
     let isMissing: Bool
     /// It arrived while something else was on the stage, and nobody has looked at it yet.
     let isUnseen: Bool
+    /// The cloud painted it, on a shelf that has a computer's beside it.
+    let isCloud: Bool
 
     init(
         id: String, words: String, kind: Kind = .picture, isJob: Bool = false, madeAt: Date? = nil,
-        bytes: Int? = nil, badge: String? = nil, isMissing: Bool = false, isUnseen: Bool = false
+        bytes: Int? = nil, badge: String? = nil, isMissing: Bool = false, isUnseen: Bool = false,
+        isCloud: Bool = false
     ) {
         self.id = id
         self.words = words
@@ -37,17 +40,23 @@ struct StudioShelfItem: Equatable, Sendable, Identifiable {
         self.badge = badge
         self.isMissing = isMissing
         self.isUnseen = isUnseen
+        self.isCloud = isCloud
     }
 
     /// A tile of Core's shelf, wearing what this Mac knows about the picture.
-    init(_ entry: StudioShelfEntry, facts: (ImageGenLibraryItem) -> ImageGenLibraryFacts?) {
+    ///
+    /// - Parameter marksCloud: whether there is anything to tell a cloud picture from.
+    init(
+        _ entry: StudioShelfEntry, marksCloud: Bool = false, facts: (ImageGenLibraryItem) -> ImageGenLibraryFacts?
+    ) {
         switch entry.source {
         case .job(let job):
             self.init(id: entry.id, words: job.ask.prompt, isJob: true, madeAt: job.askedAt)
         case .session(let picture), .machine(_, madeHere: let picture?):
             self.init(
                 id: entry.id, words: picture.prompt, madeAt: picture.madeAt,
-                bytes: entry.item.flatMap(facts)?.bytes, isUnseen: entry.isUnseen)
+                bytes: entry.item.flatMap(facts)?.bytes, isUnseen: entry.isUnseen,
+                isCloud: marksCloud && picture.cloud != nil)
         case .machine(let item, madeHere: nil):
             let known = facts(item)
             self.init(
@@ -65,16 +74,23 @@ struct StudioMenuRow {
     let title: String
     let symbol: String
     let hint: String
+    /// A line under the title, for what a press takes.
+    let detail: String?
+    /// The choices it opens in the place of doing something itself.
+    let choices: [StudioMenuRow]
     let perform: @MainActor () -> Void
 
     init(
-        id: String, title: String, symbol: String, hint: String = "",
+        id: String, title: String, symbol: String, hint: String = "", detail: String? = nil,
+        choices: [StudioMenuRow] = [],
         perform: @escaping @MainActor () -> Void
     ) {
         self.id = id
         self.title = title
         self.symbol = symbol
         self.hint = hint
+        self.detail = detail
+        self.choices = choices
         self.perform = perform
     }
 
@@ -92,7 +108,9 @@ struct StudioMenuRow {
             if index > 0 { menu.addItem(.separator()) }
             for row in run {
                 let item = ClosureMenuItem(title: row.title) { row.perform() }
-                item.image = StudioTheme.symbol(row.symbol, size: 12)
+                if !row.symbol.isEmpty { item.image = StudioTheme.symbol(row.symbol, size: 12) }
+                item.subtitle = row.detail
+                item.submenu = Self.menu([row.choices])
                 if !row.hint.isEmpty { item.toolTip = row.hint }
                 menu.addItem(item)
             }
@@ -143,6 +161,15 @@ struct StudioStageVerb: Equatable, Sendable {
 
     static func change(_ change: FirstPictureChange) -> StudioStageVerb {
         StudioStageVerb(id: changeID, title: change.title, hint: change.prompt, symbol: change.symbol)
+    }
+
+    static let compareID = "compare"
+
+    /// The same picture by the other painter.
+    static func compare(_ other: ImageGenExhibit, machine: String) -> StudioStageVerb {
+        StudioStageVerb(
+            id: compareID, title: CloudWords.compare, hint: CloudWords.compareHint(other, machine: machine),
+            symbol: CloudWords.compareSymbol)
     }
 
     static let maxID = "freemax"

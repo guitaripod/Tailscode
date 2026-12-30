@@ -171,7 +171,7 @@ extension ImageStudio {
 
     /// Hands over what a picture was asked for with. One the machine kept may not have been read
     /// yet, in which case its file is asked first.
-    private func withAsk(
+    func withAsk(
         behind exhibit: ImageGenExhibit, _ then: @escaping @MainActor (ImageGenAsk) -> Void
     ) {
         if let ask = desk.ask(behind: exhibit, facts: facts(of: exhibit)) { return then(ask) }

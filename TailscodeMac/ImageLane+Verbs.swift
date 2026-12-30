@@ -85,6 +85,7 @@ extension ImageLane {
         return [
             run([.save, .share, .copy, .open]) + revealing(exhibit),
             run([.again]) + maxRow(exhibit) + run([.several, .recall]),
+            otherPainterRows(exhibit),
             run([.reference]) + [animating(exhibit)],
             leaving + shelfMenu().flatMap { $0 },
         ]
@@ -106,7 +107,7 @@ extension ImageLane {
                     studio.putAway(job)
                 },
             ]
-            return [settled, [words]] + shelfMenu()
+            return [settled, moveRow(job), [words]] + shelfMenu()
         }
         var out: [StudioMenuRow] = []
         if desk.watching != job.id {
@@ -118,7 +119,7 @@ extension ImageLane {
         if job.canStop { out.append(StudioMenuRow(.stop) { studio.stop(job) }) }
         let stoppable = desk.out.filter(\.canStop).count
         if stoppable > 1 { out.append(StudioMenuRow(.stopAll(stoppable)) { studio.stopAll() }) }
-        return [out, [words]] + shelfMenu()
+        return [out, moveRow(job), [words]] + shelfMenu()
     }
 
     private func row(_ action: ImageGenAction, on exhibit: ImageGenExhibit) -> StudioMenuRow {
@@ -135,6 +136,43 @@ extension ImageLane {
             StudioMenuRow(
                 id: StudioStageVerb.maxID, title: title, symbol: CloudWords.maxSymbol, hint: CloudWords.tryMaxHint
             ) { [weak self] in self?.studio.paintInMax(exhibit) }
+        ]
+    }
+
+    /// What the other painter can do with it: finish this very picture in the cloud, or paint its words afresh.
+    private func otherPainterRows(_ exhibit: ImageGenExhibit) -> [StudioMenuRow] {
+        var rows: [StudioMenuRow] = []
+        let sizes = studio.finishes(of: exhibit)
+        if !sizes.isEmpty {
+            let choices = sizes.map { size in
+                StudioMenuRow(id: "finish." + size.size.name, title: size.size.name, symbol: "", detail: studio.finishLine(size)) {
+                    [weak self] in self?.studio.finish(exhibit, at: size.size)
+                }
+            }
+            rows.append(
+                StudioMenuRow(
+                    id: "finish", title: CloudWords.finish, symbol: CloudWords.finishSymbol, hint: CloudWords.finishHint,
+                    detail: CloudWords.leaves, choices: choices
+                ) {})
+        }
+        if let title = studio.otherPainterTitle(for: exhibit) {
+            rows.append(
+                StudioMenuRow(
+                    id: "other", title: title, symbol: exhibit.cloud == nil ? CloudWords.symbol : "desktopcomputer",
+                    hint: CloudWords.sameWordsHint
+                ) { [weak self] in self?.studio.paintOnTheOther(exhibit) })
+        }
+        return rows
+    }
+
+    /// The other painter for one that waits its turn or did not come.
+    private func moveRow(_ job: ImageGenJob) -> [StudioMenuRow] {
+        guard let move = studio.moveTitle(for: job) else { return [] }
+        return [
+            StudioMenuRow(
+                id: "move", title: move.title, symbol: job.endpoint.isCloud ? "desktopcomputer" : CloudWords.symbol,
+                detail: move.detail
+            ) { [weak self] in self?.studio.moveToOther(job) }
         ]
     }
 
@@ -167,6 +205,7 @@ extension ImageLane {
             guard let exhibit = stood, let change = studio.firstChange(of: exhibit) else { return }
             studio.make(change, of: exhibit)
             takeWords()
+        case StudioStageVerb.compareID: stood.flatMap(studio.pair).map(studio.show)
         case StudioStageVerb.maxID: stood.map(studio.paintInMax)
         default:
             guard let action = verb.imageAction, let exhibit = stood else { return }
@@ -340,7 +379,10 @@ extension ImageLane {
     /// something leaves the viewer first, because the Studio is where it happens.
     private func viewerMenu(for exhibit: ImageGenExhibit) -> [[StudioMenuRow]] {
         func leaving(_ row: StudioMenuRow) -> StudioMenuRow {
-            StudioMenuRow(id: row.id, title: row.title, symbol: row.symbol, hint: row.hint) {
+            StudioMenuRow(
+                id: row.id, title: row.title, symbol: row.symbol, hint: row.hint, detail: row.detail,
+                choices: row.choices.map(leaving)
+            ) {
                 MediaViewer.shared.close()
                 row.perform()
             }
@@ -366,7 +408,7 @@ extension ImageLane {
                 })
         }
         return [
-            making, going + [leaving(row(.stage, on: exhibit))], copying,
+            making, otherPainterRows(exhibit).map(leaving), going + [leaving(row(.stage, on: exhibit))], copying,
             revealing(exhibit) + [row(.share, on: exhibit)], cloudRows(for: exhibit).map(leaving),
         ]
     }

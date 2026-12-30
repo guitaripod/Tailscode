@@ -216,7 +216,7 @@ extension ImageStudioViewController {
         case .useEngine(let engine): studio.sendRefused(with: engine)
         case .machine, .missing: presentMachine()
         case .cloud(let act, _): studio.take(act)
-        case .inCloud: desk.watched.map(studio.paintInCloud)
+        case .inCloud: studio.paintTroubleInCloud()
         case .reuse: break
         }
     }

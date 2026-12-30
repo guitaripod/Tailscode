@@ -225,7 +225,7 @@ final class ImageLane: StudioLane {
 /// What the toolbar and the shelf read.
 extension ImageLane {
     var shelf: [StudioShelfItem] {
-        studio.entries.map { StudioShelfItem($0, facts: studio.library.known(of:)) }
+        studio.entries.map { StudioShelfItem($0, marksCloud: studio.hasMachine, facts: studio.library.known(of:)) }
     }
 
     var selectedTile: String? { StudioShelf.selection(in: studio.entries, desk: desk) }
@@ -325,7 +325,7 @@ extension ImageLane {
         }
         var parts: [String] = []
         if !item.words.isEmpty { parts.append(item.words.ellipsized(to: 80)) }
-        var detail: [String] = []
+        var detail = item.isCloud ? [CloudWords.name] : []
         if let date = item.madeAt { detail.append(ImageGenLibraryWords.ago(date)) }
         if let bytes = item.bytes { detail.append(ImageGenFacts.size(bytes)) }
         if !detail.isEmpty { parts.append(detail.joined(separator: " · ")) }
@@ -456,7 +456,7 @@ extension ImageLane {
         case .useEngine(let engine): studio.sendRefused(with: engine)
         case .machine, .missing: presentComputer(from: imageStage)
         case .cloud(let act, _): studio.take(act)
-        case .inCloud: desk.watched.map(studio.paintInCloud)
+        case .inCloud: studio.paintTroubleInCloud()
         case .reuse: break
         }
     }

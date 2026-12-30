@@ -95,6 +95,8 @@ public struct ImageGenAsk: Sendable, Equatable, Codable {
     public var references: [ImageGenReference]
     /// How large it is made in the cloud, on a picture asked of the cloud. Nil is a machine's.
     public var cloud: CloudSize?
+    /// Set where the cloud makes the picture this starts from again, larger and cleaner (``finishing(_:at:)``).
+    public var finishes: Bool?
 
     public init(
         prompt: String, negative: String = "", engine: ImageGenEngine = .quality,
@@ -124,6 +126,7 @@ public struct ImageGenAsk: Sendable, Equatable, Codable {
     public var onMachine: ImageGenAsk {
         var moved = self
         moved.cloud = nil
+        moved.finishes = nil
         return moved
     }
 

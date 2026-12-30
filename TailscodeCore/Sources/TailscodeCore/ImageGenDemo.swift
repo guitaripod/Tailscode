@@ -30,6 +30,8 @@ public enum ImageGenDemo {
         case cloudWaiting = "cloud-waiting"
         /// The computer is away and Cloud is offered for the one picture.
         case away
+        /// One picture from the computer and one from the cloud, of the same words.
+        case both
     }
 
     public struct Scene: Sendable {
@@ -144,6 +146,7 @@ public enum ImageGenDemo {
         case .cloudShort: scene.refuseInCloud(CloudRefusal(.short, left: 1), now: now)
         case .cloudWaiting: scene.postponeInCloud(until: now.addingTimeInterval(5 * 3_600), now: now)
         case .away: scene.loseMachine(now: now)
+        case .both: scene.landFromBoth(now: now, file: file)
         }
         return scene
     }
@@ -185,7 +188,7 @@ extension ImageGenDemo.Scene {
         sketches[job.id] = drawing
     }
 
-    fileprivate mutating func land(
+    mutating func land(
         _ job: ImageGenJob, as drawing: Int, left: Int, file: (Int) -> String?
     ) {
         let picture = ImageGenPicture(

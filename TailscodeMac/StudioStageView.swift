@@ -522,9 +522,11 @@ extension StudioStageView {
         return parts
     }
 
-    /// The one thing to try next, where there is one: a first picture's change, or the free picture in Max.
+    /// The one thing to try next, where there is one: a first picture's change, the other half of a pair,
+    /// or the free picture in Max.
     private func leadingVerb(on exhibit: ImageGenExhibit) -> StudioStageVerb? {
         if let change = studio.firstChange(of: exhibit) { return .change(change) }
+        if let other = studio.pair(of: exhibit) { return .compare(other, machine: studio.endpoint.shortName) }
         return studio.offersFreeMax(of: exhibit) ? .freeMax : nil
     }
 

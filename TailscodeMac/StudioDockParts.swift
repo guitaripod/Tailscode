@@ -419,7 +419,7 @@ enum StudioChipMenu {
     /// under it: that it costs nothing, or that it leaves the network.
     private static func fillPainters(_ menu: NSMenu, studio: ImageStudio) {
         if studio.hasMachine {
-            menu.addItem(.sectionHeader(title: CloudWords.onMachine(studio.endpoint.shortName)))
+            menu.addItem(.sectionHeader(title: CloudWords.onMachine(studio.endpoint.shortName, isAway: studio.isMachineAway)))
             fillEngines(menu, studio: studio)
         } else {
             let own = ClosureMenuItem(title: CloudWords.useComputer) { _ = studio.stepHandler?(.computer) }

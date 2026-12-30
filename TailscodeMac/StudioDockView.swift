@@ -304,6 +304,16 @@ final class StudioDockView: NSView, StudioDocking {
             if count == ImageGenAction.severalCount { StudioKey.several.mark(item) }
             menu.addItem(item)
         }
+        if let detail = brief.oneFromEachDetail {
+            menu.addItem(.separator())
+            let both = ClosureMenuItem(title: CloudWords.oneFromEach) { [weak self] in
+                guard let self else { return }
+                self.brief.submitToEach(prompt: self.words.text)
+            }
+            both.subtitle = detail
+            both.image = StudioTheme.symbol(CloudWords.oneFromEachSymbol, size: 12)
+            menu.addItem(both)
+        }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: anchor.bounds.height + 6), in: anchor)
     }
 

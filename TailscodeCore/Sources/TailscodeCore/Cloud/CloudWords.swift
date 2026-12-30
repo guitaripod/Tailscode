@@ -127,6 +127,13 @@ public enum CloudWords {
 
     /// The words of what is not wanted, for a model that reads no list of them.
     static func leavingOut(_ words: String) -> String { "\n\nLeave out: " + words }
+
+    /// What a model is told to finish a picture with. It is read by the model and by nobody else.
+    static func finishing(_ words: String) -> String {
+        "Make the finished version of the attached picture. Keep its composition, framing, subjects, poses, colours "
+            + "and light exactly as they are. Add true detail and clean edges, and put right small mistakes such as "
+            + "malformed hands or broken lettering. Add nothing that is not there. It was described as: " + words
+    }
 }
 
 /// What a finished cloud picture says about itself, and what can be done with it that a machine's cannot.
@@ -405,8 +412,56 @@ extension CloudWords {
         return Localized.text("Uses %@ of %@ · leaves your network", "\(count)", "\(left)")
     }
 
+    /// The heading over the computer's own models while it does not answer, in the place of what they cost.
+    public static func onMachine(_ machine: String, isAway: Bool) -> String {
+        isAway ? ImageGenJobWords.notAnswering(machine: machine) : onMachine(machine)
+    }
+
     public static var machineAway: String {
         Localized.text("Your words are kept. Try again when it is back, or have this one painted in the cloud.")
+    }
+}
+
+/// Going from one painter to the other with a picture that is there.
+extension CloudWords {
+    public static var finish: String { Localized.text("Finish in the Cloud") }
+
+    public static var finishHint: String {
+        Localized.text("The same picture, larger and cleaner. It leaves your network.")
+    }
+
+    public static let finishSymbol = "wand.and.rays"
+
+    /// A picture's words painted by the cloud beside the computer's own.
+    public static func sameWords(uses count: Int) -> String {
+        count == 0
+            ? Localized.text("Same Words in the Cloud · free in Max")
+            : Localized.text("Same Words in the Cloud · uses %@", "\(count)")
+    }
+
+    /// A cloud picture's words painted by the computer, which is never counted.
+    public static func sameWords(on machine: String) -> String { Localized.text("Same Words on %@", machine) }
+
+    public static var sameWordsHint: String {
+        Localized.text("Painted afresh from the same words, to put beside this one")
+    }
+
+    public static var oneFromEach: String { Localized.text("One from Each") }
+
+    public static let oneFromEachSymbol = "square.split.2x1"
+
+    public static func oneFromEachDetail(machine: String, uses count: Int, left: Int?) -> String {
+        Localized.text("%@ and Cloud · %@", machine, uses(count, of: left))
+    }
+
+    public static var compare: String { Localized.text("Compare") }
+
+    public static let compareSymbol = "arrow.left.arrow.right"
+
+    /// What a press on Compare shows.
+    public static func compareHint(_ other: ImageGenExhibit, machine: String) -> String {
+        other.cloud == nil
+            ? Localized.text("Show the one from %@", machine) : Localized.text("Show the one from the cloud")
     }
 }
 
