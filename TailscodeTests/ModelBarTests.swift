@@ -53,7 +53,7 @@ struct ModelBarTests {
     @Test func aLongNameIsSetSmallerBeforeItIsCut() {
         let name = bar("Optimus Alpha").subviews.compactMap { $0 as? UILabel }.first { $0.text == "Optimus Alpha" }
         #expect(name?.adjustsFontSizeToFitWidth == true)
-        #expect(name?.minimumScaleFactor == 0.6)
+        #expect(abs((name?.minimumScaleFactor ?? 0) - 0.6) < 0.001)
     }
 
     @Test func aFingerDownOpensTheModels() {

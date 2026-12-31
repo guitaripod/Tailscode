@@ -132,7 +132,7 @@ struct FacePanelTests {
         panel.hang(in: window)
         panel.belong(to: face, reading: reading, verbs: .nothing)
         panel.layoutIfNeeded()
-        #expect(panel.isAway && panel.superview === window)
+        #expect(panel.isAway && panel.superview === panel.owner?.view && panel.owner?.view?.superview === window)
         #expect(panel.mind.pulse.subviews.isEmpty)
         let rests = panel.allPanes.map { $0.rest }
 
@@ -153,7 +153,7 @@ struct FacePanelTests {
 
         panel.close()
         try await Task.sleep(for: .seconds(0.4))
-        #expect(panel.isAway && panel.superview === window && panel.mind.pulse.picked == nil)
+        #expect(panel.isAway && panel.superview === panel.owner?.view && panel.owner?.view?.superview === window && panel.mind.pulse.picked == nil)
         #expect(ChatSpares.facePanel(for: face) === panel)
         ChatSpares.releaseFacePanel(of: face)
         #expect(panel.superview == nil && panel.owner == nil)
