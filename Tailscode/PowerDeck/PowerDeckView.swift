@@ -171,8 +171,12 @@ final class PowerDeckView: UIControl, PowerKeys {
         settle()
     }
 
+    /// Stocks a deck whose keys are the row's now: the layout says where the old deck's keys stood, and
+    /// these keys' places are nothing like them, so it goes with them and the next laying out builds one
+    /// for these. Until then nothing stands on a key's place: the row is being made.
     private func stock(_ deck: PowerDeck) {
         letGo()
+        layout = nil
         caps.forEach { $0.removeFromSuperview() }
         caps = deck.keys.enumerated().map { index, key in
             let cap = PowerDeckCap(key)
