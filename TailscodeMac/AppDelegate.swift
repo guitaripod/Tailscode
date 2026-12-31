@@ -1,5 +1,6 @@
 import AppKit
 import CodingAgentKit
+import CodingAgentKitApple
 import MidgarCore
 import MidgarUI
 import TailscodeCore
@@ -228,7 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         private static func forgetProviderKeysOnce() {
             let done = "providerKeys.retired"
             guard !UserDefaults.standard.bool(forKey: done) else { return }
-            DeepSeekCredentials.clearToken()
+            try? KeychainSecretStore().removeValue(for: "deepseek.apiKey")
             OllamaCredentials.clearToken()
             UserDefaults.standard.set(true, forKey: done)
         }

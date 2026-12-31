@@ -468,6 +468,12 @@ public struct QuotaGlance: Sendable, Equatable {
         return String(format: "%@%.2f", symbol, value)
     }
 
+    /// What a balance row reads as: the money itself, and "Empty" at the wall.
+    public static func amount(for gauge: UsageQuota.Gauge) -> String {
+        gauge.fraction >= QuotaSurface.exhaustedFloor
+            ? Localized.text("Empty") : money(gauge.usedUSD ?? 0, gauge.currency)
+    }
+
     /// How long ago, in the same two-part shape the countdowns wear, so an age and a reset read as
     /// the same kind of number.
     public static func ageWords(_ interval: TimeInterval) -> String {

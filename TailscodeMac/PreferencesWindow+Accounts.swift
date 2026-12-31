@@ -28,29 +28,6 @@ extension PreferencesWindow {
         }
     #endif
 
-    /// The optional DeepSeek key, stated as the fact it is: set, or not. The row is drawn again in
-    /// place after the editor closes, because whether a key exists is exactly what the editor
-    /// changes and the content is otherwise only made at the next presentation.
-    func renderDeepSeek() {
-        for view in deepseekRow.arrangedSubviews { view.removeFromSuperview() }
-        let button = NSButton(
-            title: Localized.text("Edit"), target: self, action: #selector(editDeepSeekKey))
-        let view = buttonRow(
-            title: Localized.text("DeepSeek API key"),
-            subtitle: DeepSeekCredentials.hasToken
-                ? Localized.text("Saved in this Mac's Keychain")
-                : Localized.text("Not set"),
-            button: button)
-        deepseekRow.addArrangedSubview(view)
-        view.widthAnchor.constraint(equalTo: deepseekRow.widthAnchor).isActive = true
-    }
-
-    @objc private func editDeepSeekKey() {
-        DeepSeekKeySheet.present(on: window) { [weak self] in
-            self?.renderDeepSeek()
-        }
-    }
-
     /// The optional Ollama Cloud key, stated as the fact it is: set, or not. The row is drawn
     /// again in place after the editor closes, because whether a key exists is exactly what the
     /// editor changes and the content is otherwise only made at the next presentation.

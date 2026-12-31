@@ -598,10 +598,10 @@ public enum SelfTest {
         }
 
         do {
-            let checks = try checkDeepSeekBalance()
-            report("deepseek balance: \(checks) claims hold — money, never a bar")
+            let checks = try checkBalanceRows()
+            report("balance rows: \(checks) claims hold — money, never a bar")
         } catch {
-            report("deepseek balance: \(error)")
+            report("balance rows: \(error)")
             failures += 1
         }
 

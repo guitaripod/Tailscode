@@ -78,7 +78,7 @@ enum UsageFormat {
     /// A balance reads as the money itself, and every other window as ``QuotaSurface/windowAmount``:
     /// its money or its percent, or "Used up" when the window is at the wall.
     static func amount(for gauge: UsageQuota.Gauge) -> String {
-        if isBalance(gauge) { return DeepSeekBalance.amount(for: gauge) }
+        if isBalance(gauge) { return QuotaGlance.amount(for: gauge) }
         return QuotaSurface.windowAmount(gauge)
     }
 
@@ -104,7 +104,6 @@ enum UsageFormat {
 final class UsageFooterView: NSView {
     private let column = FillingStack()
     private var last: ([(String, UsageQuota)], Date?) = ([], nil)
-    private var probing = false
     private var probingOllama = false
 
     init() {
@@ -122,8 +121,6 @@ final class UsageFooterView: NSView {
         isHidden = true
         NotificationCenter.default.addObserver(
             self, selector: #selector(repaint), name: MacTheme.Chrome.didRepaint, object: nil)
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(repaint), name: DeepSeekBalance.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(repaint), name: OllamaUsage.didChange, object: nil)
         NotificationCenter.default.addObserver(
@@ -146,7 +143,7 @@ final class UsageFooterView: NSView {
     func render(_ quotas: [(String, UsageQuota)], answeredAt: Date?) {
         last = (quotas, answeredAt)
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        var folded = DeepSeekBalance.folded(into: quotas)
+        var folded = quotas
         if let reading = OllamaUsage.cached {
             folded = folded + [("", OllamaCloud.snapshot(for: reading))]
         }
@@ -158,7 +155,6 @@ final class UsageFooterView: NSView {
         for line in glance.lines {
             column.addArrangedSubview(row(line))
         }
-        probeBalance()
         probeOllama()
     }
 
@@ -172,23 +168,6 @@ final class UsageFooterView: NSView {
             let reading = await OllamaUsage.refresh()
             guard let self else { return }
             self.probingOllama = false
-            guard reading != drawn else { return }
-            self.render(self.last.0, answeredAt: self.last.1)
-        }
-    }
-
-    /// The prepaid balance rides the strip's own cadence: no server holds it, so it is asked for
-    /// where it is drawn. The ask is throttled inside `DeepSeekBalance`, costs nothing without a
-    /// key, and only redraws the strip when the money actually moved — a repaint per poll of an
-    /// unchanged number is motion the reader would have to read.
-    private func probeBalance() {
-        guard !probing else { return }
-        probing = true
-        let drawn = DeepSeekBalance.cached
-        Task { [weak self] in
-            let reading = await DeepSeekBalance.refresh()
-            guard let self else { return }
-            self.probing = false
             guard reading != drawn else { return }
             self.render(self.last.0, answeredAt: self.last.1)
         }
@@ -304,9 +283,6 @@ final class UsagePanelViewController: NSViewController {
     private let refresh: () async -> [(String, UsageQuota)]
     private let onAnalytics: () -> Void
     private var refreshing = false
-    /// The prepaid balance is this Mac's own reading rather than a server's report, so it is held
-    /// beside the servers' quotas and folded in only where the cards are built.
-    private var balance: DeepSeekBalance.Reading?
     private let arrangementPicker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let leadSwitch = NSButton(
         checkboxWithTitle: Localized.text("Lead with the tightest"), target: nil, action: nil)
@@ -328,7 +304,6 @@ final class UsagePanelViewController: NSViewController {
         self.refresh = refresh
         self.onAnalytics = onAnalytics
         self.onUnitPage = onUnitPage
-        self.balance = DeepSeekBalance.cached
         super.init(nibName: nil, bundle: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardChanged), name: QuotaBoardStore.didChange, object: nil)
@@ -452,8 +427,6 @@ final class UsagePanelViewController: NSViewController {
             guard let self else { return }
             let fresh = await self.refresh()
             if !fresh.isEmpty { self.quotas = fresh }
-            let reading = await DeepSeekBalance.refresh()
-            self.balance = reading ?? DeepSeekBalance.cached
             await OllamaUsage.refresh()
             self.refreshing = false
             self.renderCards()
@@ -615,10 +588,7 @@ final class UsagePanelViewController: NSViewController {
     }
 
     private func reports() -> [(String, UsageQuota)] {
-        var reports = quotas.filter { ProviderBrand.slug($0.1.providerName) != "deepseek" }
-        if let balance {
-            reports = reports + [("", DeepSeekBalance.snapshot(for: balance))]
-        }
+        var reports = quotas
         if let reading = OllamaUsage.cached {
             reports = reports + [("", OllamaCloud.snapshot(for: reading))]
         }
@@ -632,9 +602,6 @@ final class UsagePanelViewController: NSViewController {
         guard ProviderKeys.areTaken else { return [] }
         let fronted = HostedAgentSightings.has(.openCode)
         var out: [QuotaBoard.Offer] = []
-        if !reported.contains("deepseek"), fronted || DeepSeekCredentials.hasToken {
-            out.append(QuotaBoard.Offer(key: "deepseek", name: Localized.text("DeepSeek")))
-        }
         if !reported.contains("ollama-cloud"), fronted || OllamaCredentials.hasToken {
             out.append(QuotaBoard.Offer(key: "ollama-cloud", name: OllamaCloud.providerName))
         }
@@ -645,24 +612,13 @@ final class UsagePanelViewController: NSViewController {
     /// with words and one action rather than a blank space, and a key that has been set but not
     /// yet answered for says exactly that instead of reading as an account with no money.
     private func offerCard(_ offer: QuotaBoard.Offer) -> NSView {
-        let deepseek = offer.key == "deepseek"
-        let hasKey = deepseek ? DeepSeekCredentials.hasToken : OllamaCredentials.hasToken
-        let words: String
-        if deepseek {
-            words =
-                hasKey
-                ? Localized.text(
-                    "The key is set and api.deepseek.com has not answered yet — the prepaid balance appears here as soon as it does.")
-                : Localized.text(
-                    "DeepSeek models billed straight to your own platform account are metered by a prepaid balance rather than by a plan. Add the key and the balance joins these numbers.")
-        } else {
-            words =
-                hasKey
-                ? Localized.text(
-                    "The key is set and ollama.com has not answered yet — the plan's windows appear here as soon as it does.")
-                : Localized.text(
-                    "Ollama models served by ollama.com are metered by your plan. Add the account's API key and the session and weekly windows join these numbers.")
-        }
+        let hasKey = OllamaCredentials.hasToken
+        let words =
+            hasKey
+            ? Localized.text(
+                "The key is set and ollama.com has not answered yet — the plan's windows appear here as soon as it does.")
+            : Localized.text(
+                "Ollama models served by ollama.com are metered by your plan. Add the account's API key and the session and weekly windows join these numbers.")
         let action = hasKey ? Localized.text("Edit key…") : Localized.text("Add key…")
 
         let card = Self.cardStack()
@@ -675,7 +631,7 @@ final class UsagePanelViewController: NSViewController {
                 words, font: MacTheme.Ramp.font(.panelFootnote),
                 color: MacTheme.Color.secondaryLabel))
         let button = RowKit.ActionButton(title: action) { [weak self] in
-            if deepseek { self?.editDeepSeekKey() } else { self?.editOllamaKey() }
+            self?.editOllamaKey()
         }
         button.controlSize = .small
         let row = NSStackView(views: [button, RowKit.spacer()])
@@ -689,15 +645,6 @@ final class UsagePanelViewController: NSViewController {
     private func editOllamaKey() {
         OllamaKeySheet.present(on: view.window) { [weak self] in
             guard let self else { return }
-            self.renderCards()
-            self.startRefresh()
-        }
-    }
-
-    private func editDeepSeekKey() {
-        DeepSeekKeySheet.present(on: view.window) { [weak self] in
-            guard let self else { return }
-            self.balance = DeepSeekBalance.cached
             self.renderCards()
             self.startRefresh()
         }

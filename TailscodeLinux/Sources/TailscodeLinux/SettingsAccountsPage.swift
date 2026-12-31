@@ -16,29 +16,10 @@ enum SettingsAccountsPage {
         let usage = SettingsRows.group(
             Localized.text("Usage"), on: page,
             description: Localized.text(
-                "The full quota picture lives at the foot of the chat list; the Ollama Cloud and DeepSeek keys are the account facts this machine keeps."
+                "The full quota picture lives at the foot of the chat list; the Ollama Cloud key is the account fact this machine keeps."
             ))
         let window = context.window
         let onUsageKeysChanged = context.onUsageKeysChanged
-
-        let deepseekRow = DeepSeekRowHeld()
-        let refreshDeepseekRow: @Sendable () -> Void = {
-            guard let held = deepseekRow.hold?.widget else { return }
-            adw_action_row_set_subtitle(ptr(held), keyState(hasToken: DeepSeekCredentials.hasToken))
-        }
-        let deepseek = SettingsRows.buttonRow(
-            Localized.text("DeepSeek API key"),
-            subtitle: keyState(hasToken: DeepSeekCredentials.hasToken),
-            label: Localized.text("Edit")
-        ) {
-            guard let parent = window.widget else { return }
-            DeepSeekKeyDialog.present(parent: parent) {
-                refreshDeepseekRow()
-                onUsageKeysChanged()
-            }
-        }
-        deepseekRow.hold = Gtk.WeakWidget(deepseek)
-        SettingsRows.add(deepseek, to: usage)
 
         let ollamaRow = OllamaRowHeld()
         let refreshOllamaRow: @Sendable () -> Void = {
@@ -121,12 +102,6 @@ enum SettingsAccountsPage {
 /// finds the wrong widgets.
 final class WatchRowsHeld: @unchecked Sendable {
     var rows: [UInt] = []
-}
-
-/// The DeepSeek key row's pointer, so the subtitle can restate the key's presence after the editor
-/// changes it — the settings window is built once and the row must answer honestly in place.
-final class DeepSeekRowHeld: @unchecked Sendable {
-    var hold: Gtk.WeakWidget?
 }
 
 /// The Ollama Cloud key row's pointer, so the subtitle can restate the key's presence after the

@@ -619,13 +619,8 @@ extension PreferencesWindow {
             column.addArrangedSubview(
                 MacDialogs.detailLabel(
                     Localized.text(
-                        "The full quota picture lives at the foot of the chat list; the Ollama Cloud and DeepSeek keys are the account facts this machine keeps."),
+                        "The full quota picture lives at the foot of the chat list; the Ollama Cloud key is the account fact this machine keeps."),
                     wraps: true))
-            deepseekRow.orientation = .vertical
-            deepseekRow.alignment = .leading
-            deepseekRow.spacing = MacTheme.Spacing.s
-            column.addArrangedSubview(deepseekRow)
-            renderDeepSeek()
             ollamaRow.orientation = .vertical
             ollamaRow.alignment = .leading
             ollamaRow.spacing = MacTheme.Spacing.s

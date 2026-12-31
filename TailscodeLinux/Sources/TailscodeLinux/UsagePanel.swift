@@ -192,9 +192,6 @@ final class UsagePanel: @unchecked Sendable {
         var out: [QuotaBoard.Offer] = []
         let holdings = QuotaRollup.account(from: quotas)
         let reported = Set(holdings.map(QuotaBoard.key))
-        if !reported.contains("deepseek"), fronted || DeepSeekCredentials.hasToken {
-            out.append(QuotaBoard.Offer(key: "deepseek", name: "DeepSeek"))
-        }
         if !reported.contains("ollama-cloud"), fronted || OllamaCredentials.hasToken {
             out.append(QuotaBoard.Offer(key: "ollama-cloud", name: OllamaCloud.providerName))
         }
@@ -366,24 +363,13 @@ final class UsagePanel: @unchecked Sendable {
     /// with words and one action rather than a blank space, and a key that has been set but not
     /// answered for says exactly that.
     private func offerCard(_ offer: QuotaBoard.Offer) -> UnsafeMutablePointer<GtkWidget>? {
-        let deepseek = offer.key == "deepseek"
-        let hasKey = deepseek ? DeepSeekCredentials.hasToken : OllamaCredentials.hasToken
-        let words: String
-        if deepseek {
-            words =
-                hasKey
-                ? Localized.text(
-                    "The key is set and api.deepseek.com has not answered yet — the prepaid balance appears here as soon as it does.")
-                : Localized.text(
-                    "DeepSeek models billed straight to your own platform account are metered by a prepaid balance rather than by a plan. Add the key and the balance joins these numbers.")
-        } else {
-            words =
-                hasKey
-                ? Localized.text(
-                    "The key is set and ollama.com has not answered yet — the plan's windows appear here as soon as it does.")
-                : Localized.text(
-                    "Ollama models served by ollama.com are metered by your plan. Add the account's API key and the session and weekly windows join these numbers.")
-        }
+        let hasKey = OllamaCredentials.hasToken
+        let words =
+            hasKey
+            ? Localized.text(
+                "The key is set and ollama.com has not answered yet — the plan's windows appear here as soon as it does.")
+            : Localized.text(
+                "Ollama models served by ollama.com are metered by your plan. Add the account's API key and the session and weekly windows join these numbers.")
         let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
         Gtk.addClass(card, "usage-card")
         let header = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
@@ -405,11 +391,7 @@ final class UsagePanel: @unchecked Sendable {
                     let changed: @Sendable () -> Void = { [weak self] in
                         Gtk.onMain { [weak self] in self?.startRefresh() }
                     }
-                    if deepseek {
-                        DeepSeekKeyDialog.present(parent: parent, onChanged: changed)
-                    } else {
-                        OllamaKeyDialog.present(parent: parent, onChanged: changed)
-                    }
+                    OllamaKeyDialog.present(parent: parent, onChanged: changed)
                 }
             })
         gtk_box_append(ptr(card), buttons)
@@ -605,7 +587,7 @@ final class UsagePanel: @unchecked Sendable {
     /// its money or its percent, or "Used up" when the window is at the wall.
     private static func amount(for gauge: UsageQuota.Gauge) -> String {
         if QuotaBoard.isBalance(gauge) {
-            return DeepSeekBalance.amount(for: gauge)
+            return QuotaGlance.amount(for: gauge)
         }
         return QuotaSurface.windowAmount(gauge)
     }
