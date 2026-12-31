@@ -270,8 +270,9 @@ enum Kit {
     /// 0.124.0 asks for a 3D model an agent made: Blender's picture of it, and a copy to turn.
     /// 0.127.0 asks the bridge for the OpenRouter balance: `/usage/openrouter`, the prepaid
     /// credits the server reads with the key its own machine spends with, so a balance joins the
-    /// gauges with no key carried by the app.
-    static let version = Version(0, 127, 0)
+    /// gauges with no key carried by the app. 0.128.0 asks the same way for DeepSeek
+    /// (`/usage/deepseek`) and carries the currency a balance's money is named in.
+    static let version = Version(0, 128, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
