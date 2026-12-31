@@ -132,7 +132,7 @@ final class StudioReveal: NSObject {
         motion = DepthSlideMotion(width: Double(host.window?.bounds.width ?? host.bounds.width))
         HapticEngine.shared.prepare()
         if way == .cover { presenter.view.endEditing(true) }
-        compose(in: host, page: studio.view)
+        compose(in: presenter.view, page: studio.view)
         return true
     }
 
@@ -266,7 +266,7 @@ final class StudioReveal: NSObject {
             isBusy = true
             progress = 0
             motion = DepthSlideMotion(width: Double(host.window?.bounds.width ?? host.bounds.width))
-            compose(in: host, page: studio?.view ?? host)
+            compose(in: presenter.view, page: studio?.view ?? host)
             follow(share * CGFloat(motion.travel))
             guard let ending else { return }
             switch ending {
