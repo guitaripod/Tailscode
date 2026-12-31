@@ -85,17 +85,14 @@ extension MainWindowController {
     }
 
     /// Every quota every server can speak for: the agent's own, plus whatever other providers
-    /// the machine holds accounts for (a bridge also reports Grok and the prepaid balances), plus
-    /// this Mac's own Ollama Cloud plan windows when its key is set. Nothing is dropped here —
-    /// ``QuotaRollup`` folds the reports into one holding per provider, so a second machine
-    /// refines the account's numbers instead of being thrown away for arriving late.
+    /// the machine holds accounts for (a bridge also reports Grok, the prepaid balances and the
+    /// Ollama Cloud windows). Nothing is dropped here — ``QuotaRollup`` folds the reports into one
+    /// holding per provider, so a second machine refines the account's numbers instead of being
+    /// thrown away for arriving late.
     private static func collectQuotas(profiles: [ConnectionProfile]) async
         -> [(String, UsageQuota)]
     {
         var quotas: [(String, UsageQuota)] = []
-        if let reading = await OllamaUsage.refresh() {
-            quotas.append(("", OllamaCloud.snapshot(for: reading)))
-        }
         for profile in profiles {
             guard let backend = ServerDirectory.shared.backend(for: profile) else { continue }
             var collected: [UsageQuota] = []

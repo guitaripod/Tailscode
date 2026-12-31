@@ -13,36 +13,11 @@ enum SettingsAccountsPage {
     }
 
     private static func addUsage(_ page: UnsafeMutablePointer<GtkWidget>, _ context: SettingsContext) {
-        let usage = SettingsRows.group(
+        _ = SettingsRows.group(
             Localized.text("Usage"), on: page,
             description: Localized.text(
-                "The full quota picture lives at the foot of the chat list; the Ollama Cloud key is the account fact this machine keeps."
+                "The full quota picture lives at the foot of the chat list; provider keys are signed in on the machine that runs your agents, never here."
             ))
-        let window = context.window
-        let onUsageKeysChanged = context.onUsageKeysChanged
-
-        let ollamaRow = OllamaRowHeld()
-        let refreshOllamaRow: @Sendable () -> Void = {
-            guard let held = ollamaRow.hold?.widget else { return }
-            adw_action_row_set_subtitle(ptr(held), keyState(hasToken: OllamaCredentials.hasToken))
-        }
-        let ollama = SettingsRows.buttonRow(
-            Localized.text("Ollama Cloud API key"),
-            subtitle: keyState(hasToken: OllamaCredentials.hasToken),
-            label: Localized.text("Edit")
-        ) {
-            guard let parent = window.widget else { return }
-            OllamaKeyDialog.present(parent: parent) {
-                refreshOllamaRow()
-                onUsageKeysChanged()
-            }
-        }
-        ollamaRow.hold = Gtk.WeakWidget(ollama)
-        SettingsRows.add(ollama, to: usage)
-    }
-
-    private static func keyState(hasToken: Bool) -> String {
-        hasToken ? Localized.text("Saved in the app's secret store") : Localized.text("Not set")
     }
 
     /// The two video accounts, drawn and redrawn in place. A row's whole content changes the moment
@@ -104,8 +79,3 @@ final class WatchRowsHeld: @unchecked Sendable {
     var rows: [UInt] = []
 }
 
-/// The Ollama Cloud key row's pointer, so the subtitle can restate the key's presence after the
-/// editor changes it — the settings window is built once and the row must answer honestly in place.
-final class OllamaRowHeld: @unchecked Sendable {
-    var hold: Gtk.WeakWidget?
-}

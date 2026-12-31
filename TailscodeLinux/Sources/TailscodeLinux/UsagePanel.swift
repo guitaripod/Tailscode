@@ -184,16 +184,25 @@ final class UsagePanel: @unchecked Sendable {
         render()
     }
 
-    /// Everything the board could show: what the account reported, plus the doors this client
-    /// can only offer a key for. An offer is shown only where it could matter, on a machine that
-    /// hosts opencode, which fronts these models, so an account that never touched them is not
-    /// told about them.
+    /// Everything the board could show: what the account reported, plus the doors a machine spends
+    /// against that this device never holds a key for. An offer is shown only where it could
+    /// matter, on a machine that hosts opencode, which fronts these models, so an account that
+    /// never touched them is not told about them. The key is signed in on the machine that runs
+    /// the agents, never here.
     private func offers() -> [QuotaBoard.Offer] {
         var out: [QuotaBoard.Offer] = []
         let holdings = QuotaRollup.account(from: quotas)
         let reported = Set(holdings.map(QuotaBoard.key))
-        if !reported.contains("ollama-cloud"), fronted || OllamaCredentials.hasToken {
-            out.append(QuotaBoard.Offer(key: "ollama-cloud", name: OllamaCloud.providerName))
+        if fronted {
+            if !reported.contains("deepseek") {
+                out.append(QuotaBoard.Offer(key: "deepseek", name: "DeepSeek"))
+            }
+            if !reported.contains("openrouter") {
+                out.append(QuotaBoard.Offer(key: "openrouter", name: "OpenRouter"))
+            }
+            if !reported.contains("ollama-cloud") {
+                out.append(QuotaBoard.Offer(key: "ollama-cloud", name: "Ollama Cloud"))
+            }
         }
         return out
     }
@@ -359,17 +368,21 @@ final class UsagePanel: @unchecked Sendable {
         gtk_box_append(ptr(board), calm)
     }
 
-    /// What the panel says about a door with no reading to draw: a key nobody has set is a state
-    /// with words and one action rather than a blank space, and a key that has been set but not
-    /// answered for says exactly that.
+    /// What the panel says about a door with no reading to draw: which machine signs in, and what
+    /// joins these numbers once it does — a state with words rather than a blank space.
     private func offerCard(_ offer: QuotaBoard.Offer) -> UnsafeMutablePointer<GtkWidget>? {
-        let hasKey = OllamaCredentials.hasToken
-        let words =
-            hasKey
-            ? Localized.text(
-                "The key is set and ollama.com has not answered yet — the plan's windows appear here as soon as it does.")
-            : Localized.text(
-                "Ollama models served by ollama.com are metered by your plan. Add the account's API key and the session and weekly windows join these numbers.")
+        let words: String
+        switch offer.key {
+        case "deepseek":
+            words = Localized.text(
+                "DeepSeek models are metered by your platform account's prepaid balance. Sign into DeepSeek on the machine that runs your agents and the balance joins these numbers.")
+        case "openrouter":
+            words = Localized.text(
+                "OpenRouter models are metered by your account's prepaid credits. Sign into OpenRouter on the machine that runs your agents and the balance joins these numbers.")
+        default:
+            words = Localized.text(
+                "Ollama models served by ollama.com are metered by your plan. Sign into ollama.com on the machine that runs your agents and the session and weekly windows join these numbers.")
+        }
         let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
         Gtk.addClass(card, "usage-card")
         let header = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
@@ -379,22 +392,6 @@ final class UsagePanel: @unchecked Sendable {
         gtk_box_append(ptr(header), Gtk.label("", css: "usage-plan", selectable: false))
         gtk_box_append(ptr(card), header)
         gtk_box_append(ptr(card), Gtk.label(words, css: "row-detail", wrap: true, selectable: false))
-        let buttons = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        gtk_widget_set_halign(buttons, GTK_ALIGN_END)
-        let title = hasKey ? Localized.text("Edit key…") : Localized.text("Add key…")
-        let parentHold = windowHold
-        gtk_box_append(
-            ptr(buttons),
-            Gtk.button(title, css: ["suggested-action"]) { [weak self] in
-                Gtk.onMain { [weak self] in
-                    guard let parent = parentHold.widget else { return }
-                    let changed: @Sendable () -> Void = { [weak self] in
-                        Gtk.onMain { [weak self] in self?.startRefresh() }
-                    }
-                    OllamaKeyDialog.present(parent: parent, onChanged: changed)
-                }
-            })
-        gtk_box_append(ptr(card), buttons)
         return card
     }
 

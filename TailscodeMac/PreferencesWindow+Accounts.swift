@@ -28,29 +28,6 @@ extension PreferencesWindow {
         }
     #endif
 
-    /// The optional Ollama Cloud key, stated as the fact it is: set, or not. The row is drawn
-    /// again in place after the editor closes, because whether a key exists is exactly what the
-    /// editor changes and the content is otherwise only made at the next presentation.
-    func renderOllama() {
-        for view in ollamaRow.arrangedSubviews { view.removeFromSuperview() }
-        let button = NSButton(
-            title: Localized.text("Edit"), target: self, action: #selector(editOllamaKey))
-        let view = buttonRow(
-            title: Localized.text("Ollama Cloud API key"),
-            subtitle: OllamaCredentials.hasToken
-                ? Localized.text("Saved in this Mac's Keychain")
-                : Localized.text("Not set"),
-            button: button)
-        ollamaRow.addArrangedSubview(view)
-        view.widthAnchor.constraint(equalTo: ollamaRow.widthAnchor).isActive = true
-    }
-
-    @objc private func editOllamaKey() {
-        OllamaKeySheet.present(on: window) { [weak self] in
-            self?.renderOllama()
-        }
-    }
-
     #if !TAILSCODE_MAS
         /// The row is read again at the moment it is pressed rather than captured when it was drawn:
         /// an account can land or expire while the window sits open, and the button must mean what the

@@ -270,8 +270,10 @@ enum Kit {
     /// 0.127.0 asks the bridge for the OpenRouter balance: `/usage/openrouter`, the prepaid
     /// credits the server reads with the key its own machine spends with, so a balance joins the
     /// gauges with no key carried by the app. 0.128.0 asks the same way for DeepSeek
-    /// (`/usage/deepseek`) and carries the currency a balance's money is named in.
-    static let version = Version(0, 128, 0)
+    /// (`/usage/deepseek`) and carries the currency a balance's money is named in. 0.129.0 asks
+    /// the same way for Ollama Cloud (`/usage/ollama-cloud`), the plan's session and weekly
+    /// windows.
+    static let version = Version(0, 129, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

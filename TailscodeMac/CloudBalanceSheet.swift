@@ -23,6 +23,10 @@ final class CloudBalanceSheet: CloudSheet {
     private var salesTrouble: String?
     private var loading: Task<Void, Never>?
     private var buying: CloudPlans.Pack?
+    private var lastLeft: Int?
+    private var counting: CloudCountUp?
+    private weak var countField: NSTextField?
+    private var renderCount: (@MainActor (Int, Double) -> Void)?
     private lazy var status = Self.words("", .panelFootnote, MacTheme.Color.secondaryLabel)
 
     static func present(over host: NSWindow?, waiting: Waiting? = nil) {
@@ -33,6 +37,8 @@ final class CloudBalanceSheet: CloudSheet {
         self.waiting = waiting
         super.init(title: CloudWords.balanceTitle)
     }
+
+    isolated deinit { counting?.stop() }
 
     override func fill() {
         column.spacing = MacTheme.Spacing.s
@@ -79,10 +85,21 @@ final class CloudBalanceSheet: CloudSheet {
     }
 
     private func write() {
+        renderCount = nil
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         defer { settle() }
         add(Self.headline(CloudWords.balanceTitle), gap: 14)
-        guard let standing = CloudDesk.shared.told else { return add(unknown) }
+        guard let standing = CloudDesk.shared.told else {
+            counting?.stop()
+            counting = nil
+            lastLeft = nil
+            return add(unknown)
+        }
+        let left = standing.left
+        if let counting, counting.to != left {
+            counting.stop()
+            self.counting = nil
+        }
         if let waiting, standing.left < waiting.needs {
             if let free = waiting.free, standing.maxFree {
                 addFreeWay(free)
@@ -99,6 +116,8 @@ final class CloudBalanceSheet: CloudSheet {
         add(small(CloudWords.balanceFoot), gap: MacTheme.Spacing.xs)
         if standing.packs { add(small(CloudWords.refundNote), gap: 18) }
         addAgreement(standing)
+        if let before = lastLeft, left > before { climb(from: before, to: left) }
+        lastLeft = left
     }
 
     /// The free picture, for one that was asked for at a size there is nothing left for.
@@ -163,18 +182,15 @@ final class CloudBalanceSheet: CloudSheet {
 /// What is left.
 extension CloudBalanceSheet {
     private func balance(_ standing: CloudStanding) -> NSView {
-        let (whole, number) = CloudWords.balance(standing)
-        let text = NSMutableAttributedString(
-            string: whole,
-            attributes: [.font: MacTheme.Ramp.font(.rowTitleStrong), .foregroundColor: MacTheme.Color.label])
-        if let spot = whole.range(of: number) {
-            text.addAttribute(
-                .font, value: NSFont.monospacedDigitSystemFont(ofSize: 38 * MacTheme.UIScale.factor, weight: .bold),
-                range: NSRange(spot, in: whole))
-        }
+        let whole = CloudWords.balance(standing).words
         let count = Self.words(whole, .rowTitleStrong, width: CloudCard.inside)
-        count.attributedStringValue = text
+        count.attributedStringValue = countWords(standing, value: standing.left, share: 1)
         count.setAccessibilityLabel(whole)
+        countField = count
+        renderCount = { [weak self] value, share in
+            guard let self, let field = self.countField else { return }
+            field.attributedStringValue = self.countWords(standing, value: value, share: share)
+        }
         var parts: [NSView] = [count]
         if let plan = standing.plan, plan.cap > 0 {
             let bar = FirstPictureBar()
@@ -188,6 +204,59 @@ extension CloudBalanceSheet {
         let card = CloudCard(parts + lines, spacing: 6)
         for part in parts.dropFirst() { card.rows.setCustomSpacing(10, after: part) }
         return card
+    }
+
+    /// The big number with `value` written into it: the accent at the start of a climb, settling into the
+    /// label's, and the number itself in its own font.
+    private func countWords(_ standing: CloudStanding, value: Int, share: Double) -> NSAttributedString {
+        let (whole, number) = CloudWords.balance(standing)
+        guard let spot = whole.range(of: number) else {
+            return NSAttributedString(
+                string: whole,
+                attributes: [.font: MacTheme.Ramp.font(.rowTitleStrong), .foregroundColor: Self.tint(share)])
+        }
+        let shown = whole.replacingCharacters(in: spot, with: "\(value)")
+        let text = NSMutableAttributedString(
+            string: shown,
+            attributes: [.font: MacTheme.Ramp.font(.rowTitleStrong), .foregroundColor: Self.tint(share)])
+        text.addAttribute(
+            .font,
+            value: NSFont.monospacedDigitSystemFont(ofSize: 38 * MacTheme.UIScale.factor, weight: .bold),
+            range: NSRange(
+                location: whole.distance(from: whole.startIndex, to: spot.lowerBound), length: "\(value)".utf16.count))
+        return text
+    }
+
+    /// The number's colour as it climbs: the accent at the start, the label's once it has arrived.
+    private static func tint(_ share: Double) -> NSColor {
+        guard share < 1, let from = MacTheme.Color.accent.usingColorSpace(.sRGB)?.cgColor.components,
+            let to = MacTheme.Color.label.usingColorSpace(.sRGB)?.cgColor.components, from.count >= 4, to.count >= 4
+        else { return MacTheme.Color.label }
+        return NSColor(
+            srgbRed: from[0] + (to[0] - from[0]) * CGFloat(share),
+            green: from[1] + (to[1] - from[1]) * CGFloat(share),
+            blue: from[2] + (to[2] - from[2]) * CGFloat(share),
+            alpha: from[3] + (to[3] - from[3]) * CGFloat(share))
+    }
+
+    /// The number climbs from what was there to what is there, once, with a small swell.
+    private func climb(from before: Int, to left: Int) {
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        counting?.stop()
+        let climb = CloudCountUp(from: before, to: left) { [weak self] value, share in
+            self?.renderCount?(value, share)
+        }
+        counting = climb
+        climb.run()
+        guard let countField else { return }
+        countField.wantsLayer = true
+        let swell = CABasicAnimation(keyPath: "transform")
+        swell.fromValue = CATransform3DMakeScale(1.13, 1.13, 1)
+        swell.toValue = CATransform3DIdentity
+        swell.duration = 0.55
+        swell.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        swell.preferredFrameRateRange = MidgarFrameRate.motion.range()
+        countField.layer?.add(swell, forKey: "climb")
     }
 
     private func row(_ row: CloudWords.Row) -> NSView {

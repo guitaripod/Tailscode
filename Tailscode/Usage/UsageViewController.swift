@@ -15,12 +15,12 @@ private struct QuotaUnavailableError: LocalizedError, Sendable {
 }
 
 /// The account's quota picture, arranged the way the person keeps it. The board's switches lead —
-/// every provider the account reported or this phone can offer a key for, shown or hidden with one
-/// tap, the arrangement and the lead behind one menu — then the tightest window as the ring, then
-/// a card per provider with its windows as bars, its reset, its money and the facts the provider
-/// reports. Which cards, in what order and whether the lead shows is ``QuotaBoard``'s; this
-/// screen draws them, opens on the last figures the app landed anywhere, and asks every bridge
-/// again while it is up.
+/// every provider the account reported or a machine spends against, shown or hidden with one tap,
+/// the arrangement and the lead behind one menu — then the tightest window as the ring, then a
+/// card per provider with its windows as bars, its reset, its money and the facts the provider
+/// reports. Which cards, in what order and whether the lead shows is ``QuotaBoard``'s; this screen
+/// draws them, opens on the last figures the app landed anywhere, and asks every bridge again while
+/// it is up.
 @MainActor
 final class UsageViewController: UIViewController {
     private static let staleInterval: TimeInterval = 5 * 60
@@ -386,8 +386,22 @@ final class UsageViewController: UIViewController {
             WidgetCenter.shared.reloadTimelines(ofKind: UsageWidgetStore.kind)
             self?.render()
         }
+        let fronted = HostedAgentSightings.has(.openCode)
+        var offers: [QuotaBoard.Offer] = []
+        if fronted {
+            let reported = Set(holdings.map(QuotaBoard.key))
+            if !reported.contains("deepseek") {
+                offers.append(QuotaBoard.Offer(key: "deepseek", name: "DeepSeek"))
+            }
+            if !reported.contains("openrouter") {
+                offers.append(QuotaBoard.Offer(key: "openrouter", name: "OpenRouter"))
+            }
+            if !reported.contains("ollama-cloud") {
+                offers.append(QuotaBoard.Offer(key: "ollama-cloud", name: "Ollama Cloud"))
+            }
+        }
         boardBar.render(
-            QuotaBoard.choices(holdings: holdings, offers: [], preferences: preferences),
+            QuotaBoard.choices(holdings: holdings, offers: offers, preferences: preferences),
             change: applyChange)
         navigationItem.rightBarButtonItems = [BoardBar.arrangeItem(preferences: preferences, change: applyChange)]
         unitRow.render { [weak self] toMakeUnit in

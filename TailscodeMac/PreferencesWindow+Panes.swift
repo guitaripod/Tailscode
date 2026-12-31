@@ -619,13 +619,8 @@ extension PreferencesWindow {
             column.addArrangedSubview(
                 MacDialogs.detailLabel(
                     Localized.text(
-                        "The full quota picture lives at the foot of the chat list; the Ollama Cloud key is the account fact this machine keeps."),
+                        "The full quota picture lives at the foot of the chat list; provider keys are signed in on the machine that runs your agents, never here."),
                     wraps: true))
-            ollamaRow.orientation = .vertical
-            ollamaRow.alignment = .leading
-            ollamaRow.spacing = MacTheme.Spacing.s
-            column.addArrangedSubview(ollamaRow)
-            renderOllama()
             return scrolled(column)
         }
     #endif

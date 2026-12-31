@@ -173,7 +173,7 @@ enum ParityManifest {
         case .liveMeters: return .implemented("MeterStage")
         case .usageAnalytics: return .implemented("AnalyticsCardRenderer")
         case .deepseekBalance: return .implemented("collectQuotas")
-        case .ollamaCloudUsage: return .implemented("OllamaUsage")
+        case .ollamaCloudUsage: return .implemented("collectQuotas")
         case .openRouterBalance: return .implemented("collectQuotas")
         case .sessionSpend: return .implemented("SpendPanel")
         case .contextWindow: return .implemented("RangePanel")

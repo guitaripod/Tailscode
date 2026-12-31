@@ -104,7 +104,6 @@ enum UsageFormat {
 final class UsageFooterView: NSView {
     private let column = FillingStack()
     private var last: ([(String, UsageQuota)], Date?) = ([], nil)
-    private var probingOllama = false
 
     init() {
         super.init(frame: .zero)
@@ -121,8 +120,6 @@ final class UsageFooterView: NSView {
         isHidden = true
         NotificationCenter.default.addObserver(
             self, selector: #selector(repaint), name: MacTheme.Chrome.didRepaint, object: nil)
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(repaint), name: OllamaUsage.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(repaint), name: QuotaBoardStore.didChange, object: nil)
         NotificationCenter.default.addObserver(
@@ -143,10 +140,7 @@ final class UsageFooterView: NSView {
     func render(_ quotas: [(String, UsageQuota)], answeredAt: Date?) {
         last = (quotas, answeredAt)
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        var folded = quotas
-        if let reading = OllamaUsage.cached {
-            folded = folded + [("", OllamaCloud.snapshot(for: reading))]
-        }
+        let folded = quotas
         let glance = QuotaGlance.make(
             from: folded, answeredAt: answeredAt, isAsked: !ServerDirectory.shared.servers.isEmpty,
             board: QuotaBoardStore.current, trail: RangeStore.trail)
@@ -154,22 +148,6 @@ final class UsageFooterView: NSView {
         toolTip = glance.tooltip.isEmpty ? nil : glance.tooltip
         for line in glance.lines {
             column.addArrangedSubview(row(line))
-        }
-        probeOllama()
-    }
-
-    /// The cloud plan's windows ride the strip's own cadence too: no server holds them, so they
-    /// are asked for where they are drawn, and only a changed reading redraws the strip.
-    private func probeOllama() {
-        guard !probingOllama else { return }
-        probingOllama = true
-        let drawn = OllamaUsage.cached
-        Task { [weak self] in
-            let reading = await OllamaUsage.refresh()
-            guard let self else { return }
-            self.probingOllama = false
-            guard reading != drawn else { return }
-            self.render(self.last.0, answeredAt: self.last.1)
         }
     }
 
@@ -427,7 +405,6 @@ final class UsagePanelViewController: NSViewController {
             guard let self else { return }
             let fresh = await self.refresh()
             if !fresh.isEmpty { self.quotas = fresh }
-            await OllamaUsage.refresh()
             self.refreshing = false
             self.renderCards()
         }
@@ -588,39 +565,43 @@ final class UsagePanelViewController: NSViewController {
     }
 
     private func reports() -> [(String, UsageQuota)] {
-        var reports = quotas
-        if let reading = OllamaUsage.cached {
-            reports = reports + [("", OllamaCloud.snapshot(for: reading))]
-        }
-        return reports
+        quotas
     }
 
-    /// The doors this Mac can only offer a key for. Offered only where it could matter:
-    /// opencode is what fronts these models, so an account that has never touched them is not
-    /// told about them.
+    /// The doors a machine spends against that this device never holds a key for. Offered only
+    /// where it could matter: opencode is what fronts these models, so an account that has never
+    /// touched them is not told about them. The key is signed in on the machine that runs the
+    /// agents, never here, and the reading arrives with that machine's reports.
     private func offers(reported: Set<String>) -> [QuotaBoard.Offer] {
-        guard ProviderKeys.areTaken else { return [] }
-        let fronted = HostedAgentSightings.has(.openCode)
+        guard HostedAgentSightings.has(.openCode) else { return [] }
         var out: [QuotaBoard.Offer] = []
-        if !reported.contains("ollama-cloud"), fronted || OllamaCredentials.hasToken {
-            out.append(QuotaBoard.Offer(key: "ollama-cloud", name: OllamaCloud.providerName))
+        if !reported.contains("deepseek") {
+            out.append(QuotaBoard.Offer(key: "deepseek", name: "DeepSeek"))
+        }
+        if !reported.contains("openrouter") {
+            out.append(QuotaBoard.Offer(key: "openrouter", name: "OpenRouter"))
+        }
+        if !reported.contains("ollama-cloud") {
+            out.append(QuotaBoard.Offer(key: "ollama-cloud", name: "Ollama Cloud"))
         }
         return out
     }
 
-    /// What the panel says about a door with no reading to draw: a key nobody has set is a state
-    /// with words and one action rather than a blank space, and a key that has been set but not
-    /// yet answered for says exactly that instead of reading as an account with no money.
+    /// What the panel says about a door with no reading to draw: which machine signs in, and what
+    /// joins these numbers once it does — a state with words rather than a blank space.
     private func offerCard(_ offer: QuotaBoard.Offer) -> NSView {
-        let hasKey = OllamaCredentials.hasToken
-        let words =
-            hasKey
-            ? Localized.text(
-                "The key is set and ollama.com has not answered yet — the plan's windows appear here as soon as it does.")
-            : Localized.text(
-                "Ollama models served by ollama.com are metered by your plan. Add the account's API key and the session and weekly windows join these numbers.")
-        let action = hasKey ? Localized.text("Edit key…") : Localized.text("Add key…")
-
+        let words: String
+        switch offer.key {
+        case "deepseek":
+            words = Localized.text(
+                "DeepSeek models are metered by your platform account's prepaid balance. Sign into DeepSeek on the machine that runs your agents and the balance joins these numbers.")
+        case "openrouter":
+            words = Localized.text(
+                "OpenRouter models are metered by your account's prepaid credits. Sign into OpenRouter on the machine that runs your agents and the balance joins these numbers.")
+        default:
+            words = Localized.text(
+                "Ollama models served by ollama.com are metered by your plan. Sign into ollama.com on the machine that runs your agents and the session and weekly windows join these numbers.")
+        }
         let card = Self.cardStack()
         card.addArrangedSubview(
             RowKit.label(
@@ -630,24 +611,7 @@ final class UsagePanelViewController: NSViewController {
             RowKit.wrapping(
                 words, font: MacTheme.Ramp.font(.panelFootnote),
                 color: MacTheme.Color.secondaryLabel))
-        let button = RowKit.ActionButton(title: action) { [weak self] in
-            self?.editOllamaKey()
-        }
-        button.controlSize = .small
-        let row = NSStackView(views: [button, RowKit.spacer()])
-        row.orientation = .horizontal
-        row.alignment = .centerY
-        row.spacing = MacTheme.Spacing.s
-        card.addArrangedSubview(row)
         return card
-    }
-
-    private func editOllamaKey() {
-        OllamaKeySheet.present(on: view.window) { [weak self] in
-            guard let self else { return }
-            self.renderCards()
-            self.startRefresh()
-        }
     }
 
     private static func cardStack() -> FillingStack {

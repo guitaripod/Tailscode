@@ -63,7 +63,6 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     /// The page being drawn, so its sections are remembered folded under its own name.
     var buildingPane: String?
     let watchAccounts = NSStackView()
-    let ollamaRow = NSStackView()
     /// The block the accounts notification calls. A block observer is held by the notification
     /// centre rather than by this window, so it outlives the window unless it is handed back —
     /// `nonisolated(unsafe)` because `deinit` is the one place that must reach it and `deinit` is

@@ -230,7 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let done = "providerKeys.retired"
             guard !UserDefaults.standard.bool(forKey: done) else { return }
             try? KeychainSecretStore().removeValue(for: "deepseek.apiKey")
-            OllamaCredentials.clearToken()
+            try? KeychainSecretStore().removeValue(for: "ollamaCloud.apiKey")
             UserDefaults.standard.set(true, forKey: done)
         }
     #endif
