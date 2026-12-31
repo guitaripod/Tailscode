@@ -34,7 +34,8 @@ public struct PeerServerCatalog: Sendable, Hashable {
 public enum PeerCandidates {
     /// The party's filled slots first, each on its home server, then every model of every server
     /// that answers, the lead's own server first. Each carries the refusal its row still stands
-    /// under and its place among the models picked lately.
+    /// under, its place among the models picked lately, and whether it runs through the door the
+    /// lead chat runs.
     public static func list(
         party: [PartySlot?], servers: [PeerServerCatalog], lead: ModelSelection?,
         recents: [String: Int] = PeerRecents.ranks(), now: Date = Date()
@@ -110,13 +111,15 @@ public enum PeerCandidates {
             pieces.append(piece)
         }
         let isLead = catalog.server.address == nil && lead == selection
+        let onLeadDoor =
+            lead.map { ModelGate.behind($0).providerID == ModelGate.behind(selection).providerID } ?? false
         let chip = PeerChip(
             name: word, model: row.map { wire($0) } ?? wire(selection, in: catalog.models), label: label,
             level: level, server: catalog.server, local: local, leadModel: isLead)
         let refusal = row?.refusal.flatMap { $0.stands(at: now) ? $0 : nil }
         return PeerCandidate(
             title: word, word: word, detail: pieces.joined(separator: " · "), chip: chip,
-            takesCalls: catalog.takesCalls, refusal: refusal)
+            takesCalls: catalog.takesCalls, refusal: refusal, leadDoor: onLeadDoor)
     }
 }
 

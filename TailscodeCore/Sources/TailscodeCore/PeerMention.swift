@@ -39,11 +39,16 @@ public struct PeerCandidate: Sendable, Hashable {
     public var recent: Int?
     /// How the chat stands, for a row that is one; nil for a model.
     public var standing: PeerChatStanding?
+    /// Whether the model runs through the door this chat already runs. The same name through
+    /// another door is another account's bill, so the chat's own door is what a bare name means
+    /// before any other row that spells it as well.
+    public var leadDoor: Bool
     var keys: PeerMatchKeys
 
     public init(
         slot: Int? = nil, title: String, word: String, detail: String, chip: PeerChip, takesCalls: Bool,
-        refusal: ModelRefusal? = nil, recent: Int? = nil, standing: PeerChatStanding? = nil
+        refusal: ModelRefusal? = nil, recent: Int? = nil, standing: PeerChatStanding? = nil,
+        leadDoor: Bool = false
     ) {
         self.standing = standing
         self.slot = slot
@@ -54,6 +59,7 @@ public struct PeerCandidate: Sendable, Hashable {
         self.takesCalls = takesCalls
         self.refusal = refusal
         self.recent = recent
+        self.leadDoor = leadDoor
         keys = PeerMatchKeys(title: title, word: word)
     }
 
@@ -83,14 +89,20 @@ public struct PeerCandidate: Sendable, Hashable {
 }
 
 /// A candidate's title and word lowered once, so a keystroke matches bytes instead of lowering
-/// every name again. A pure function of the two, so it takes no part in equality.
+/// every name again, with a hyphen read as the space it is in another door's spelling of the
+/// same name — "GLM-5.3" and "GLM 5.3" are one model two doors spell differently, and the
+/// letters a person types must find their own model whichever door spelled it. A pure function
+/// of the two, so it takes no part in equality.
 struct PeerMatchKeys: Sendable, Hashable {
     let title: FuzzyKey
     let word: FuzzyKey?
 
     init(title: String, word: String) {
-        self.title = FuzzyKey(title)
-        self.word = word == title ? nil : FuzzyKey(word)
+        let even = { (text: String) in text.replacingOccurrences(of: "-", with: " ") }
+        let evenTitle = even(title)
+        let evenWord = even(word)
+        self.title = FuzzyKey(evenTitle)
+        self.word = evenWord == evenTitle ? nil : FuzzyKey(evenWord)
     }
 
     static func == (_: PeerMatchKeys, _: PeerMatchKeys) -> Bool { true }
@@ -168,13 +180,17 @@ public struct PeerMentionAnswer: Sendable, Hashable {
 }
 
 /// How `@` finds a model (docs/model-swarm.md §3.1). Letters match a slot's name or a model's word
-/// at the start of a word, never mid-word, in `FuzzyRank`'s order; the Models section exists only
-/// while they match a model, so `@MainActor` still finds only files.
+/// at the start of a word, never mid-word, in `FuzzyRank`'s order, with a hyphen read as a space
+/// on either side; the Models section exists only while they match a model, so `@MainActor`
+/// still finds only files.
 ///
 /// The order: party slots, then models that will run before ones whose provider refused them
-/// lately, then how well the letters fit, then the ones sent lately, then the catalog's own order
-/// with the lead's server first. One model offered by several servers is one row, on the server
-/// that ranks best; the chip's Runs on menu moves it.
+/// lately, then the model this chat already runs and every other row through the same door —
+/// the same name through another door is another account's bill, so a bare name means the model
+/// in hand before any other door that spells it as well — then how well the letters fit, then
+/// the ones sent lately, then the catalog's own order with the lead's server first. One model
+/// offered by several servers is one row, on the server that ranks best; the chip's Runs on
+/// menu moves it.
 public enum PeerMention {
     public static let modelLimit = 4
     public static let chatLimit = 4
@@ -234,7 +250,7 @@ public enum PeerMention {
         guard letters.first?.isLetter == true || letters.first?.isNumber == true, !letters.contains("/") else {
             return .empty
         }
-        let needle = FuzzyKey(letters)
+        let needle = FuzzyKey(letters.replacingOccurrences(of: "-", with: " "))
         var found: [(index: Int, tier: FuzzyTier, byWord: Bool)] = []
         for index in candidates.indices {
             guard let hit = tier(needle, candidates[index]) else { continue }
@@ -272,13 +288,19 @@ public enum PeerMention {
         return PeerMentionAnswer(party: [], models: Array(recent), leadCannotLead: false)
     }
 
-    /// Whether one found candidate goes before another.
+    /// Whether one found candidate goes before another. After the party and the rows that will
+    /// run, the chat's own model leads, then any row through the door the chat already runs: a
+    /// bare name means the model in hand, and the same name through another door is another
+    /// account's bill — a pick made off a name alone must never move the work onto a door nobody
+    /// chose. How well the letters fit comes only after those are settled.
     private static func precedes(
         _ left: PeerCandidate, _ leftTier: FuzzyTier, _ leftOrder: Int,
         _ right: PeerCandidate, _ rightTier: FuzzyTier, _ rightOrder: Int
     ) -> Bool {
         if (left.slot != nil) != (right.slot != nil) { return left.slot != nil }
         if left.ready != right.ready { return left.ready }
+        if left.chip.leadModel != right.chip.leadModel { return left.chip.leadModel }
+        if left.leadDoor != right.leadDoor { return left.leadDoor }
         if leftTier != rightTier { return leftTier < rightTier }
         let leftRecent = left.recent ?? Int.max
         let rightRecent = right.recent ?? Int.max

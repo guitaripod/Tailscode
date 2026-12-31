@@ -87,7 +87,7 @@ The `@` list gains two sections. Files keep everything they have today.
 - **Letters** open:
   1. **Models**: up to four rows.
   2. **Files**: as today.
-- **How a model matches:** letters match a slot's name or a model's badge word (`ModelBadge.word`) at the start of a word, never mid-word, ranked with `FuzzyRank`'s five tiers. Slots come first, then every ready model on every server this device holds, in the same fold the chooser uses (`docs/model-switcher.md` §7).
+- **How a model matches:** letters match a slot's name or a model's badge word (`ModelBadge.word`) at the start of a word, never mid-word, ranked with `FuzzyRank`'s five tiers, with a hyphen read as a space on either side ("GLM-5.3" answers "glm 5.3"). Slots come first, then every ready model on every server this device holds — then, before the letters' own fit, the model the chat already runs and every other row through the door it already runs: a bare name means the model in hand, never another door that spells the same name through a different bill (`docs/model-switcher.md` §7).
 - **The Models section appears only while letters match a model.** `@MainActor` still finds nothing, and `@Assets` still finds the folder.
 - **A row** is its maker's creature, the title (the slot's name or the model's word), and a second line of model, door, agent and machine. A slot row says `slot n` at its trailing edge. The same model through two doors is two rows, because they are two accounts (as in the party).
 - **A server whose bridge cannot take calls** (it lacks the `peers` feature) keeps its rows, dimmed, with the second line "arch's server needs 1.72 to take calls". Choosing one does nothing but shake.

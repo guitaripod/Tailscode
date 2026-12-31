@@ -179,4 +179,25 @@ private func fleet(refused: Bool = true) -> [PeerServerCatalog] {
         #expect(build < .milliseconds(40) * Bench.hostScale, "build \(build)")
         #expect(worst < .milliseconds(4) * Bench.hostScale, "keystroke \(worst)")
     }
+
+    @Test func theChatOwnsItsNameAndDoorBeforeAnotherRowSpellItWell() {
+        let own = agentModel("openrouter/z-ai/glm-5.3", "GLM 5.3", agent: "omp")
+        let cloud = agentModel("ollama-cloud/glm-5.3", "GLM-5.3", agent: "omp")
+        let elsewhereOpen = agentModel("openrouter/z-ai/glm-5.3", "openrouter/GLM-5.3")
+        let elsewhereCloud = agentModel("ollama-cloud/glm-5.3", "ollama-cloud/GLM-5.3")
+        let open54 = agentModel("openrouter/z-ai/glm-5.4", "GLM 5.4", agent: "omp")
+        let cloud54 = agentModel("ollama-cloud/glm-5.4", "GLM-5.4", agent: "omp")
+        let chatServer = PeerServerRef(id: "chat-server", name: "arch")
+        let catalog = PeerServerCatalog(
+            server: chatServer,
+            models: [elsewhereCloud, elsewhereOpen, cloud, own, open54, cloud54],
+            takesCalls: true)
+        let lead = ModelSelection(providerID: "omp", modelID: "openrouter/z-ai/glm-5.3")
+        let list = PeerCandidates.list(party: [], servers: [catalog], lead: lead, recents: [:], now: heard)
+        let hyphen = PeerMention.answer("glm-5.3", in: list).models
+        #expect(hyphen.first?.candidate.chip.model == own.selection.rawValue, "the name typed finds the door the chat runs: \(hyphen.map(\.candidate.chip.model))")
+        #expect(hyphen.contains { $0.candidate.chip.model == cloud.selection.rawValue }, "the other door's row is still offered")
+        let next = PeerMention.answer("glm-5.4", in: list).models
+        #expect(next.first?.candidate.chip.model == open54.selection.rawValue, "the chat's door wins the next model too: \(next.map(\.candidate.chip.model))")
+    }
 }
