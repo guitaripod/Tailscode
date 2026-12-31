@@ -22,6 +22,10 @@ final class CloudBalanceViewController: CloudPageViewController {
     private var salesTrouble: String?
     private var loading: Task<Void, Never>?
     private var buying: CloudPlans.Pack?
+    private var lastLeft: Int?
+    private var counting: CloudCountUp?
+    private var countLabel: UILabel?
+    private var renderCount: (@MainActor (Int) -> Void)?
 
     private let body = UIStackView()
     private lazy var status = label(nil, .panelFootnote, Theme.Color.secondaryLabel)
@@ -32,6 +36,8 @@ final class CloudBalanceViewController: CloudPageViewController {
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    isolated deinit { counting?.stop() }
 
     static func present(over presenter: UIViewController, waiting: Waiting? = nil) {
         CloudBalanceViewController(waiting: waiting).rise(over: presenter)
@@ -83,8 +89,19 @@ final class CloudBalanceViewController: CloudPageViewController {
     }
 
     private func write() {
+        renderCount = nil
         body.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        guard let standing = CloudDesk.shared.told else { return add(unknown) }
+        guard let standing = CloudDesk.shared.told else {
+            counting?.stop()
+            counting = nil
+            lastLeft = nil
+            return add(unknown)
+        }
+        let left = standing.left
+        if let counting, counting.to != left {
+            counting.stop()
+            self.counting = nil
+        }
         if let waiting, standing.left < waiting.needs {
             if let free = waiting.free, standing.maxFree {
                 add(freeWay(free), gap: 20)
@@ -101,6 +118,8 @@ final class CloudBalanceViewController: CloudPageViewController {
         add(small(CloudWords.balanceFoot), gap: Theme.Spacing.s)
         if standing.packs { add(small(CloudWords.refundNote)) }
         add(agreement(standing), before: 20)
+        if let before = lastLeft, left > before { climb(from: before, to: left) }
+        lastLeft = left
         setNeedsHeight()
     }
 
@@ -166,15 +185,14 @@ final class CloudBalanceViewController: CloudPageViewController {
 /// What is left.
 extension CloudBalanceViewController {
     private func balance(_ standing: CloudStanding) -> UIView {
-        let (whole, number) = CloudWords.balance(standing)
-        let words = NSMutableAttributedString(
-            string: whole, attributes: [.font: Theme.Ramp.font(.rowTitleStrong), .foregroundColor: Theme.Color.label])
-        let large = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(
-            for: .monospacedDigitSystemFont(ofSize: 42, weight: .bold), maximumPointSize: 72)
-        if let spot = whole.range(of: number) { words.addAttribute(.font, value: large, range: NSRange(spot, in: whole)) }
         let count = label(nil, .rowTitleStrong)
-        count.attributedText = words
-        count.accessibilityLabel = whole
+        count.attributedText = countWords(standing, value: standing.left)
+        count.accessibilityLabel = CloudWords.balance(standing).words
+        countLabel = count
+        renderCount = { [weak self] value in
+            guard let self else { return }
+            self.countLabel?.attributedText = self.countWords(standing, value: value)
+        }
 
         var parts: [UIView] = [count]
         if let plan = standing.plan, plan.cap > 0 {
@@ -193,6 +211,50 @@ extension CloudBalanceViewController {
         card.setCustomSpacing(standing.plan == nil ? 2 : 10, after: count)
         if parts.count > 1, standing.plan != nil { card.setCustomSpacing(10, after: parts[1]) }
         return card
+    }
+
+    /// The big number with `value` written into it, the number in its own font.
+    private func countWords(_ standing: CloudStanding, value: Int) -> NSAttributedString {
+        let (whole, number) = CloudWords.balance(standing)
+        guard let spot = whole.range(of: number) else {
+            return NSAttributedString(
+                string: whole,
+                attributes: [.font: Theme.Ramp.font(.rowTitleStrong), .foregroundColor: Theme.Color.label])
+        }
+        let shown = whole.replacingCharacters(in: spot, with: "\(value)")
+        let words = NSMutableAttributedString(
+            string: shown,
+            attributes: [.font: Theme.Ramp.font(.rowTitleStrong), .foregroundColor: Theme.Color.label])
+        let large = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(
+            for: .monospacedDigitSystemFont(ofSize: 42, weight: .bold), maximumPointSize: 72)
+        words.addAttribute(
+            .font, value: large,
+            range: NSRange(
+                location: whole.distance(from: whole.startIndex, to: spot.lowerBound), length: "\(value)".utf16.count))
+        return words
+    }
+
+    /// The number climbs from what was there to what is there, once, with a small swell.
+    private func climb(from before: Int, to left: Int) {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        counting?.stop()
+        let climb = CloudCountUp(from: before, to: left) { [weak self] value, _ in
+            self?.renderCount?(value)
+        }
+        counting = climb
+        climb.run()
+        guard let countLabel else { return }
+        countLabel.transform = CGAffineTransform(scaleX: 1, y: 1)
+        UIView.animateKeyframes(
+            withDuration: 0.62, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]
+        ) {
+            UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.28) {
+                countLabel.transform = CGAffineTransform(scaleX: 1.13, y: 1.13)
+            }
+            UIView.addKeyframe(withRelativeStartTime: 0.28, relativeDuration: 0.72) {
+                countLabel.transform = .identity
+            }
+        }
     }
 
     private func row(_ row: CloudWords.Row) -> UIView {

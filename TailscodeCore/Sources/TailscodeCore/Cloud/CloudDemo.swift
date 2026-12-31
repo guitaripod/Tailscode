@@ -90,4 +90,12 @@ extension CloudStanding {
         spent.bought = min(bought, spent.balance)
         return spent
     }
+
+    /// The same person after `count` pictures were bought: they are bought ones, spent last.
+    public func added(_ count: Int) -> CloudStanding {
+        var gained = self
+        gained.balance += count
+        gained.bought += count
+        return gained
+    }
 }

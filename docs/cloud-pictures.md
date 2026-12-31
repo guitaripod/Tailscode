@@ -105,7 +105,7 @@ Somebody with a computer and the cloud never has to choose one of them for good.
 
 ### 7. What is left
 
-One page of the app's own (`CloudBalanceViewController`, `CloudBalanceSheet` on the Mac), because MidgarKit's has no place for a plan's share beside what was bought: how many, how many of them are Pro's and when the next 20 come, how many are bought, the three packs. Without Pro it has one more row, *Pro includes 20 a month*, which opens Pro. It opens from the pill, from Settings, and by itself only from a Generate that cannot be paid.
+One page of the app's own (`CloudBalanceViewController`, `CloudBalanceSheet` on the Mac), because MidgarKit's has no place for a plan's share beside what was bought: how many, how many of them are Pro's and when the next 20 come, how many are bought, the three packs. Without Pro it has one more row, *Pro includes 20 a month*, which opens Pro. It opens from the pill, from Settings, and by itself only from a Generate that cannot be paid. A pack that is credited grows the balance at once and the number climbs to its new place with a small swell, while the server is asked again to put it right; Reduce Motion gets the answer at once.
 
 ### 8. Pro
 

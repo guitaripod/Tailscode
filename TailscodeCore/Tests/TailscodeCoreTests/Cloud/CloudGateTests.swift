@@ -84,6 +84,12 @@ struct CloudGateTests {
         #expect(CloudWords.again(inMax: 0) == CloudWords.tryMax && CloudWords.again(inMax: 5).contains("5"))
     }
 
+    @Test("A bought pack adds to the balance as bought ones, never as gifts")
+    func bought() {
+        let after = CloudStanding(balance: 44).added(10)
+        #expect(after.left == 54 && after.bought == 10 && after.given == 44)
+    }
+
     @Test("The balance page names every source in the order it is spent, and says when more comes")
     func rows() {
         let day = now.addingTimeInterval(86_400 * 3)

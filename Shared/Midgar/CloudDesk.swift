@@ -289,10 +289,13 @@ extension CloudDesk {
         }
     }
 
-    /// What came of a purchase, with the balance asked for again where it is in there by now.
+    /// What came of a purchase. The balance grows at once by what was bought, and the server is asked again
+    /// to put it right.
     private func read(_ result: MidgarCreditsPurchaseResult, _ pack: CloudPlans.Pack) -> Purchase {
         switch result {
         case .credited(_, let added, _):
+            standing = standing?.added(added)
+            tell()
             look(force: true)
             return .added(added)
         case .creditPending: return .coming(pack.pictures)

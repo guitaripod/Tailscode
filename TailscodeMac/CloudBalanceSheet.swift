@@ -243,7 +243,7 @@ extension CloudBalanceSheet {
     private func climb(from before: Int, to left: Int) {
         guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         counting?.stop()
-        let climb = CloudCountUp(from: before, to: left) { [weak self] value, share in
+        let climb = CloudCountUp(from: before, to: left, host: column) { [weak self] value, share in
             self?.renderCount?(value, share)
         }
         counting = climb
