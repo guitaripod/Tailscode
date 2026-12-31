@@ -21,7 +21,10 @@ final class ChatViewController: UIViewController {
     var effortRail: EffortRailPresenter?
     let commandPalette = ChatSpares.takePalette()
     lazy var terminalReveal = TerminalReveal(chat: self)
-    lazy var studioReveal = StudioReveal(chat: self)
+    lazy var studioReveal = StudioReveal(presenter: self) { [weak self] in
+        guard let self else { return false }
+        return navigationController?.topViewController === self
+    }
     /// Whether the list over the box is meant to be up, whatever its fade is doing.
     var paletteWanted = false
     /// What the conversation recedes behind while the box is lifted over it. A press on it lets

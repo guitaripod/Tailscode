@@ -1,24 +1,27 @@
 import TailscodeCore
 import UIKit
 
-/// The way between a chat and the Studio: a finger in from the trailing screen edge (the right
-/// edge in a left-to-right language) slides the Studio over the chat, which falls back out of
+/// The way between a screen and the Studio: a finger in from the trailing screen edge (the right
+/// edge in a left-to-right language) slides the Studio over the screen, which falls back out of
 /// focus behind it, and a swipe the other way on the Studio, or its close button, slides it
 /// back off. The motion and the feel are `DepthSlide`'s; this is where it rides on a
-/// presentation, the Studio's own `StudioNavigationController` standing over the chat instead
-/// of a push on its navigation stack, so Done and the swipe both go back to the conversation
-/// exactly as they stood.
+/// presentation, the Studio's own `StudioNavigationController` standing over the screen instead
+/// of a push on its navigation stack, so Done and the swipe both go back to what was there
+/// exactly as it stood. A chat and Home both come in through here; `atRest` says when the edge
+/// is the Studio's on a screen that is alone in front, with nothing over it.
 ///
 /// The Studio is a place the person opens freely, so unlike the terminal there is no gate and
 /// no setting: the edge is always the Studio's.
 @MainActor
 final class StudioReveal: NSObject {
-    private weak var chat: ChatViewController?
+    private weak var presenter: UIViewController?
     private weak var studio: StudioNavigationController?
+    private let atRest: @MainActor () -> Bool
     private lazy var slide = DepthSlide(route: self)
 
-    init(chat: ChatViewController) {
-        self.chat = chat
+    init(presenter: UIViewController, atRest: @escaping @MainActor () -> Bool) {
+        self.presenter = presenter
+        self.atRest = atRest
         super.init()
     }
 
@@ -36,22 +39,22 @@ final class StudioReveal: NSObject {
 
     /// The Studio this presented has come on screen: its swipe back slides it off from here.
     private func studioAppeared(_ screen: StudioNavigationController) {
-        guard screen === studio, screen.presentingViewController === chat,
+        guard screen === studio, screen.presentingViewController === presenter,
             screen.presentedViewController == nil, screen.view.window != nil
         else { return }
         slide.pageAppeared(screen.view)
     }
 
     private func canCover() -> Bool {
-        guard let chat, chat.navigationController?.topViewController === chat,
-            chat.view.window != nil, chat.presentedViewController == nil,
-            StudioNavigationController.standing(in: chat) == nil, !slide.isBusy
+        guard let presenter, atRest(), presenter.view.window != nil,
+            presenter.presentedViewController == nil,
+            StudioNavigationController.standing(in: presenter) == nil, !slide.isBusy
         else { return false }
         return true
     }
 
     private func canUncover() -> Bool {
-        guard let studio, studio.presentingViewController === chat,
+        guard let studio, studio.presentingViewController === presenter,
             studio.presentedViewController == nil, !studio.isBeingDismissed,
             studio.view.window != nil, !slide.isBusy
         else { return false }
@@ -66,7 +69,7 @@ final class StudioReveal: NSObject {
             slide.stage(.cover, at: progress, ending: ending)
         }
 
-        /// The same for the way back from the Studio to the chat.
+        /// The same for the way back from the Studio to the screen under it.
         func stageClose(at progress: CGFloat, ending: String? = nil) {
             slide.stage(.uncover, at: progress, ending: ending)
         }
@@ -79,11 +82,11 @@ extension StudioReveal: DepthSlideRoute {
     func slideMayCover(_ slide: DepthSlide) -> Bool { canCover() }
 
     func slideCover(_ slide: DepthSlide, byFinger: Bool) -> Bool {
-        guard let chat, canCover() else { return false }
+        guard let presenter, canCover() else { return false }
         let screen = StudioNavigationController(lane: StudioDoorLight.now.lane)
         screen.transitioningDelegate = self
         studio = screen
-        chat.present(screen, animated: true)
+        presenter.present(screen, animated: true)
         return true
     }
 
@@ -93,7 +96,7 @@ extension StudioReveal: DepthSlideRoute {
         studio?.dismiss(animated: true)
     }
 
-    func slideGround(_ slide: DepthSlide) -> UIView? { chat?.view }
+    func slideGround(_ slide: DepthSlide) -> UIView? { presenter?.view }
 
     func slidePageColor(_ slide: DepthSlide) -> UIColor {
         studio?.view.backgroundColor ?? .black

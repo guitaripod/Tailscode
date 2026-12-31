@@ -123,8 +123,19 @@ final class HomeViewController: UIViewController {
     var isUnderColosseum = false
     /// Whether nobody can see it for something that stands over it.
     var isCovered: Bool { isUnderSettings || isUnderColosseum }
-    /// The Colosseum's way in from Home's trailing edge, while the window holds one stack.
-    private lazy var colosseumGate = ColosseumGate(home: self)
+
+    /// Home alone in front: the root of a window that holds one stack, nothing over it or on its
+    /// way, and the sidebar shut. Only then is the trailing edge the Studio's.
+    var isHomeAtRest: Bool {
+        guard let workspace = splitViewController as? WorkspaceSplitViewController, !workspace.isShowingColumns,
+            workspace.presentedViewController == nil, let stack = navigationController, stack.viewControllers.first === self,
+            stack.topViewController === self, stack.transitionCoordinator == nil, phoneSidebar?.sidebar.headsOpen != true,
+            workspace.view.window?.windowScene?.activationState == .foregroundActive
+        else { return false }
+        return true
+    }
+    /// The Studio's way in from Home's trailing edge, while the window holds one stack.
+    lazy var studioReveal = StudioReveal(presenter: self) { [weak self] in self?.isHomeAtRest ?? false }
     /// What each card was last drawn from. A diffable identity says which card a row *is*, never
     /// whether anything on it moved, so reconfiguring everything that survived a diff redrew the
     /// whole board on a tick that changed one word.
@@ -231,7 +242,7 @@ final class HomeViewController: UIViewController {
         configureCollectionView()
         configureDataSource()
         configureComposer()
-        colosseumGate.install()
+        studioReveal.install(in: view)
         bind()
         seedCachedQuotas()
         applySnapshot()

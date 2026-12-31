@@ -71,12 +71,6 @@ enum AgentsPresenter {
         return present(made ?? ColosseumViewController(door: ColosseumDoor(source, in: presenter.view.window)), over: chain.last)
     }
 
-    /// Opens it for a finger that draws it out of the screen's edge.
-    static func draw(from presenter: UIViewController, edge: CGRect) -> ColosseumViewController? {
-        let chain = presented(from: presenter)
-        return shown(in: chain) == nil ? present(ColosseumViewController(door: ColosseumDoor(edge: edge)), over: chain.last) : nil
-    }
-
     static func toggle(from presenter: UIViewController) {
         guard let standing = shown(in: presented(from: presenter)), !standing.passage.isLeaving else {
             present(from: presenter)

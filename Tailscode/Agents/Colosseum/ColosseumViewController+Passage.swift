@@ -47,16 +47,6 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
         }
     }
 
-    /// Drawn out of the screen's edge by a finger, as far as `openness`.
-    func draw(out openness: Double, of edge: CGRect) {
-        if !passage.isHeld {
-            passage.isHeld = true
-            passage.hasEntered = true
-            post(covered: true)
-        }
-        world.hold(openness, from: edge)
-    }
-
     /// A finger lets go of it: it goes home, or on to being all there is.
     func letGo(leaving: Bool, speed: Double, flung: CGPoint = .zero) {
         guard passage.isHeld else { return }
