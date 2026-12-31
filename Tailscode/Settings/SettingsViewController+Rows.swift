@@ -56,10 +56,6 @@ extension SettingsViewController {
             [weak self] cell, _, item in
             self?.configure(cell, item)
         }
-        let betaSwitchCell = UICollectionView.CellRegistration<SettingsBetaSwitchCell, Item> {
-            [weak self] cell, _, item in
-            self?.configure(cell, item)
-        }
         let resultCell = UICollectionView.CellRegistration<SurfaceListCell, Item> {
             [weak self] cell, indexPath, item in
             guard let self, case .results(let page)? = self.section(at: indexPath) else { return }
@@ -99,9 +95,6 @@ extension SettingsViewController {
             case .bugBoardCard:
                 return collectionView.dequeueConfiguredReusableCell(
                     using: boardCell, for: indexPath, item: item)
-            case .toggle(.terminalReveal):
-                return collectionView.dequeueConfiguredReusableCell(
-                    using: betaSwitchCell, for: indexPath, item: item)
             case .toggle:
                 return collectionView.dequeueConfiguredReusableCell(
                     using: switchCell, for: indexPath, item: item)
@@ -154,7 +147,7 @@ extension SettingsViewController {
     private func hasFooter(_ section: Section) -> Bool {
         switch section {
         case .servers, .discovery, .permission, .finished, .needsYou, .studio, .desk, .muted, .usageAlerts,
-            .liveActivities, .push, .testNotice, .composer, .dictation, .agentSteps, .answers, .resume, .terminal, .density,
+            .liveActivities, .push, .testNotice, .composer, .dictation, .agentSteps, .answers, .resume, .density,
             .report, .legal, .usageMeters:
             return true
         case .midgar, .alerts, .network, .experience, .accounts, .pro, .support, .addServer, .demo,
@@ -251,8 +244,6 @@ extension SettingsViewController {
             return "\(ResponseStatsSetting.explanation) \(LinkEmbedsSetting.explanation) \(MoneySetting.explanation)"
         case .resume:
             return AutoResumeSetting.explanation
-        case .terminal:
-            return TerminalRevealSetting.explanation
         case .density:
             return ChatDensitySetting.explanation
         case .report:
@@ -291,7 +282,7 @@ extension SettingsViewController {
 
     func configure(_ cell: UICollectionViewListCell, _ item: Item) {
         var content = quiet(.cell())
-        if !(cell is SettingsSwitchCell), !(cell is SettingsBetaSwitchCell) { cell.accessories = [] }
+        if !(cell is SettingsSwitchCell) { cell.accessories = [] }
         cell.accessibilityLabel = nil
         (cell as? SurfaceListCell)?.washesSelection = splitSettings != nil && Self.opensScreen(item)
         let secondary = Theme.Color.secondaryLabel
@@ -443,11 +434,6 @@ extension SettingsViewController {
                 toggle.set(isOn)
                 Theme.Haptics.tap()
                 self?.toggleDidChange(toggle)
-            }
-            if let beta = cell as? SettingsBetaSwitchCell {
-                beta.show(title: toggle.title, isOn: toggle.isOn, onChange: change)
-                cell.contentConfiguration = nil
-                return
             }
             content.text = toggle.title
             (cell as? SettingsSwitchCell)?.show(title: toggle.title, isOn: toggle.isOn, onChange: change)

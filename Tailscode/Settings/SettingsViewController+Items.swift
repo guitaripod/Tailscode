@@ -68,7 +68,7 @@ extension SettingsViewController {
         case summary, permission, finished, needsYou, studio, desk, muted, usageAlerts, liveActivities, push
         case usageMeters
         case testNotice
-        case composer, dictation, agentSteps, answers, resume, terminal
+        case composer, dictation, agentSteps, answers, resume
         case theme, density, chatList
         case logs, report
         case version, feedback, legal
@@ -85,7 +85,6 @@ extension SettingsViewController {
             case .usageAlerts: return String(localized: "Usage")
             case .usageMeters: return String(localized: "Usage meters")
             case .chatList: return ChatListSettingsWords.groupTitle
-            case .terminal: return String(localized: "Terminal")
             case .results(let page): return page.title
             default: return nil
             }
@@ -102,7 +101,6 @@ extension SettingsViewController {
         case notifyApprovals, notifyStudio, notifyUsage, notifyRunningLow, serverPush
         case liveActivities
         case quietAtDesk
-        case terminalReveal
         case usageMeterMuted
 
         var title: String {
@@ -125,7 +123,6 @@ extension SettingsViewController {
             case .serverPush: return String(localized: "Push from servers")
             case .liveActivities: return String(localized: "Live Activities")
             case .quietAtDesk: return NoticeRulesWords.quietAtDeskTitle
-            case .terminalReveal: return TerminalRevealSetting.title
             case .usageMeterMuted: return String(localized: "Muted colors")
             }
         }
@@ -168,8 +165,6 @@ extension SettingsViewController {
             case .quietAtDesk:
                 return "\(NoticeRulesWords.quietAtDeskSubtitle) \(NoticeRulesWords.deskGroupDescription) "
                     + Localized.text("desk computer mac pc desktop away idle presence quiet phone")
-            case .terminalReveal:
-                return "\(BetaFeature.terminalReveal.card.lead) \(BetaFeature.terminalReveal.card.title)"
             case .usageMeterMuted:
                 return String(localized: "The meters walk at a fraction of their colour, so a board read all day does not glare")
             }
@@ -195,7 +190,6 @@ extension SettingsViewController {
             case .serverPush: return AppPreferences.pushAlertsEnabled
             case .liveActivities: return AppPreferences.liveActivitiesEnabled
             case .quietAtDesk: return AppPreferences.noticeRules.quietAtDesk
-            case .terminalReveal: return TerminalRevealSetting.isEnabled
             case .usageMeterMuted: return QuotaBoardStore.current.calmColors
             }
         }
@@ -236,8 +230,6 @@ extension SettingsViewController {
                 var rules = AppPreferences.noticeRules
                 rules.quietAtDesk = value
                 AppPreferences.noticeRules = rules
-            case .terminalReveal:
-                TerminalRevealSetting.setEnabled(value)
             case .usageMeterMuted:
                 QuotaBoardStore.update { $0.calmColors = value }
                 WidgetCenter.shared.reloadTimelines(ofKind: UsageWidgetStore.kind)

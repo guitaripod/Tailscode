@@ -49,7 +49,8 @@ extension DepthSlideRoute {
 /// button, plays the same frames backwards.
 ///
 /// It owns the gestures, the frames and the feel; a `DepthSlideRoute` says when a slide may start
-/// and performs the push or presentation it rides on: a chat's terminal (`TerminalReveal`).
+/// and performs the push or presentation it rides on: the Studio from the trailing edge
+/// (StudioReveal) and, from the menu, a chat terminal (TerminalReveal).
 @MainActor
 final class DepthSlide: NSObject {
     enum Way { case cover, uncover }

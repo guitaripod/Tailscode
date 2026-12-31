@@ -10,18 +10,6 @@ extension ChatViewController {
         viewModel.backend is any TerminalHostingBackend
     }
 
-    func configureTerminalReveal() {
-        if TerminalRevealSetting.isEnabled {
-            terminalReveal.install(in: view)
-        } else {
-            terminalReveal.uninstall()
-        }
-    }
-
-    @objc func terminalRevealSettingChanged() {
-        configureTerminalReveal()
-    }
-
     /// The shell on this chat's machine, in this chat's folder.
     func terminalScreen() -> TerminalViewController {
         let session = TerminalDesk.session(
@@ -37,12 +25,7 @@ extension ChatViewController {
     /// like any other screen.
     func presentTerminal() {
         guard SteerGate.steer(from: self, { [weak self] in self?.presentTerminal() }) else { return }
-        if TerminalRevealSetting.isEnabled {
-            terminalReveal.open()
-        } else {
-            Theme.Haptics.tap()
-            navigationController?.pushViewController(terminalScreen(), animated: true)
-        }
+        terminalReveal.open()
     }
 
     #if DEBUG

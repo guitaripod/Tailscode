@@ -2,11 +2,11 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// The way between a chat and its terminal: a finger in from the trailing screen edge (the right
-/// edge in a left-to-right language) slides the terminal over the chat, which falls back out of
-/// focus behind it, and a swipe the other way on the terminal, or its back button, slides it back
-/// off. The motion and the feel are `DepthSlide`'s; this is where it rides on the chat's navigation
-/// stack.
+/// The way between a chat and its terminal from the menu: the same DepthSlide the Studio
+/// uses from the trailing edge, played by its spring alone, sliding the terminal over the
+/// chat, which falls back out of focus behind it, and back off on a swipe the other way
+/// or its back button. The edge itself belongs to the Studio (StudioReveal); this is
+/// where the slide rides on the chat navigation stack.
 ///
 /// The navigation controller's delegate is borrowed only while the terminal this pushed is on top
 /// or one of its transitions runs (`TerminalRevealRelay`), and handed back the moment any other
@@ -29,20 +29,10 @@ final class TerminalReveal: NSObject {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    func install(in view: UIView) {
-        slide.installEntry(on: view)
-    }
-
-    func uninstall() {
-        guard !slide.isBusy else { return }
-        slide.removeEntry()
-        if chat?.navigationController?.topViewController !== terminal { handBack() }
-    }
-
     /// The terminal this pushed has come on screen: its swipe back and its back button slide it
     /// off from here.
     func terminalAppeared(_ screen: TerminalViewController) {
-        guard screen === terminal, TerminalRevealSetting.isEnabled,
+        guard screen === terminal,
             let navigation = screen.navigationController, navigation.topViewController === screen
         else { return }
         slide.pageAppeared(screen.view)
@@ -60,7 +50,7 @@ final class TerminalReveal: NSObject {
 
     private func canReveal(in navigation: UINavigationController) -> Bool {
         guard let chat else { return false }
-        return TerminalRevealSetting.isEnabled && chat.offersTerminal
+        return chat.offersTerminal
             && navigation.topViewController === chat
             && navigation.transitionCoordinator == nil
             && navigation.view.window != nil && chat.presentedViewController == nil
@@ -70,8 +60,7 @@ final class TerminalReveal: NSObject {
     private func canConceal(in navigation: UINavigationController) -> Bool {
         guard let chat, let terminal else { return false }
         let stack = navigation.viewControllers
-        return TerminalRevealSetting.isEnabled
-            && stack.last === terminal && stack.dropLast().last === chat
+        return stack.last === terminal && stack.dropLast().last === chat
             && navigation.transitionCoordinator == nil
             && terminal.presentedViewController == nil && terminal.view.window != nil
             && !slide.isBusy
@@ -101,7 +90,7 @@ final class TerminalReveal: NSObject {
         for operation: UINavigationController.Operation, from: UIViewController, to: UIViewController,
         in navigation: UINavigationController
     ) -> (any UIViewControllerAnimatedTransitioning)? {
-        guard TerminalRevealSetting.isEnabled, let chat, let terminal else { return nil }
+        guard let chat, let terminal else { return nil }
         if operation == .push, from === chat, to === terminal {
             return slide.animation(for: .cover)
         }
