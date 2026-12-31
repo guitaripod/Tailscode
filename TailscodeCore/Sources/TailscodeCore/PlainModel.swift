@@ -101,7 +101,7 @@ public enum PlainModel {
         let body: [String: Any] = [
             "model": model, "stream": false, "temperature": 0.1, "max_tokens": 40,
             "chat_template_kwargs": ["enable_thinking": false],
-            "reasoning_effort": "none",
+            "reasoning_effort": "low",
             "messages": [
                 ["role": "system", "content": systemPrompt],
                 ["role": "user", "content": "Command: " + redact(raw) + "\nOne plain line:"],

@@ -498,7 +498,7 @@ public enum YourModelProving {
             "temperature": 0.3, "max_tokens": 120, "stream": true,
             "stream_options": ["include_usage": true],
             "chat_template_kwargs": ["enable_thinking": false],
-            "reasoning_effort": "none",
+            "reasoning_effort": "low",
         ]
         var request = URLRequest(url: url)
         request.httpMethod = "POST"

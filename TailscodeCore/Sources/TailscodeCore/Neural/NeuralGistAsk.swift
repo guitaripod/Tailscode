@@ -389,7 +389,7 @@ public struct NeuralGistAsk: Sendable, Equatable {
         let body: [String: Any] = [
             "model": model, "stream": false, "temperature": 0.2, "max_tokens": 600,
             "chat_template_kwargs": ["enable_thinking": false],
-            "reasoning_effort": "none",
+            "reasoning_effort": "low",
             "response_format": ["type": "json_object"],
             "messages": [
                 ["role": "system", "content": system],

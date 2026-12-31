@@ -206,7 +206,7 @@ struct NeuralGistTests {
     @Test func theAskTurnsThinkingOffForEveryServer() throws {
         let ask = try #require(G.ask(G.model(), answer: "All shipped."))
         let body = try #require(try JSONSerialization.jsonObject(with: ask.body(model: "qwen3.5:4b")) as? [String: Any])
-        #expect(body["reasoning_effort"] as? String == "none")
+        #expect(body["reasoning_effort"] as? String == "low")
         #expect((body["chat_template_kwargs"] as? [String: Bool])?["enable_thinking"] == false)
         #expect((body["response_format"] as? [String: String])?["type"] == "json_object")
     }
