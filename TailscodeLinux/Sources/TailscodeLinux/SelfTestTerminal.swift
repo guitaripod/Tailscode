@@ -4,6 +4,16 @@ import Foundation
 import TailscodeCore
 
 extension SelfTest {
+    /// Says how the terminal check went, and how many failures it adds.
+    static func reportTerminal() async -> Int {
+        if let problem = await checkTerminal() {
+            report("terminal: \(problem)")
+            return 1
+        }
+        report("terminal: a shell held by a server draws what is typed and what it answers")
+        return 0
+    }
+
     /// A shell a server holds is drawn here as it is typed into: the keys reach the server in
     /// order, the echo and the answer come back onto the screen, the caption says where the shell
     /// stands, and a split aimed at the terminal goes to the server that holds it. Answers what

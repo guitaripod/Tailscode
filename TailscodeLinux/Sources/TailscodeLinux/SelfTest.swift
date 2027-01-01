@@ -968,12 +968,7 @@ public enum SelfTest {
         let (entries, unreachable) = await ServerDirectory.shared.entries()
         report("list: \(entries.count) entries, \(unreachable.count) unreachable")
 
-        if let problem = await checkTerminal() {
-            report("terminal: \(problem)")
-            failures += 1
-        } else {
-            report("terminal: a shell held by a server draws what is typed and what it answers")
-        }
+        failures += await reportTerminal()
 
         if let warmed {
             do {

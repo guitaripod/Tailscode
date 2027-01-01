@@ -27,7 +27,7 @@ enum SetupShare {
     }
 }
 
-private final class SetupAddressItem: NSObject, UIActivityItemSource {
+private nonisolated final class SetupAddressItem: NSObject, UIActivityItemSource {
     private let address: URL
 
     init(address: URL) { self.address = address }
@@ -49,7 +49,7 @@ private final class SetupAddressItem: NSObject, UIActivityItemSource {
     }
 }
 
-private final class SetupMessageItem: NSObject, UIActivityItemSource {
+private nonisolated final class SetupMessageItem: NSObject, UIActivityItemSource {
     func activityViewControllerPlaceholderItem(_ sheet: UIActivityViewController) -> Any { SetupHandoff.message }
 
     func activityViewController(

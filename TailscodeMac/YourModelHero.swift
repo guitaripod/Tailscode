@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The head of the page: who writes, what that costs and where it runs, and the one button where something is
@@ -60,6 +61,7 @@ final class YourModelHeroView: FillingStack {
         glyph.layer?.removeAnimation(forKey: "breathe")
         guard on, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         let breath = CABasicAnimation(keyPath: "opacity")
+        breath.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         breath.fromValue = 1
         breath.toValue = 0.35
         breath.duration = 0.9
@@ -215,6 +217,7 @@ final class YourModelShowView: NSView {
         let start = CACurrentMediaTime()
         for (index, line) in lines.enumerated() {
             let light = CAKeyframeAnimation(keyPath: "opacity")
+            light.preferredFrameRateRange = MidgarFrameRate.drift.range()
             light.values = [0.3, 1, 0.3, 0.3]
             light.keyTimes = [0, 0.22, 0.6, 1]
             light.duration = 1.17
@@ -237,6 +240,7 @@ final class YourModelShowView: NSView {
             fade.values = [0.9, 0, 0, Self.rest]
             fade.keyTimes = [0, 0.5, 0.7, 1]
             let both = CAAnimationGroup()
+            both.preferredFrameRateRange = MidgarFrameRate.motion.range()
             both.animations = [fall, fade]
             both.duration = 0.9
             both.beginTime = start + Double(lines.count - 1 - index) * 0.03
@@ -245,12 +249,14 @@ final class YourModelShowView: NSView {
             line.layer?.add(both, forKey: "gather")
         }
         let rise = CASpringAnimation(keyPath: "transform.translation.y")
+        rise.preferredFrameRateRange = MidgarFrameRate.motion.range()
         rise.fromValue = 14
         rise.toValue = 0
         rise.damping = 16
         rise.stiffness = 220
         rise.duration = rise.settlingDuration
         let light = CABasicAnimation(keyPath: "opacity")
+        light.preferredFrameRateRange = MidgarFrameRate.motion.range()
         light.fromValue = 0
         light.toValue = 1
         light.duration = 0.3

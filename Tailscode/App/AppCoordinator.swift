@@ -579,7 +579,7 @@ final class AppCoordinator: NSObject {
         return nav.viewControllers.contains { $0 is ServerSetupViewController }
     }
 
-    private var showingMain = false
+    private(set) var showingMain = false
 
     /// Brings the root back in line with what this copy has saved. A launch can meet that data
     /// sealed and draw the welcome for a phone that never lost its servers, so the first moment
@@ -877,19 +877,6 @@ final class AppCoordinator: NSObject {
     var home: HomeViewController? { showingMain ? mainHome : nil }
     private weak var mainHome: HomeViewController?
 
-    /// What iPadOS keeps for this window when it puts it away: the conversation it was showing,
-    /// so a window the system brings back opens on that chat rather than on Home. Each window of
-    /// an iPad is its own place, and one showing a conversation is expected to be found showing it
-    /// again; the phone launches to Home by design and keeps nothing.
-    func restorationActivity() -> NSUserActivity? {
-        guard showingMain,
-            let workspace = window.rootViewController as? WorkspaceSplitViewController,
-            let id = workspace.openConversationID,
-            let url = SceneRouting.sessionURL(id)
-        else { return nil }
-        return SceneRouting.activity(for: url)
-    }
-
     /// Opens Settings at a given page, so anything that finds a broken setting
     /// can point at the page that fixes it rather than describing where it lives.
     func openSettings(page: SettingsViewController.Page?) {
@@ -1008,11 +995,5 @@ final class AppCoordinator: NSObject {
         nav.onCover = cover
         nav.presentationController?.delegate = self
         presenter.present(nav, animated: true)
-    }
-}
-
-extension AppCoordinator: UIAdaptivePresentationControllerDelegate {
-    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-        reconcileRoot()
     }
 }
