@@ -26,7 +26,7 @@ extension ColosseumViewController {
     /// Calls the raid's army on. False in any other room, where nobody would come.
     @discardableResult
     func rally() -> Bool {
-        guard style.room == .raid, passage.hasEntered, !passage.isLeaving else { return false }
+        guard seen == .raid, passage.hasEntered, !passage.isLeaving else { return false }
         Theme.Haptics.tap()
         world.rally()
         return true

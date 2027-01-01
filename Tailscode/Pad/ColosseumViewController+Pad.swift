@@ -2,7 +2,7 @@ import TailscodeCore
 import UIKit
 
 extension ColosseumViewController: PadHost {
-    var padContext: PadContext { PadArena.context(of: style.room) }
+    var padContext: PadContext { PadArena.context(of: seen) }
 
     var padHome: UIView? {
         guard let home = PadArena.home(of: world.controls) else { return nil }
@@ -10,7 +10,7 @@ extension ColosseumViewController: PadHost {
     }
 
     var padCan: Set<PadAction> {
-        var can = PadArena.can(in: style.room).union([.back])
+        var can = PadArena.can(in: seen).union([.back])
         if padAgent != nil { can.insert(.openChat) }
         if padDenial != nil { can.insert(.deny) }
         return can

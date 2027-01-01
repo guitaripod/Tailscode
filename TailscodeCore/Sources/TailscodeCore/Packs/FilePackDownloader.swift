@@ -5,16 +5,16 @@ import Foundation
 #endif
 
 /// Fetches a file over HTTP straight to disk, so nothing the size of a model is ever held in memory.
-struct SpeechDownloader: SpeechFetching {
+struct FilePackDownloader: FilePackFetching {
     func fetch(
         _ url: URL, to destination: URL, quietly: Bool, progress: @escaping @Sendable (Int64) -> Void
     ) async throws {
         guard FileManager.default.createFile(atPath: destination.path, contents: nil),
             let handle = try? FileHandle(forWritingTo: destination)
-        else { throw SpeechPackError.io("cannot write \(destination.lastPathComponent)") }
+        else { throw FilePackError.io("cannot write \(destination.lastPathComponent)") }
         defer { try? handle.close() }
-        let receiver = SpeechReceiver(handle: handle, progress: progress)
-        let task = (quietly ? SpeechLine.quiet : SpeechLine.asked).task(url, for: receiver)
+        let receiver = PackReceiver(handle: handle, progress: progress)
+        let task = (quietly ? PackLine.quiet : PackLine.asked).task(url, for: receiver)
         try await withTaskCancellationHandler {
             try await receiver.receive(task)
         } onCancel: {
@@ -26,18 +26,18 @@ struct SpeechDownloader: SpeechFetching {
 /// The two lines downloads come over, each one session that lives as long as the app. A session made for one transfer
 /// and let go when it ended took the Linux app down with it now and then: there its last reference can be dropped by
 /// the task's own work, and Foundation aborts on a session that is released while it is being taken apart.
-private final class SpeechLine: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-    static let quiet = SpeechLine(quietly: true)
-    static let asked = SpeechLine(quietly: false)
+private final class PackLine: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    static let quiet = PackLine(quietly: true)
+    static let asked = PackLine(quietly: false)
 
     private let quietly: Bool
     private let lock = NSLock()
-    private var receivers: [Int: SpeechReceiver] = [:]
+    private var receivers: [Int: PackReceiver] = [:]
     private var made: URLSession?
 
     private init(quietly: Bool) { self.quietly = quietly }
 
-    func task(_ url: URL, for receiver: SpeechReceiver) -> URLSessionDataTask {
+    func task(_ url: URL, for receiver: PackReceiver) -> URLSessionDataTask {
         lock.withLock {
             let session = made ?? URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
             made = session
@@ -57,7 +57,7 @@ private final class SpeechLine: NSObject, URLSessionDataDelegate, @unchecked Sen
         return configuration
     }
 
-    private func receiver(of task: URLSessionTask) -> SpeechReceiver? {
+    private func receiver(of task: URLSessionTask) -> PackReceiver? {
         lock.withLock { receivers[task.taskIdentifier] }
     }
 
@@ -78,7 +78,7 @@ private final class SpeechLine: NSObject, URLSessionDataDelegate, @unchecked Sen
 }
 
 /// One transfer. What arrives is written at once, and told at most five times a second.
-private final class SpeechReceiver: @unchecked Sendable {
+private final class PackReceiver: @unchecked Sendable {
     private static let tick: TimeInterval = 0.2
 
     private let handle: FileHandle
@@ -88,7 +88,7 @@ private final class SpeechReceiver: @unchecked Sendable {
     private var isCancelled = false
     private var received: Int64 = 0
     private var reported: TimeInterval = 0
-    private var failure: SpeechPackError?
+    private var failure: FilePackError?
 
     init(handle: FileHandle, progress: @escaping @Sendable (Int64) -> Void) {
         self.handle = handle
@@ -142,11 +142,11 @@ private final class SpeechReceiver: @unchecked Sendable {
             return (self.continuation, self.isCancelled)
         }
         if isCancelled {
-            continuation?.resume(throwing: SpeechPackError.cancelled)
+            continuation?.resume(throwing: FilePackError.cancelled)
         } else if let failure {
             continuation?.resume(throwing: failure)
         } else if let error {
-            continuation?.resume(throwing: SpeechPackError.io(error.localizedDescription))
+            continuation?.resume(throwing: FilePackError.io(error.localizedDescription))
         } else {
             progress(received)
             continuation?.resume()

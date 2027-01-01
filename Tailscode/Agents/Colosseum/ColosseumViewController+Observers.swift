@@ -35,8 +35,8 @@ extension ColosseumViewController: KeyActionHost {
         case "d": dim()
         case "s": presentStyle()
         case "r": go(to: style.room.next)
-        case "m" where style.room == .raid: AppPreferences.raidSound.enabled.toggle()
-        case " " where style.room == .raid: rally()
+        case "m" where seen == .raid: AppPreferences.raidSound.enabled.toggle()
+        case " " where seen == .raid: rally()
         default:
             let agents = world.controls.filter { $0.kind == .agent }.sorted { ($0.rect.y, $0.rect.x) < ($1.rect.y, $1.rect.x) }
             guard let digit = Int(letter), agents.indices.contains(digit - 1) else { return false }

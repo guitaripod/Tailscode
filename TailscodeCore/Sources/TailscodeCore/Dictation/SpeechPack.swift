@@ -1,17 +1,5 @@
 import Foundation
 
-/// One file the speech engine reads, as it is published: its name, its size and the SHA-256 it must have.
-public struct SpeechFile: Sendable, Equatable {
-    public let name: String
-    public let bytes: Int64
-    public let sha256: String
-
-    var url: URL { URL(string: "\(SpeechPack.source)/\(name).gz")! }
-
-    /// The name on this device, which carries the revision, so a newer model never meets an older file.
-    var installedName: String { "\(SpeechPack.revision.prefix(8))-\(name)" }
-}
-
 /// One language pack of tinyasr: about 35 MB for one to seven languages, fetched the first time one of them is
 /// dictated in. Which language is spoken is always said, never guessed.
 public struct SpeechPack: Sendable, Equatable, Identifiable {
@@ -21,11 +9,11 @@ public struct SpeechPack: Sendable, Equatable, Identifiable {
     static let source = "https://huggingface.co/TelegramMessenger/TinyASR/resolve/\(revision)/models"
 
     /// Tells speech from silence, for every pack.
-    static let detector = SpeechFile(
+    static let detector = published(
         name: "silero_vad.onnx", bytes: 1_936_861,
         sha256: "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13")
 
-    public let file: SpeechFile
+    public let file: PackFile
     /// The languages a person can pick, as locale identifiers, and what the engine calls each.
     let languages: [String: String]
 
@@ -33,8 +21,13 @@ public struct SpeechPack: Sendable, Equatable, Identifiable {
     public var bytes: Int64 { file.bytes + Self.detector.bytes }
 
     init(name: String, bytes: Int64, sha256: String, languages: [String: String]) {
-        file = SpeechFile(name: name + ".tzf", bytes: bytes, sha256: sha256)
+        file = Self.published(name: name + ".tzf", bytes: bytes, sha256: sha256)
         self.languages = languages
+    }
+
+    /// One file the speech engine reads, as it is published.
+    static func published(name: String, bytes: Int64, sha256: String) -> PackFile {
+        PackFile(name: name, bytes: bytes, sha256: sha256, url: URL(string: "\(source)/\(name).gz")!, installedName: "\(revision.prefix(8))-\(name)")
     }
 
     /// The language a take would be heard in for the person's choice, nil meaning automatic, and the pack that

@@ -146,7 +146,7 @@
                 let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
                 try! data.write(to: file)
                 defer { try? FileManager.default.removeItem(at: file) }
-                return SpeechPackStore.sha256(of: file)!
+                return FilePackStore.sha256(of: file)!
             }
 
             private static func release(damaged: Bool = false) -> OwnModelRelease {

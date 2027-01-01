@@ -19,7 +19,7 @@ let package = Package(
             name: "TailscodeMetal",
             dependencies: [
                 .product(name: "TailscodeCore", package: "TailscodeCore"),
-                .product(name: "CRaidArt", package: "TailscodeCore"),
+                .product(name: "CRaidArt", package: "TailscodeCore", condition: .when(platforms: [.macOS])),
                 .product(name: "CCastArt", package: "TailscodeCore"),
                 .product(name: "MidgarCore", package: "MidgarKit"),
             ],

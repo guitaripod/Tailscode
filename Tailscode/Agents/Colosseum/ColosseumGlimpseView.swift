@@ -75,7 +75,7 @@ final class ColosseumGlimpseView: UIView {
         }
     }
     /// The room it was last told to show.
-    private var room = ColosseumStyleStore.current.room
+    private var room = ColosseumStyleStore.shown.room
     private var following: Task<Void, Never>?
     private var pending: Task<Void, Never>?
     private var letting: Task<Void, Never>?
@@ -328,7 +328,8 @@ final class ColosseumGlimpseView: UIView {
 
     private func show() {
         guard let world else { return }
-        var style = ColosseumStyleStore.current
+        RaidArrival.shared.prepare()
+        var style = ColosseumStyleStore.shown
         style.dimAfter = nil
         if holdsStill { style.fight = .still }
         room = style.room
@@ -389,7 +390,7 @@ final class ColosseumGlimpseView: UIView {
 
     @objc private func styleChanged() {
         if isSeen { return show() }
-        if isOut, ColosseumStyleStore.current.room != room { follow() }
+        if isOut, ColosseumStyleStore.shown.room != room { follow() }
     }
 
     /// The Colosseum went to another room: the window goes there too, behind it and once that has settled, so what the

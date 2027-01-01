@@ -81,6 +81,7 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
     private func setOut() {
         passage.isLeaving = true
         passage.isHeld = false
+        tellArrival()
         buttons.isUserInteractionEnabled = false
         buttons.letGo()
         cover(false)
@@ -106,6 +107,7 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
     }
 
     func stand(_ standing: ColosseumStanding) {
+        tellArrival()
         switch standing {
         case .underWay:
             if door.isDoorway { takeOut() }
@@ -217,7 +219,7 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-        if gesture is UITapGestureRecognizer { return style.room == .raid && passage.hasEntered && !passage.isLeaving }
+        if gesture is UITapGestureRecognizer { return seen == .raid && passage.hasEntered && !passage.isLeaving }
         return gesture is TouchSpy || (!standalone && !passage.isLeaving && passage.hasEntered && !buttons.isHolding)
     }
 

@@ -50,7 +50,7 @@ struct SpeechEngineTests {
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         for (length, sum) in known {
             try Data(repeating: UInt8(ascii: "a"), count: length).write(to: file)
-            #expect(SpeechPackStore.sha256(of: file) == sum, "\(length) bytes")
+            #expect(FilePackStore.sha256(of: file) == sum, "\(length) bytes")
         }
     }
 
@@ -231,7 +231,7 @@ struct SpeechEngineTests {
         #expect(await alone.readiness(language: "en-US") == .needsDownload(bytes: bytes))
     }
 
-    static let voice = SpeechFile(
+    static let voice = SpeechPack.published(
         name: "voice", bytes: 42, sha256: "9b23e6949039de41f27684c170ad82089e38014abae22093f6cd5d75d5d41cd8")
     static let pack = SpeechPack(
         name: "test", bytes: 65, sha256: "44e540468d4e140d2dec0a5e35347020f1462d0ad9799376b84e5cccdc09dfa1",
@@ -382,7 +382,7 @@ struct SpeechEngineLiveTests {
     }()
 }
 
-private final class FakeFetcher: SpeechFetching, @unchecked Sendable {
+private final class FakeFetcher: FilePackFetching, @unchecked Sendable {
     private static let files = [
         "voice.gz": "H4sIAAAAAAAC/yvLz0xOVUhJLUlNLskv4iob5Y5yqcEFABd6qgZYAgAA",
         "test.tzf.gz":

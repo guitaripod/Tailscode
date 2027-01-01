@@ -16,7 +16,10 @@ final class ColosseumViewController: UIViewController {
     let standalone: Bool
 
     var door: ColosseumDoor
+    /// What the person chose, and the room they see, which is another for as long as the raid is on its way here.
     var style = ColosseumStyleStore.current
+    private(set) var seen = ColosseumStyleStore.shown.room
+    let arrival = RaidArrivalView()
     var passage = Passage()
     var gateInFlight = false
     weak var peek: AgentPeekViewController?
@@ -92,6 +95,7 @@ final class ColosseumViewController: UIViewController {
             hover: { [weak self] in self?.world.hover($0) },
             menu: { [weak self] in self?.menu() ?? UIMenu() })
         view.addSubview(buttons)
+        view.addSubview(arrival)
         installPulls()
         feed.onNews = { [weak self] in self?.read() }
         observe()
@@ -188,6 +192,7 @@ final class ColosseumViewController: UIViewController {
         awake.begin()
         lean()
         listen()
+        if style.room == .raid { RaidArrival.shared.fetch() }
     }
 
     func suspend() {
@@ -205,13 +210,28 @@ final class ColosseumViewController: UIViewController {
 
     /// The raid is heard, and has a controller's stick, for as long as somebody looks into it.
     private func listen() {
-        let isIn = isAwake && style.room == .raid
+        let isIn = isAwake && seen == .raid
         world.isInHand = isIn
         if isIn { speaker.open(AppPreferences.raidSound) } else { speaker.close() }
     }
 
     /// What stands in the corner of the room that is looked into.
-    func furnish() { world.tools = ColosseumControl.Kind.corner(of: style.room, sound: AppPreferences.raidSound, own: [.more, .close]) }
+    func furnish() {
+        world.tools = ColosseumControl.Kind.corner(of: style.room, sound: seen == .raid ? AppPreferences.raidSound : nil, own: [.more, .close])
+        tellArrival()
+    }
+
+    /// Says how far the raid is for as long as somebody looks into the whole world and waits for it.
+    func tellArrival() {
+        arrival.isWanted = world.standing == .open && !passage.isLeaving && style.room == .raid && seen != .raid
+    }
+
+    /// The raid's arrival is told under the world's own headline, where its boss will stand over the plates nobody may
+    /// lose sight of.
+    private func placeArrival() {
+        let head = world.header, most = view.bounds.width - view.safeAreaInsets.right - head.minX - Theme.Spacing.l
+        arrival.stand(at: CGPoint(x: head.minX, y: head.maxY + Theme.Spacing.s), most: most)
+    }
 
     /// The device's own turning leans the world, but for whoever asked for less motion.
     private func lean() {
@@ -220,12 +240,14 @@ final class ColosseumViewController: UIViewController {
     }
 
     func restyle() {
-        let was = style.room
+        let was = seen
         style = ColosseumStyleStore.current
+        seen = ColosseumStyleStore.shown.room
         awake.keep = style.keepAwake
         lean()
         furnish()
-        if style.room != was { listen() }
+        if seen != was { listen() }
+        if isAwake, style.room == .raid { RaidArrival.shared.fetch() }
         show()
     }
 
@@ -242,6 +264,7 @@ final class ColosseumViewController: UIViewController {
     func show() {
         let news = feed.news
         var shown = style
+        shown.room = seen
         if UIAccessibility.isReduceMotionEnabled { shown.fight = .still }
         world.show(wall: news.wall, hour: news.hour, theme: ThemeSelection.theme, style: shown, answers: news.answers)
         buttons.headline = [news.wall.headline, news.wall.watchLine].filter { !$0.isEmpty }.joined(separator: ", ")
@@ -255,6 +278,7 @@ final class ColosseumViewController: UIViewController {
         world.rail = rail
         world.insets = keepOut
         world.corner = windowButtons
+        placeArrival()
         if let orientation = glass.window?.windowScene?.effectiveGeometry.interfaceOrientation { tilt.turn(to: orientation) }
     }
 

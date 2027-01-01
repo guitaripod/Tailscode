@@ -293,7 +293,7 @@
             }
             try Task.checkCancellation()
             if before > 0 { say(.preparing) }
-            guard SpeechPackStore.sha256(of: part) == file.sha256 else {
+            guard FilePackStore.sha256(of: part) == file.sha256 else {
                 try? FileManager.default.removeItem(at: part)
                 throw OwnModelFailure.damaged
             }

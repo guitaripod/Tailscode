@@ -355,18 +355,25 @@ public final class ColosseumMetalView: ColosseumPlatformView {
     /// Takes in how large the glass is now, and lays the world out anew when that changed.
     private func measure() {
         guard window != nil, bounds.width >= 1, bounds.height >= 1, ticksToTurn == 0 else { return }
-        let scale = max(1, pixels)
-        let now = ColosseumScreen(
-            width: Double(bounds.width), height: Double(bounds.height), scale: scale, insets: insets ?? keepOut, fold: fold,
-            rail: rail, tools: tools, corner: corner, textScale: textScale, touch: Self.isTouched,
-            isGlimpse: isGlimpse)
-        metalLayer.contentsScale = scale
+        let now = glass
+        metalLayer.contentsScale = now.scale
         let size = CGSize(width: now.pixelWidth, height: now.pixelHeight)
         if metalLayer.drawableSize != size { metalLayer.drawableSize = size }
         guard now != screen else { return begin() }
         screen = now
         post()
     }
+
+    /// The glass as it is now, whatever was laid out last.
+    private var glass: ColosseumScreen {
+        ColosseumScreen(
+            width: Double(bounds.width), height: Double(bounds.height), scale: max(1, pixels), insets: insets ?? keepOut, fold: fold,
+            rail: rail, tools: tools, corner: corner, textScale: textScale, touch: Self.isTouched,
+            isGlimpse: isGlimpse)
+    }
+
+    /// Where the world says at its head how everybody is doing.
+    public var header: CGRect { ColosseumLayout.make(screen: glass, slots: []).header.rect }
 
     private func applyCap() {
         engine?.cap(
