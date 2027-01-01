@@ -391,8 +391,6 @@ targets:
     platform: iOS
     sources:
       - path: TailscodeWidget
-      - path: Resources/Localizable.xcstrings
-        buildPhase: resources
       - path: Resources/Widget/InfoPlist.xcstrings
         buildPhase: resources
       - path: Tailscode/LiveActivity/ChatActivityAttributes.swift
@@ -484,6 +482,13 @@ targets:
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGistWords.swift
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphGeometry.swift
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphWire.swift
+    postCompileScripts:
+      - name: The words this extension says
+        script: '"$SRCROOT/scripts/extension-strings.py"'
+        inputFiles:
+          - $(SRCROOT)/scripts/extension-strings.py
+          - $(SRCROOT)/Resources/Localizable.xcstrings
+        basedOnDependencyAnalysis: false
     info:
       path: TailscodeWidget/Info.plist
       properties:
@@ -533,8 +538,6 @@ targets:
     platform: iOS
     sources:
       - path: TailscodeNSE
-      - path: Resources/Localizable.xcstrings
-        buildPhase: resources
       - path: Tailscode/Usage/UsageWidgetStore.swift
       - path: Tailscode/Usage/UsagePushPayload.swift
       - path: Tailscode/Logging/TailscodeLogging.swift
@@ -552,6 +555,13 @@ targets:
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphGeometry.swift
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphWire.swift
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralNoticeLine.swift
+    postCompileScripts:
+      - name: The words this extension says
+        script: '"$SRCROOT/scripts/extension-strings.py"'
+        inputFiles:
+          - $(SRCROOT)/scripts/extension-strings.py
+          - $(SRCROOT)/Resources/Localizable.xcstrings
+        basedOnDependencyAnalysis: false
     info:
       path: TailscodeNSE/Info.plist
       properties:
@@ -594,9 +604,14 @@ targets:
     sources:
       - path: TailscodeShare
       - path: Shared/Handoff
-      - path: Resources/Localizable.xcstrings
-        buildPhase: resources
       - path: Tailscode/Logging/TailscodeLogging.swift
+    postCompileScripts:
+      - name: The words this extension says
+        script: '"$SRCROOT/scripts/extension-strings.py"'
+        inputFiles:
+          - $(SRCROOT)/scripts/extension-strings.py
+          - $(SRCROOT)/Resources/Localizable.xcstrings
+        basedOnDependencyAnalysis: false
     info:
       path: TailscodeShare/Info.plist
       properties:
@@ -644,8 +659,6 @@ targets:
     platform: iOS
     sources:
       - path: TailscodeNotificationUI
-      - path: Resources/Localizable.xcstrings
-        buildPhase: resources
       - path: Tailscode/Notifications/NoticeFace.swift
       - path: Tailscode/Notifications/NoticeHead.swift
       - path: TailscodeCore/Sources/TailscodeCore/NoticeWire.swift
@@ -654,6 +667,13 @@ targets:
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphGeometry.swift
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphWire.swift
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralNoticeLine.swift
+    postCompileScripts:
+      - name: The words this extension says
+        script: '"$SRCROOT/scripts/extension-strings.py"'
+        inputFiles:
+          - $(SRCROOT)/scripts/extension-strings.py
+          - $(SRCROOT)/Resources/Localizable.xcstrings
+        basedOnDependencyAnalysis: false
     info:
       path: TailscodeNotificationUI/Info.plist
       properties:
