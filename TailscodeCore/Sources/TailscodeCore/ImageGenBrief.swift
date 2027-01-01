@@ -318,17 +318,32 @@ public enum ImageGenBrief {
     /// prose, or in a fence, is still answering — the object is found rather than demanded.
     public static func readExpansion(_ answer: String) -> (prompt: String, aspect: ImageGenAspect?)? {
         let text = stripThinking(answer)
-        guard let start = text.firstIndex(of: "{"), let end = text.lastIndex(of: "}"),
-            start < end
-        else { return nil }
-        let slice = String(text[start...end])
-        guard let data = slice.data(using: .utf8),
-            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let prompt = object["rewritten_prompt"] as? String,
+        guard let start = text.firstIndex(of: "{") else { return nil }
+        guard let end = text.lastIndex(of: "}"), start < end,
+            let object = try? JSONSerialization.jsonObject(with: Data(text[start...end].utf8)) as? [String: Any]
+        else { return readBrokenExpansion(text) }
+        guard let prompt = object["rewritten_prompt"] as? String,
             !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { return nil }
         let ratio = (object["wh_ratio"] as? String).flatMap(aspect(forRatio:))
         return (prompt.trimmingCharacters(in: .whitespacesAndNewlines), ratio)
+    }
+
+    /// The paragraph out of an object that is not quite JSON, which a small model writes now and then:
+    /// a quote inside the paragraph left bare, a line break in it, or the end missing. Nil when too
+    /// little of it came to be a paragraph.
+    private static func readBrokenExpansion(_ text: String) -> (prompt: String, aspect: ImageGenAspect?)? {
+        guard let opening = text.range(of: #""rewritten_prompt"\s*:\s*""#, options: .regularExpression) else { return nil }
+        let rest = text[opening.upperBound...]
+        let closing =
+            rest.range(of: #""\s*,\s*"wh_ratio""#, options: .regularExpression)
+            ?? rest.range(of: #""\s*\}?\s*`*\s*$"#, options: .regularExpression)
+        let prompt = decodeJSONString(rest[..<(closing?.lowerBound ?? rest.endIndex)], endsAtQuote: false)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard words(in: prompt) >= thinWordCount else { return nil }
+        let ratio = text.range(of: #""wh_ratio"\s*:\s*"[^"]+"#, options: .regularExpression)
+            .flatMap { text[$0].split(separator: "\"").last.flatMap { aspect(forRatio: String($0)) } }
+        return (prompt, ratio)
     }
 
     /// The paragraph so far, read out of a JSON object that is still being written. A model
@@ -356,11 +371,11 @@ public enum ImageGenBrief {
 
     /// Decodes the body of a JSON string up to its closing quote or the end of what has arrived.
     /// A trailing lone backslash is left for the next token to complete.
-    static func decodeJSONString(_ raw: Substring) -> String {
+    static func decodeJSONString(_ raw: Substring, endsAtQuote: Bool = true) -> String {
         var out = ""
         var iterator = raw.makeIterator()
         while let character = iterator.next() {
-            if character == "\"" { break }
+            if character == "\"", endsAtQuote { break }
             guard character == "\\" else {
                 out.append(character)
                 continue

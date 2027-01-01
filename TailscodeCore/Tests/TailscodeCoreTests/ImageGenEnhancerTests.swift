@@ -45,6 +45,21 @@ struct ImageGenEnhancerTests {
 
     /// The studio asks for one JSON object; a model that wraps it, or ignores the format and
     /// writes the paragraph anyway, is still answering.
+    @Test("a paragraph survives an object that is not quite JSON")
+    func brokenExpansion() throws {
+        let words = Array(repeating: "stone", count: ImageGenBrief.thinWordCount).joined(separator: " ")
+        let bare = try #require(
+            ImageGenBrief.readExpansion("{\"rewritten_prompt\": \"A board reads \"OPEN\", \(words).\", \"wh_ratio\": \"1:1\"}"))
+        #expect(bare.prompt == "A board reads \"OPEN\", \(words).")
+        #expect(bare.aspect == ImageGenBrief.aspect(forRatio: "1:1"))
+        let lines = try #require(
+            ImageGenBrief.readExpansion("{\n\"wh_ratio\": \"3:2\",\n\"rewritten_prompt\": \"A tower.\n\(words)\"\n}\n```"))
+        #expect(lines.prompt == "A tower.\n\(words)")
+        #expect(lines.aspect == ImageGenBrief.aspect(forRatio: "3:2"))
+        #expect(ImageGenBrief.readExpansion("{\"rewritten_prompt\": \"A caf\\u00e9, \(words)")?.prompt == "A café, \(words)")
+        #expect(ImageGenBrief.readExpansion("{\"rewritten_prompt\": \"A tower") == nil)
+    }
+
     @Test func anAnswerIsReadWhateverItIsWrappedIn() throws {
         let fenced = """
             ```json
