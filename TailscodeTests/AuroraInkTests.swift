@@ -190,6 +190,80 @@ struct AuroraInkTests {
         #expect(Self.shownTiles(ink) == 1)
     }
 
+    /// A text view made narrower inside an animation keeps its words at the old width until the
+    /// animation ends, and the turn of a phone is one: a prompt read on the way back upright was laid
+    /// out for the wider row and stayed cut off at its bubble's edge. Only a prompt that wraps in both
+    /// widths shows it.
+    @Test func aPromptStaysInsideItsBubbleWhenThePhoneTurnsBack() async throws {
+        try #require(AuroraInkView.isAvailable)
+        let kept = StreamRendererSetting.choice
+        StreamRendererSetting.set(.aurora)
+        defer { StreamRendererSetting.set(kept) }
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 400, height: 375)
+        window.windowLevel = .alert + 1
+        let page = PromptPage()
+        window.rootViewController = page
+        window.isHidden = false
+        defer { window.isHidden = true }
+        try await Self.settle(window)
+
+        for width in [370.0, 400, 370] {
+            UIView.animate(withDuration: 0.3) {
+                window.frame.size.width = width
+                window.layoutIfNeeded()
+            }
+            try Self.expectWordsInside(page.list, "turning to \(width)")
+            try await Task.sleep(for: .milliseconds(400))
+            try await Self.settle(window)
+            try Self.expectWordsInside(page.list, "turned to \(width)")
+        }
+    }
+
+    private static func expectWordsInside(_ list: UICollectionView, _ moment: String) throws {
+        let cells = list.visibleCells.compactMap { $0 as? TextBubbleCell }
+        #expect(!cells.isEmpty)
+        for cell in cells {
+            let ink = try #require(cell.textView.ink)
+            #expect(ink.isEngaged)
+            #expect(ink.inkedWidth > 0)
+            #expect(ink.inkedWidth <= ink.bounds.width + 1, "\(moment): \(cell.textView.text ?? "")")
+        }
+    }
+
+    /// Prompts in the transcript's own list.
+    private final class PromptPage: UIViewController {
+        private static let prompts = [
+            "hows it going",
+            "I was thinking we could make the entire now playing view react to the music with great detail at 120fps super efficient",
+            "latest feature additions to the app and what is next",
+            "when changing orientation on iphone when coming back the sent message is cut off on the right side",
+        ]
+        private(set) var list: UICollectionView!
+        private var source: UICollectionViewDiffableDataSource<Int, Int>!
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            var config = UICollectionLayoutListConfiguration(appearance: .plain)
+            config.showsSeparators = false
+            list = UICollectionView(frame: view.bounds, collectionViewLayout: TranscriptLayout(config: config))
+            list.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            list.selfSizingInvalidation = .enabled
+            list.register(TextBubbleCell.self, forCellWithReuseIdentifier: TextBubbleCell.reuseID)
+            view.addSubview(list)
+            source = UICollectionViewDiffableDataSource(collectionView: list) { list, path, item in
+                let cell = list.dequeueReusableCell(withReuseIdentifier: TextBubbleCell.reuseID, for: path)
+                (cell as? TextBubbleCell)?.configure(text: Self.prompts[item], role: .user, reasoning: false)
+                return cell
+            }
+            var rows = NSDiffableDataSourceSnapshot<Int, Int>()
+            rows.appendSections([0])
+            rows.appendItems(Array(Self.prompts.indices))
+            source.apply(rows, animatingDifferences: false)
+        }
+    }
+
     private static func listWindow() throws -> (UIWindow, UIScrollView) {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
