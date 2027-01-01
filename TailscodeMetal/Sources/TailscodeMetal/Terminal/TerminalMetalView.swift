@@ -50,6 +50,9 @@ open class TerminalMetalView: MTKView {
     /// Called when the grid the view can show changes.
     public var onGrid: ((TerminalGrid) -> Void)?
 
+    /// Told how many rows lie under what is shown, as that changes: none at the shell's newest line.
+    public var onRowsBelow: ((Int) -> Void)?
+
     /// Whether the pane has the keyboard: the cursor is solid and may blink only then.
     public var showsFocus = false {
         didSet {
@@ -84,6 +87,9 @@ open class TerminalMetalView: MTKView {
     private var skipped = 0
     private var link: CADisplayLink?
     private var owesFrame = false
+    private var rowsBelow = 0
+    private var hasHistory = false
+    private var filledRows = 0
 
     /// What the view has done, in a line: whether it has a renderer and a grid, how often it drew
     /// and how many quads the last frame held. For a check that has no eyes.
@@ -174,7 +180,18 @@ open class TerminalMetalView: MTKView {
 
         open override func layoutSubviews() {
             super.layoutSubviews()
+            stayPut()
             measure()
+        }
+
+        /// While a keyboard changes the height, the picture keeps its size and holds on to the edge its rows
+        /// hold on to: the foot where rows go up into the history or come back out of it, the top otherwise.
+        private func stayPut() {
+            guard let grid else { return contentMode = .topLeft }
+            let rows = (Int((bounds.height * scale).rounded()) - grid.padding * 2) / max(grid.cellHeight, 1)
+            guard rows != grid.rows else { return }
+            let followsFoot = rows < grid.rows ? filledRows > rows : hasHistory
+            contentMode = followsFoot ? .bottomLeft : .topLeft
         }
 
     #endif
@@ -209,6 +226,11 @@ open class TerminalMetalView: MTKView {
     public var canvas: UInt32 = 0 {
         didSet {
             renderer?.setCanvas(canvas)
+            #if !os(macOS)
+                backgroundColor = UIColor(
+                    red: CGFloat((canvas >> 16) & 0xff) / 255, green: CGFloat((canvas >> 8) & 0xff) / 255,
+                    blue: CGFloat(canvas & 0xff) / 255, alpha: 1)
+            #endif
             requestFrame()
         }
     }
@@ -296,11 +318,20 @@ open class TerminalMetalView: MTKView {
         }
     }
 
+    private func note(_ frame: TerminalFrame) {
+        hasHistory = frame.hasHistory
+        filledRows = frame.cursor.map { $0.row + 1 } ?? frame.rows
+        guard frame.rowsBelow != rowsBelow else { return }
+        rowsBelow = frame.rowsBelow
+        onRowsBelow?(rowsBelow)
+    }
+
     open override func draw(_ rect: CGRect) {
         guard let renderer, let queue, drawableSize.width >= 1, drawableSize.height >= 1 else { return }
         if let frame = session?.frame(force: forceNext) {
             forceNext = false
             if renderer.update(frame, focused: showsFocus, blinkOn: blinkOn) { blinkOn = true }
+            note(frame)
             syncBlink()
         }
         guard let pass = currentRenderPassDescriptor, let drawable = currentDrawable,

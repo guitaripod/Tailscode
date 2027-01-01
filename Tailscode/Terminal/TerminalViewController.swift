@@ -14,13 +14,10 @@ final class TerminalViewController: UIViewController {
     private let session: TerminalSession
     /// The reveal that brought this screen over its chat, which plays itself backwards to leave.
     weak var reveal: TerminalReveal?
-    private let caption = UILabel()
-    private let spinner = UIActivityIndicatorView(style: .medium)
-    private let status = UIStackView()
+    private let notice = TerminalNotice()
+    private let newest = UIButton(configuration: Theme.Glass.buttonConfiguration())
+    private lazy var heading = TerminalHeading()
     let terminal = PhoneTerminalView(frame: .zero)
-    private var underStatus: NSLayoutConstraint?
-    private var underBar: NSLayoutConstraint?
-    private var statusShown: Bool?
     lazy var sideBar = TerminalSideBar(
         actions: .init(
             paste: { [weak self] in self?.terminal.paste(nil) },
@@ -43,32 +40,26 @@ final class TerminalViewController: UIViewController {
         if reveal != nil {
             navigationItem.backAction = UIAction { [weak self] _ in self?.reveal?.close() }
         }
-        caption.font = Theme.Ramp.font(.panelFootnote)
-        caption.adjustsFontForContentSizeCategory = true
-        caption.textColor = Theme.Color.secondaryLabel
-        caption.lineBreakMode = .byTruncatingMiddle
-        caption.numberOfLines = 2
-        spinner.hidesWhenStopped = true
-        status.axis = .horizontal
-        status.alignment = .center
-        status.spacing = Theme.Spacing.s
-        status.addArrangedSubview(spinner)
-        status.addArrangedSubview(caption)
-        status.translatesAutoresizingMaskIntoConstraints = false
-        terminal.translatesAutoresizingMaskIntoConstraints = false
+        notice.onStart = { [weak self] in self?.session.startOver() }
         terminal.inset = Theme.Spacing.m
         terminal.setTextSize(TerminalTextSize.points(compact: traitCollection.horizontalSizeClass == .compact))
         terminal.onPointsChanged = { points in TerminalTextSize.store(points) }
-        view.addSubview(status)
-        view.addSubview(terminal)
-        underStatus = terminal.topAnchor.constraint(equalTo: status.bottomAnchor, constant: Theme.Spacing.xs)
-        underBar = terminal.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
+        terminal.onRowsBelow = { [weak self] rows in self?.offerNewest(rows > 0) }
+        configureNewest()
+        for part in [terminal, newest, notice] {
+            part.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(part)
+        }
         NSLayoutConstraint.activate([
-            status.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: Theme.Spacing.s),
-            status.leadingAnchor.constraint(
-                equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: Theme.Spacing.m),
-            status.trailingAnchor.constraint(
-                lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -Theme.Spacing.m),
+            notice.centerXAnchor.constraint(equalTo: terminal.centerXAnchor),
+            notice.bottomAnchor.constraint(equalTo: terminal.bottomAnchor, constant: -Theme.Spacing.m),
+            notice.leadingAnchor.constraint(
+                greaterThanOrEqualTo: terminal.leadingAnchor, constant: Theme.Spacing.m),
+            newest.trailingAnchor.constraint(equalTo: terminal.trailingAnchor, constant: -Theme.Spacing.m),
+            newest.bottomAnchor.constraint(equalTo: notice.bottomAnchor),
+            newest.widthAnchor.constraint(equalToConstant: 44),
+            newest.heightAnchor.constraint(equalToConstant: 44),
+            terminal.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             terminal.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             terminal.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             terminal.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor),
@@ -139,32 +130,43 @@ final class TerminalViewController: UIViewController {
         terminal.canvas = colors.background
     }
 
-    /// The program in front names the screen and where it stands goes under it, in the bar; the
-    /// line over the shell is only for what keeps it from being a live shell, with a spinner
-    /// while that is being waited out.
+    /// The way back to where the shell is writing, for a screen scrolled back from it.
+    private func configureNewest() {
+        newest.configuration?.image = UIImage(
+            systemName: "arrow.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
+        newest.configuration?.cornerStyle = .capsule
+        newest.accessibilityLabel = String(localized: "Newest")
+        newest.alpha = 0
+        newest.isHidden = true
+        newest.addAction(UIAction { [weak self] _ in
+            Theme.Haptics.tap()
+            self?.terminal.scrollToNewest()
+        }, for: .touchUpInside)
+    }
+
+    private func offerNewest(_ isOffered: Bool) {
+        if isOffered { newest.isHidden = false }
+        UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            self.newest.alpha = isOffered ? 1 : 0
+        } completion: { _ in
+            self.newest.isHidden = self.newest.alpha == 0
+        }
+    }
+
+    /// The program in front names the screen and where it stands goes under it, in the bar; what
+    /// keeps it from being a live shell is the notice's to say.
     private func restate() {
         let reading = session.reading
-        navigationItem.title = reading.job ?? reading.shell ?? String(localized: "Terminal")
-        let live = reading.phase == .live
-        let waiting = reading.phase == .opening || reading.phase == .reconnecting
-        if waiting { spinner.startAnimating() } else { spinner.stopAnimating() }
-        caption.text = reading.caption
-        caption.textColor = reading.phase == .reconnecting ? Theme.Color.warning : Theme.Color.secondaryLabel
-        let showsStatus: Bool
+        let name = reading.job ?? reading.shell ?? String(localized: "Terminal")
+        let place = reading.phase == .live ? Self.whereabouts(reading) : reading.server
+        navigationItem.title = name
         if #available(iOS 26.0, *) {
-            navigationItem.subtitle = live ? Self.whereabouts(reading) : nil
-            showsStatus = !live
+            navigationItem.subtitle = place
         } else {
-            showsStatus = true
+            heading.say(name, place)
+            navigationItem.titleView = heading
         }
-        guard statusShown != showsStatus else { return }
-        statusShown = showsStatus
-        status.isHidden = !showsStatus
-        (showsStatus ? underBar : underStatus)?.isActive = false
-        (showsStatus ? underStatus : underBar)?.isActive = true
-        if view.window != nil {
-            UIView.animate(withDuration: 0.25) { self.view.layoutIfNeeded() }
-        }
+        notice.show(reading)
     }
 
     private static func whereabouts(_ reading: TerminalReading) -> String {
@@ -237,7 +239,7 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
         accessibilityLabel = String(localized: "Terminal")
         bar.onKey = { [weak self] key in self?.barKey(key) }
         addInteraction(editMenu)
-        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
+        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped(_:))))
         scroll.addTarget(self, action: #selector(panned(_:)))
         scroll.maximumNumberOfTouches = 1
         addGestureRecognizer(scroll)
@@ -289,16 +291,26 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
 
     func insertText(_ text: String) {
         guard let session else { return }
-        if bar.controlHeld, let letter = text.lowercased().first, text.count == 1 {
-            bar.controlHeld = false
-            session.press(TerminalKeyPress(key: .typing(letter), modifiers: .control, unshifted: letter))
+        let held = bar.spend()
+        if held.contains(.control), let letter = text.lowercased().first, text.count == 1 {
+            session.press(TerminalKeyPress(key: .typing(letter), modifiers: held, unshifted: letter))
             return
         }
-        session.type(text.replacingOccurrences(of: "\n", with: "\r"))
+        let typed = text.replacingOccurrences(of: "\n", with: "\r")
+        guard held.contains(.alt), text.count == 1 else { return session.type(typed) }
+        session.screen?.scrollToBottom()
+        session.send(Data(("\u{1b}" + typed).utf8))
     }
 
     func deleteBackward() {
-        session?.press(TerminalKeyPress(key: .backspace))
+        session?.press(TerminalKeyPress(key: .backspace, modifiers: bar.spend()))
+    }
+
+    /// Back to where the shell is writing.
+    func scrollToNewest() {
+        stopGlide()
+        session?.screen?.scrollToBottom()
+        requestFrame()
     }
 
     func padPress(_ key: TerminalKeyBar.Key) { barKey(key) }
@@ -306,15 +318,14 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
     private func barKey(_ key: TerminalKeyBar.Key) {
         switch key {
         case .press(let key):
-            session?.press(TerminalKeyPress(key: key, modifiers: bar.controlHeld ? .control : []))
-            bar.controlHeld = false
+            session?.press(TerminalKeyPress(key: key, modifiers: bar.spend()))
         case .text(let text):
             insertText(text)
         case .interrupt:
-            bar.controlHeld = false
+            _ = bar.spend()
             session?.press(TerminalKeyPress(key: .typing("c"), modifiers: .control, unshifted: "c"))
-        case .control:
-            bar.controlHeld.toggle()
+        case .hold(let key):
+            bar.toggle(key)
         case .paste:
             paste(nil)
         case .dismiss:
@@ -353,11 +364,26 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
         if !unhandled.isEmpty { super.pressesBegan(unhandled, with: event) }
     }
 
-    @objc private func tapped() {
+    /// A tap brings the keyboard up; on a screen whose program asked for the mouse it is a click as well.
+    @objc private func tapped(_ gesture: UITapGestureRecognizer) {
         stopGlide()
         if !isFirstResponder { _ = becomeFirstResponder() }
-        session?.screen?.clearSelection()
+        if session?.screen?.hasSelection == true {
+            session?.screen?.clearSelection()
+        } else {
+            click(at: gesture.location(in: self))
+        }
         requestFrame()
+    }
+
+    private func click(at point: CGPoint) {
+        guard let session, let screen = session.screen else { return }
+        let at = pixel(point)
+        for action in [TerminalScreen.PointerAction.press, .release] {
+            let bytes = screen.bytes(
+                pointer: action, button: .left, modifiers: [], x: at.x, y: at.y, anyPressed: action == .press)
+            if !bytes.isEmpty { session.send(bytes) }
+        }
     }
 
     /// Lets the navigation's back swipes go first: a sideways drag leaves the screen, and the

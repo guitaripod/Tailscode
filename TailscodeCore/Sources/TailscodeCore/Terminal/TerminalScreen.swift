@@ -315,6 +315,9 @@ public struct TerminalFrame {
         raw.cursor_visible ? (Int(raw.cursor_x), Int(raw.cursor_y)) : nil
     }
 
+    /// Whether there are rows above the screen to scroll back to.
+    public var hasHistory: Bool { raw.scroll_total > raw.scroll_length }
+
     /// How far back the screen is scrolled, in rows above the newest.
     public var rowsBelow: Int {
         Int(clamping: raw.scroll_total &- raw.scroll_offset &- raw.scroll_length)
