@@ -116,6 +116,10 @@ final class StudioReveal: NSObject {
         func stageClose(at progress: CGFloat, ending: String? = nil) {
             slide.stage(.uncover, at: progress, ending: ending)
         }
+
+        func benchBegin(_ way: DepthSlide.Way) { slide.benchBegin(way) }
+        func benchFollow(_ share: Double) { slide.benchFollow(share) }
+        func benchRelease() { slide.benchRelease() }
     #endif
 }
 
@@ -169,18 +173,6 @@ extension StudioReveal: DepthSlideRoute {
                 color: studio.view.backgroundColor ?? Theme.Color.background))
     }
 
-    /// Home catches up with what it missed while the page is still sliding off it, and is pictured again
-    /// as it is then, so nothing on it changes as it lands.
-    func slide(_ slide: DepthSlide, headsForPage toPage: Bool) {
-        guard let home else { return }
-        let missed = home.isUnderStudio && !toPage
-        home.setUnderStudio(toPage)
-        guard missed, slide.way == .uncover, let root = studio?.presentingViewController?.view,
-            let picture = DepthSlideStage.picture(of: root, drawnAlready: false)
-        else { return }
-        slide.refreshGround(picture)
-    }
-
     func slide(_ slide: DepthSlide, _ way: DepthSlide.Way, restedOnPage onPage: Bool) {
         let then = then
         self.then = nil
@@ -189,6 +181,7 @@ extension StudioReveal: DepthSlideRoute {
             then?()
             return
         }
+        studio?.view.isHidden = true
         studio?.presentingViewController?.dismiss(animated: false)
         studio = nil
         home?.setUnderStudio(false)

@@ -453,6 +453,7 @@ final class HomeViewController: UIViewController {
             BoardBench.startIfAsked(in: self)
             ScrollBench.startIfAsked(.home, on: collectionView)
             HomeRoundBench.startIfAsked(on: self)
+            SlideBench.startIfAsked(on: self)
             BoardBench.probeIfAsked(controller: self)
         #endif
         if let draft = pendingComposerDraft {

@@ -170,26 +170,26 @@ extension TerminalReveal: DepthSlideRoute {
             terminal.view.endEditing(true)
         } else {
             terminal.view.endEditing(true)
-            stands(.pictured(page, over: chatPutBack(on: stack), on: stack.view, color: color))
+            putChatBack(on: stack)
+            let ground = DepthSlideStage.picture(of: stack.view, drawnAlready: false)
+            stands(.pictured(page, over: ground, on: stack.view, color: color))
         }
     }
 
-    /// Puts the chat back on the stack and gives a picture of it as it is now.
-    private func chatPutBack(on stack: UINavigationController) -> UIView? {
+    private func putChatBack(on stack: UINavigationController) {
         Self.swap(stack) {
             stack.popViewController(animated: false)
             chat?.view.keyboardTopGuide.standAtFoot()
         }
-        return DepthSlideStage.picture(of: stack.view, drawnAlready: false)
     }
 
-    /// The chat comes back while the page is on its way off it, which the render server draws by itself,
-    /// and the picture kept of it makes way for one with everything said since.
+    /// The chat comes back while the page is on its way off it, which the render server draws by itself.
+    /// The picture kept of it covers it until the page has gone and then melts into everything said since.
     func slide(_ slide: DepthSlide, headsForPage toPage: Bool) {
         guard slide.way == .uncover, !toPage, let terminal, let stack = terminal.navigationController,
             stack.topViewController === terminal
         else { return }
-        if let picture = chatPutBack(on: stack) { slide.refreshGround(picture) }
+        putChatBack(on: stack)
     }
 
     func slide(_ slide: DepthSlide, _ way: DepthSlide.Way, restedOnPage onPage: Bool) {

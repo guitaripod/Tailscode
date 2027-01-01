@@ -26,7 +26,8 @@ protocol DepthSlideRoute: AnyObject {
     func slideUncover(_ slide: DepthSlide, stands: @escaping (DepthSlideScene?) -> Void)
     /// The slide was let go of and is on its way: to the page, or to the screen under it. It may still
     /// be caught. The render server has the motion by then, so what takes the main thread a moment is not
-    /// seen here.
+    /// seen here, except a picture taken after screen updates: that starts every animation in the window
+    /// again from its beginning, and the page that had all but gone is back where the finger let go of it.
     func slide(_ slide: DepthSlide, headsForPage toPage: Bool)
     /// The slide came to rest, on the page or on the screen under it, which has to be the one on screen
     /// when this returns.
@@ -79,6 +80,7 @@ final class DepthSlide: NSObject {
     private var grip = 0.0
     private var catches = 0
     private var stage: DepthSlideStage?
+    private let pace = FramePace()
     private var ending: Task<Void, Never>?
     private var landing: Task<Void, Never>?
     private var asked: CFTimeInterval = 0
@@ -135,6 +137,7 @@ final class DepthSlide: NSObject {
         ending?.cancel()
         ending = nil
         catcher.view?.removeGestureRecognizer(catcher)
+        pace.letGo()
         stage = nil
         letGo = nil
         progress = 0
@@ -167,6 +170,18 @@ final class DepthSlide: NSObject {
             default: release(velocity: 0, isCut: true)
             }
         }
+
+        /// Begins a slide the way a finger does, for `SlideBench`, which moves it and lets it go itself.
+        func benchBegin(_ way: Way) {
+            guard let route, !isBusy, way == .cover ? route.slideMayCover(self) : route.slideMayUncover(self)
+            else { return }
+            if way == .cover { route.slideMayBegin(self) }
+            begin(way, byFinger: true)
+        }
+
+        func benchFollow(_ share: Double) { follow(share * motion.travel) }
+
+        func benchRelease() { release(velocity: DepthSlideMotion.flick * 2, isCut: false) }
 
         /// Takes hold of a slide on its way without a finger, and lets it go the other way.
         func stageTurn() {
@@ -222,6 +237,7 @@ extension DepthSlide {
         guard let scene, let stage = DepthSlideStage(scene) else { return clear() }
         self.stage = stage
         motion = DepthSlideMotion(width: Double(stage.width))
+        if let window = stage.window { pace.hold(on: window) }
         stage.place(share)
         phase = .dragging
         stage.window?.addGestureRecognizer(catcher)
@@ -288,9 +304,6 @@ extension DepthSlide {
         progress = motion.progress(translation: distance, from: grip)
         stage?.place(share)
     }
-
-    /// Shows `picture` as the screen under the page from now on.
-    func refreshGround(_ picture: UIView) { stage?.refreshGround(picture) }
 
     /// How much of the window the page covers.
     private var share: CGFloat { CGFloat(way == .cover ? progress : 1 - progress) }

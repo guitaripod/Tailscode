@@ -110,14 +110,6 @@ final class DepthSlideStage {
         for view in [backdrop, ground] { view.isUserInteractionEnabled = false }
     }
 
-    /// Puts a newer picture of the screen under the page in place of the one it began with.
-    func refreshGround(_ picture: UIView) {
-        guard let old = ground.subviews.first, old !== blurView else { return }
-        picture.frame = ground.bounds
-        ground.insertSubview(picture, aboveSubview: old)
-        old.removeFromSuperview()
-    }
-
     private func layPage(color: UIColor) {
         under.frame = pageFrame
         let leading: CACornerMask =
@@ -223,7 +215,8 @@ final class DepthSlideStage {
     }
 
     /// Leaves the page as it was before and clears everything else away. A screen that has only just
-    /// been put back is covered by its own picture for the moment it takes to be drawn.
+    /// been put back is covered by its own picture for the moment it takes to be drawn, and the picture
+    /// melts into it, since it may be older than what the screen says by now.
     func takeDown(onPage: Bool) {
         still()
         focus.stopAnimation(true)
@@ -235,17 +228,33 @@ final class DepthSlideStage {
         for view in [under, rim, blurView, shade, backdrop] { view.removeFromSuperview() }
         let last = onPage ? page : ground
         if scene.isPagePicture, !onPage { page.removeFromSuperview() }
-        guard onPage == scene.isPagePicture, last.superview != nil else { return ground.removeFromSuperview() }
+        guard scene.isPagePicture || !onPage, last.superview != nil else { return ground.removeFromSuperview() }
         if onPage { ground.removeFromSuperview() }
         last.layer.transform = CATransform3DIdentity
         last.superview?.bringSubviewToFront(last)
         Task {
             try? await Task.sleep(for: Self.linger)
-            last.removeFromSuperview()
+            Self.melt(last)
         }
     }
 
+    /// Fades a picture off the screen it stands for, and takes it away.
+    private static func melt(_ picture: UIView) {
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 1
+        fade.toValue = 0
+        fade.duration = melting
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range(on: picture)
+        picture.isUserInteractionEnabled = false
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { MainActor.assumeIsolated { picture.removeFromSuperview() } }
+        picture.layer.opacity = 0
+        picture.layer.add(fade, forKey: "melt")
+        CATransaction.commit()
+    }
+
     private static let linger = Duration.milliseconds(50)
+    private static let melting: TimeInterval = 0.16
     private static let key = "slide."
 
     /// One property of one layer and what it is at any share.
