@@ -201,6 +201,7 @@ final class StudioReveal: NSObject {
         switch (way, landed) {
         case (.cover, true):
             isOpen = true
+            StudioEdgeGlint.found()
             studio.view.isUserInteractionEnabled = true
             studio.view.accessibilityElementsHidden = false
             exitPan.view?.removeGestureRecognizer(exitPan)

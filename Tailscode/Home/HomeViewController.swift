@@ -136,6 +136,11 @@ final class HomeViewController: UIViewController {
     }
     /// The Studio's way in from Home's trailing edge, while the window holds one stack.
     lazy var studioReveal = StudioReveal(presenter: self) { [weak self] in self?.isHomeAtRest ?? false }
+    /// What says the Studio lies past that edge, until somebody has swiped it in.
+    lazy var studioGlint = StudioEdgeGlint(host: view) { [weak self] in
+        guard let self else { return false }
+        return isHomeAtRest && !isUnderFinger && !composerBar.isEditing
+    }
     /// What each card was last drawn from. A diffable identity says which card a row *is*, never
     /// whether anything on it moved, so reconfiguring everything that survived a diff redrew the
     /// whole board on a tick that changed one word.
@@ -439,6 +444,7 @@ final class HomeViewController: UIViewController {
         receivePendingHandoffs()
         Task { [weak self] in await self?.mirrorActions(force: false) }
         phoneSidebar?.sidebar.peekWhenDue()
+        studioGlint.showWhenDue()
         #if DEBUG
             DelegateGate.debugOpenIfAsked(from: self)
             if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_SESSION"] == nil { composerBar.dictation.stageIfAsked() }
@@ -479,6 +485,7 @@ final class HomeViewController: UIViewController {
         super.viewWillDisappear(animated)
         isLeaving = true
         phoneSidebar?.sidebar.leave()
+        studioGlint.leave()
         composerFollowsKeyboard(false)
         hideCommandPalette()
         stopLiveRefresh()

@@ -175,10 +175,12 @@ extension HomeViewController {
         Task { await load(.user) }
         startLiveRefresh()
         presentProWeekEndIfDue()
+        if isHomeAtRest { studioGlint.showWhenDue() }
     }
 
     @objc private func sceneWillResign(_ note: Notification) {
         guard ownsScene(note) else { return }
+        studioGlint.leave()
         stopLiveRefresh()
         flushState()
     }
