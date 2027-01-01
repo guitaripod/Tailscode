@@ -366,7 +366,7 @@ public final class TerminalSession: @unchecked Sendable {
             case .reset:
                 lock.withLock { echo.forget() }
                 if let note = lock.withLock({ () -> String? in defer { continuing = nil }; return continuing }) {
-                    screen?.feed(Data(("\u{1b}[?1049l\u{1b}[!p\u{1b}[0m" + note).utf8))
+                    screen?.feed(Data((Self.handover + note).utf8))
                 } else {
                     screen?.reset()
                 }
@@ -406,6 +406,11 @@ public final class TerminalSession: @unchecked Sendable {
         lock.withLock { link = nil }
         carrier.link = nil
     }
+
+    /// Clears the modes a shell left behind and keeps its lines, with the next shell under them. The
+    /// place is saved first, because leaving a full-screen program that was never open goes back to a
+    /// place nobody saved, the top, and the new shell would write over the old one's lines.
+    private static let handover = "\u{1b}7\u{1b}[?1049l\u{1b}[!p\u{1b}[0m"
 
     /// A line of the app's own among the shell's, set apart so it is not mistaken for output.
     static func note(_ text: String) -> String {

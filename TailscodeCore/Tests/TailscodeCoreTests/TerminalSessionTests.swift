@@ -94,6 +94,12 @@ import Testing
         #expect(session.reading.phase == .ended(code: 2))
         session.press(TerminalKeyPress(key: .enter))
         #expect(await wait { session.reading.phase == .live })
+        #expect(
+            await wait {
+                let lines = self.screenText(session).split(separator: "\n")
+                let told = lines.firstIndex { $0.contains("The shell ended") }
+                return told.map { lines[($0 + 1)...].contains { $0.contains("❯") } } ?? false
+            })
         session.end()
     }
 
