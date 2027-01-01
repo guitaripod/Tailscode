@@ -249388,107 +249388,6 @@
         }
       }
     },
-    "Anything OpenAI-shaped will do: Ollama, llama-swap, llama.cpp, LM Studio or vLLM on the machine that paints or on this one": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alles im OpenAI-Format funktioniert: Ollama, llama-swap, llama.cpp, LM Studio oder vLLM auf dem malenden Rechner oder auf diesem hier"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anything OpenAI-shaped will do: Ollama, llama-swap, llama.cpp, LM Studio or vLLM on the machine that paints or on this one"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sirve cualquier cosa con forma de OpenAI: Ollama, llama-swap, llama.cpp, LM Studio o vLLM en la máquina que pinta o en esta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tout ce qui a la forme d’OpenAI convient : Ollama, llama-swap, llama.cpp, LM Studio ou vLLM sur la machine qui peint ou sur celle-ci"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Va bene qualsiasi cosa in stile OpenAI: Ollama, llama-swap, llama.cpp, LM Studio o vLLM sulla macchina che dipinge o su questa"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI 互換なら何でも構いません。Ollama、llama-swap、llama.cpp、LM Studio、vLLM のいずれかを、描画するマシンかこのマシンで動かしてください"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI 형식이면 무엇이든 괜찮습니다 — 그림을 그리는 컴퓨터이나 이 컴퓨터에서 Ollama, llama-swap, llama.cpp, LM Studio, vLLM 중 아무거나"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qualquer coisa no formato OpenAI serve: Ollama, llama-swap, llama.cpp, LM Studio ou vLLM na máquina que pinta ou nesta aqui"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "任何 OpenAI 兼容的都可以：在作画的那台机器或这台机器上运行 Ollama、llama-swap、llama.cpp、LM Studio 或 vLLM"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "任何 OpenAI 相容的都可以：在作畫的那台機器或這台機器上執行 Ollama、llama-swap、llama.cpp、LM Studio 或 vLLM"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wystarczy coś w formacie OpenAI: Ollama, llama-swap, llama.cpp, LM Studio albo vLLM na komputerze, który maluje, albo na tym."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alt, der er OpenAI-kompatibelt, virker: Ollama, llama-swap, llama.cpp, LM Studio eller vLLM på computeren, der maler, eller på denne"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kelpaa mikä tahansa OpenAI-muotoinen: Ollama, llama-swap, llama.cpp, LM Studio tai vLLM kuvia maalaavalla tietokoneella tai tällä tietokoneella"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allt í OpenAI-sniði dugar: Ollama, llama-swap, llama.cpp, LM Studio eða vLLM á tölvunni sem málar eða á þessari."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alt som er OpenAI-kompatibelt fungerer: Ollama, llama-swap, llama.cpp, LM Studio eller vLLM, på maskinen som maler eller på denne"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allt OpenAI-kompatibelt fungerar: Ollama, llama-swap, llama.cpp, LM Studio eller vLLM på datorn som målar, eller på den här"
-          }
-        }
-      }
-    },
     "Apply": {
       "extractionState": "manual",
       "localizations": {
@@ -266958,107 +266857,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "redigerar"
-          }
-        }
-      }
-    },
-    "in memory": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "im Speicher"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "in memory"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "en memoria"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "en mémoire"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "in memoria"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "メモリ上"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "메모리에 있음"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "na memória"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "内存中"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "記憶體中"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "w pamięci"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "i hukommelsen"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "muistissa"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "í minni"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "i minnet"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "i minnet"
           }
         }
       }
@@ -826750,107 +826548,6 @@
         }
       }
     },
-    "It is asked only while its server holds it in memory. Tailscode never loads it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It is asked only while its server holds it in memory. Tailscode never loads it."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Er wird nur gefragt, solange sein Server ihn im Speicher hält. Tailscode lädt ihn nie."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo se le pregunta mientras su servidor lo tenga en memoria. Tailscode nunca lo carga."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On ne le sollicite que pendant que son serveur le garde en mémoire. Tailscode ne le charge jamais."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo si interroga solo mentre il suo server lo tiene in memoria. Tailscode non lo carica mai."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバがメモリ上に保持しているときだけ問い合わせます。Tailscode がモデルを読み込むことはありません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서버가 메모리에 올려 둔 동안에만 물어봐요. Tailscode가 모델을 불러오는 일은 없어요."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pytamy go tylko wtedy, gdy jego serwer trzyma go w pamięci. Tailscode nigdy go nie ładuje."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ele só é consultado enquanto o servidor dele o mantém na memória. O Tailscode nunca o carrega."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有在服务器将其保存在内存中时才会询问。Tailscode 从不加载它。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有在其伺服器將它保存在記憶體中時才會詢問。Tailscode 絕不會載入它。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Den frågas bara medan dess server håller den i minnet. Tailscode laddar aldrig in den."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Den bliver kun spurgt, mens dens server har den i hukommelsen. Tailscode indlæser den aldrig."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Den spørres bare mens serveren har den i minnet. Tailscode laster den aldri."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sitä kysytään vain, kun sen palvelin pitää sen muistissa. Tailscode ei lataa sitä koskaan."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Það er spurt aðeins á meðan netþjónninn heldur því í minni. Tailscode hleður því aldrei inn."
-          }
-        }
-      }
-    },
     "It is still answering. One answer at a time.": {
       "extractionState": "manual",
       "localizations": {
@@ -903405,6 +903102,107 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sama mynd, stærri og hreinni. Hún fer af netinu þínu."
+          }
+        }
+      }
+    },
+    "It is asked while it is in memory, or when its server can load it without stopping another model.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is asked while it is in memory, or when its server can load it without stopping another model."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wird gefragt, solange es im Speicher ist oder wenn sein Server es laden kann, ohne ein anderes Modell zu beenden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se le pregunta mientras está en memoria, o cuando su servidor puede cargarlo sin detener otro modelo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il est sollicité tant qu’il est en mémoire, ou quand son serveur peut le charger sans arrêter un autre modèle."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viene interrogato mentre è in memoria, o quando il suo server può caricarlo senza fermare un altro modello."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリ上にあるとき、またはサーバーがほかのモデルを停止せずに読み込めるときに問い合わせます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리에 있을 때, 또는 서버가 다른 모델을 멈추지 않고 불러올 수 있을 때 물어봐요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jest pytany, gdy jest w pamięci albo gdy jego serwer może go wczytać bez zatrzymywania innego modelu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ele é consultado enquanto está na memória, ou quando o servidor dele pode carregá-lo sem parar outro modelo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当它在内存中，或其服务器无需停止其他模型即可加载它时，才会询问它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當它在記憶體中，或其伺服器無需停止其他模型即可載入它時，才會詢問它。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den frågas medan den är i minnet, eller när dess server kan läsa in den utan att stoppa en annan modell."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den bliver spurgt, mens den er i hukommelsen, eller når dens server kan indlæse den uden at stoppe en anden model."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den spørres mens den er i minnet, eller når serveren kan laste den inn uten å stoppe en annen modell."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siltä kysytään, kun se on muistissa tai kun sen palvelin voi ladata sen pysäyttämättä toista mallia."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Það er spurt á meðan það er í minni, eða þegar þjónninn getur hlaðið því án þess að stöðva annað líkan."
           }
         }
       }

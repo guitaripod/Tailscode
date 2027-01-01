@@ -471,16 +471,26 @@ public enum CleanPreviewSource {
 
 /// Who tidies with a model now, said in Settings.
 public enum CleanTellerWords {
+    /// The switch that lets a model tidy, as Clean's page and Your model's both call it.
+    public static var useTitle: String { Localized.text("Tidy with a model") }
+
+    /// The same for who would tidy now, which is what a settings row says.
+    public static func line() -> String {
+        let recipe = CleanSetting.current
+        return line(CleanDesk.shared.teller(for: recipe), recipe: recipe)
+    }
+
     public static func line(_ teller: CleanDesk.Teller?, recipe: CleanRecipe) -> String {
         guard recipe.modelTidies else { return Localized.text("The rules on this device tidy. No model is asked.") }
         switch teller {
         case .yours(let helper):
             return Localized.text(
                 "%@ %@ tidies the newest replies while it is in memory.", helper.label ?? helper.model,
-                YourModelWords.inSentence(YourModelWords.machine(of: helper)))
+                YourModelWords.place(helper))
         case .device(let model):
             return Localized.text("%@ %@ tidies the newest replies while the app is open and the device is cool.", model.name, model.place)
         case nil:
+            if let filed = YourModelStore.current(), !YourModelStore.isPrivate(filed) { return YourModelWords.privacy(filed) }
             return Localized.text("No model is set up, so the rules on this device tidy. Set up Your model for better short versions.")
         }
     }

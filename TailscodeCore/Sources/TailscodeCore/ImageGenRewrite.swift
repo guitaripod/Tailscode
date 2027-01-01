@@ -84,7 +84,6 @@ public enum ImageGenRewriteWords {
     public static var instructionPlaceholder: String {
         Localized.text("Tell the helper what to change, then press Return")
     }
-    public static var loadedMark: String { Localized.text("in memory") }
     public static var chooseTitle: String { Localized.text("Helper") }
     public static var chooseHint: String {
         Localized.text("Which model rewrites the brief, and on which machine")
@@ -101,8 +100,13 @@ public enum ImageGenRewriteWords {
         besideDevice ? Localized.text("No model server answered") : noneFoundTitle
     }
     public static var noneFoundHint: String {
-        Localized.text(
-            "Anything OpenAI-shaped will do: Ollama, llama-swap, llama.cpp, LM Studio or vLLM on the machine that paints or on this one")
+        YourModelWords.noneBody
+    }
+
+    /// Why nobody writes: the person's model is switched off for briefs, or there is none.
+    public static var nobodyWrites: String {
+        guard let filed = YourModelStore.current(), !filed.enabled else { return noneFoundTitle }
+        return filed.name + " · " + ImageGenWords.offMark
     }
     /// The studio's own line under the count: which model would write, as a link that opens
     /// the list. Reads as a sentence rather than a control, because it is one.
@@ -131,11 +135,6 @@ public enum ImageGenRewriteWords {
         if let aspect { parts.append(aspect.ratioLabel) }
         return parts.joined(separator: " · ")
     }
-
-    /// The menu row for one model, and its second line.
-    public static func modelRow(_ model: ImageGenHelperModel, current: Bool) -> String {
-        current ? "✓ \(model.label)" : "   \(model.label)"
-    }
 }
 
 /// One rewrite from start to landing, run above whichever surface asked for it. The rewriter
@@ -158,15 +157,14 @@ public final class ImageGenRewriter: @unchecked Sendable {
     deinit { task?.cancel() }
 
     /// Starts one rewrite. `writers` are asked in their order: one that does not answer, or will not write
-    /// this, leaves it to the next. With none the machines near `endpoint` are surveyed and the best writer is
-    /// filed for next time. `onChange` fires with the draft each time it changes, ending on `.landed` or
-    /// `.failed`; `onHelper` fires once when a helper was found rather than filed.
+    /// this, leaves it to the next. With none, and none filed either, `places` are looked on and the best model
+    /// there becomes the person's (``YourModelStore/adopt(_:)``). `onChange` fires with the draft each time it
+    /// changes, ending on `.landed` or `.failed`, or with nil where nobody writes.
     ///
     /// Any ask will do: the video forge composes its own brief and reads the same paragraph back.
     public func start(
         brief: String, ask: ImageGenRewriteAsk, writers: [ImageGenHelper],
-        near endpoint: ImageGenEndpoint?, session: URLSession = .shared,
-        onHelper: @escaping @Sendable (ImageGenHelper) -> Void,
+        on places: @escaping @Sendable () async -> [YourModelSurvey.Place], session: URLSession = .shared,
         onChange: @escaping @Sendable (ImageGenRewriteDraft?) -> Void
     ) {
         let original = brief.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -177,21 +175,19 @@ public final class ImageGenRewriter: @unchecked Sendable {
                 onChange(draft)
             }
         }
-        let work = Task.detached { [weak self, home] in
+        let work = Task.detached { [weak self] in
             var writers = writers.filter(\.enabled)
-            if writers.isEmpty {
-                let servers = await ImageGenHelperFinder.survey(near: endpoint, session: session)
-                if let found = ImageGenHelperFinder.preferred(across: servers) {
-                    writers = [found]
-                    home { onHelper(found) }
-                }
+            if writers.isEmpty, YourModelStore.current() == nil {
+                let servers = await YourModelSurvey.survey(await places(), session: session)
+                guard self?.isTurn(turn) == true else { return }
+                writers = [YourModelStore.adopt(servers)].compactMap(\.self).filter(\.enabled)
             }
             guard !writers.isEmpty else { return tell(nil) }
             for (index, writer) in writers.enumerated() {
                 guard self?.isTurn(turn) == true else { return }
                 let isLast = index == writers.count - 1
                 if !isLast, !writer.isOnDevice,
-                    await ImageGenHelperFinder.server(at: writer.address, session: session) == nil
+                    await YourModelSurvey.server(at: writer.address, session: session) == nil
                 {
                     continue
                 }
@@ -208,14 +204,13 @@ public final class ImageGenRewriter: @unchecked Sendable {
     /// A picture's brief written by the one helper this device knows, or by one that is found.
     public func start(
         brief: String, context: ImageGenRewriteContext, filed: ImageGenHelper?,
-        near endpoint: ImageGenEndpoint?, session: URLSession = .shared,
-        onHelper: @escaping @Sendable (ImageGenHelper) -> Void,
+        on places: @escaping @Sendable () async -> [YourModelSurvey.Place], session: URLSession = .shared,
         onChange: @escaping @Sendable (ImageGenRewriteDraft?) -> Void
     ) {
         let original = brief.trimmingCharacters(in: .whitespacesAndNewlines)
         start(
             brief: original, ask: ImageGenRewriteAsk(brief: original, context: context),
-            writers: filed.map { [$0] } ?? [], near: endpoint, session: session, onHelper: onHelper, onChange: onChange)
+            writers: filed.map { [$0] } ?? [], on: places, session: session, onChange: onChange)
     }
 
     /// Has one writer write, and answers whether that was the end of it: landed, or stopped by the person.

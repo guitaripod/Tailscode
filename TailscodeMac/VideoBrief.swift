@@ -23,7 +23,7 @@ final class VideoBrief: StudioBriefing {
     var onRender: (() -> Void)?
 
     private(set) var draft: ImageGenRewriteDraft?
-    private(set) var helperServers: [ImageGenHelperServer] = []
+    private(set) var helperServers: [YourModelServer] = []
     private(set) var surveying = false
     private let rewriter = ImageGenRewriter(home: StudioPlatform.home)
     private var gallery: ImageLibrary
@@ -186,10 +186,9 @@ final class VideoBrief: StudioBriefing {
         let context = ForgeRewriteContext(
             recipe: board.recipe, sizeChosen: board.sizeChosen, instruction: instruction,
             previous: previous)
-        let near = runner.endpoint.map { ImageGenEndpoint(sharing: $0) }
         rewriter.start(
-            brief: words, ask: context.ask(words), writers: BriefWriters.now(inCloud: false), near: near,
-            onHelper: { ImageGenStore.remember(helper: $0) },
+            brief: words, ask: context.ask(words), writers: BriefWriters.now(inCloud: false),
+            on: StudioPlatform.modelPlaces,
             onChange: { [weak self] draft in MainThread.call { self?.follow(draft) } })
         draft = nil
         onChange?(.rewrite)
@@ -199,7 +198,7 @@ final class VideoBrief: StudioBriefing {
         guard let draft else {
             self.draft = nil
             onChange?(.state)
-            noticeHandler?(ImageGenRewriteWords.noneFoundTitle, nil)
+            noticeHandler?(ImageGenRewriteWords.nobodyWrites, nil)
             return
         }
         let growing = self.draft?.isWriting == true && draft.isWriting
@@ -224,25 +223,19 @@ final class VideoBrief: StudioBriefing {
         guard !surveying else { return }
         surveying = true
         onChange?(.state)
-        let near = runner.endpoint.map { ImageGenEndpoint(sharing: $0) }
+        let places = StudioPlatform.modelPlaces()
         Task { [weak self] in
-            let servers = await Task.detached { await ImageGenHelperFinder.survey(near: near) }.value
+            let servers = await Task.detached { await YourModelSurvey.survey(places) }.value
             guard let self else { return }
             self.surveying = false
             self.helperServers = servers
-            if let found = ImageGenHelperFinder.preferred(across: servers),
-                ImageGenStore.helper()?.yields(to: found) ?? true
-            {
-                ImageGenStore.remember(helper: found)
-            }
+            YourModelStore.adopt(servers)
             self.onChange?(.state)
         }
     }
 
-    func setHelper(_ helper: ImageGenHelper?) {
-        var chosen = helper
-        chosen?.chosenByHand = true
-        ImageGenStore.remember(helper: chosen)
+    func setHelper(_ candidate: YourModelCandidate) {
+        YourModelStore.chooseForStudio(candidate)
         ImageGenStore.remember(writer: .machine)
         onChange?(.state)
     }
@@ -253,9 +246,8 @@ final class VideoBrief: StudioBriefing {
     }
 
     func toggleHelper() {
-        guard var current = ImageGenStore.helper() else { return }
-        current.enabled.toggle()
-        ImageGenStore.remember(helper: current)
+        guard let current = YourModelStore.current() else { return }
+        YourModelStore.setStudio(!current.enabled)
         onChange?(.state)
     }
 

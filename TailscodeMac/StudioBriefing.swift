@@ -11,12 +11,12 @@ protocol StudioWriting: AnyObject {
     var draft: ImageGenRewriteDraft? { get }
     var enhancing: Bool { get }
     var helper: ImageGenHelper? { get }
-    var helperServers: [ImageGenHelperServer] { get }
+    var helperServers: [YourModelServer] { get }
     var surveying: Bool { get }
     func enhance(_ brief: String, instruction: String?)
     func dismissRewrite()
     func surveyHelpers()
-    func setHelper(_ helper: ImageGenHelper?)
+    func setHelper(_ candidate: YourModelCandidate)
     func writeOnDevice()
     func toggleHelper()
 }

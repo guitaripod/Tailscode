@@ -125,4 +125,18 @@ struct QuietAskTests {
         #expect(PickyServer.asked("broken") == ["none"])
         #expect(!QuietAsk.says(Data("maximum context length is 4096 tokens, reasoning included".utf8)))
     }
+
+    @Test("a stream that is refused starts again and reads whole")
+    func streams() async throws {
+        let helper = ImageGenHelper(address: "http://picky:8081", model: "streamed")
+        let proof = try await YourModelProving.prove(helper, session: PickyServer.session())
+        #expect(proof.text == "A quiet harbour at dawn.")
+        #expect(PickyServer.asked("picky").suffix(2) == ["none", "low"])
+    }
+
+    @Test("who tidies is said with where it runs")
+    func tellerLine() {
+        let helper = ImageGenHelper(address: "http://arch:8081", model: "m", label: "Glimmer Flash")
+        #expect(CleanTellerWords.line(.yours(helper), recipe: .standard).hasPrefix("Glimmer Flash on arch "))
+    }
 }

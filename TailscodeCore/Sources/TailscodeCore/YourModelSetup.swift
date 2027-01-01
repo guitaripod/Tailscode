@@ -58,11 +58,13 @@ public final class YourModelSetup: @unchecked Sendable {
         public var inShort: Bool
         public var studio: Bool
         public var shipped: Bool
+        public var clean: Bool
 
-        public init(inShort: Bool = true, studio: Bool = true, shipped: Bool = true) {
+        public init(inShort: Bool = true, studio: Bool = true, shipped: Bool = true, clean: Bool = true) {
             self.inShort = inShort
             self.studio = studio
             self.shipped = shipped
+            self.clean = clean
         }
     }
 
@@ -245,6 +247,7 @@ public final class YourModelSetup: @unchecked Sendable {
         YourModelStore.setStudio(now.uses.studio)
         NeuralGistSetting.set(now.uses.inShort)
         ShippedSetting.set(now.uses.shipped)
+        CleanSetting.update { $0.modelTidies = now.uses.clean }
         NeuralGistInvite.settle()
         NeuralGistDesk.shared.settingsChanged()
         change { $0.page = .done }

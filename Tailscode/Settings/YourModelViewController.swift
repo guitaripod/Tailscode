@@ -33,6 +33,8 @@ final class YourModelViewController: UIViewController {
     private let modelsStack = UIStackView()
     private let studioSwitch = UISwitch()
     private let shortSwitch = UISwitch()
+    private let cleanSwitch = UISwitch()
+    private let cleanDetail = UILabel()
     private let shortSampleLabel = UILabel()
     private var shortTask: Task<Void, Never>?
     private let sampleLabel = UILabel()
@@ -47,9 +49,11 @@ final class YourModelViewController: UIViewController {
     private var suggested: YourModelCandidate?
     private var opened: Set<String> = []
     private var looking = false
-    private var proving = false
+    private var proof: Task<Void, Never>?
     private var generation = 0
     private var sampleTask: Task<Void, Never>?
+    private var watch: YourModelWatch?
+    private var shown: String?
 
     /// The page on its own, over whatever is in front: a surface that uses the model opens it
     /// without leaving where the person is.
@@ -71,13 +75,21 @@ final class YourModelViewController: UIViewController {
         view.backgroundColor = Theme.Color.groupedBackground
         build()
         if let filed = YourModelStore.current() { showFiled(filed, candidate: nil) }
-        look(choosing: YourModelStore.current() == nil)
+        follow()
+        look()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        showClean()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         guard isMovingFromParent || isBeingDismissed else { return }
         sampleTask?.cancel()
+        shortTask?.cancel()
+        proof?.cancel()
     }
 
     private func build() {
@@ -106,6 +118,7 @@ final class YourModelViewController: UIViewController {
         stack.addArrangedSubview(modelsStack)
         stack.addArrangedSubview(sectionLabel(YourModelWords.usesTitle))
         stack.addArrangedSubview(card(shortContent()))
+        stack.addArrangedSubview(card(cleanContent()))
         stack.addArrangedSubview(card(shippedContent()))
         stack.addArrangedSubview(card(studioContent()))
         stack.addArrangedSubview(sectionLabel(YourModelWords.agentsTitle))
@@ -155,7 +168,7 @@ final class YourModelViewController: UIViewController {
         quoteLabel.isHidden = true
 
         style(proveButton, YourModelWords.proveAgain) { [weak self] in self?.prove() }
-        style(lookButton, YourModelWords.lookAgain) { [weak self] in self?.look(choosing: false) }
+        style(lookButton, YourModelWords.lookAgain) { [weak self] in self?.look() }
         proveButton.isHidden = true
         let buttons = UIStackView(arrangedSubviews: [proveButton, lookButton])
         buttons.axis = .horizontal
@@ -198,7 +211,7 @@ final class YourModelViewController: UIViewController {
         body.numberOfLines = 0
         style(suggestButton, "") { [weak self] in
             guard let self, let suggested = self.suggested else { return }
-            self.choose(suggested, byHand: true)
+            self.choose(suggested)
         }
         suggestCard.axis = .vertical
         suggestCard.spacing = Theme.Spacing.s
@@ -222,20 +235,30 @@ final class YourModelViewController: UIViewController {
         return row
     }
 
+    /// The switch for the model tidying replies, and who would do it now.
+    private func cleanContent() -> UIView {
+        cleanSwitch.accessibilityLabel = CleanTellerWords.useTitle
+        cleanSwitch.addAction(
+            UIAction { [weak self] _ in
+                guard let self else { return }
+                Theme.Haptics.tap()
+                let isOn = cleanSwitch.isOn
+                CleanSetting.update { $0.modelTidies = isOn }
+                showClean()
+            }, for: .valueChanged)
+        showClean()
+        return useRow(title: CleanTellerWords.useTitle, subtitle: cleanDetail, toggle: cleanSwitch)
+    }
+
+    private func showClean() {
+        cleanSwitch.isOn = CleanSetting.current.modelTidies
+        cleanDetail.text = CleanTellerWords.line()
+    }
+
     /// The switch for the model picking the commit a search means.
     private func shippedContent() -> UIView {
-        let title = UILabel()
-        title.text = ShippedWords.useTitle
-        title.font = Theme.Ramp.font(.cardTitle)
-        title.numberOfLines = 0
         let subtitle = UILabel()
         subtitle.text = ShippedWords.useSubtitle
-        subtitle.font = Theme.Ramp.font(.panelDetail)
-        subtitle.textColor = Theme.Color.secondaryLabel
-        subtitle.numberOfLines = 0
-        let text = UIStackView(arrangedSubviews: [title, subtitle])
-        text.axis = .vertical
-        text.spacing = 2
         let toggle = UISwitch()
         toggle.isOn = ShippedSetting.isOn
         toggle.accessibilityLabel = ShippedWords.useTitle
@@ -244,6 +267,20 @@ final class YourModelViewController: UIViewController {
                 Theme.Haptics.tap()
                 ShippedSetting.set(toggle?.isOn ?? true)
             }, for: .valueChanged)
+        return useRow(title: ShippedWords.useTitle, subtitle: subtitle, toggle: toggle)
+    }
+
+    private func useRow(title words: String, subtitle: UILabel, toggle: UISwitch) -> UIView {
+        let title = UILabel()
+        title.text = words
+        title.font = Theme.Ramp.font(.cardTitle)
+        title.numberOfLines = 0
+        subtitle.font = Theme.Ramp.font(.panelDetail)
+        subtitle.textColor = Theme.Color.secondaryLabel
+        subtitle.numberOfLines = 0
+        let text = UIStackView(arrangedSubviews: [title, subtitle])
+        text.axis = .vertical
+        text.spacing = 2
         let row = UIStackView(arrangedSubviews: [text, toggle])
         row.axis = .horizontal
         row.alignment = .center
@@ -389,31 +426,29 @@ final class YourModelViewController: UIViewController {
         return getOneStack
     }
 
-    private func look(choosing: Bool) {
+    private func look() {
         guard !looking else { return }
         looking = true
         spinner.startAnimating()
         lookButton.isEnabled = false
         let profiles = ConnectionController.shared.profiles
-        let places = YourModelSurvey.places(
-            profiles: profiles, painting: ImageGenDoor.current().endpoint, thisDevice: false)
+        let places = StudioPlatform.modelPlaces()
         if YourModelStore.current() == nil { placeLabel.text = YourModelWords.lookingOn(places.map(\.machine)) }
         Task { [weak self] in
             let servers = await YourModelSurvey.survey(places)
-            self?.landed(servers, profiles: profiles, choosing: choosing)
+            self?.landed(servers, profiles: profiles)
         }
     }
 
-    private func landed(_ servers: [YourModelServer], profiles: [ConnectionProfile], choosing: Bool) {
+    private func landed(_ servers: [YourModelServer], profiles: [ConnectionProfile]) {
         looking = false
         spinner.stopAnimating()
         lookButton.isEnabled = true
         self.servers = servers
         self.profiles = profiles
-        let best = YourModelPick.best(servers)
-        if let best, choosing || YourModelPick.replaces(YourModelStore.current(), with: best) {
-            choose(best, byHand: false)
-        } else if let filed = YourModelStore.current() {
+        if let filed = YourModelStore.adopt(servers) {
+            if filed.identity != shown { hideSamples() }
+            shown = filed.identity
             let candidate = YourModelPick.find(filed, in: servers)
             showFiled(filed, candidate: candidate)
             proveIfFree(candidate)
@@ -428,16 +463,36 @@ final class YourModelViewController: UIViewController {
         MidgarLog.info("your model survey servers=\(servers.count) filed=\(YourModelStore.current()?.model ?? "none")", category: .ui)
     }
 
-    private func choose(_ candidate: YourModelCandidate, byHand: Bool) {
+    private func choose(_ candidate: YourModelCandidate) {
         Theme.Haptics.tap()
-        YourModelStore.choose(candidate, byHand: byHand)
-        showFiled(YourModelStore.current() ?? candidate.helper(chosenByHand: byHand), candidate: candidate)
+        YourModelStore.choose(candidate, byHand: true)
+        filingChanged()
+    }
+
+    /// Another model was filed, here or by another surface, or the Studio's leave to use it changed.
+    private func filingChanged() {
+        guard let filed = YourModelStore.current() else { return }
+        let candidate = YourModelPick.find(filed, in: servers)
+        showFiled(filed, candidate: candidate)
+        guard filed.identity != shown else { return }
+        shown = filed.identity
         renderModels()
         renderAgents()
         renderSuggestion()
-        sampleTask?.cancel()
-        sampleLabel.isHidden = true
+        hideSamples()
         proveIfFree(candidate)
+    }
+
+    private func follow() {
+        watch = YourModelWatch { [weak self] in Task { @MainActor [weak self] in self?.filingChanged() } }
+    }
+
+    /// What one model wrote is not shown as another's.
+    private func hideSamples() {
+        sampleTask?.cancel()
+        shortTask?.cancel()
+        sampleLabel.isHidden = true
+        shortSampleLabel.isHidden = true
     }
 
     private func showFiled(_ filed: ImageGenHelper, candidate: YourModelCandidate?) {
@@ -451,6 +506,7 @@ final class YourModelViewController: UIViewController {
         privacyLabel.text = YourModelWords.privacy(filed)
         privacyLabel.superview?.isHidden = false
         studioSwitch.isOn = filed.enabled
+        showClean()
     }
 
     private func proveIfFree(_ candidate: YourModelCandidate?) {
@@ -458,6 +514,9 @@ final class YourModelViewController: UIViewController {
             prove()
             return
         }
+        proof?.cancel()
+        generation += 1
+        proveButton.isEnabled = true
         statsRow.isHidden = true
         quoteLabel.isHidden = true
         proofLabel.isHidden = false
@@ -469,8 +528,8 @@ final class YourModelViewController: UIViewController {
     }
 
     private func prove() {
-        guard !proving, let filed = YourModelStore.current() else { return }
-        proving = true
+        guard let filed = YourModelStore.current() else { return }
+        proof?.cancel()
         generation += 1
         let mine = generation
         proveButton.isHidden = false
@@ -480,7 +539,7 @@ final class YourModelViewController: UIViewController {
         proofLabel.isHidden = false
         proofLabel.text = YourModelWords.proving(filed.label ?? filed.model)
         quoteLabel.isHidden = true
-        Task { [weak self] in
+        proof = Task { [weak self] in
             do {
                 let proof = try await YourModelProving.prove(filed) { [weak self] text in
                     Task { @MainActor [weak self] in
@@ -497,9 +556,8 @@ final class YourModelViewController: UIViewController {
     }
 
     private func proved(_ proof: YourModelProof, generation mine: Int) {
-        proving = false
-        proveButton.isEnabled = true
         guard generation == mine else { return }
+        proveButton.isEnabled = true
         firstWordValue.text = YourModelWords.seconds(proof.firstWord)
         rateValue.text = proof.perSecond.map { String(Int($0.rounded())) } ?? "—"
         statsRow.isHidden = false
@@ -510,9 +568,8 @@ final class YourModelViewController: UIViewController {
     }
 
     private func failed(_ reason: String, generation mine: Int) {
-        proving = false
-        proveButton.isEnabled = true
         guard generation == mine else { return }
+        proveButton.isEnabled = true
         proofLabel.isHidden = false
         proofLabel.text = YourModelWords.provingFailed(reason)
     }
@@ -524,7 +581,7 @@ final class YourModelViewController: UIViewController {
         modelsHeader.text = YourModelWords.others.uppercased() + " · " + YourModelWords.found(models: total, servers: servers.count)
         let filed = YourModelStore.current()
         for server in servers {
-            let ranked = YourModelPick.ranked([server])
+            let ranked = server.rows(filed: filed)
             let shows = opened.contains(server.id) ? ranked : Array(ranked.prefix(5))
             let column = UIStackView()
             column.axis = .vertical
@@ -533,10 +590,7 @@ final class YourModelViewController: UIViewController {
             heading.text = server.heading
             heading.font = Theme.Ramp.font(.cardTitle)
             column.addArrangedSubview(heading)
-            for candidate in shows {
-                let isFiled = candidate.address == filed?.address && candidate.model == filed?.model
-                column.addArrangedSubview(modelButton(candidate, filed: isFiled))
-            }
+            shows.forEach { column.addArrangedSubview(modelButton($0)) }
             if ranked.count > shows.count {
                 var plain = UIButton.Configuration.plain()
                 plain.title = Localized.text("Show all %d", ranked.count)
@@ -554,9 +608,9 @@ final class YourModelViewController: UIViewController {
         }
     }
 
-    private func modelButton(_ candidate: YourModelCandidate, filed: Bool) -> UIControl {
-        let row = YourModelRow(title: candidate.label, detail: YourModelWords.detail(candidate), chosen: filed)
-        row.addAction(UIAction { [weak self] _ in self?.choose(candidate, byHand: true) }, for: .touchUpInside)
+    private func modelButton(_ listed: YourModelServer.Row) -> UIControl {
+        let row = YourModelRow(title: listed.title, detail: listed.detail, chosen: listed.isFiled)
+        row.addAction(UIAction { [weak self] _ in self?.choose(listed.candidate) }, for: .touchUpInside)
         return row
     }
 

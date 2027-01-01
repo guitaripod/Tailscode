@@ -19,6 +19,7 @@ NotificationCenter.default.addObserver(
 ) { _ in
     SettingsFile.capture()
 }
+SettingsYourModelPage.follow()
 PowerWatch.begin()
 Preferences.welcomeNewcomer()
 TailscodeClientFeatures.declare()

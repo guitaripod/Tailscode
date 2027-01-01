@@ -29,11 +29,7 @@ extension MainWindow {
     func makeShippedLive() -> ShippedLive {
         ShippedLive(
             sources: { await Self.shippedSources() },
-            places: {
-                YourModelSurvey.places(
-                    profiles: await ServerDirectory.shared.servers(),
-                    painting: ImageGenDoor.current().endpoint, thisDevice: true)
-            },
+            places: { await SettingsYourModelPage.places() },
             deliver: { [weak self] face in Gtk.onMain { [weak self] in self?.showShippedFace(face) } })
     }
 

@@ -5,11 +5,11 @@ import TailscodeCore
 /// the same helper, survey the same machines and offer the same list, so the list is drawn once.
 protocol HelperHost: AnyObject, Sendable {
     var helper: ImageGenHelper? { get }
-    var helperServers: [ImageGenHelperServer] { get }
+    var helperServers: [YourModelServer] { get }
     var surveying: Bool { get }
     var surveyedAt: Date? { get }
     func surveyHelpers()
-    func setHelper(_ helper: ImageGenHelper?)
+    func setHelper(_ candidate: YourModelCandidate)
     func toggleHelper()
 }
 
@@ -22,15 +22,10 @@ enum HelperMenu {
         var sections: [Gtk.MenuSection] = []
         if host.helperServers.isEmpty, !host.surveying { Gtk.onMain { host.surveyHelpers() } }
         for server in host.helperServers {
-            let rows = server.models.map { model in
+            let rows = server.rows(filed: current).map { row in
                 Gtk.MenuRow(
-                    title: model.label, detail: model.detail,
-                    on: current?.address == server.address && current?.model == model.id,
-                    action: {
-                        Gtk.onMain {
-                            host.setHelper(ImageGenHelper(address: server.address, model: model))
-                        }
-                    })
+                    title: row.title, detail: row.detail, on: row.isFiled,
+                    action: { Gtk.onMain { host.setHelper(row.candidate) } })
             }
             sections.append(Gtk.MenuSection(heading: server.heading, rows: rows))
         }

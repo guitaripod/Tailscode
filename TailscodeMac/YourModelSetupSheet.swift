@@ -107,8 +107,7 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
             setup.look(onlyHosts.map { YourModelSurvey.Place(host: $0, machine: YourModelSurvey.machineName($0)) })
             return
         }
-        setup.look(
-            YourModelSurvey.places(profiles: profiles, painting: ImageGenDoor.current().endpoint, thisDevice: true))
+        setup.look(StudioPlatform.modelPlaces())
     }
 
     private func end() {
@@ -454,6 +453,10 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
         let uses = state.uses
         let rows: [(String, String, Bool, (inout YourModelSetup.Uses, Bool) -> Void)] = [
             (YourModelSetupWords.useInShort, YourModelSetupWords.useInShortBody, uses.inShort, { $0.inShort = $1 }),
+            (
+                CleanTellerWords.useTitle, CleanTellerWords.line(.yours(chosen.helper(chosenByHand: true)), recipe: .standard),
+                uses.clean, { $0.clean = $1 }
+            ),
             (YourModelSetupWords.useStudio, YourModelSetupWords.useStudioBody, uses.studio, { $0.studio = $1 }),
             (YourModelSetupWords.useShipped, YourModelSetupWords.useShippedBody, uses.shipped, { $0.shipped = $1 }),
         ]

@@ -117,7 +117,7 @@ final class CleanPageView: @unchecked Sendable {
                 tile: (.conversation, "clean-tile-info")
             ) { $0.tellsAgent = $1 }, to: tune)
         let tidies = switchRow(
-            Localized.text("Tidy with a model"), "", recipe.modelTidies, tile: (.yourModel, "clean-tile-special")
+            CleanTellerWords.useTitle, "", recipe.modelTidies, tile: (.yourModel, "clean-tile-special")
         ) { $0.modelTidies = $1 }
         teller = UInt(bitPattern: tidies)
         SettingsRows.add(tidies, to: tune)

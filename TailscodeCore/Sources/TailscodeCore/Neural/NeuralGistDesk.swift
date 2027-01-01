@@ -289,7 +289,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
             return writerMemo
         }
         let after = writer
-        guard let before, before != after else { return }
+        guard let before, before?.identity != after?.identity else { return }
         outliner.async { [shelf] in shelf?.clear() }
         forgetAll()
     }
@@ -772,7 +772,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
         if let helper = writer(staysHere: staysHere(key)), await ready(helper) {
             written = await write(key, helper: helper).map(Written.told) ?? .nothing
             if case .nothing = written, standIn != nil {
-                lock.withLock { asleep = (Self.name(helper), clock()) }
+                lock.withLock { asleep = (helper.identity, clock()) }
             }
         }
         if case .told = written {} else {
@@ -902,7 +902,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
         if isKnownAsleep(helper) { return false }
         let now = clock()
         let answer = await isReady(helper)
-        lock.withLock { asleep = answer ? nil : (Self.name(helper), now) }
+        lock.withLock { asleep = answer ? nil : (helper.identity, now) }
         return answer
     }
 
@@ -911,10 +911,8 @@ public final class NeuralGistDesk: @unchecked Sendable {
     private func isKnownAsleep(_ helper: ImageGenHelper) -> Bool {
         let now = clock()
         return lock.withLock {
-            guard let asleep, asleep.key == Self.name(helper) else { return false }
+            guard let asleep, asleep.key == helper.identity else { return false }
             return now.timeIntervalSince(asleep.at) < NeuralGistPolicy.readinessHolds
         }
     }
-
-    private static func name(_ helper: ImageGenHelper) -> String { helper.address + "|" + helper.model }
 }

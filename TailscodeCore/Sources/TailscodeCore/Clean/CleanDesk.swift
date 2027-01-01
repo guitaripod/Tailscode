@@ -312,7 +312,7 @@ public final class CleanDesk: @unchecked Sendable {
     }
 
     private static func yoursKey(_ helper: ImageGenHelper) -> String {
-        "yours|\(helper.address)|\(helper.model)"
+        "yours|\(helper.identity)"
     }
 
     private static func deviceKey(_ model: any CleanDeviceModel) -> String {
@@ -518,6 +518,11 @@ public final class CleanDesk: @unchecked Sendable {
             answer = (try? await transport.post(url, body: ask.body(model: helper.model))).flatMap {
                 ask.read(completion: $0)
             }
+            if answer == nil, lock.withLock({ device })?.isAvailable == true {
+                lock.withLock { readiness = (helper.identity, false, clock()) }
+                return await device(
+                    ask, entry: entry, base: base, prose: prose, decisions: decisions, before: before)
+            }
             writer = helper.label ?? helper.model
             place = YourModelWords.inSentence(YourModelWords.machine(of: helper))
             modelKey = Self.yoursKey(helper)
@@ -604,7 +609,7 @@ public final class CleanDesk: @unchecked Sendable {
     }
 
     private func ready(_ helper: ImageGenHelper) async -> Bool {
-        let key = helper.address + "|" + helper.model
+        let key = helper.identity
         let now = clock()
         let held = lock.withLock { () -> Bool? in
             guard let readiness, readiness.key == key,

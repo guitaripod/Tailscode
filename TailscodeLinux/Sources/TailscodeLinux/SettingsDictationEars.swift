@@ -103,10 +103,7 @@ final class DictationEarsPopover: @unchecked Sendable {
         let mine = lookNumber
         setStatus(DictationEarsWords.looking)
         Task {
-            let places = YourModelSurvey.places(
-                profiles: await ServerDirectory.shared.servers(),
-                painting: ImageGenDoor.current().endpoint, thisDevice: true)
-            let find = await DictationEarsFinder.find(places)
+            let find = await DictationEarsFinder.find(await SettingsYourModelPage.places())
             Gtk.onMain { [weak self] in
                 guard let self, self.lookNumber == mine, !self.testing else { return }
                 let typed = gtk_editable_get_text(op(self.entry)).map { String(cString: $0) } ?? ""

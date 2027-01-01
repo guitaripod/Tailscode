@@ -11,18 +11,13 @@ extension ImageStudio {
     var enhancing: Bool { draft?.isWriting == true }
 
     /// Asks the helper for the paragraph, streaming it into ``draft`` as it is written. With no
-    /// helper filed the machines near the painter are surveyed first and the best writer is
-    /// filed. `instruction` turns the ask into a revision of the paragraph already written.
+    /// helper filed the person's machines are surveyed first and the best model is filed. `instruction` turns the ask into a revision of the paragraph already written.
     func rewrite(_ brief: String, instruction: String? = nil) {
         let previous = instruction == nil ? nil : draft?.written
         let context = slot.rewriteContext(
             aspectChosen: aspectChosen, instruction: instruction, previous: previous)
         rewriter.start(
-            brief: brief, context: context, filed: helper, near: slot.endpoint,
-            onHelper: { found in
-                ImageGenStore.remember(helper: found)
-                SettingsFile.capture()
-            },
+            brief: brief, context: context, filed: helper, on: SettingsYourModelPage.places,
             onChange: { [weak self] draft in self?.follow(draft) })
         draft = nil
         announce()
@@ -31,7 +26,7 @@ extension ImageStudio {
     private func follow(_ draft: ImageGenRewriteDraft?) {
         guard let draft else {
             self.draft = nil
-            say(ImageGenRewriteWords.noneFoundTitle)
+            say(ImageGenRewriteWords.nobodyWrites)
             return announce()
         }
         let grewOnly = self.draft?.isWriting == true && draft.isWriting
@@ -62,46 +57,35 @@ extension ImageStudio {
         announce()
     }
 
-    /// Asks every door near the painter and on this device what it serves, and files the best
-    /// writer when none is filed yet.
+    /// Asks every machine of the person's what it serves, and files the best model where nobody
+    /// chose one.
     func surveyHelpers() {
         guard !surveying else { return }
         surveying = true
         announce()
-        let endpoint = slot.endpoint
         Task.detached { [weak self] in
-            let servers = await ImageGenHelperFinder.survey(near: endpoint)
+            let servers = await YourModelSurvey.survey(await SettingsYourModelPage.places())
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 self.surveying = false
                 self.surveyedAt = Date()
                 self.helperServers = servers
-                if let found = ImageGenHelperFinder.preferred(across: servers),
-                    self.helper?.yields(to: found) ?? true
-                {
-                    ImageGenStore.remember(helper: found)
-                    SettingsFile.capture()
-                }
+                YourModelStore.adopt(servers)
                 self.announce()
             }
         }
     }
 
     /// Files the helper a person picked from the list, which is kept over anything found later.
-    func setHelper(_ helper: ImageGenHelper?) {
-        var chosen = helper
-        chosen?.chosenByHand = true
-        ImageGenStore.remember(helper: chosen)
-        SettingsFile.capture()
+    func setHelper(_ candidate: YourModelCandidate) {
+        YourModelStore.chooseForStudio(candidate)
         announce()
     }
 
     /// Switches the filed helper off or on without forgetting it.
     func toggleHelper() {
-        guard var current = helper else { return }
-        current.enabled.toggle()
-        ImageGenStore.remember(helper: current)
-        SettingsFile.capture()
+        guard let current = helper else { return }
+        YourModelStore.setStudio(!current.enabled)
         announce()
     }
 }

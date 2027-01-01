@@ -17,13 +17,12 @@ enum StudioWriter {
     typealias Written = Result<Paragraph, ImageGenEnhancer.Failure>
 
     static func write(
-        _ brief: String, as ask: ImageGenRewriteAsk, by writers: [ImageGenHelper], near endpoint: ImageGenEndpoint?,
+        _ brief: String, as ask: ImageGenRewriteAsk, by writers: [ImageGenHelper],
         completion: @escaping @MainActor @Sendable (Written) -> Void
     ) {
         let rewriter = ImageGenRewriter(home: StudioPlatform.home)
         rewriter.start(
-            brief: brief, ask: ask, writers: writers, near: endpoint,
-            onHelper: { ImageGenStore.remember(helper: $0) },
+            brief: brief, ask: ask, writers: writers, on: StudioPlatform.modelPlaces,
             onChange: { draft in
                 guard draft?.isWriting != true else { return }
                 withExtendedLifetime(rewriter) { MainThread.call { completion(reading(draft)) } }
@@ -31,7 +30,9 @@ enum StudioWriter {
     }
 
     private static func reading(_ draft: ImageGenRewriteDraft?) -> Written {
-        guard let draft else { return .failure(.unreachable) }
+        guard let draft else {
+            return .failure(YourModelStore.current() == nil ? .unreachable : .refused(ImageGenRewriteWords.nobodyWrites))
+        }
         if case .failed(let reason) = draft.phase { return .failure(.refused(reason)) }
         guard draft.isUsable else { return .failure(.unreadable) }
         return .success(Paragraph(words: draft.written, aspect: draft.aspect, helper: draft.helper))
@@ -45,6 +46,6 @@ extension ImageStudio {
         StudioWriter.write(
             brief,
             as: ImageGenRewriteAsk(brief: brief, context: slot.rewriteContext(aspectChosen: aspectChosen)),
-            by: BriefWriters.now(inCloud: slot.paintsInCloud), near: endpoint, completion: completion)
+            by: BriefWriters.now(inCloud: slot.paintsInCloud), completion: completion)
     }
 }

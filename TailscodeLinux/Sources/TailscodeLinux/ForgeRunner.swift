@@ -41,7 +41,7 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
     /// One line for whoever is showing this — a helper found on its own, a helper gone.
     var onNotice: (@Sendable (String) -> Void)?
     /// Every machine that answered the last survey and what each serves, for the picker.
-    private(set) var helperServers: [ImageGenHelperServer] = []
+    private(set) var helperServers: [YourModelServer] = []
     private(set) var surveying = false
     private(set) var surveyedAt: Date?
     /// The clip that landed and has already been put in front of somebody. A clip is presented
@@ -709,20 +709,15 @@ extension ForgeRunner {
     static let rewriteDidChange = Notification.Name("tailscode.forge.rewriteDidChange")
 
     /// Asks the helper for the caption, streaming it into ``draft`` as it is written. With no
-    /// helper filed the machines near the renderer are surveyed first and the best writer is
-    /// filed. `instruction` turns the ask into a revision of the caption already written.
+    /// helper filed the person's machines are surveyed first and the best model is filed. `instruction` turns the ask into a revision of the caption already written.
     func rewrite(_ brief: String, instruction: String? = nil) {
         let previous = instruction == nil ? nil : draft?.written
         let context = ForgeRewriteContext(
             recipe: board.recipe, sizeChosen: board.sizeChosen, instruction: instruction,
             previous: previous)
-        let near = board.endpoint.map { ImageGenEndpoint(host: $0.host, port: $0.port) }
         rewriter.start(
-            brief: brief, ask: context.ask(brief), writers: helper.map { [$0] } ?? [], near: near,
-            onHelper: { found in
-                ImageGenStore.remember(helper: found)
-                SettingsFile.capture()
-            },
+            brief: brief, ask: context.ask(brief), writers: helper.map { [$0] } ?? [],
+            on: SettingsYourModelPage.places,
             onChange: { [weak self] draft in self?.follow(draft) })
         draft = nil
         changed()
@@ -731,7 +726,7 @@ extension ForgeRunner {
     private func follow(_ draft: ImageGenRewriteDraft?) {
         guard let draft else {
             self.draft = nil
-            onNotice?(ImageGenRewriteWords.noneFoundTitle)
+            onNotice?(ImageGenRewriteWords.nobodyWrites)
             return changed()
         }
         let grewOnly = self.draft?.isWriting == true && draft.isWriting
@@ -765,46 +760,35 @@ extension ForgeRunner {
         changed()
     }
 
-    /// Asks every door near the renderer and on this device what it serves, and files the best
-    /// writer when none is filed yet.
+    /// Asks every machine of the person's what it serves, and files the best model where nobody
+    /// chose one.
     func surveyHelpers() {
         guard !surveying else { return }
         surveying = true
         changed()
-        let near = board.endpoint.map { ImageGenEndpoint(host: $0.host, port: $0.port) }
         Task.detached { [weak self] in
-            let servers = await ImageGenHelperFinder.survey(near: near)
+            let servers = await YourModelSurvey.survey(await SettingsYourModelPage.places())
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 self.surveying = false
                 self.surveyedAt = Date()
                 self.helperServers = servers
-                if let found = ImageGenHelperFinder.preferred(across: servers),
-                    self.helper?.yields(to: found) ?? true
-                {
-                    ImageGenStore.remember(helper: found)
-                    SettingsFile.capture()
-                }
+                YourModelStore.adopt(servers)
                 self.changed()
             }
         }
     }
 
     /// Files the helper a person picked from the list, which is kept over anything found later.
-    func setHelper(_ helper: ImageGenHelper?) {
-        var chosen = helper
-        chosen?.chosenByHand = true
-        ImageGenStore.remember(helper: chosen)
-        SettingsFile.capture()
+    func setHelper(_ candidate: YourModelCandidate) {
+        YourModelStore.chooseForStudio(candidate)
         changed()
     }
 
     /// Switches the filed helper off or on without forgetting it.
     func toggleHelper() {
-        guard var current = helper else { return }
-        current.enabled.toggle()
-        ImageGenStore.remember(helper: current)
-        SettingsFile.capture()
+        guard let current = helper else { return }
+        YourModelStore.setStudio(!current.enabled)
         changed()
     }
 }

@@ -408,12 +408,10 @@ final class StudioDockView: NSView, StudioDocking {
             let heading = NSMenuItem(title: server.heading, action: nil, keyEquivalent: "")
             heading.isEnabled = false
             menu.addItem(heading)
-            for model in server.models {
-                let item = ClosureMenuItem(title: model.label) { [weak self] in
-                    self?.brief.setHelper(ImageGenHelper(address: server.address, model: model))
-                }
-                item.subtitle = model.detail ?? ""
-                item.state = current?.address == server.address && current?.model == model.id ? .on : .off
+            for row in server.rows(filed: current) {
+                let item = ClosureMenuItem(title: row.title) { [weak self] in self?.brief.setHelper(row.candidate) }
+                item.subtitle = row.detail
+                item.state = row.isFiled ? .on : .off
                 menu.addItem(item)
             }
             menu.addItem(.separator())

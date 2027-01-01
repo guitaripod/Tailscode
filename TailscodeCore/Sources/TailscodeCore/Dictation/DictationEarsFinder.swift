@@ -51,6 +51,6 @@ public enum DictationEarsFinder {
     public static func find(
         _ places: [YourModelSurvey.Place], session: URLSession = .shared
     ) async -> DictationEarsFind? {
-        best(await YourModelSurvey.survey(await YourModelSurvey.distinct(places), session: session))
+        best(await YourModelSurvey.survey(places, filed: nil, session: session))
     }
 }

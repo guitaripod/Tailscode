@@ -41,9 +41,7 @@ final class DictationEarsSheet: NSWindowController {
     /// address they began typing, or a press, wins over what the look comes back with.
     private func look() {
         guard savedServer == nil else { return }
-        let places = YourModelSurvey.places(
-            profiles: ServerDirectory.shared.servers, painting: ImageGenDoor.current().endpoint,
-            thisDevice: true)
+        let places = StudioPlatform.modelPlaces()
         show(DictationEarsWords.looking, color: MacTheme.Color.secondaryLabel)
         lookTask = Task { [weak self] in
             let find = await DictationEarsFinder.find(places)

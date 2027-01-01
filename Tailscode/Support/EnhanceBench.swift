@@ -44,7 +44,7 @@
             let kept = ImageGenStore.helper()
             ImageGenStore.remember(
                 helper: ImageGenHelper(
-                    address: helper, model: ImageGenHelperModel(id: "bench", name: "Bench")))
+                    address: helper, model: "bench", label: "Bench"))
             UIApplication.shared.isIdleTimerDisabled = true
             try? await Task.sleep(for: .seconds(15))
             watch()

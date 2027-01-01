@@ -8,6 +8,22 @@ public enum YourModelStore {
 
     public static func current() -> ImageGenHelper? { ImageGenStore.helper() }
 
+    /// Files what a look found where nothing is filed, or where the app filed the model itself and a
+    /// better one answers now. The one way a model is ever filed without the person choosing it.
+    /// - Returns: the filed model, whoever filed it.
+    @discardableResult
+    public static func adopt(_ servers: [YourModelServer]) -> ImageGenHelper? {
+        if let best = YourModelPick.best(servers), YourModelPick.replaces(current(), with: best, in: servers) {
+            choose(best, byHand: false)
+        }
+        return current()
+    }
+
+    /// Files the model a person picked in the Studio, which is also saying that it may write there.
+    public static func chooseForStudio(_ candidate: YourModelCandidate) {
+        ImageGenStore.remember(helper: candidate.helper(chosenByHand: true))
+    }
+
     /// Files a model as the person's, keeping whether the Studio may use it.
     public static func choose(_ candidate: YourModelCandidate, byHand: Bool) {
         let studio = current()?.enabled ?? true
@@ -36,6 +52,44 @@ public enum YourModelStore {
     /// The address plain words asks, which wants the `/v1` an OpenAI-shaped base carries.
     public static func plainWordsAddress(_ helper: ImageGenHelper) -> String {
         helper.address.hasSuffix("/v1") ? helper.address : helper.address + "/v1"
+    }
+}
+
+/// Tells a surface that another model was filed, or that the Studio's leave to use it changed, from
+/// whichever surface did it. The stores' own notice is shared with everything the Studio keeps, so
+/// most of them are not about this and are not passed on.
+public final class YourModelWatch: @unchecked Sendable {
+    private struct Filing: Equatable {
+        let model: String?
+        let writesBriefs: Bool
+
+        static var now: Filing {
+            let filed = YourModelStore.current()
+            return Filing(model: filed?.identity, writesBriefs: filed?.enabled ?? true)
+        }
+    }
+
+    private let lock = NSLock()
+    private var held = Filing.now
+    private var observer: NSObjectProtocol?
+
+    public init(onChange: @escaping @Sendable () -> Void) {
+        observer = NotificationCenter.default.addObserver(
+            forName: YourModelStore.didChange, object: nil, queue: nil
+        ) { [weak self] _ in
+            guard let self, moved() else { return }
+            onChange()
+        }
+    }
+
+    deinit { observer.map(NotificationCenter.default.removeObserver) }
+
+    private func moved() -> Bool {
+        let now = Filing.now
+        return lock.withLock {
+            defer { held = now }
+            return held != now
+        }
     }
 }
 

@@ -58,8 +58,8 @@ final class PlainWordsURLTransport: PlainWordsTransport, @unchecked Sendable {
     }
 
     private func run(_ request: URLRequest) async throws -> Data {
-        let (data, response) = try await session.data(for: request)
-        guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
+        let (data, answered) = try await QuietAsk.data(for: request, session: session)
+        guard let status = answered, (200..<300).contains(status) else {
             throw PlainWordsError.notAnswered
         }
         return data
@@ -85,6 +85,7 @@ final class PlainWordsModel: @unchecked Sendable {
     private let endpoint: URL
     private let transport: any PlainWordsTransport
     private let clock: @Sendable () -> Date
+    private let isReady: @Sendable () async -> Bool
     private let lock = NSLock()
     private let model: String
     private var chosen: (name: String, at: Date)?
@@ -104,22 +105,23 @@ final class PlainWordsModel: @unchecked Sendable {
 
     init(
         endpoint: URL, model: String, transport: any PlainWordsTransport = PlainWordsURLTransport(),
-        clock: @escaping @Sendable () -> Date = { Date() }
+        clock: @escaping @Sendable () -> Date = { Date() }, isReady: @escaping @Sendable () async -> Bool = { true }
     ) {
         self.endpoint = endpoint
         self.model = model.trimmingCharacters(in: .whitespacesAndNewlines)
         self.transport = transport
         self.clock = clock
+        self.isReady = isReady
     }
 
     /// The model for what the person typed, or nil when the address is not on this machine or
     /// their network, which is the same as the setting being off.
     static func make(
         address: String, model: String, transport: any PlainWordsTransport = PlainWordsURLTransport(),
-        clock: @escaping @Sendable () -> Date = { Date() }
+        clock: @escaping @Sendable () -> Date = { Date() }, isReady: @escaping @Sendable () async -> Bool = { true }
     ) -> PlainWordsModel? {
         guard let endpoint = PlainModel.endpoint(address) else { return nil }
-        return PlainWordsModel(endpoint: endpoint, model: model, transport: transport, clock: clock)
+        return PlainWordsModel(endpoint: endpoint, model: model, transport: transport, clock: clock, isReady: isReady)
     }
 
     /// Whether the model runs on this very computer.
@@ -189,6 +191,7 @@ final class PlainWordsModel: @unchecked Sendable {
         if named.isEmpty {
             name = try await choose(at: vetted)
         } else {
+            guard await isReady() else { throw PlainWordsError.noModel }
             name = named
         }
         let url = vetted.appendingPathComponent("chat").appendingPathComponent("completions")

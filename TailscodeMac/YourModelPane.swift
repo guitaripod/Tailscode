@@ -32,6 +32,9 @@ final class YourModelPane: NSObject {
         NeuralGistWords.settingTitle, target: self, action: #selector(shortChanged))
     private lazy var shippedToggle = SettingsRow.toggle(
         ShippedWords.useTitle, target: self, action: #selector(shippedChanged))
+    private lazy var cleanToggle = SettingsRow.toggle(
+        CleanTellerWords.useTitle, target: self, action: #selector(cleanChanged))
+    private let cleanDetail = MacDialogs.detailLabel(CleanTellerWords.line(), wraps: true)
     private let shortSampleLabel = MacDialogs.detailLabel("", wraps: true)
     private var shortTask: Task<Void, Never>?
     private let sampleLabel = MacDialogs.detailLabel("", wraps: true)
@@ -45,9 +48,11 @@ final class YourModelPane: NSObject {
     private var listed: [YourModelCandidate?] = []
     private var suggested: YourModelCandidate?
     private var looking = false
-    private var proving = false
+    private var proof: Task<Void, Never>?
     private var generation = 0
     private var sampleTask: Task<Void, Never>?
+    private var watch: YourModelWatch?
+    private var shown: String?
     private var staged: Staged?
 
     /// The model the page is about.
@@ -73,7 +78,8 @@ final class YourModelPane: NSObject {
         }
         if let staged { return { [weak pane] in pane?.land(staged) } }
         if let filed = YourModelStore.current() { pane.showFiled(filed, candidate: nil) }
-        pane.look(choosing: YourModelStore.current() == nil)
+        pane.follow()
+        pane.look()
         return {}
     }
 
@@ -161,6 +167,10 @@ final class YourModelPane: NSObject {
             YourModelWords.rulesSay + ": " + NeuralGistSample.rulesWords, shownBy: #selector(showShortSample),
             in: shortSampleLabel, to: column)
 
+        showClean()
+        column.addArrangedSubview(
+            SettingsRow.make(title: SettingsRow.heading(CleanTellerWords.useTitle), detail: cleanDetail, trailing: [cleanToggle]))
+
         shippedToggle.state = ShippedSetting.isOn ? .on : .off
         column.addArrangedSubview(
             SettingsRow.make(title: ShippedWords.useTitle, detail: ShippedWords.useSubtitle, trailing: [shippedToggle]))
@@ -190,31 +200,29 @@ final class YourModelPane: NSObject {
         column.setCustomSpacing(MacTheme.Spacing.l, after: row)
     }
 
-    private func look(choosing: Bool) {
+    private func look() {
         guard !looking else { return }
         looking = true
         spinner.startAnimation(nil)
         lookButton.isEnabled = false
         let profiles = ServerDirectory.shared.servers
-        let places = YourModelSurvey.places(
-            profiles: profiles, painting: ImageGenDoor.current().endpoint, thisDevice: true)
+        let places = StudioPlatform.modelPlaces()
         if servers.isEmpty { modelsCount.stringValue = YourModelWords.lookingOn(places.map(\.machine)) }
         Task { [weak self] in
             let servers = await YourModelSurvey.survey(places)
-            self?.landed(servers, profiles: profiles, choosing: choosing)
+            self?.landed(servers, profiles: profiles)
         }
     }
 
-    private func landed(_ servers: [YourModelServer], profiles: [ConnectionProfile], choosing: Bool) {
+    private func landed(_ servers: [YourModelServer], profiles: [ConnectionProfile]) {
         looking = false
         spinner.stopAnimation(nil)
         lookButton.isEnabled = true
         self.servers = servers
         self.profiles = profiles
-        let best = YourModelPick.best(servers)
-        if let best, choosing || YourModelPick.replaces(YourModelStore.current(), with: best) {
-            choose(best, byHand: false)
-        } else if let filed = YourModelStore.current() {
+        if let filed = YourModelStore.adopt(servers) {
+            if filed.identity != shown { hideSamples() }
+            shown = filed.identity
             let candidate = YourModelPick.find(filed, in: servers)
             showFiled(filed, candidate: candidate)
             proveIfFree(candidate)
@@ -230,15 +238,35 @@ final class YourModelPane: NSObject {
         MidgarLog.info("your model survey servers=\(servers.count) filed=\(YourModelStore.current()?.model ?? "none")", category: .ui)
     }
 
-    private func choose(_ candidate: YourModelCandidate, byHand: Bool) {
-        YourModelStore.choose(candidate, byHand: byHand)
-        showFiled(YourModelStore.current() ?? candidate.helper(chosenByHand: byHand), candidate: candidate)
+    private func choose(_ candidate: YourModelCandidate) {
+        YourModelStore.choose(candidate, byHand: true)
+        filingChanged()
+    }
+
+    /// Another model was filed, here or by another surface, or the Studio's leave to use it changed.
+    private func filingChanged() {
+        guard let filed = YourModelStore.current() else { return }
+        let candidate = YourModelPick.find(filed, in: servers)
+        showFiled(filed, candidate: candidate)
+        guard filed.identity != shown else { return }
+        shown = filed.identity
         renderModels()
         renderAgents()
         renderSuggestion()
-        sampleTask?.cancel()
-        sampleLabel.isHidden = true
+        hideSamples()
         proveIfFree(candidate)
+    }
+
+    private func follow() {
+        watch = YourModelWatch { [weak self] in Task { @MainActor [weak self] in self?.filingChanged() } }
+    }
+
+    /// What one model wrote is not shown as another's.
+    private func hideSamples() {
+        sampleTask?.cancel()
+        shortTask?.cancel()
+        sampleLabel.isHidden = true
+        shortSampleLabel.isHidden = true
     }
 
     private func showFiled(_ filed: ImageGenHelper, candidate: YourModelCandidate?) {
@@ -253,6 +281,7 @@ final class YourModelPane: NSObject {
         privacyLabel.stringValue = YourModelWords.privacy(filed)
         privacyLabel.superview?.isHidden = false
         studioToggle.state = filed.enabled ? .on : .off
+        showClean()
     }
 
     private func proveIfFree(_ candidate: YourModelCandidate?) {
@@ -260,6 +289,9 @@ final class YourModelPane: NSObject {
             prove()
             return
         }
+        proof?.cancel()
+        generation += 1
+        proveButton.isEnabled = true
         quoteLabel.isHidden = false
         proofLabel.isHidden = false
         proofLabel.stringValue = candidate == nil ? YourModelWords.notFoundTitle : YourModelWords.notLoadedTitle
@@ -269,8 +301,8 @@ final class YourModelPane: NSObject {
     }
 
     private func prove() {
-        guard !proving, let filed = YourModelStore.current() else { return }
-        proving = true
+        guard let filed = YourModelStore.current() else { return }
+        proof?.cancel()
         generation += 1
         let mine = generation
         proveButton.isHidden = false
@@ -279,7 +311,7 @@ final class YourModelPane: NSObject {
         proofLabel.isHidden = false
         proofLabel.stringValue = YourModelWords.proving(filed.label ?? filed.model)
         quoteLabel.isHidden = true
-        Task { [weak self] in
+        proof = Task { [weak self] in
             do {
                 let proof = try await YourModelProving.prove(filed) { [weak self] text in
                     Task { @MainActor [weak self] in
@@ -298,9 +330,8 @@ final class YourModelPane: NSObject {
     }
 
     private func finish(line: String, quote: String?, generation mine: Int) {
-        proving = false
-        proveButton.isEnabled = true
         guard generation == mine else { return }
+        proveButton.isEnabled = true
         proofLabel.stringValue = line
         if let quote {
             quoteLabel.isHidden = false
@@ -321,14 +352,15 @@ final class YourModelPane: NSObject {
             heading.isEnabled = false
             menu.addItem(heading)
             listed.append(nil)
-            for candidate in YourModelPick.ranked([server]) {
-                let item = NSMenuItem(title: candidate.label, action: nil, keyEquivalent: "")
+            for row in server.rows(filed: filed) {
+                let candidate = row.candidate
+                let item = NSMenuItem(title: row.title, action: nil, keyEquivalent: "")
                 item.indentationLevel = 1
-                item.toolTip = YourModelWords.detail(candidate)
+                item.toolTip = row.detail
                 if let state = YourModelWords.state(candidate) { item.title += "  —  " + state }
                 menu.addItem(item)
                 listed.append(candidate)
-                if candidate.address == filed?.address, candidate.model == filed?.model { selected = item }
+                if row.isFiled { selected = item }
             }
         }
         if let filed, selected == nil {
@@ -393,17 +425,17 @@ final class YourModelPane: NSObject {
     }
 
     @objc private func proveAgain() { prove() }
-    @objc private func lookAgain() { look(choosing: false) }
+    @objc private func lookAgain() { look() }
 
     @objc private func useSuggested() {
         guard let suggested else { return }
-        choose(suggested, byHand: true)
+        choose(suggested)
     }
 
     @objc private func pickedModel() {
         let index = modelsPopUp.indexOfSelectedItem
         guard listed.indices.contains(index), let candidate = listed[index] else { return }
-        choose(candidate, byHand: true)
+        choose(candidate)
     }
 
     @objc private func studioChanged() {
@@ -412,6 +444,16 @@ final class YourModelPane: NSObject {
 
     @objc private func shortChanged() {
         NeuralGistSetting.set(shortToggle.state == .on)
+    }
+
+    @objc private func cleanChanged() {
+        CleanSetting.update { $0.modelTidies = cleanToggle.state == .on }
+        showClean()
+    }
+
+    private func showClean() {
+        cleanToggle.state = CleanSetting.current.modelTidies ? .on : .off
+        cleanDetail.stringValue = CleanTellerWords.line()
     }
 
     @objc private func shippedChanged() {

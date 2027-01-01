@@ -26,6 +26,18 @@ enum StudioPlatform {
     /// Where the helper's paragraph is told of: the main thread, in the order it was written.
     nonisolated static let home: ImageGenRewriter.Home = { DispatchQueue.main.async(execute: $0) }
 
+    /// Every machine a model of the person's is looked for on: this one where it is a desk, each a server
+    /// was added for and the painter.
+    static func modelPlaces() -> [YourModelSurvey.Place] {
+        #if os(macOS)
+            let (profiles, isDesk) = (ServerDirectory.shared.servers, true)
+        #else
+            let (profiles, isDesk) = (ConnectionController.shared.profiles, false)
+        #endif
+        return YourModelSurvey.places(
+            profiles: profiles, painting: ImageGenDoor.current().endpoint, thisDevice: isDesk)
+    }
+
     /// Whether a brief leaves its box once it is sent, as a message does, and comes back when the render
     /// is stopped. On a phone the box is a message box; on a desktop it is a page that stays written.
     static var emptiesSentBrief: Bool {

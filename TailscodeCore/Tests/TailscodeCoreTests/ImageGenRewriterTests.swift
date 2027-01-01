@@ -10,8 +10,8 @@ struct ImageGenRewriterTests {
 
     private func start(_ brief: String, on rewriter: ImageGenRewriter, _ heard: Heard) {
         rewriter.start(
-            brief: brief, context: ImageGenRewriteContext(), filed: nobody, near: nil,
-            onHelper: { _ in }, onChange: { heard.note($0) })
+            brief: brief, context: ImageGenRewriteContext(), filed: nobody, on: { [] },
+            onChange: { heard.note($0) })
     }
 
     @Test("One that was overtaken says nothing, not even what it had already sent on its way")

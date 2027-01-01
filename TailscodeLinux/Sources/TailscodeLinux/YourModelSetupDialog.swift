@@ -55,8 +55,7 @@ final class YourModelSetupDialog: @unchecked Sendable {
     private func look() {
         Task { [weak self] in
             let profiles = await ServerDirectory.shared.servers()
-            let places = YourModelSurvey.places(
-                profiles: profiles, painting: ImageGenDoor.current().endpoint, thisDevice: true)
+            let places = await SettingsYourModelPage.places()
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 self.profiles = profiles
@@ -416,6 +415,10 @@ final class YourModelSetupDialog: @unchecked Sendable {
         let current = state.uses
         let rows: [(String, String, Bool, @Sendable (inout YourModelSetup.Uses, Bool) -> Void)] = [
             (YourModelSetupWords.useInShort, YourModelSetupWords.useInShortBody, current.inShort, { $0.inShort = $1 }),
+            (
+                CleanTellerWords.useTitle, CleanTellerWords.line(.yours(chosen.helper(chosenByHand: true)), recipe: .standard),
+                current.clean, { $0.clean = $1 }
+            ),
             (YourModelSetupWords.useStudio, YourModelSetupWords.useStudioBody, current.studio, { $0.studio = $1 }),
             (YourModelSetupWords.useShipped, YourModelSetupWords.useShippedBody, current.shipped, { $0.shipped = $1 }),
         ]
@@ -429,6 +432,7 @@ final class YourModelSetupDialog: @unchecked Sendable {
                     self.setup.setUses(uses)
                 }
             }
+            adw_preferences_row_set_use_markup(ptr(row), 0)
             gtk_list_box_append(op(uses), row)
         }
         note(YourModelSetupWords.privacy(chosen), into: content)
@@ -439,7 +443,6 @@ final class YourModelSetupDialog: @unchecked Sendable {
 
     private func finish() {
         guard let filed = setup.finish() else { return }
-        SettingsYourModelPage.followPlainWords(filed, label: setup.state.chosen?.label ?? filed.model)
         SettingsFile.capture()
         AppLog.write(.ui, "YOUR-MODEL setup filed \(filed.model) default=\(setup.state.tookDefault)")
     }

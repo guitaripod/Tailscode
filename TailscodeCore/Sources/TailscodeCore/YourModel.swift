@@ -61,12 +61,27 @@ public struct YourModelServer: Sendable, Equatable, Identifiable {
     public let software: String?
     public let machine: String
     public let models: [YourModelCandidate]
+    /// Every name and address its machine is known by, so a model filed under one of them is found
+    /// where the look went by another.
+    public var hosts: Set<String>
 
-    public init(address: String, software: String?, machine: String, models: [YourModelCandidate]) {
+    public init(
+        address: String, software: String?, machine: String, models: [YourModelCandidate], hosts: Set<String> = []
+    ) {
         self.address = address
         self.software = software
         self.machine = machine
         self.models = models
+        self.hosts = hosts
+    }
+
+    /// Whether an address reaches this server: its own, or the same port by another of its machine's
+    /// names.
+    func answers(at other: String) -> Bool {
+        if other == address { return true }
+        guard let mine = YourModelSurvey.door(of: address), let theirs = YourModelSurvey.door(of: other) else { return false }
+        return mine.port == theirs.port
+            && hosts.union([MachineAddresses.normalized(mine.host)]).contains(MachineAddresses.normalized(theirs.host))
     }
 
     public var id: String { address }
@@ -75,6 +90,22 @@ public struct YourModelServer: Sendable, Equatable, Identifiable {
     public var heading: String {
         guard let software else { return machine }
         return machine + " · " + software
+    }
+
+    /// One model as a list shows it.
+    public struct Row: Sendable, Equatable {
+        public let candidate: YourModelCandidate
+        /// Whether it is the model filed as the person's.
+        public let isFiled: Bool
+
+        public var title: String { candidate.label }
+        public var detail: String { YourModelWords.detail(candidate) }
+    }
+
+    /// Every model here worth choosing, best first.
+    public func rows(filed: ImageGenHelper? = YourModelStore.current()) -> [Row] {
+        let held = YourModelPick.find(filed, in: [self])
+        return YourModelPick.ranked([self]).map { Row(candidate: $0, isFiled: $0.id == held?.id) }
     }
 }
 
@@ -90,11 +121,20 @@ public enum YourModelSurvey {
     public struct Place: Sendable, Equatable {
         public let host: String
         public let machine: String
+        /// Every name and address the machine is known by, once it was looked up.
+        public var hosts: Set<String> = []
 
         public init(host: String, machine: String) {
             self.host = host
             self.machine = machine
         }
+    }
+
+    /// The machine and port a base address names.
+    static func door(of address: String) -> (host: String, port: Int)? {
+        guard let parts = URLComponents(string: address), let host = parts.host else { return nil }
+        let bare = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        return (bare, parts.port ?? (parts.scheme == "https" ? 443 : 80))
     }
 
     /// The machines worth looking on, each once: this device first on a desk, where a model is
@@ -145,7 +185,11 @@ public enum YourModelSurvey {
             }
             kept[index].names.formUnion(names)
         }
-        return kept.map(\.place)
+        return kept.map { entry in
+            var place = entry.place
+            place.hosts = entry.names
+            return place
+        }
     }
 
     /// Every address a place is reached at: this device's own interfaces for a loopback place, and
@@ -204,11 +248,24 @@ public enum YourModelSurvey {
         return String(host.split(separator: ".").first ?? Substring(host))
     }
 
-    /// Every server that answered, in the places' order and each port's, with the same server
-    /// reached by two names (this device and its tailnet name) kept once, under the first. An
-    /// Ollama that holds no model is kept only when asked for, by a setup that can fetch one.
+    /// Every server that answered, in the places' order and each port's, each machine looked on once
+    /// however many names it was saved under. The model already filed is looked for at its own
+    /// address too, which may be on a machine or a port no place names. An Ollama that holds no
+    /// model is kept only when asked for, by a setup that can fetch one.
     public static func survey(
-        _ places: [Place], session: URLSession = .shared, keepsEmptyOllama: Bool = false
+        _ places: [Place], filed: ImageGenHelper? = YourModelStore.current(), session: URLSession = .shared,
+        keepsEmptyOllama: Bool = false
+    ) async -> [YourModelServer] {
+        let places = places.allSatisfy({ !$0.hosts.isEmpty }) ? places : await distinct(places)
+        let found = await look(on: places, session: session, keepsEmptyOllama: keepsEmptyOllama)
+        guard let filed, !filed.isOnDevice, !found.contains(where: { $0.answers(at: filed.address) }),
+            let server = await server(at: filed.address, session: session), !server.models.isEmpty
+        else { return found }
+        return deduplicated(found + [server])
+    }
+
+    private static func look(
+        on places: [Place], session: URLSession, keepsEmptyOllama: Bool
     ) async -> [YourModelServer] {
         let doors = places.flatMap { place in ports.map { (place, $0) } }
         let found = await withTaskGroup(of: (Int, YourModelServer?).self) { group in
@@ -219,7 +276,8 @@ public enum YourModelSurvey {
             }
             var answered: [(Int, YourModelServer)] = []
             for await (index, server) in group {
-                guard let server else { continue }
+                guard var server else { continue }
+                server.hosts = doors[index].0.hosts
                 if !server.models.isEmpty || (keepsEmptyOllama && server.software == PlainModelScout.Kind.ollama.title) {
                     answered.append((index, server))
                 }
@@ -229,12 +287,13 @@ public enum YourModelSurvey {
         return deduplicated(found)
     }
 
-    /// The same server reached twice lists the same models on the same port.
+    /// The same server reached twice lists the same models on the same port of one machine. Two
+    /// machines that hold the same models are two servers.
     static func deduplicated(_ servers: [YourModelServer]) -> [YourModelServer] {
         var seen = Set<String>()
         return servers.filter { server in
             let port = URLComponents(string: server.address)?.port ?? 0
-            let print = "\(port)|\(server.software ?? "")|" + server.models.map(\.model).sorted().joined(separator: ",")
+            let print = "\(server.machine)|\(port)|\(server.software ?? "")|" + server.models.map(\.model).sorted().joined(separator: ",")
             return seen.insert(print).inserted
         }
     }
@@ -242,11 +301,9 @@ public enum YourModelSurvey {
     /// One server at an address a person typed or a setup already found, read the way a survey
     /// reads each door.
     public static func server(at address: String, session: URLSession = .shared) async -> YourModelServer? {
-        guard let parts = URLComponents(string: address), let host = parts.host else { return nil }
-        let port = parts.port ?? (parts.scheme == "https" ? 443 : 80)
+        guard let door = door(of: address) else { return nil }
         let base = address.hasSuffix("/") ? String(address.dropLast()) : address
-        return await server(
-            base: base, port: port, machine: machineName(host), session: session)
+        return await server(base: base, port: door.port, machine: machineName(door.host), session: session)
     }
 
     /// Everything one door says: its list, and the document that says what is in memory for the
@@ -291,6 +348,8 @@ public enum YourModelSurvey {
     /// What a server says is in memory, read from its own document.
     public struct Memory: Sendable, Equatable {
         public var running: Set<String>?
+        /// Models on their way out of memory, which an ask would load again.
+        public var leaving: Set<String> = []
         public var pinned: Set<String> = []
         public var embedding: Set<String> = []
 
@@ -300,13 +359,21 @@ public enum YourModelSurvey {
             self.embedding = embedding
         }
 
-        /// llama-swap's `/running`: what is up, and what it keeps up for good (`ttl` 0).
+        /// llama-swap's `/running`: what is up or coming up, and what it keeps up for good (`ttl` 0).
+        /// It lists a model it is stopping as well.
         public init(swap data: Data) {
             guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                 let list = object["running"] as? [[String: Any]]
             else { return }
-            running = Set(list.compactMap { $0["model"] as? String })
-            pinned = Set(list.compactMap { entry in
+            func models(_ isWanted: ([String: Any]) -> Bool) -> Set<String> {
+                Set(list.filter(isWanted).compactMap { $0["model"] as? String })
+            }
+            let isUp = { (entry: [String: Any]) in
+                (entry["state"] as? String).map { ["ready", "starting"].contains($0) } ?? true
+            }
+            running = models(isUp)
+            leaving = models { !isUp($0) }
+            pinned = Set(list.filter(isUp).compactMap { entry in
                 guard let ttl = (entry["ttl"] as? NSNumber)?.intValue, ttl == 0 else { return nil }
                 return entry["model"] as? String
             })
@@ -364,7 +431,9 @@ public enum YourModelSurvey {
         let models = listed.compactMap { model -> YourModelCandidate? in
             guard !memory.embedding.contains(model.id) else { return nil }
             var running = model.running
-            if let known = memory.running { running = known.contains(model.id) || running == true }
+            if let known = memory.running {
+                running = known.contains(model.id) || (running == true && !memory.leaving.contains(model.id))
+            }
             if running == nil, servesWhatItLists { running = true }
             return YourModelCandidate(
                 address: address, model: model.id, name: model.name, detail: model.detail,
@@ -394,18 +463,49 @@ public enum YourModelSurvey {
 public enum YourModelPick {
     public static func score(_ candidate: YourModelCandidate) -> Double? {
         let traits = PlainModelScout.traits(candidate.scoutModel)
-        guard !traits.embeds, !traits.listens else { return nil }
+        guard !traits.embeds, !traits.listens, !draws(candidate) else { return nil }
         var score: Double
         if candidate.running == true {
             score = 1000 + (candidate.pinned ? 300 : 0) + min(candidate.parameters ?? 8, 400) / 4
         } else {
-            let helper = ImageGenHelperModel(
-                id: candidate.model, name: candidate.name, loaded: candidate.running)
-            score = Double(ImageGenHelperFinder.score(helper)) * 10
+            score = Double(startingScore(candidate)) * 10
             if candidate.software == PlainModelScout.Kind.llamaSwap.title { score -= 20 }
         }
         if traits.reasons { score -= 400 }
         if !traits.known { score -= 5 }
+        return score
+    }
+
+    private static func names(_ candidate: YourModelCandidate) -> String {
+        (candidate.label + " " + candidate.model).lowercased()
+    }
+
+    /// Whether the model is a part of a picture painter, which some servers list beside the writers.
+    private static func draws(_ candidate: YourModelCandidate) -> Bool {
+        let name = names(candidate)
+        return ["clip", "vae", "diffusion"].contains { name.contains($0) }
+    }
+
+    /// What a model that would have to start is worth as a writer. The paragraph is judged on what it
+    /// says, so a bigger writer is a better default than a faster one: an instruct model in the
+    /// twenty- to forty-billion class writes a frame with every corner filled, the four-billion class
+    /// a serviceable one in a second and a half, and a two-billion one often answers with nothing at
+    /// all. Over forty billion is a minute's load for one paragraph, and a thinking model spends its
+    /// budget thinking.
+    private static func startingScore(_ candidate: YourModelCandidate) -> Int {
+        let name = names(candidate)
+        var score = 0
+        if name.contains("instruct") || name.contains("chat") { score += 3 }
+        if name.contains("thinking") || name.contains("reason") { score -= 6 }
+        guard let billions = candidate.parameters else { return score }
+        switch billions {
+        case ..<1.5: score -= 4
+        case ..<3: break
+        case ..<6: score += 4
+        case ..<14: score += 6
+        case ..<40: score += 12
+        default: score += 3
+        }
         return score
     }
 
@@ -424,20 +524,26 @@ public enum YourModelPick {
     }
 
     /// Whether the model may be asked without the person pressing anything: never one a server
-    /// would have to load by stopping another (llama-swap swaps), and never one the survey did
-    /// not find, since asking a server for a model it does not hold can make it load one.
+    /// would have to load by stopping another (llama-swap swaps, so there it has to be known to be
+    /// in memory), and never one the survey did not find, since asking a server for a model it does
+    /// not hold can make it load one.
     public static func asksOnItsOwn(_ candidate: YourModelCandidate?) -> Bool {
         guard let candidate else { return false }
-        return !(candidate.running == false && candidate.software == PlainModelScout.Kind.llamaSwap.title)
+        return candidate.running == true || candidate.software != PlainModelScout.Kind.llamaSwap.title
     }
 
     /// Whether a better find takes the filed model's place: only a model the app filed itself,
-    /// never one the person picked, and only for the default the survey would choose now.
-    public static func replaces(_ filed: ImageGenHelper?, with best: YourModelCandidate?) -> Bool {
+    /// never one the person picked, and only for one worth more than the filed one is now. Two
+    /// surfaces that looked on different machines therefore settle on the same model instead of
+    /// filing their own over each other's.
+    public static func replaces(
+        _ filed: ImageGenHelper?, with best: YourModelCandidate?, in servers: [YourModelServer]
+    ) -> Bool {
         guard let best else { return false }
         guard let filed else { return true }
-        guard filed.chosenByHand != true else { return false }
-        return filed.address != best.address || filed.model != best.model
+        guard !filed.isChosenByHand else { return false }
+        guard let held = find(filed, in: servers) else { return true }
+        return (score(best) ?? 0) > (score(held) ?? -.infinity)
     }
 
     /// A model to suggest in place of the filed one when the filed one is not in memory and another
@@ -447,14 +553,15 @@ public enum YourModelPick {
         for filed: ImageGenHelper?, in servers: [YourModelServer]
     ) -> YourModelCandidate? {
         guard let filed, let best = best(servers), best.running == true else { return nil }
-        guard best.address != filed.address || best.model != filed.model else { return nil }
-        return find(filed, in: servers)?.running == true ? nil : best
+        let held = find(filed, in: servers)
+        return held == best || held?.running == true ? nil : best
     }
 
     /// The filed model as the survey sees it now, when it is still there.
     public static func find(_ helper: ImageGenHelper?, in servers: [YourModelServer]) -> YourModelCandidate? {
         guard let helper else { return nil }
-        return servers.flatMap(\.models).first { $0.address == helper.address && $0.model == helper.model }
+        let home = servers.first { $0.address == helper.address } ?? servers.first { $0.answers(at: helper.address) }
+        return home?.models.first { $0.model == helper.model }
     }
 }
 
@@ -497,21 +604,21 @@ public enum YourModelProving {
             "messages": [["role": "system", "content": system], ["role": "user", "content": ask]],
             "temperature": 0.3, "max_tokens": 120, "stream": true,
             "stream_options": ["include_usage": true],
-            "chat_template_kwargs": ["enable_thinking": false],
-            "reasoning_effort": "low",
         ]
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 180
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        request.httpBody = QuietAsk.body(body)
         let started = Date()
         var firstAt: Date?
         var pieces = 0
         var text = ""
         let counted = Counted()
-        for try await piece in ChatCompletionStream.open(request, session: session, onUsage: { counted.tokens = $0 }) {
+        let stream = ChatCompletionStream.open(
+            request, session: session, onUsage: { counted.tokens = $0 }, onWriting: { counted.begin() })
+        for try await piece in stream {
             text += piece
             let shown = ImageGenBrief.stripThinking(text).trimmingCharacters(in: .whitespacesAndNewlines)
             guard !shown.isEmpty else { continue }
@@ -524,12 +631,18 @@ public enum YourModelProving {
         guard let firstAt, !written.isEmpty else { throw ImageGenEnhancer.Failure.unreadable }
         return YourModelProof(
             firstWord: firstAt.timeIntervalSince(started),
-            perSecond: rate(pieces: counted.tokens ?? pieces, from: firstAt, to: finished), text: written)
+            perSecond: counted.tokens.map { rate(pieces: $0, from: counted.began ?? firstAt, to: finished) }
+                ?? rate(pieces: pieces, from: firstAt, to: finished),
+            text: written)
     }
 
+    /// What the server counted and when it began to write, thoughts included in both.
     private final class Counted: @unchecked Sendable {
         private let lock = NSLock()
         private var held: Int?
+        private var beganAt: Date?
+        var began: Date? { lock.withLock { beganAt } }
+        func begin() { lock.withLock { beganAt = beganAt ?? Date() } }
         var tokens: Int? {
             get { lock.withLock { held } }
             set { lock.withLock { held = newValue } }

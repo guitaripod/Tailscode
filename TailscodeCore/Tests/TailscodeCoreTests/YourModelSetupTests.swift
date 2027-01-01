@@ -20,6 +20,7 @@ extension DeviceStores {
             NeuralGistInvite.reset()
             NeuralGistSetting.set(true)
             ShippedSetting.set(true)
+            CleanSetting.update { $0.modelTidies = true }
         }
 
         private func candidate(
@@ -55,6 +56,65 @@ extension DeviceStores {
             #expect(state.chosen == warm)
             #expect(state.tookDefault)
             #expect(state.fetchesInto == nil)
+        }
+
+        @Test func aLookFilesOnlyWhatNobodyChoseAndKeepsWhatTheStudioMayDo() throws {
+            fresh()
+            defer { fresh() }
+            let small = candidate("qwen3:4b", size: 4)
+            let large = candidate("qwen3:32b", size: 32, address: "http://macbook:11434")
+            #expect(YourModelStore.adopt([server([small])])?.model == "qwen3:4b")
+            YourModelStore.setStudio(false)
+            let both = [server([small]), server([large])]
+            let filed = try #require(YourModelStore.adopt(both))
+            #expect(filed.model == "qwen3:32b" && !filed.enabled && !filed.isChosenByHand)
+            #expect(YourModelStore.adopt(both.reversed()) == filed)
+            YourModelStore.choose(small, byHand: true)
+            #expect(YourModelStore.adopt(both)?.model == "qwen3:4b")
+            YourModelStore.chooseForStudio(large)
+            #expect(YourModelStore.current()?.enabled == true)
+        }
+
+        @Test func aRewriteNeverLooksPastAModelThatIsSwitchedOff() async {
+            fresh()
+            defer { fresh() }
+            YourModelStore.choose(candidate("qwen3:4b", size: 4), byHand: true)
+            YourModelStore.setStudio(false)
+            let told = Told()
+            let rewriter = ImageGenRewriter(home: { $0() })
+            rewriter.start(
+                brief: "a fox", ask: ImageGenRewriteAsk(system: "", user: ""), writers: [],
+                on: {
+                    told.looked()
+                    return []
+                }, onChange: { told.heard($0) })
+            for _ in 0..<200 where told.drafts == 0 { try? await Task.sleep(nanoseconds: 10_000_000) }
+            #expect(told.drafts == 1 && told.looks == 0)
+            #expect(ImageGenRewriteWords.nobodyWrites == "qwen3 · off")
+            #expect(YourModelStore.current()?.model == "qwen3:4b")
+        }
+
+        @Test func aWatchHearsTheModelAndTheStudioSwitchAndNothingElse() {
+            fresh()
+            defer { fresh() }
+            let heard = Told()
+            let watch = YourModelWatch { heard.looked() }
+            withExtendedLifetime(watch) {
+                YourModelStore.choose(candidate("qwen3:4b", size: 4), byHand: false)
+                YourModelStore.choose(candidate("qwen3:4b", size: 4), byHand: true)
+                ImageGenStore.remember(engine: ImageGenStore.engine(), aspect: ImageGenStore.aspect())
+                YourModelStore.setStudio(false)
+            }
+            #expect(heard.looks == 2)
+        }
+
+        private final class Told: @unchecked Sendable {
+            private let lock = NSLock()
+            private var counts = (drafts: 0, looks: 0)
+            var drafts: Int { lock.withLock { counts.drafts } }
+            var looks: Int { lock.withLock { counts.looks } }
+            func heard(_ draft: ImageGenRewriteDraft?) { lock.withLock { counts.drafts += 1 } }
+            func looked() { lock.withLock { counts.looks += 1 } }
         }
 
         @Test func nothingFoundOffersGetOne() {
@@ -151,13 +211,14 @@ extension DeviceStores {
             #expect(gist.title == "Shipping the film")
             #expect(gist.stepCount == NeuralGistSample.stepCount)
             #expect(seen.last?.trial == setup.state.trial)
-            setup.setUses(YourModelSetup.Uses(inShort: true, studio: false, shipped: false))
+            setup.setUses(YourModelSetup.Uses(inShort: true, studio: false, shipped: false, clean: false))
             let filed = try #require(setup.finish())
             #expect(filed.model == "qwen3:8b")
             #expect(filed.chosenByHand == false)
             #expect(filed.enabled == false)
             #expect(NeuralGistSetting.isOn)
             #expect(!ShippedSetting.isOn)
+            #expect(!CleanSetting.current.modelTidies)
             #expect(setup.state.page == .done)
             #expect(!NeuralGistInvite.isOpen)
             fresh()

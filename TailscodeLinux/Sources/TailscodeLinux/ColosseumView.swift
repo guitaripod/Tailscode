@@ -164,7 +164,9 @@ final class ColosseumView: @unchecked Sendable {
         plainWords?.halt()
         plainWords =
             Preferences.plainWords
-            ? PlainWordsModel.make(address: Preferences.plainWordsAddress, model: Preferences.plainWordsModel, transport: transport) : nil
+            ? PlainWordsModel.make(
+                address: Preferences.plainWordsAddress, model: Preferences.plainWordsModel, transport: transport,
+                isReady: Self.plainWordsReady) : nil
         plainWords?.onReady = { [weak self] in Gtk.onMain { [weak self] in self?.read() } }
         feed.news.says = plainWords.map { model -> @Sendable (String, String) -> String? in
             { raw, machine in
@@ -174,6 +176,16 @@ final class ColosseumView: @unchecked Sendable {
             }
         }
         read()
+    }
+
+    /// Whether the model for words may be asked without its server stopping another for it. A server the
+    /// person typed in themselves is taken at their word.
+    private static let plainWordsReady: @Sendable () async -> Bool = {
+        guard Preferences.plainWordsFound else { return true }
+        let address = Preferences.plainWordsAddress
+        return await NeuralGistDesk.inMemory(
+            ImageGenHelper(
+                address: address.hasSuffix("/v1") ? String(address.dropLast(3)) : address, model: Preferences.plainWordsModel))
     }
 
     private func read() {

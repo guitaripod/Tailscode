@@ -27,13 +27,7 @@ extension SidebarViewController {
     func makeShippedLive() -> ShippedLive {
         ShippedLive(
             sources: { await MainActor.run { ShippedSearch.Source.fleet() } },
-            places: {
-                await MainActor.run {
-                    YourModelSurvey.places(
-                        profiles: ServerDirectory.shared.servers,
-                        painting: ImageGenDoor.current().endpoint, thisDevice: true)
-                }
-            },
+            places: { await StudioPlatform.modelPlaces() },
             deliver: { [weak self] face in
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.showShippedFace(face) } }
             })

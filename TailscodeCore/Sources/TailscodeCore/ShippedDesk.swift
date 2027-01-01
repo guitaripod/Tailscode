@@ -67,7 +67,7 @@ public final class ShippedDesk: @unchecked Sendable {
     private var loading: Task<ShippedSearch.Index, Never>?
     private var muted = false
     private var sent = 0
-    private var readiness: (helper: ImageGenHelper, ready: Bool, at: Date)?
+    private var asleep: (key: String, at: Date)?
     private var verdicts: [String: Kept] = [:]
     private var deviceRestsUntil: Date?
     private var filingObserver: NSObjectProtocol?
@@ -75,7 +75,7 @@ public final class ShippedDesk: @unchecked Sendable {
 
     /// Who the picks held were read under: the model filed and whether reading was on.
     private struct Filing: Equatable {
-        let helper: ImageGenHelper?
+        let model: String?
         let isOn: Bool
     }
 
@@ -105,7 +105,7 @@ public final class ShippedDesk: @unchecked Sendable {
         self.isOn = isOn
         self.isReady = isReady
         self.device = device
-        filed = Filing(helper: helper(), isOn: isOn())
+        filed = Filing(model: helper()?.identity, isOn: isOn())
         filingObserver = NotificationCenter.default.addObserver(
             forName: ShippedSetting.didChange, object: nil, queue: nil
         ) { [weak self] _ in self?.refile() }
@@ -218,8 +218,8 @@ public final class ShippedDesk: @unchecked Sendable {
         }
     }
 
-    /// How long a server's word on whether the filed model is in memory is believed. Typing asks
-    /// at every pause, and the answer changes only when a model is loaded or let go.
+    /// How long a server's word that the filed model is out of memory is believed. Typing asks at
+    /// every pause.
     public static let readinessHolds: TimeInterval = 60
     /// The longest the device's own model may take over one pick before it is given up: a pick
     /// that lands after the person has read the rows for themselves is noise.
@@ -240,8 +240,9 @@ public final class ShippedDesk: @unchecked Sendable {
 
     /// Who reads now: the filed model while its server holds it in memory, the device's own
     /// model when none is filed or the filed one is out of memory and the device may work (in
-    /// front, not hot, not saving power), nobody otherwise. A filed model's readiness is read
-    /// from its server once a minute at most.
+    /// front, not hot, not saving power), nobody otherwise. A filed model found out of memory is not
+    /// looked for again for a minute; one found in memory is looked for before every pick, because a
+    /// model its server swapped out since would be loaded by the ask itself.
     public func reader() async -> Reader? {
         if let helper = writer, await ready(helper) { return .yours(helper) }
         guard let device = deviceReader, device.mayTell else { return nil }
@@ -250,13 +251,13 @@ public final class ShippedDesk: @unchecked Sendable {
 
     private func ready(_ helper: ImageGenHelper) async -> Bool {
         let now = clock()
-        if let held = lock.withLock({ readiness }), held.helper == helper,
-            now.timeIntervalSince(held.at) < Self.readinessHolds
+        if let asleep = lock.withLock({ asleep }), asleep.key == helper.identity,
+            now.timeIntervalSince(asleep.at) < Self.readinessHolds
         {
-            return held.ready
+            return false
         }
         let ready = await isReady(helper)
-        lock.withLock { readiness = (helper, ready, clock()) }
+        lock.withLock { asleep = ready ? nil : (helper.identity, now) }
         return ready
     }
 
@@ -298,10 +299,11 @@ public final class ShippedDesk: @unchecked Sendable {
                 let url = URL(string: helper.address + "/v1/chat/completions")
             else { return nil }
             lock.withLock { sent += 1 }
-            guard let data = try? await transport.post(url, body: ask.body(model: helper.model)) else {
-                return nil
+            let data = try? await transport.post(url, body: ask.body(model: helper.model))
+            guard let read = data.flatMap(ask.read(completion:)) else {
+                return await stoodIn(for: helper, on: board)
             }
-            verdict = ask.read(completion: data)
+            verdict = read
         case .device(let model):
             guard deviceRest == 0, model.mayTell,
                 let ask = ShippedAsk.make(
@@ -327,10 +329,19 @@ public final class ShippedDesk: @unchecked Sendable {
         return Self.apply(kept, to: board)
     }
 
+    /// The device's own model reads where the person's gave no answer, which is then left alone as long
+    /// as one that is out of memory.
+    private func stoodIn(for helper: ImageGenHelper, on board: Board) async -> Board? {
+        guard !Task.isCancelled else { return nil }
+        lock.withLock { asleep = (helper.identity, clock()) }
+        guard let device = deviceReader, device.mayTell else { return nil }
+        return await ranked(board, by: .device(device))
+    }
+
     /// Forgets the picks once the filing they were read under has changed. The notice is shared
     /// with everything the image and model stores keep, so most of them change nothing here.
     private func refile() {
-        let now = Filing(helper: helper(), isOn: isOn())
+        let now = Filing(model: helper()?.identity, isOn: isOn())
         let changed = lock.withLock { () -> Bool in
             defer { filed = now }
             return filed != nil && filed != now
@@ -343,7 +354,7 @@ public final class ShippedDesk: @unchecked Sendable {
     public func forgetPicks() {
         lock.withLock {
             verdicts.removeAll()
-            readiness = nil
+            asleep = nil
         }
     }
 
@@ -398,7 +409,7 @@ public final class ShippedDesk: @unchecked Sendable {
     /// Files the offered model as the person's, as the Your model page would have by default.
     public func accept(_ candidate: YourModelCandidate) {
         YourModelStore.choose(candidate, byHand: false)
-        lock.withLock { readiness = nil }
+        lock.withLock { asleep = nil }
     }
 
     /// Whether to ask the person to set up a model of their own under the rows: there is a

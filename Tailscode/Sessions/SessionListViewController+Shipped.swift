@@ -37,9 +37,7 @@ extension SessionListViewController {
                     name: ServerLabel.display(name: profile.name, backend: profile.backend), backend: $0)
             }
         }
-        let places = YourModelSurvey.places(
-            profiles: ConnectionController.shared.machines, painting: ImageGenDoor.current().endpoint,
-            thisDevice: false)
+        let places = StudioPlatform.modelPlaces()
         return ShippedLive(
             sources: { sources }, places: { places },
             deliver: { [weak self] face in

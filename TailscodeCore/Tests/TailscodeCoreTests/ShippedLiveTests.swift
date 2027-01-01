@@ -93,6 +93,20 @@ private func desk(
     return desk
 }
 
+private struct DeadServer: NeuralGistTransport {
+    func post(_ url: URL, body: Data) async throws -> Data { throw URLError(.cannotConnectToHost) }
+}
+
+private final class Held: @unchecked Sendable {
+    private let lock = NSLock()
+    private var helper: ImageGenHelper
+    init(_ helper: ImageGenHelper) { self.helper = helper }
+    var value: ImageGenHelper {
+        get { lock.withLock { helper } }
+        set { lock.withLock { helper = newValue } }
+    }
+}
+
 private func live(_ desk: ShippedDesk, _ faces: Faces) -> ShippedLive {
     ShippedLive(desk: desk, sources: { [] }, places: { [] }, deliver: { faces.add($0) })
 }
@@ -223,6 +237,45 @@ struct ShippedLiveTests {
         await settle(faces) { $0.query == "menu" && $0.board != nil }
         #expect(device.asked == 1)
         #expect(faces.last?.query == "menu" && faces.last?.isReading == false)
+    }
+
+    @Test("a filed model that gives no answer hands the reading to the device, and is then left alone")
+    func silentFallsToDevice() async {
+        let device = PickingDevice()
+        let desk = ShippedDesk(
+            transport: DeadServer(), clock: { Date() }, helper: { penny }, isOn: { true }, isReady: { _ in true },
+            device: { device })
+        desk.place(ledger)
+        let faces = Faces()
+        let box = live(desk, faces)
+        await box.submitted("chat")
+        await settle(faces) { $0.isRanked }
+        #expect(device.asked == 1)
+        guard case .device = await desk.reader() else {
+            Issue.record("the silent server is asked again")
+            return
+        }
+    }
+
+    @Test("switching the Studio's use of the model off keeps what it picked")
+    func studioSwitchKeepsPicks() async {
+        let held = Held(penny)
+        let desk = ShippedDesk(
+            transport: SlowModel(), clock: { Date() }, helper: { held.value }, isOn: { true }, isReady: { _ in true },
+            device: { nil })
+        desk.place(ledger)
+        let faces = Faces()
+        await live(desk, faces).submitted("chat")
+        await settle(faces) { $0.isRanked }
+        let board = await desk.board(query: "chat", sources: [])
+        #expect(desk.kept(board) != nil)
+        held.value.enabled = false
+        held.value.chosenByHand = true
+        NotificationCenter.default.post(name: YourModelStore.didChange, object: nil)
+        #expect(desk.kept(board) != nil)
+        held.value.model = "another"
+        NotificationCenter.default.post(name: YourModelStore.didChange, object: nil)
+        #expect(desk.kept(board) == nil)
     }
 
     @Test("a filed model out of memory hands the reading to the device rather than loading it")

@@ -41,23 +41,10 @@ public struct ImageGenHelper: Sendable, Equatable, Codable {
         self.chosenByHand = chosenByHand
     }
 
-    public init(
-        address: String, model: ImageGenHelperModel, enabled: Bool = true,
-        chosenByHand: Bool? = nil
-    ) {
-        self.init(
-            address: address, model: model.id, label: model.name, enabled: enabled,
-            chosenByHand: chosenByHand)
-    }
-
     public var isChosenByHand: Bool { chosenByHand == true }
 
-    /// Whether `found` should replace this one as the filed helper: only a helper nobody chose
-    /// gives way, and only to a different model.
-    public func yields(to found: ImageGenHelper) -> Bool {
-        guard !isChosenByHand else { return false }
-        return found.address != address || found.model != model
-    }
+    /// Which model this is, whatever it is called, whoever chose it and what it is switched on for.
+    public var identity: String { address + "|" + model }
 
     public var host: String { URLComponents(string: address)?.host ?? address }
 
@@ -84,249 +71,6 @@ public struct ImageGenHelper: Sendable, Equatable, Codable {
     public var chip: String {
         let name = self.name
         return name.count > 18 ? String(name.prefix(16)) + "…" : name
-    }
-}
-
-/// One model an OpenAI-shaped endpoint offers, as it lists it. The id is what a request names;
-/// the name and the loaded mark are what llama-swap adds and the others leave out.
-public struct ImageGenHelperModel: Sendable, Equatable, Codable, Identifiable {
-    public let id: String
-    public let name: String?
-    /// Whether the model is in memory right now — llama-swap says so, and a model that is loaded
-    /// answers in a second where one that is not costs its own load first. Nil where the endpoint
-    /// does not say.
-    public let loaded: Bool?
-
-    public init(id: String, name: String? = nil, loaded: Bool? = nil) {
-        self.id = id
-        self.name = name
-        self.loaded = loaded
-    }
-
-    public var label: String { name ?? id }
-
-    /// The row's second line: the id when the name hides it, and whether it is in memory.
-    public var detail: String? {
-        var parts: [String] = []
-        if name != nil, name != id { parts.append(id) }
-        if loaded == true { parts.append(ImageGenRewriteWords.loadedMark) }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    /// How many billion parameters the name admits to, read from the "27b", "4B", "0_6b" or
-    /// "e2b" a model file is almost always called by. Nil when the name does not say.
-    public var billions: Double? {
-        let lower = (name ?? id).lowercased() + " " + id.lowercased()
-        let pattern = #"(?<![a-z])(?:e)?(\d+(?:[._]\d+)?)\s*b(?![a-z0-9])"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
-        let range = NSRange(lower.startIndex..., in: lower)
-        guard let match = regex.firstMatch(in: lower, range: range),
-            let digits = Range(match.range(at: 1), in: lower)
-        else { return nil }
-        return Double(lower[digits].replacingOccurrences(of: "_", with: "."))
-    }
-
-    /// Reads one entry of `/v1/models`: the id every endpoint gives, the name llama-swap gives,
-    /// and the loaded mark llama-swap keeps under `status.value`.
-    static func read(_ entry: [String: Any]) -> ImageGenHelperModel? {
-        guard let id = entry["id"] as? String, !id.isEmpty else { return nil }
-        let name = (entry["name"] as? String).flatMap { $0.isEmpty || $0 == id ? nil : $0 }
-        var loaded: Bool?
-        if let status = entry["status"] as? [String: Any], let value = status["value"] as? String {
-            loaded = value == "loaded" || value == "ready"
-        }
-        return ImageGenHelperModel(id: id, name: name, loaded: loaded)
-    }
-}
-
-/// One machine that answered `/v1/models`, and what it offered. A survey lists every door on
-/// the tailnet that answered, so the person picks among all of them rather than among the first.
-public struct ImageGenHelperServer: Sendable, Equatable, Identifiable {
-    public let address: String
-    public let models: [ImageGenHelperModel]
-    /// What the endpoint said it was, when the listing says: llama-swap owns its models, Ollama
-    /// files them under "library". Nil where nothing in the answer names the software.
-    public let software: String?
-
-    public init(address: String, models: [ImageGenHelperModel], software: String? = nil) {
-        self.address = address.hasSuffix("/") ? String(address.dropLast()) : address
-        self.models = models
-        self.software = software
-    }
-
-    public var id: String { address }
-
-    public var displayHost: String {
-        guard let parts = URLComponents(string: address), let host = parts.host else {
-            return address
-        }
-        guard let port = parts.port else { return host }
-        return "\(host):\(port)"
-    }
-
-    /// The heading a menu gives this machine: the software where it is known, and the address.
-    public var heading: String {
-        guard let software else { return displayHost }
-        return "\(software) · \(displayHost)"
-    }
-
-    /// Which software this is, from the owner the listing names or the port it answers on.
-    static func software(ownedBy owner: String?, port: Int?) -> String? {
-        switch owner?.lowercased() {
-        case "llama-swap": return "llama-swap"
-        case "library", "ollama": return "Ollama"
-        case "vllm": return "vLLM"
-        case "llamacpp", "llama.cpp": return "llama.cpp"
-        case "organization_owner", "lmstudio", "lm studio": return "LM Studio"
-        default: break
-        }
-        switch port {
-        case 11434: return "Ollama"
-        case 8081: return "llama-swap"
-        case 8080: return "llama.cpp"
-        case 1234: return "LM Studio"
-        case 8000: return "vLLM"
-        default: return nil
-        }
-    }
-}
-
-/// Where a helper might be, and what it is. Nothing here is configured by hand unless the person
-/// wants it to be: the ports are the ones these servers actually use, and the host is the machine
-/// already painting, because that is the box with the card in it.
-public enum ImageGenHelperFinder {
-    /// Ollama, llama-swap, llama.cpp, LM Studio, vLLM — in the order a box is likely to run them.
-    public static let ports = [11434, 8081, 8080, 1234, 8000]
-
-    /// Every address worth asking, the painting machine first and this device second.
-    public static func candidates(near endpoint: ImageGenEndpoint?) -> [String] {
-        var hosts: [String] = []
-        if let endpoint { hosts.append(endpoint.host) }
-        for local in ["127.0.0.1"] where !hosts.contains(local) { hosts.append(local) }
-        return hosts.flatMap { host in ports.map { "http://\(host):\($0)" } }
-    }
-
-    /// Asks every candidate at once what it has and answers with each that answered, in the
-    /// candidates' own order. A machine that is not there costs one short timeout, and every
-    /// timeout runs beside the others rather than after them, so the whole sweep is one wait.
-    public static func survey(
-        near endpoint: ImageGenEndpoint?, session: URLSession = .shared
-    ) async -> [ImageGenHelperServer] {
-        let addresses = candidates(near: endpoint)
-        let answered = await withTaskGroup(of: (Int, ImageGenHelperServer?).self) { group in
-            for (index, address) in addresses.enumerated() {
-                group.addTask { (index, await Self.server(at: address, session: session)) }
-            }
-            var found: [(Int, ImageGenHelperServer)] = []
-            for await (index, server) in group {
-                if let server, !server.models.isEmpty { found.append((index, server)) }
-            }
-            return found.sorted { $0.0 < $1.0 }.map { $0.1 }
-        }
-        return answered
-    }
-
-    /// The first machine that answers, for a caller that wants one helper rather than a menu.
-    public static func find(
-        near endpoint: ImageGenEndpoint?, session: URLSession = .shared
-    ) async -> (address: String, models: [String])? {
-        guard let first = await survey(near: endpoint, session: session).first else { return nil }
-        return (first.address, first.models.map(\.id))
-    }
-
-    /// The model names an endpoint offers, as it lists them.
-    public static func models(at address: String, session: URLSession = .shared) async -> [String] {
-        await server(at: address, session: session)?.models.map(\.id) ?? []
-    }
-
-    /// Everything one endpoint says about itself: its models with their names and loaded marks,
-    /// and which software it is. Nil when nothing answered.
-    public static func server(
-        at address: String, session: URLSession = .shared
-    ) async -> ImageGenHelperServer? {
-        let base = address.hasSuffix("/") ? String(address.dropLast()) : address
-        guard let url = URL(string: base + "/v1/models") else { return nil }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 4
-        guard let (data, response) = try? await session.data(for: request),
-            let http = response as? HTTPURLResponse, http.statusCode == 200
-        else { return nil }
-        return read(listing: data, address: base)
-    }
-
-    /// Reads a `/v1/models` body. Public so a client's selftest can pin the shapes llama-swap
-    /// and Ollama actually send.
-    public static func read(listing data: Data, address: String) -> ImageGenHelperServer? {
-        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let list = object["data"] as? [[String: Any]]
-        else { return nil }
-        let models = list.compactMap(ImageGenHelperModel.read)
-        let owner = list.compactMap { $0["owned_by"] as? String }.first
-        let port = URLComponents(string: address)?.port
-        return ImageGenHelperServer(
-            address: address, models: models,
-            software: ImageGenHelperServer.software(ownedBy: owner, port: port))
-    }
-
-    /// Which of the offered models to try first. The paragraph is judged on what it says, so a
-    /// bigger writer is a better default than a faster one: an instruct model in the twenty- to
-    /// forty-billion class writes a frame with every corner filled, the four-billion class writes
-    /// a serviceable one in a second and a half, and a two-billion one often answers with nothing
-    /// at all. A model already in memory wins a tie, because it answers now; a model over forty
-    /// billion is a minute's load for one paragraph, and a thinking model spends its budget
-    /// thinking.
-    public static func preferred(among models: [ImageGenHelperModel]) -> ImageGenHelperModel? {
-        var best: (ImageGenHelperModel, Int)?
-        for model in models {
-            let worth = score(model)
-            if let held = best, held.1 >= worth { continue }
-            best = (model, worth)
-        }
-        return best?.0
-    }
-
-    public static func preferred(amongNames models: [String]) -> String? {
-        preferred(among: models.map { ImageGenHelperModel(id: $0) })?.id
-    }
-
-    /// The first choice across every machine that answered, in the machines' own order.
-    public static func preferred(across servers: [ImageGenHelperServer]) -> ImageGenHelper? {
-        var best: (ImageGenHelper, Int)?
-        for server in servers {
-            for model in server.models {
-                let worth = score(model)
-                if let held = best, held.1 >= worth { continue }
-                best = (ImageGenHelper(address: server.address, model: model), worth)
-            }
-        }
-        return best?.0
-    }
-
-    static func score(_ name: String) -> Int {
-        score(ImageGenHelperModel(id: name))
-    }
-
-    static func score(_ model: ImageGenHelperModel) -> Int {
-        let name = (model.label + " " + model.id).lowercased()
-        var score = 0
-        for stranger in ["embed", "rerank", "whisper", "tts", "clip", "vae", "diffusion"]
-        where name.contains(stranger) {
-            return -100
-        }
-        if name.contains("instruct") || name.contains("chat") { score += 3 }
-        if name.contains("thinking") || name.contains("reason") { score -= 6 }
-        if let billions = model.billions {
-            switch billions {
-            case ..<1.5: score -= 4
-            case ..<3: score += 0
-            case ..<6: score += 4
-            case ..<14: score += 6
-            case ..<40: score += 12
-            default: score += 3
-            }
-        }
-        if model.loaded == true { score += 2 }
-        return score
     }
 }
 
@@ -400,15 +144,13 @@ public struct ImageGenEnhancer: Sendable {
             "temperature": 0.7,
             "max_tokens": 1600,
             "stream": true,
-            "chat_template_kwargs": ["enable_thinking": false],
-            "reasoning_effort": "low",
         ]
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 180
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        request.httpBody = QuietAsk.body(body)
         var answer = ""
         var shown = ""
         for try await piece in ChatCompletionStream.open(request, session: session) {
@@ -422,7 +164,7 @@ public struct ImageGenEnhancer: Sendable {
         guard let read = ImageGenBrief.readExpansion(answer) else {
             let plain = ImageGenBrief.stripThinking(answer)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            guard ImageGenBrief.words(in: plain) >= ImageGenBrief.thinWordCount else {
+            guard !plain.hasPrefix("{"), ImageGenBrief.words(in: plain) >= ImageGenBrief.thinWordCount else {
                 throw Failure.unreadable
             }
             return (plain, nil)
@@ -514,6 +256,8 @@ public struct ImageGenRewriteContext: Sendable, Equatable {
 final class ChatCompletionStream: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private let continuation: AsyncThrowingStream<String, Error>.Continuation
     private let onUsage: (@Sendable (Int) -> Void)?
+    private let onWriting: (@Sendable () -> Void)?
+    private let running = Running()
     private let lock = NSLock()
     private var status: Int?
     private var streaming = false
@@ -522,27 +266,58 @@ final class ChatCompletionStream: NSObject, URLSessionDataDelegate, @unchecked S
     private var finished = false
 
     private init(
-        continuation: AsyncThrowingStream<String, Error>.Continuation, onUsage: (@Sendable (Int) -> Void)?
+        continuation: AsyncThrowingStream<String, Error>.Continuation, onUsage: (@Sendable (Int) -> Void)?,
+        onWriting: (@Sendable () -> Void)?
     ) {
         self.continuation = continuation
         self.onUsage = onUsage
+        self.onWriting = onWriting
     }
 
     /// `onUsage` is handed the completion's token count when the server reports one, which it does
-    /// in a last chunk when asked with `stream_options.include_usage`.
+    /// in a last chunk when asked with `stream_options.include_usage`. `onWriting` is called for every
+    /// piece of writing, a thought the stream leaves out among them, since that count has them in it.
     static func open(
-        _ request: URLRequest, session base: URLSession, onUsage: (@Sendable (Int) -> Void)? = nil
+        _ request: URLRequest, session base: URLSession, onUsage: (@Sendable (Int) -> Void)? = nil,
+        onWriting: (@Sendable () -> Void)? = nil
     ) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
-            let reader = ChatCompletionStream(continuation: continuation, onUsage: onUsage)
+            let reader = ChatCompletionStream(continuation: continuation, onUsage: onUsage, onWriting: onWriting)
             let session = URLSession(
                 configuration: base.configuration, delegate: reader, delegateQueue: nil)
-            let task = session.dataTask(with: request)
             continuation.onTermination = { _ in
-                task.cancel()
+                reader.running.stop()
                 session.finishTasksAndInvalidate()
             }
-            task.resume()
+            reader.running.start(QuietAsk.adapted(request), on: session)
+        }
+    }
+
+    /// The request that is out, which a stream that ends cancels whichever it is.
+    private final class Running: @unchecked Sendable {
+        private let lock = NSLock()
+        private var task: URLSessionTask?
+        private var asked: URLRequest?
+        private var stopped = false
+
+        var request: URLRequest? { lock.withLock { asked } }
+
+        func start(_ request: URLRequest, on session: URLSession) {
+            let next = session.dataTask(with: request)
+            let goes = lock.withLock { () -> Bool in
+                task = next
+                asked = request
+                return !stopped
+            }
+            if goes { next.resume() } else { next.cancel() }
+        }
+
+        func stop() {
+            let held = lock.withLock { () -> URLSessionTask? in
+                stopped = true
+                return task
+            }
+            held?.cancel()
         }
     }
 
@@ -578,6 +353,13 @@ final class ChatCompletionStream: NSObject, URLSessionDataDelegate, @unchecked S
         lock.lock()
         defer { lock.unlock() }
         guard !finished else { return }
+        if error == nil, status != 200, let asked = running.request,
+            let louder = QuietAsk.louder(asked, refused: whole)
+        {
+            whole = Data()
+            running.start(louder, on: session)
+            return
+        }
         finished = true
         if let error {
             let cancelled = (error as NSError).code == NSURLErrorCancelled
@@ -619,9 +401,12 @@ final class ChatCompletionStream: NSObject, URLSessionDataDelegate, @unchecked S
             onUsage?(tokens)
         }
         guard let choices = object["choices"] as? [[String: Any]],
-            let delta = choices.first?["delta"] as? [String: Any],
-            let content = delta["content"] as? String, !content.isEmpty
+            let delta = choices.first?["delta"] as? [String: Any]
         else { return }
+        if ["content", "reasoning", "reasoning_content"].contains(where: { (delta[$0] as? String)?.isEmpty == false }) {
+            onWriting?()
+        }
+        guard let content = delta["content"] as? String, !content.isEmpty else { return }
         continuation.yield(content)
     }
 

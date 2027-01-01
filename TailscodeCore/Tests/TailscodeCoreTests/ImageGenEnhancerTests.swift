@@ -3,38 +3,9 @@ import Testing
 
 @testable import TailscodeCore
 
-/// The prompt helper's own half: where one is looked for, which model is picked when a machine
-/// offers a dozen, and what the studio does with an answer that is not the JSON it asked for.
+/// The prompt helper's own half: what it is called, and what the studio does with an answer that is not
+/// the JSON it asked for.
 struct ImageGenEnhancerTests {
-    @Test func theMachineThatPaintsIsAskedFirst() {
-        let endpoint = ImageGenEndpoint(host: "graphics-box", port: 8189)
-        let candidates = ImageGenHelperFinder.candidates(near: endpoint)
-        #expect(candidates.first?.contains("graphics-box") == true)
-        #expect(candidates.contains("http://graphics-box:11434"))
-        #expect(candidates.contains("http://127.0.0.1:8081"))
-        #expect(
-            candidates.count == ImageGenHelperFinder.ports.count * 2,
-            "two hosts, the painting machine and this one")
-        let alone = ImageGenHelperFinder.candidates(near: nil)
-        #expect(alone.allSatisfy { $0.contains("127.0.0.1") })
-    }
-
-    /// Measured on real endpoints: a four-billion instruct model writes the paragraph in about a
-    /// second and a half, a thinking model spends its budget thinking, and an embedding model is
-    /// not a writer at all.
-    @Test func theModelPickedIsOneThatCanActuallyWriteAParagraph() {
-        let offered = [
-            "nomic-embed-text", "qwen3-1_7b-gguf", "qwen3-4b-instruct-gguf",
-            "qwen3-4b-thinking-gguf", "gemma3-1b-gguf",
-        ]
-        #expect(ImageGenHelperFinder.preferred(amongNames: offered) == "qwen3-4b-instruct-gguf")
-        #expect(ImageGenHelperFinder.preferred(amongNames: []) == nil)
-        #expect(
-            ImageGenHelperFinder.score("qwen3-4b-thinking-gguf")
-                < ImageGenHelperFinder.score("qwen3-4b-instruct-gguf"))
-        #expect(ImageGenHelperFinder.score("bge-reranker") < 0)
-    }
-
     @Test func aHelperIsNamedByItsModelAndItsMachine() {
         let helper = ImageGenHelper(address: "http://127.0.0.1:8081/", model: "qwen3-4b-instruct-gguf")
         #expect(helper.address == "http://127.0.0.1:8081", "a trailing slash is not an address")
@@ -82,86 +53,10 @@ struct ImageGenEnhancerTests {
             #expect(ImageGenBrief.aspect(forRatio: ratio) != nil)
         }
     }
-}
-
-/// The picker's half: every machine surveyed rather than the first, models read with the names
-/// and loaded marks their servers give them, and a default that is the best writer rather than
-/// the fastest one.
-struct ImageGenHelperPickerTests {
-    static let llamaSwap = """
-        {"data":[
-          {"id":"qwen3-4b-instruct-gguf","object":"model","owned_by":"llama-swap","name":"Qwen3 4B Instruct · llama.cpp · Q4_K_M · 16k","status":{"value":"loaded"}},
-          {"id":"qwen38-nvfp4","object":"model","owned_by":"llama-swap","name":"Qwen 3.8 27B · NVFP4 · Daily · MTP","status":{"value":"unloaded"}},
-          {"id":"sglang-gptoss120b","object":"model","owned_by":"llama-swap","name":"GPT-OSS 120B · SGLang · MXFP4","status":{"value":"unloaded"}},
-          {"id":"qwen3-4b-thinking-gguf","object":"model","owned_by":"llama-swap","name":"Qwen3 4B Thinking","status":{"value":"unloaded"}},
-          {"id":"gemma4-e2b-gguf","object":"model","owned_by":"llama-swap","name":"Gemma 4 E2B · llama.cpp","status":{"value":"unloaded"}},
-          {"id":"nomic-embed-text","object":"model","owned_by":"llama-swap","name":"Nomic Embed","status":{"value":"loaded"}}
-        ]}
-        """
-    static let ollama = """
-        {"object":"list","data":[{"id":"qwen2.5:7b-instruct","object":"model","created":1,"owned_by":"library"},{"id":"llama3.2:1b","object":"model","created":1,"owned_by":"library"}]}
-        """
-
-    @Test func aListingIsReadWithItsNamesAndItsLoadedMarks() throws {
-        let server = try #require(
-            ImageGenHelperFinder.read(
-                listing: Data(Self.llamaSwap.utf8), address: "http://127.0.0.1:8081/"))
-        #expect(server.address == "http://127.0.0.1:8081")
-        #expect(server.software == "llama-swap")
-        #expect(server.heading == "llama-swap · 127.0.0.1:8081")
-        #expect(server.models.count == 6)
-        let big = try #require(server.models.first { $0.id == "qwen38-nvfp4" })
-        #expect(big.name == "Qwen 3.8 27B · NVFP4 · Daily · MTP")
-        #expect(big.loaded == false)
-        #expect(big.billions == 27)
-        #expect(big.detail == "qwen38-nvfp4")
-        let small = try #require(server.models.first { $0.id == "qwen3-4b-instruct-gguf" })
-        #expect(small.loaded == true)
-        #expect(small.detail?.hasSuffix(ImageGenRewriteWords.loadedMark) == true)
-        #expect(server.models.first { $0.id == "gemma4-e2b-gguf" }?.billions == 2)
-
-        let plain = try #require(
-            ImageGenHelperFinder.read(listing: Data(Self.ollama.utf8), address: "http://box:11434"))
-        #expect(plain.software == "Ollama")
-        #expect(plain.models.map(\.id) == ["qwen2.5:7b-instruct", "llama3.2:1b"])
-        #expect(plain.models[0].name == nil)
-        #expect(plain.models[0].loaded == nil)
-        #expect(plain.models[0].billions == 7)
-        #expect(plain.models[0].detail == nil)
-    }
-
-    /// The twenty-seven-billion writer beats the four-billion one that happens to be in memory:
-    /// the paragraph is judged on what it says. The hundred-and-twenty-billion one is a minute's
-    /// load for a paragraph, the thinking one spends its budget thinking, and the embedder is
-    /// not a writer at all.
-    @Test func theBestWriterIsTheDefaultNotTheFastest() throws {
-        let server = try #require(
-            ImageGenHelperFinder.read(
-                listing: Data(Self.llamaSwap.utf8), address: "http://127.0.0.1:8081"))
-        #expect(ImageGenHelperFinder.preferred(among: server.models)?.id == "qwen38-nvfp4")
-        let across = try #require(ImageGenHelperFinder.preferred(across: [server]))
-        #expect(across.model == "qwen38-nvfp4")
-        #expect(across.label == "Qwen 3.8 27B · NVFP4 · Daily · MTP")
-        #expect(across.name == "Qwen 3.8 27B")
-        #expect(across.chip == "Qwen 3.8 27B")
-        #expect(
-            ImageGenHelperFinder.score(ImageGenHelperModel(id: "sglang-gptoss120b", name: "GPT-OSS 120B"))
-                < ImageGenHelperFinder.score(ImageGenHelperModel(id: "qwen38-nvfp4", name: "Qwen 3.8 27B")))
-        #expect(ImageGenHelperFinder.score(ImageGenHelperModel(id: "nomic-embed-text")) < -50)
-    }
-
-    @Test func aLoadedModelBreaksATieAndNothingMore() {
-        let loaded = ImageGenHelperModel(id: "a-27b", loaded: true)
-        let cold = ImageGenHelperModel(id: "b-27b", loaded: false)
-        #expect(ImageGenHelperFinder.preferred(among: [cold, loaded])?.id == "a-27b")
-        let coldBig = ImageGenHelperModel(id: "c-27b", loaded: false)
-        let warmSmall = ImageGenHelperModel(id: "d-4b-instruct", loaded: true)
-        #expect(ImageGenHelperFinder.preferred(among: [warmSmall, coldBig])?.id == "c-27b")
-    }
 
     @Test func aHelperRemembersTheNameItWasListedUnder() throws {
         let helper = ImageGenHelper(
-            address: "http://box:8081", model: ImageGenHelperModel(id: "qwen38-nvfp4", name: "Qwen 3.8 27B · NVFP4"))
+            address: "http://box:8081", model: "qwen38-nvfp4", label: "Qwen 3.8 27B · NVFP4")
         let data = try JSONEncoder().encode(helper)
         let back = try JSONDecoder().decode(ImageGenHelper.self, from: data)
         #expect(back.label == "Qwen 3.8 27B · NVFP4")

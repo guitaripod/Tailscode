@@ -52,9 +52,7 @@ final class DictationEarsViewController: UIViewController {
     /// Whatever they type or press first wins over what the look comes back with.
     private func look() {
         guard DictationPreferences.server == nil else { return }
-        let places = YourModelSurvey.places(
-            profiles: ConnectionController.shared.profiles, painting: ImageGenDoor.current().endpoint,
-            thisDevice: false)
+        let places = StudioPlatform.modelPlaces()
         guard !places.isEmpty else { return }
         show(DictationEarsWords.looking, color: Theme.Color.secondaryLabel)
         lookTask = Task { [weak self] in

@@ -374,17 +374,13 @@ enum StudioHelperMenu {
         let studio = ImageStudio.shared
         let current = studio.helper
         let models = UIDeferredMenuElement.offered { complete in
-            let build: @MainActor @Sendable ([ImageGenHelperServer]) -> Void = { servers in
+            let build: @MainActor @Sendable ([YourModelServer]) -> Void = { servers in
                 var groups: [UIMenuElement] = servers.map { server in
                     UIMenu(
                         title: server.heading, options: .displayInline,
-                        children: server.models.prefix(24).map { model in
-                            let on = studio.helper?.address == server.address
-                                && studio.helper?.model == model.id
-                            return UIAction(
-                                title: model.label, subtitle: model.detail, state: on ? .on : .off
-                            ) { _ in
-                                studio.setHelper(ImageGenHelper(address: server.address, model: model))
+                        children: server.rows(filed: studio.helper).prefix(24).map { row in
+                            UIAction(title: row.title, subtitle: row.detail, state: row.isFiled ? .on : .off) { _ in
+                                studio.setHelper(row.candidate)
                             }
                         })
                 }

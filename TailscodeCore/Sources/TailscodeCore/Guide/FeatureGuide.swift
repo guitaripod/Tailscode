@@ -145,7 +145,7 @@ extension FeatureArea {
                 Localized.text("Your model"),
                 Localized.text("A model you run yourself writes the short tellings and tidies replies, so your chats are read by nobody else's."),
                 [
-                    Localized.text("It is asked only while its server holds it in memory. Tailscode never loads it."),
+                    Localized.text("It is asked while it is in memory, or when its server can load it without stopping another model."),
                     Localized.text("It has to be on this device or on your own network."),
                 ]
             )

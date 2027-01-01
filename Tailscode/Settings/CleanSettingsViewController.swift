@@ -245,7 +245,7 @@ final class CleanSettingsViewController: UIViewController, UITextFieldDelegate {
                 detail: Self.detail(Localized.text("Words nobody reads are never written, paid for or streamed."))
             ) { $0.tellsAgent = $1 },
             switchRow(
-                tidies, tile: SettingsTile("sparkles", .purple), title: Localized.text("Tidy with a model"), detail: teller
+                tidies, tile: SettingsTile("sparkles", .purple), title: CleanTellerWords.useTitle, detail: teller
             ) { $0.modelTidies = $1 },
             renameRow(),
         ]

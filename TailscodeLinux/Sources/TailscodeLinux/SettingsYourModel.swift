@@ -21,6 +21,26 @@ enum SettingsYourModelPage {
     /// Opens Settings on this page, for a surface that uses the model. Set by the main window.
     nonisolated(unsafe) static var open: (@Sendable () -> Void)?
 
+    nonisolated(unsafe) private static var watch: YourModelWatch?
+
+    /// Keeps what hangs on the filed model in step with it, whichever surface filed it: the page, the
+    /// setup, the Studio's own list or Shipped search's offer.
+    static func follow() {
+        watch = YourModelWatch {
+            SettingsFile.capture()
+            Gtk.onMain {
+                guard let filed = YourModelStore.current() else { return }
+                followPlainWords(filed, label: filed.label ?? filed.model)
+            }
+        }
+    }
+
+    /// Every machine a model is looked for on: this one, each a server was added for and the painter.
+    static func places() async -> [YourModelSurvey.Place] {
+        YourModelSurvey.places(
+            profiles: await ServerDirectory.shared.servers(), painting: ImageGenDoor.current().endpoint, thisDevice: true)
+    }
+
     /// Plain words follows a newly filed model unless the person typed an address for it, so the
     /// wall and every other use ask the same model. Says whether it moved.
     @discardableResult
@@ -61,6 +81,7 @@ final class YourModelPanel: @unchecked Sendable {
     private var studioSwitch: Gtk.WeakWidget?
     private var studioSample: Gtk.WeakWidget?
     private var wallSample: Gtk.WeakWidget?
+    private var cleanSwitch: Gtk.WeakWidget?
     private var agentsRow: Gtk.WeakWidget?
     private var carryButton: Gtk.WeakWidget?
     private var getOneGroup: Gtk.WeakWidget?
@@ -69,8 +90,13 @@ final class YourModelPanel: @unchecked Sendable {
     private var servers: [YourModelServer] = []
     private var profiles: [ConnectionProfile] = []
     private var looking = false
-    private var proving = false
+    private var proof: Task<Void, Never>?
     private var generation = 0
+    private var watch: YourModelWatch?
+    private var cleanObserver: NSObjectProtocol?
+    private var shown: String?
+
+    deinit { cleanObserver.map(NotificationCenter.default.removeObserver) }
 
     func build(on page: UnsafeMutablePointer<GtkWidget>) {
         let main = SettingsRows.group(YourModelWords.title, on: page, description: YourModelWords.explainer)
@@ -79,7 +105,7 @@ final class YourModelPanel: @unchecked Sendable {
         gtk_widget_set_valign(spinner, GTK_ALIGN_CENTER)
         adw_action_row_add_suffix(ptr(hero), spinner)
         let look = Gtk.button(YourModelWords.lookAgain, css: ["flat"]) { [weak self] in
-            Gtk.onMain { [weak self] in self?.look(choosing: false) }
+            Gtk.onMain { [weak self] in self?.look() }
         }
         gtk_widget_set_valign(look, GTK_ALIGN_CENTER)
         adw_action_row_add_suffix(ptr(hero), look)
@@ -98,7 +124,7 @@ final class YourModelPanel: @unchecked Sendable {
         let use = Gtk.button("", css: ["suggested-action"]) { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self, let suggested = self.suggested else { return }
-                self.choose(suggested, byHand: true)
+                self.choose(suggested)
             }
         }
         gtk_widget_set_valign(use, GTK_ALIGN_CENTER)
@@ -150,7 +176,17 @@ final class YourModelPanel: @unchecked Sendable {
         }
         adw_action_row_set_subtitle_lines(ptr(shortSample), 0)
         SettingsRows.add(shortSample, to: uses)
+        let clean = SettingsRows.switchRow(
+            title: CleanTellerWords.useTitle, subtitle: CleanTellerWords.line(),
+            value: CleanSetting.current.modelTidies
+        ) { on in
+            CleanSetting.update { $0.modelTidies = on }
+        }
+        adw_preferences_row_set_use_markup(ptr(clean), 0)
+        adw_action_row_set_subtitle_lines(ptr(clean), 0)
+        SettingsRows.add(clean, to: uses)
         SettingsRows.add(shipped, to: uses)
+        cleanSwitch = Gtk.WeakWidget(clean)
         self.shortSample = Gtk.WeakWidget(shortSample)
         let (words, setup) = SettingsPlainWords.add(to: page)
         plainWords = setup
@@ -195,38 +231,68 @@ final class YourModelPanel: @unchecked Sendable {
     /// What the page does as it opens: shows what is filed and asks it again, and looks either way,
     /// choosing the default when nothing is filed yet.
     func opened() {
+        watch = YourModelWatch { [weak self] in
+            Gtk.onMain { [weak self] in self?.filingChanged() }
+        }
+        cleanObserver = NotificationCenter.default.addObserver(
+            forName: CleanSetting.didChange, object: nil, queue: nil
+        ) { [weak self] note in
+            guard CleanChange.key(note) == nil else { return }
+            Gtk.onMain { [weak self] in self?.renderClean() }
+        }
         if let filed = YourModelStore.current() {
             showFiled(filed, candidate: nil)
         }
-        look(choosing: YourModelStore.current() == nil)
+        look()
     }
 
-    func look(choosing: Bool) {
+    /// Another model was filed, here or by another surface, or the Studio's leave to use it changed.
+    private func filingChanged() {
+        guard let filed = YourModelStore.current() else { return }
+        let candidate = YourModelPick.find(filed, in: servers)
+        showFiled(filed, candidate: candidate)
+        plainWords?.opened()
+        renderClean()
+        guard filed.identity != shown else { return }
+        shown = filed.identity
+        renderModels()
+        renderAgents()
+        renderSuggestion()
+        resetSamples()
+        proveIfFree(candidate)
+    }
+
+    private func renderClean() {
+        guard let row = cleanSwitch?.widget else { return }
+        adw_action_row_set_subtitle(ptr(row), CleanTellerWords.line())
+        let wanted: gboolean = CleanSetting.current.modelTidies ? 1 : 0
+        if adw_switch_row_get_active(OpaquePointer(row)) != wanted { adw_switch_row_set_active(OpaquePointer(row), wanted) }
+    }
+
+    func look() {
         guard !looking else { return }
         looking = true
         setSpinning(true)
         Task { [weak self] in
             let profiles = await ServerDirectory.shared.servers()
-            let places = YourModelSurvey.places(
-                profiles: profiles, painting: ImageGenDoor.current().endpoint, thisDevice: true)
+            let places = await YourModelSurvey.distinct(SettingsYourModelPage.places())
             Gtk.onMain { [weak self] in
                 guard let self, YourModelStore.current() == nil else { return }
                 self.setHero(title: YourModelWords.title, subtitle: YourModelWords.lookingOn(places.map(\.machine)))
             }
             let servers = await YourModelSurvey.survey(places)
-            Gtk.onMain { [weak self] in self?.landed(servers, profiles: profiles, choosing: choosing) }
+            Gtk.onMain { [weak self] in self?.landed(servers, profiles: profiles) }
         }
     }
 
-    private func landed(_ servers: [YourModelServer], profiles: [ConnectionProfile], choosing: Bool) {
+    private func landed(_ servers: [YourModelServer], profiles: [ConnectionProfile]) {
         looking = false
         setSpinning(false)
         self.servers = servers
         self.profiles = profiles
-        let best = YourModelPick.best(servers)
-        if let best, choosing || YourModelPick.replaces(YourModelStore.current(), with: best) {
-            choose(best, byHand: false)
-        } else if let filed = YourModelStore.current() {
+        if let filed = YourModelStore.adopt(servers) {
+            if filed.identity != shown { resetSamples() }
+            shown = filed.identity
             let candidate = YourModelPick.find(filed, in: servers)
             showFiled(filed, candidate: candidate)
             proveIfFree(candidate)
@@ -241,17 +307,9 @@ final class YourModelPanel: @unchecked Sendable {
         AppLog.write(.ui, "YOUR-MODEL survey servers=\(servers.count) models=\(servers.flatMap(\.models).count) filed=\(YourModelStore.current()?.model ?? "none")")
     }
 
-    private func choose(_ candidate: YourModelCandidate, byHand: Bool) {
-        YourModelStore.choose(candidate, byHand: byHand)
-        if let filed = YourModelStore.current(), SettingsYourModelPage.followPlainWords(filed, label: candidate.label) {
-            plainWords?.opened()
-        }
-        showFiled(YourModelStore.current() ?? candidate.helper(chosenByHand: byHand), candidate: candidate)
-        renderModels()
-        renderAgents()
-        renderSuggestion()
-        resetSamples()
-        proveIfFree(candidate)
+    private func choose(_ candidate: YourModelCandidate) {
+        YourModelStore.choose(candidate, byHand: true)
+        filingChanged()
     }
 
     private func renderSuggestion() {
@@ -273,6 +331,8 @@ final class YourModelPanel: @unchecked Sendable {
             prove()
             return
         }
+        proof?.cancel()
+        generation += 1
         let caution = candidate.flatMap(YourModelWords.caution) ?? YourModelWords.notFoundBody
         setProof(
             title: candidate == nil ? YourModelWords.notFoundTitle : YourModelWords.notLoadedTitle,
@@ -298,12 +358,12 @@ final class YourModelPanel: @unchecked Sendable {
     }
 
     func prove() {
-        guard !proving, let filed = YourModelStore.current() else { return }
-        proving = true
+        guard let filed = YourModelStore.current() else { return }
+        proof?.cancel()
         generation += 1
         let mine = generation
         setProof(title: YourModelWords.proving(filed.label ?? filed.model), subtitle: "", busy: true)
-        Task { [weak self] in
+        proof = Task { [weak self] in
             do {
                 let proof = try await YourModelProving.prove(filed) { [weak self] text in
                     Gtk.onMain { [weak self] in
@@ -312,18 +372,14 @@ final class YourModelPanel: @unchecked Sendable {
                     }
                 }
                 Gtk.onMain { [weak self] in
-                    guard let self else { return }
-                    self.proving = false
-                    guard self.generation == mine else { return }
+                    guard let self, self.generation == mine else { return }
                     self.setProof(title: proof.line, subtitle: "“" + proof.text + "”", busy: false)
                     AppLog.write(.ui, "YOUR-MODEL proof \(filed.model) first=\(proof.firstWord) rate=\(proof.perSecond ?? -1)")
                 }
             } catch {
                 let reason = (error as? ImageGenEnhancer.Failure)?.reason ?? error.localizedDescription
                 Gtk.onMain { [weak self] in
-                    guard let self else { return }
-                    self.proving = false
-                    guard self.generation == mine else { return }
+                    guard let self, self.generation == mine else { return }
                     self.setProof(title: YourModelWords.provingFailed(reason), subtitle: "", busy: false)
                 }
             }
@@ -345,18 +401,18 @@ final class YourModelPanel: @unchecked Sendable {
             adw_preferences_row_set_use_markup(ptr(expander), 0)
             adw_preferences_row_set_title(ptr(expander), server.heading)
             adw_expander_row_set_subtitle(ptr(expander), Localized.text("%@ · %d models", server.address, server.models.count))
-            let holdsFiled = server.models.contains { $0.address == filed?.address && $0.model == filed?.model }
-            let opens = server.models.count <= 6 && (holdsFiled || servers.count == 1)
+            let rows = server.rows(filed: filed)
+            let opens = rows.count <= 6 && (rows.contains(where: \.isFiled) || servers.count == 1)
             adw_expander_row_set_expanded(ptr(expander), opens ? 1 : 0)
-            for candidate in YourModelPick.ranked([server]) {
-                let row = Self.row(title: candidate.label, subtitle: YourModelWords.detail(candidate))
-                let isFiled = candidate.address == filed?.address && candidate.model == filed?.model
-                let mark = Gtk.label(isFiled ? "✓" : "", css: "accent", wrap: false, selectable: false)
+            for listed in rows {
+                let candidate = listed.candidate
+                let row = Self.row(title: listed.title, subtitle: listed.detail)
+                let mark = Gtk.label(listed.isFiled ? "✓" : "", css: "accent", wrap: false, selectable: false)
                 gtk_widget_set_valign(mark, GTK_ALIGN_CENTER)
                 adw_action_row_add_suffix(ptr(row), mark)
                 gtk_list_box_row_set_activatable(ptr(UnsafeMutableRawPointer(row)), 1)
                 Gtk.connect(UnsafeMutableRawPointer(row), "activated") { [weak self] in
-                    Gtk.onMain { [weak self] in self?.choose(candidate, byHand: true) }
+                    Gtk.onMain { [weak self] in self?.choose(candidate) }
                 }
                 adw_expander_row_add_row(ptr(expander), row)
             }
@@ -430,18 +486,18 @@ final class YourModelPanel: @unchecked Sendable {
             do {
                 let read = try await enhancer.stream(ask) { text in
                     Gtk.onMain {
-                        guard let row = weakRow.widget else { return }
+                        guard filed.identity == YourModelStore.current()?.identity, let row = weakRow.widget else { return }
                         adw_action_row_set_subtitle(ptr(row), YourModelWords.itWrites + ": " + YourModelWords.excerpt(text))
                     }
                 }
                 Gtk.onMain {
-                    guard let row = weakRow.widget else { return }
+                    guard filed.identity == YourModelStore.current()?.identity, let row = weakRow.widget else { return }
                     adw_action_row_set_subtitle(ptr(row), YourModelWords.itWrites + ": " + YourModelWords.excerpt(read.prompt))
                 }
             } catch {
                 let reason = (error as? ImageGenEnhancer.Failure)?.reason ?? error.localizedDescription
                 Gtk.onMain {
-                    guard let row = weakRow.widget else { return }
+                    guard filed.identity == YourModelStore.current()?.identity, let row = weakRow.widget else { return }
                     adw_action_row_set_subtitle(ptr(row), YourModelWords.provingFailed(reason))
                 }
             }
@@ -455,7 +511,7 @@ final class YourModelPanel: @unchecked Sendable {
         Task {
             let gist = await NeuralGistSample.write(helper: filed)
             Gtk.onMain {
-                guard let row = weakRow.widget else { return }
+                guard filed.identity == YourModelStore.current()?.identity, let row = weakRow.widget else { return }
                 adw_action_row_set_subtitle(
                     ptr(row), gist.map { YourModelWords.itSays + ": " + NeuralGistSample.line($0) } ?? NeuralGistSample.failed)
             }
@@ -474,10 +530,10 @@ final class YourModelPanel: @unchecked Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = PlainModel.request(model: filed.model, raw: YourModelWords.sampleCommand)
         Task {
-            let data = try? await URLSession.shared.data(for: request).0
+            let data = try? await QuietAsk.data(for: request, session: .shared).data
             let line = data.flatMap(PlainModel.reply(from:))
             Gtk.onMain {
-                guard let row = weakRow.widget else { return }
+                guard filed.identity == YourModelStore.current()?.identity, let row = weakRow.widget else { return }
                 adw_action_row_set_subtitle(
                     ptr(row),
                     line.map { YourModelWords.itSays + ": ✦ " + $0 }
@@ -487,8 +543,9 @@ final class YourModelPanel: @unchecked Sendable {
     }
 
     private func resetSamples() {
-        if let row = studioSample?.widget { adw_action_row_set_subtitle(ptr(row), "") }
-        if let row = wallSample?.widget { adw_action_row_set_subtitle(ptr(row), "") }
+        for sample in [studioSample, shortSample, wallSample] {
+            if let row = sample?.widget { adw_action_row_set_subtitle(ptr(row), "") }
+        }
     }
 
     private func setHero(title: String, subtitle: String) {

@@ -487,7 +487,6 @@ final class ForgeRunner {
         let context = ForgeRewriteContext(recipe: board.recipe, sizeChosen: board.sizeChosen)
         StudioWriter.write(
             brief, as: context.ask(brief), by: BriefWriters.now(inCloud: false),
-            near: board.endpoint.map { ImageGenEndpoint(sharing: $0) },
             completion: completion)
     }
 

@@ -72,7 +72,7 @@ final class ImageStudio: @unchecked Sendable, HelperHost {
     /// helper; an inherited one is the helper's to improve on.
     var aspectChosen = false
     /// Every machine that answered the last survey and what each serves, for the picker.
-    var helperServers: [ImageGenHelperServer] = []
+    var helperServers: [YourModelServer] = []
     var surveying = false
     var surveyedAt: Date?
 

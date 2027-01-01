@@ -60,9 +60,9 @@ final class ImageStudio {
     /// Whether the shape was picked by hand in this studio's life. A chosen shape is kept by the
     /// helper; an inherited one is the helper's to improve on.
     var aspectChosen = false
-    private(set) var helperServers: [ImageGenHelperServer] = []
+    private(set) var helperServers: [YourModelServer] = []
     private(set) var surveying = false
-    private var surveyors: [@MainActor ([ImageGenHelperServer]) -> Void] = []
+    private var surveyors: [@MainActor ([YourModelServer]) -> Void] = []
 
     /// One line for whoever is showing this studio, with what can be done about it when something
     /// can.
@@ -660,8 +660,7 @@ extension ImageStudio {
             aspectChosen: aspectChosen, instruction: instruction, previous: previous)
         rewriter.start(
             brief: words, ask: ImageGenRewriteAsk(brief: words, context: context),
-            writers: BriefWriters.now(inCloud: slot.paintsInCloud), near: slot.endpoint,
-            onHelper: { ImageGenStore.remember(helper: $0) },
+            writers: BriefWriters.now(inCloud: slot.paintsInCloud), on: StudioPlatform.modelPlaces,
             onChange: { [weak self] draft in MainThread.call { self?.follow(draft) } })
         draft = nil
         enhancing = true
@@ -673,7 +672,7 @@ extension ImageStudio {
         guard let draft else {
             self.draft = nil
             changed()
-            return say(ImageGenRewriteWords.noneFoundTitle)
+            return say(ImageGenRewriteWords.nobodyWrites)
         }
         let growing = self.draft?.isWriting == true && draft.isWriting
         self.draft = draft
@@ -694,9 +693,9 @@ extension ImageStudio {
         follow(aspect: aspect)
     }
 
-    /// Asks every door near the painter and on this device what it serves, and files the best writer
-    /// unless a person already chose one. A second ask while one is out shares its answer.
-    func surveyHelpers(then answer: @escaping @MainActor ([ImageGenHelperServer]) -> Void) {
+    /// Asks every machine of the person's what it serves, and files the best model where nobody chose
+    /// one. A second ask while one is out shares its answer.
+    func surveyHelpers(then answer: @escaping @MainActor ([YourModelServer]) -> Void) {
         surveyors.append(answer)
         surveyHelpers()
     }
@@ -705,18 +704,13 @@ extension ImageStudio {
         guard !surveying else { return }
         surveying = true
         changed()
-        let endpoint = slot.endpoint
+        let places = StudioPlatform.modelPlaces()
         Task { [weak self] in
-            let servers = await Task.detached { await ImageGenHelperFinder.survey(near: endpoint) }
-                .value
+            let servers = await Task.detached { await YourModelSurvey.survey(places) }.value
             guard let self else { return }
             self.surveying = false
             self.helperServers = servers
-            if let found = ImageGenHelperFinder.preferred(across: servers),
-                ImageGenStore.helper()?.yields(to: found) ?? true
-            {
-                ImageGenStore.remember(helper: found)
-            }
+            YourModelStore.adopt(servers)
             self.changed()
             let waiting = self.surveyors
             self.surveyors = []
@@ -724,10 +718,8 @@ extension ImageStudio {
         }
     }
 
-    func setHelper(_ helper: ImageGenHelper?) {
-        var chosen = helper
-        chosen?.chosenByHand = true
-        ImageGenStore.remember(helper: chosen)
+    func setHelper(_ candidate: YourModelCandidate) {
+        YourModelStore.chooseForStudio(candidate)
         ImageGenStore.remember(writer: .machine)
         changed()
     }
@@ -739,9 +731,8 @@ extension ImageStudio {
     }
 
     func toggleHelper() {
-        guard var current = ImageGenStore.helper() else { return }
-        current.enabled.toggle()
-        ImageGenStore.remember(helper: current)
+        guard let current = YourModelStore.current() else { return }
+        YourModelStore.setStudio(!current.enabled)
         changed()
     }
 }

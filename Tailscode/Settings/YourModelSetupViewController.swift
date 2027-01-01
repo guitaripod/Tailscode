@@ -104,8 +104,7 @@ final class YourModelSetupViewController: UIViewController, UITextFieldDelegate 
 
     private func look() {
         profiles = ConnectionController.shared.profiles
-        setup.look(
-            YourModelSurvey.places(profiles: profiles, painting: ImageGenDoor.current().endpoint, thisDevice: false))
+        setup.look(StudioPlatform.modelPlaces())
     }
 
     private func close() {
@@ -455,6 +454,10 @@ final class YourModelSetupViewController: UIViewController, UITextFieldDelegate 
         let current = state.uses
         let rows: [(String, String, Bool, (inout YourModelSetup.Uses, Bool) -> Void)] = [
             (YourModelSetupWords.useInShort, YourModelSetupWords.useInShortBody, current.inShort, { $0.inShort = $1 }),
+            (
+                CleanTellerWords.useTitle, CleanTellerWords.line(.yours(chosen.helper(chosenByHand: true)), recipe: .standard),
+                current.clean, { $0.clean = $1 }
+            ),
             (YourModelSetupWords.useStudio, YourModelSetupWords.useStudioBody, current.studio, { $0.studio = $1 }),
             (YourModelSetupWords.useShipped, YourModelSetupWords.useShippedBody, current.shipped, { $0.shipped = $1 }),
         ]

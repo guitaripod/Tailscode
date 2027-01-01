@@ -274,12 +274,12 @@ public struct MediaDoctor: Sendable {
     private func enhancerCheck(near endpoint: ForgeEndpoint) async -> SetupCheck {
         var addresses: [String] = []
         if let helper, helper.enabled { addresses.append(helper.address) }
-        for port in ImageGenHelperFinder.ports {
+        for port in YourModelSurvey.ports {
             let address = "http://\(endpoint.host):\(port)"
             if !addresses.contains(address) { addresses.append(address) }
         }
-        var servers: [(Int, ImageGenHelperServer)] = []
-        await withTaskGroup(of: (Int, ImageGenHelperServer?).self) { group in
+        var servers: [(Int, YourModelServer)] = []
+        await withTaskGroup(of: (Int, YourModelServer?).self) { group in
             for (index, address) in addresses.enumerated() {
                 group.addTask { (index, await server(at: address)) }
             }
@@ -288,7 +288,8 @@ public struct MediaDoctor: Sendable {
             }
         }
         let ordered = servers.sorted { $0.0 < $1.0 }.map(\.1)
-        guard let chosen = ImageGenHelperFinder.preferred(across: ordered) else {
+        let filed = helper.flatMap { $0.enabled ? YourModelPick.find($0, in: ordered) : nil }
+        guard let chosen = (filed ?? YourModelPick.best(ordered))?.helper(chosenByHand: false) else {
             return SetupCheck(id: "media.enhancer", state: .ok, facts: ["absent": "1"])
         }
         return SetupCheck(
@@ -296,11 +297,14 @@ public struct MediaDoctor: Sendable {
             facts: ["model": chosen.model, "address": chosen.displayHost])
     }
 
-    private func server(at address: String) async -> ImageGenHelperServer? {
+    private func server(at address: String) async -> YourModelServer? {
         guard let url = URL(string: address + "/v1/models"),
             let answer = try? await transport.get(url, Self.helperTimeout), answer.status == 200
         else { return nil }
-        return ImageGenHelperFinder.read(listing: answer.body, address: address)
+        let door = YourModelSurvey.door(of: address)
+        return YourModelSurvey.read(
+            listing: answer.body, address: address, machine: YourModelSurvey.machineName(door?.host ?? address),
+            software: YourModelSurvey.software(of: answer.body, port: door?.port ?? 0))
     }
 }
 

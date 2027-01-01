@@ -173,7 +173,7 @@ final class CleanPane: NSObject, NSTextFieldDelegate {
                 tells, symbol: "text.bubble.fill", hue: MacTheme.Color.info, title: Localized.text("Ask the agent to write less"),
                 detail: MacDialogs.detailLabel(Localized.text("Words nobody reads are never written, paid for or streamed."), wraps: true)),
             switchRow(
-                tidies, symbol: "sparkles", hue: MacTheme.Color.mark, title: Localized.text("Tidy with a model"), detail: teller),
+                tidies, symbol: "sparkles", hue: MacTheme.Color.mark, title: CleanTellerWords.useTitle, detail: teller),
             switchRow(
                 shorter, symbol: "iphone", hue: NSColor.systemTeal, title: Localized.text("One stop shorter on a phone"),
                 detail: MacDialogs.detailLabel(Localized.text("A small screen reads the next stop down."), wraps: true)),

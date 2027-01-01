@@ -98,12 +98,54 @@ import Testing
         #expect(lm.models.map(\.model) == ["qwen3-8b"])
     }
 
-    @Test func theSameServerReachedTwiceIsKeptOnce() {
-        let local = swapServer(machine: YourModelWords.thisDevice, address: "http://127.0.0.1:8081")
+    @Test func theSameServerReachedTwiceIsKeptOnceAndTwoMachinesAlikeAreTwo() {
+        let named = swapServer(machine: "arch", address: "http://arch:8081")
         let tailnet = swapServer(machine: "arch", address: "http://arch.tail1234.ts.net:8081")
         let other = swapServer(machine: "arch", address: "http://arch.tail1234.ts.net:9999")
-        let kept = YourModelSurvey.deduplicated([local, tailnet, other])
-        #expect(kept.map(\.address) == ["http://127.0.0.1:8081", "http://arch.tail1234.ts.net:9999"])
+        let mac = swapServer(machine: "macbook", address: "http://macbook:8081")
+        let kept = YourModelSurvey.deduplicated([named, tailnet, other, mac])
+        #expect(kept.map(\.address) == ["http://arch:8081", "http://arch.tail1234.ts.net:9999", "http://macbook:8081"])
+    }
+
+    @Test func aModelFiledUnderAnotherNameOfItsMachineIsFound() throws {
+        var server = swapServer()
+        server.hosts = ["127.0.0.1", "arch", "100.64.0.2"]
+        for address in ["http://arch:8081", "http://ARCH:8081", "http://100.64.0.2:8081", "http://127.0.0.1:8081"] {
+            let filed = ImageGenHelper(address: address, model: "pennyroyal")
+            #expect(YourModelPick.find(filed, in: [server])?.model == "pennyroyal")
+            #expect(server.rows(filed: filed).filter(\.isFiled).map(\.title) == ["Pennyroyal"])
+            #expect(!YourModelPick.replaces(filed, with: YourModelPick.best([server]), in: [server]))
+            #expect(YourModelPick.suggestion(for: filed, in: [server]) == nil)
+        }
+        for address in ["http://arch:8080", "http://macbook:8081"] {
+            #expect(YourModelPick.find(ImageGenHelper(address: address, model: "pennyroyal"), in: [server]) == nil)
+        }
+    }
+
+    @Test func aModelOnItsWayOutOrOfUnknownStateIsNotAsked() throws {
+        let going = json(
+            #"{"running":[{"model":"pennyroyal","state":"stopping","ttl":0},{"model":"flint","state":"starting","ttl":0}]}"#)
+        let server = try #require(
+            YourModelSurvey.read(
+                listing: swapList, address: "http://arch:8081", machine: "arch", software: "llama-swap",
+                memory: YourModelSurvey.Memory(swap: going)))
+        let states = Dictionary(uniqueKeysWithValues: server.models.map { ($0.model, $0) })
+        #expect(!YourModelPick.asksOnItsOwn(states["pennyroyal"]) && states["pennyroyal"]?.pinned == false)
+        #expect(YourModelPick.asksOnItsOwn(states["flint"]))
+        let silent = YourModelCandidate(address: "http://arch:8081", model: "x", software: "llama-swap", machine: "arch")
+        #expect(silent.running == nil && !YourModelPick.asksOnItsOwn(silent))
+    }
+
+    @Test func withNothingRunningTheBestWriterIsTheDefault() {
+        let listed = [
+            "nomic-embed-text", "clip-vit-large", "qwen3-1.7b", "gpt-oss-120b", "qwen3-27b-thinking", "qwen3-4b-instruct", "qwen3-27b",
+        ]
+        let server = YourModelServer(
+            address: "http://box:1337", software: nil, machine: "box",
+            models: listed.map { YourModelCandidate(address: "http://box:1337", model: $0, machine: "box") })
+        #expect(
+            YourModelPick.ranked([server]).map(\.model)
+                == ["qwen3-27b", "qwen3-4b-instruct", "gpt-oss-120b", "qwen3-1.7b", "qwen3-27b-thinking"])
     }
 
     @Test func placesAreEachMachineOnceThisDeviceFirst() {
@@ -149,10 +191,12 @@ import Testing
         let found = ImageGenHelper(address: "http://127.0.0.1:8081", model: "flint", chosenByHand: false)
         let legacy = ImageGenHelper(address: "http://127.0.0.1:8081", model: "flint")
         let picked = ImageGenHelper(address: "http://127.0.0.1:8081", model: "flint", chosenByHand: true)
-        #expect(YourModelPick.replaces(found, with: penny) && YourModelPick.replaces(legacy, with: penny))
-        #expect(!YourModelPick.replaces(picked, with: penny))
-        #expect(!YourModelPick.replaces(penny.helper(chosenByHand: false), with: penny))
-        #expect(YourModelPick.replaces(nil, with: penny) && !YourModelPick.replaces(found, with: nil))
+        let here = [server]
+        #expect(YourModelPick.replaces(found, with: penny, in: here) && YourModelPick.replaces(legacy, with: penny, in: here))
+        #expect(!YourModelPick.replaces(picked, with: penny, in: here))
+        #expect(!YourModelPick.replaces(penny.helper(chosenByHand: false), with: penny, in: here))
+        #expect(!YourModelPick.replaces(penny.helper(chosenByHand: false), with: flint, in: here))
+        #expect(YourModelPick.replaces(nil, with: penny, in: here) && !YourModelPick.replaces(found, with: nil, in: here))
         #expect(YourModelPick.suggestion(for: picked, in: [server])?.model == "pennyroyal")
         #expect(YourModelPick.suggestion(for: penny.helper(chosenByHand: true), in: [server]) == nil)
         #expect(YourModelPick.suggestion(for: nil, in: [server]) == nil)
