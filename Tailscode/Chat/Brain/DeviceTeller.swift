@@ -7,8 +7,7 @@ import UIKit
 /// Hands the desk that tells turns in short the model inside this phone or iPad, where Apple
 /// Intelligence is on, and tells it whether the app is in front: the model writes only while it
 /// is, since a telling from behind spends power on a screen nobody is looking at. The same model
-/// picks the Shipped commit a search means when no model of the person's own can, and is a chat of
-/// its own beside the servers (`DeviceChatDesk`).
+/// picks the Shipped commit a search means, and is a chat of its own beside the servers (`DeviceChatDesk`).
 @MainActor
 enum DeviceTeller {
     static func install() {

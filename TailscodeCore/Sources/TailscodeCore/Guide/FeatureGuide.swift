@@ -143,10 +143,12 @@ extension FeatureArea {
         case .yourModel:
             (
                 Localized.text("Your model"),
-                Localized.text("A model you run yourself writes the short tellings and tidies replies, so your chats are read by nobody else's."),
+                Localized.text("A small AI model of your own reads what your agents did and tells it in a few words."),
                 [
-                    Localized.text("It is asked while it is in memory, or when its server can load it without stopping another model."),
+                    Localized.text(
+                        "With Apple Intelligence it is built in. A Linux computer sets one up with one press, and older devices borrow it."),
                     Localized.text("It has to be on this device or on your own network."),
+                    Localized.text("It can leave something out. What the agent wrote is always one press away."),
                 ]
             )
         case .quickAsk:

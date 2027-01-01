@@ -58,6 +58,23 @@ extension DeviceStores {
             #expect(state.fetchesInto == nil)
         }
 
+        @Test func theModelThisDeviceSetUpIsNotOfferedAsAnotherWay() {
+            fresh()
+            let setup = YourModelSetup()
+            let own = YourModelServer(
+                address: OwnModel.address, software: "Tailscode", machine: "This device", models: [OwnModel.candidate()])
+            setup.landed([own])
+            #expect(setup.state.page == .getOne)
+            setup.openManual()
+            #expect(setup.state.address.isEmpty)
+            let lent = YourModelServer(
+                address: "http://arch:8465", software: "Tailscode", machine: "arch",
+                models: [OwnModel.candidate(at: "http://arch:8465", on: "arch")])
+            setup.landed([own, lent])
+            #expect(setup.state.chosen?.address == "http://arch:8465")
+            #expect(setup.state.ranked.count == 1)
+        }
+
         @Test func aLookFilesOnlyWhatNobodyChoseAndKeepsWhatTheStudioMayDo() throws {
             fresh()
             defer { fresh() }
@@ -94,7 +111,7 @@ extension DeviceStores {
             #expect(YourModelStore.current()?.model == "qwen3:4b")
         }
 
-        @Test func aWatchHearsTheModelAndTheStudioSwitchAndNothingElse() {
+        @Test func aWatchHearsTheModelWhoPickedItAndTheStudioSwitchAndNothingElse() {
             fresh()
             defer { fresh() }
             let heard = Told()
@@ -105,7 +122,7 @@ extension DeviceStores {
                 ImageGenStore.remember(engine: ImageGenStore.engine(), aspect: ImageGenStore.aspect())
                 YourModelStore.setStudio(false)
             }
-            #expect(heard.looks == 2)
+            #expect(heard.looks == 3)
         }
 
         private final class Told: @unchecked Sendable {
@@ -199,7 +216,7 @@ extension DeviceStores {
             let setup = YourModelSetup(transport: transport)
             let seen = Seen()
             setup.onChange = { seen.add($0) }
-            let warm = candidate("qwen3:8b", size: 8)
+            let warm = candidate("qwen3:32b", size: 32)
             setup.landed([server([warm])])
             setup.useChosen()
             #expect(setup.state.page == .trying)
@@ -213,7 +230,7 @@ extension DeviceStores {
             #expect(seen.last?.trial == setup.state.trial)
             setup.setUses(YourModelSetup.Uses(inShort: true, studio: false, shipped: false, clean: false))
             let filed = try #require(setup.finish())
-            #expect(filed.model == "qwen3:8b")
+            #expect(filed.model == "qwen3:32b")
             #expect(filed.chosenByHand == false)
             #expect(filed.enabled == false)
             #expect(NeuralGistSetting.isOn)

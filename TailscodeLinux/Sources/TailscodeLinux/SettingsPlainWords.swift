@@ -260,7 +260,7 @@ final class PlainWordsSetup: @unchecked Sendable {
         guard let filed = YourModelStore.current() else {
             return Localized.text("Turn the switch on and a model on this machine is found and tried")
         }
-        return Localized.text("Turn the switch on and %@, your model, is tried first", filed.label ?? filed.model)
+        return Localized.text("Turn the switch on and %@ is tried first", filed.label ?? filed.model)
     }
 
     /// Whether trying `mine` costs nothing: it is running where this machine's look saw it, or its

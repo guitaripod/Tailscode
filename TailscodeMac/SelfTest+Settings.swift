@@ -101,11 +101,10 @@ extension SelfTest {
         column.spacing = MacTheme.Spacing.m
         let land = YourModelPane.fill(
             column,
-            staged: YourModelPane.Staged(
-                filed: models[0].helper(chosenByHand: false),
-                servers: [YourModelServer(address: address, software: "llama-swap", machine: machine, models: models)],
-                line: "First word in 167 ms · 444 tokens a second",
-                quote: "“" + String(repeating: "The water lay still beneath a sky paling from indigo to rose. ", count: 4) + "”"))
+            staged: YourModelRoom.reading(
+                of: YourModelPage.Situation(
+                    device: .mac, builtIn: .ready, filed: models[0].helper(chosenByHand: true), found: models[0], hasLooked: true),
+                servers: [YourModelServer(address: address, software: "llama-swap", machine: machine, models: models)]))
         let page = MacDialogs.scrollColumn(
             holding: SettingsColumnsView(sections: SettingsColumnsView.sections(of: column, folding: nil)))
         objc_setAssociatedObject(page, &heldKey, column, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)

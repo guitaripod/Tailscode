@@ -38,7 +38,47 @@ extension MatrixStylesheet {
         .type-sample-shell { font-family: monospace; font-size: \(shell)rem; color: \(textDim); }
         .type-value { font-feature-settings: "tnum"; min-width: 44px; }
         .ironwit-source { font-size: 0.85em; color: \(textDim); }
+        \(yourModelRules())
         \(settingsShellRules())
+        """
+    }
+
+    /// The head of the Your model page and the card that shows what a model does. The light that runs down the
+    /// commands moves opacity alone.
+    private func yourModelRules() -> String {
+        let steps = YourModelShow.lines.map { ".your-model-show.reading .line-\($0.id) { animation-delay: \($0.id * 130)ms; }" }
+        return """
+        .your-model-hero, .your-model-show {
+            background-color: \(canvasRaised);
+            border: 1px solid \(rule);
+            border-radius: 16px;
+            padding: 20px 22px;
+        }
+        .your-model-body { color: \(textDim); }
+        .your-model-fact { \(t(.panelDetail)) color: \(text); }
+        .your-model-glyph { color: \(accent); }
+        .your-model-here { \(t(.panelFootnote)) color: \(accent); font-weight: 700; }
+        .your-model-caption { \(t(.panelFootnote)) color: \(textDim); }
+        .your-model-log { padding-bottom: 12px; border-bottom: 1px solid \(rule); }
+        .your-model-line { font-family: monospace; font-size: 0.86em; color: \(textDim); opacity: 0.72; }
+        .your-model-title { \(t(.panelTitle)) color: \(text); }
+        .your-model-now { color: \(text); }
+        .your-model-told { transition: opacity 220ms ease-out; }
+        .your-model-show.reading .your-model-told { opacity: 0.18; }
+        .your-model-show.reading .your-model-line { animation: your-model-read 1170ms ease-in-out infinite; }
+        \(steps.joined(separator: "\n"))
+        .your-model-breath { animation: your-model-breath 1800ms ease-in-out infinite; }
+        @keyframes your-model-breath {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        @keyframes your-model-read {
+            0% { opacity: 0.3; }
+            22% { opacity: 1; }
+            60% { opacity: 0.3; }
+            100% { opacity: 0.3; }
+        }
         """
     }
 

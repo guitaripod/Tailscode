@@ -13,7 +13,8 @@ enum BetaEnvironment {
         "iOS \(ProcessInfo.processInfo.operatingSystemVersion.versionString) · \(hardware)"
     }
 
-    private static var hardware: String {
+    /// The model number the device goes by ("iPhone17,2").
+    static var hardware: String {
         var info = utsname()
         uname(&info)
         let machine = info.machine

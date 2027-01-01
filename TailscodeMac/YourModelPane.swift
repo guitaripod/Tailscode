@@ -4,537 +4,271 @@ import MidgarCore
 import ObjectiveC
 import TailscodeCore
 
-/// The Your model page of Settings: the language model the person runs, found without typing,
-/// proved by asking it two sentences with the time to the first word and the rate shown, and put
-/// to work. The models found are one pop-up grouped by machine, as a Mac lists a choice. Nothing is
-/// loaded on the page's own account: a model llama-swap would have to load waits for a press.
+/// The Your model page of Settings, for somebody who has never heard of one: who writes for them now and the one
+/// thing to press, what that is worth shown on a real turn, and the choices under it. Who could write is one
+/// pop-up grouped by machine, as a Mac lists a choice. Every rule and every word is Core's (`YourModelRoom`);
+/// this draws a reading and calls back.
 @MainActor
 final class YourModelPane: NSObject {
     private static var key: UInt8 = 0
 
-    private let nameLabel = NSTextField(labelWithString: "")
-    private let placeLabel = MacDialogs.detailLabel(YourModelWords.explainer, wraps: true)
+    private let room = YourModelRoom(device: .mac, without: YourModelPane.withoutSystem)
+    private let hero = YourModelHeroView()
+    private let show = YourModelShowView()
+    private var toggles: [YourModelUse: (toggle: NSSwitch, row: NSView)] = [:]
+    private let writersPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let writersCount = MacDialogs.detailLabel("", wraps: true)
     private let spinner = NSProgressIndicator()
-    private let proofLabel = NSTextField(labelWithString: "")
-    private let quoteLabel = MacDialogs.detailLabel("", wraps: true)
-    private let proveButton = NSButton(title: YourModelWords.proveAgain, target: nil, action: nil)
-    private let lookButton = NSButton(title: YourModelWords.lookAgain, target: nil, action: nil)
     private let suggestTitle = SettingsRow.heading("")
     private let suggestButton = NSButton(title: "", target: nil, action: nil)
     private lazy var suggestRow = SettingsRow.make(
         title: suggestTitle, detail: MacDialogs.detailLabel(YourModelWords.suggestBody, wraps: true), trailing: [suggestButton])
-    private let privacyLabel = MacDialogs.detailLabel("", wraps: true)
-    private let modelsPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let modelsCount = SettingsRow.heading("")
-    private lazy var studioToggle = SettingsRow.toggle(
-        YourModelWords.studioTitle, target: self, action: #selector(studioChanged))
-    private lazy var shortToggle = SettingsRow.toggle(
-        NeuralGistWords.settingTitle, target: self, action: #selector(shortChanged))
-    private lazy var shippedToggle = SettingsRow.toggle(
-        ShippedWords.useTitle, target: self, action: #selector(shippedChanged))
-    private lazy var cleanToggle = SettingsRow.toggle(
-        CleanTellerWords.useTitle, target: self, action: #selector(cleanChanged))
-    private let cleanDetail = MacDialogs.detailLabel(CleanTellerWords.line(), wraps: true)
-    private let shortSampleLabel = MacDialogs.detailLabel("", wraps: true)
-    private var shortTask: Task<Void, Never>?
-    private let sampleLabel = MacDialogs.detailLabel("", wraps: true)
-    private let agentsTitle = SettingsRow.heading("")
-    private let agentsDetail = MacDialogs.detailLabel(YourModelWords.agentsNone, wraps: true)
+    private let placesColumn = FillingStack()
+    private let aboutTitle = SettingsRow.heading("")
+    private let aboutDetail = MacDialogs.detailLabel("", wraps: true)
+    private let speedDetail = MacDialogs.detailLabel(YourModelPageWords.speedBody, wraps: true)
+    private let speedButton = NSButton(title: YourModelPageWords.speedAction, target: nil, action: nil)
+    private let carryDetail = MacDialogs.detailLabel("", wraps: true)
     private let carryButton = NSButton(title: YourModelWords.carry, target: nil, action: nil)
-    private let getOneColumn = FillingStack()
+    private var curious: [NSView] = []
+    private var listed: [String?] = []
+    private var drawn: YourModelRoom.Reading?
+    private nonisolated(unsafe) var observer: (any NSObjectProtocol)?
 
-    private var servers: [YourModelServer] = []
-    private var profiles: [ConnectionProfile] = []
-    private var listed: [YourModelCandidate?] = []
-    private var suggested: YourModelCandidate?
-    private var looking = false
-    private var proof: Task<Void, Never>?
-    private var generation = 0
-    private var sampleTask: Task<Void, Never>?
-    private var watch: YourModelWatch?
-    private var shown: String?
-    private var staged: Staged?
-
-    /// The model the page is about.
-    private var filed: ImageGenHelper? { staged?.filed ?? YourModelStore.current() }
-
-    /// What a check has the page say in place of asking the machines.
-    struct Staged {
-        let filed: ImageGenHelper
-        let servers: [YourModelServer]
-        let line: String
-        let quote: String
+    private static var withoutSystem: BuiltInModel {
+        if #available(macOS 26.0, *) { return .none }
+        #if arch(arm64)
+            return .needsUpdate
+        #else
+            return .none
+        #endif
     }
 
     /// Fills `column` with the page and ties this pane's life to it.
-    /// - Returns: what lands `staged` on the page the way an answer from the machines does, once it stands.
+    /// - Returns: what lands `staged` on the page the way a reading does, once it stands.
     @discardableResult
-    static func fill(_ column: NSStackView, staged: Staged? = nil) -> @MainActor () -> Void {
+    static func fill(_ column: NSStackView, staged: YourModelRoom.Reading? = nil) -> @MainActor () -> Void {
         let pane = YourModelPane()
         objc_setAssociatedObject(column, &key, pane, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         pane.build(into: column)
-        for label in column.arrangedSubviews where label is NSTextField && label.identifier != MacSettingsFold.headerID {
-            label.identifier = SettingsColumnsView.stretchID
-        }
-        if let staged { return { [weak pane] in pane?.land(staged) } }
-        if let filed = YourModelStore.current() { pane.showFiled(filed, candidate: nil) }
-        pane.follow()
-        pane.look()
+        if let staged { return { [weak pane] in pane?.draw(staged) } }
+        pane.open()
         return {}
     }
 
-    private func land(_ staged: Staged) {
-        self.staged = staged
-        servers = staged.servers
-        showFiled(staged.filed, candidate: YourModelPick.find(staged.filed, in: servers))
-        proofLabel.isHidden = false
-        proveButton.isHidden = false
-        finish(line: staged.line, quote: staged.quote, generation: generation)
-        renderModels()
-        renderAgents()
-        suggested = servers.flatMap(\.models).last
-        showSuggestion()
-        for (label, text) in [(sampleLabel, YourModelWords.itWrites), (shortSampleLabel, YourModelWords.itSays)] {
-            label.isHidden = false
-            label.stringValue = text + ": " + staged.quote
+    private func open() {
+        room.onChange = { [weak self] reading in
+            DispatchQueue.main.async { [weak self] in self?.draw(reading) }
         }
+        observer = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.room.again() } }
+        draw(room.reading)
+        room.look(StudioPlatform.modelPlaces(), profiles: ServerDirectory.shared.servers)
     }
 
-    private func build(into column: NSStackView) {
-        column.addArrangedSubview(MacDialogs.sectionHeader(YourModelWords.title))
-        nameLabel.font = MacTheme.Ramp.font(.panelTitle)
-        nameLabel.lineBreakMode = .byTruncatingTail
-        spinner.style = .spinning
-        spinner.controlSize = .small
-        spinner.isDisplayedWhenStopped = false
-        nameLabel.isHidden = true
-        column.addArrangedSubview(nameLabel)
-        column.addArrangedSubview(placeLabel)
-        proofLabel.font = MacTheme.Ramp.font(.panelLabel)
-        proofLabel.isHidden = true
-        quoteLabel.isHidden = true
-        column.addArrangedSubview(proofLabel)
-        column.addArrangedSubview(quoteLabel)
-        target(proveButton, #selector(proveAgain))
-        target(lookButton, #selector(lookAgain))
-        for button in [proveButton, lookButton, suggestButton, carryButton] { button.bezelStyle = .rounded }
-        proveButton.isHidden = true
-        let buttons = NSStackView(views: [proveButton, lookButton, spinner])
-        buttons.orientation = .horizontal
-        buttons.spacing = MacTheme.Spacing.s
-        column.addArrangedSubview(buttons)
+    deinit { observer.map(NotificationCenter.default.removeObserver) }
 
+    private func build(into column: NSStackView) {
+        func wide(_ view: NSView) {
+            view.identifier = SettingsColumnsView.stretchID
+            column.addArrangedSubview(view)
+        }
+        func section(_ title: String) {
+            column.addArrangedSubview(spacer(MacTheme.Spacing.m))
+            column.addArrangedSubview(MacDialogs.sectionHeader(title))
+        }
+        column.addArrangedSubview(MacDialogs.sectionHeader(YourModelWords.title))
+        hero.onPress = { [weak self] in self?.press($0) }
+        wide(hero)
+
+        section(YourModelPageWords.showTitle)
+        show.onAgain = { [weak self] in self?.room.tellAgain() }
+        wide(show)
+
+        section(YourModelPageWords.usesTitle)
+        for (index, use) in YourModelUse.allCases.enumerated() {
+            let toggle = SettingsRow.toggle(use.title, isOn: use.isOn, target: self, action: #selector(useChanged))
+            toggle.tag = index
+            let row = SettingsRow.make(title: use.title, detail: use.body, trailing: [toggle])
+            toggles[use] = (toggle, row)
+            column.addArrangedSubview(row)
+        }
+
+        section(YourModelPageWords.placesTitle)
+        placesColumn.spacing = MacTheme.Spacing.m
+        wide(placesColumn)
+
+        section(YourModelPageWords.chooseTitle)
+        wide(MacDialogs.detailLabel(YourModelPageWords.chooseBody, wraps: true))
         target(suggestButton, #selector(useSuggested))
-        suggestButton.keyEquivalent = "\r"
         suggestButton.lineBreakMode = .byTruncatingTail
         suggestButton.widthAnchor.constraint(lessThanOrEqualToConstant: SettingsRow.widestPopUp).isActive = true
         suggestRow.isHidden = true
         column.addArrangedSubview(suggestRow)
+        writersPopUp.target = self
+        writersPopUp.action = #selector(pickedWriter)
+        writersPopUp.autoenablesItems = false
+        writersPopUp.setAccessibilityLabel(YourModelPageWords.chooseTitle)
+        writersPopUp.widthAnchor.constraint(lessThanOrEqualToConstant: 320).isActive = true
+        column.addArrangedSubview(writersPopUp)
+        wide(writersCount)
+        let look = NSButton(title: YourModelWords.lookAgain, target: self, action: #selector(lookAgain))
+        let other = NSButton(title: YourModelPageWords.openSetup, target: self, action: #selector(openSetup))
+        for button in [look, other] { button.bezelStyle = .rounded }
+        spinner.style = .spinning
+        spinner.controlSize = .small
+        spinner.isDisplayedWhenStopped = false
+        let buttons = NSStackView(views: [look, other, spinner])
+        buttons.spacing = MacTheme.Spacing.s
+        column.addArrangedSubview(buttons)
 
-        let lock = NSImageView(image: NSImage(systemSymbolName: "lock.fill", accessibilityDescription: nil) ?? NSImage())
-        lock.contentTintColor = .tertiaryLabelColor
-        lock.setContentHuggingPriority(.required, for: .horizontal)
-        let privacy = NSStackView(views: [lock, privacyLabel])
-        privacy.orientation = .horizontal
-        privacy.alignment = .firstBaseline
-        privacy.distribution = .fill
-        privacy.spacing = MacTheme.Spacing.xs
-        privacy.isHidden = true
-        column.addArrangedSubview(privacy)
-
-        column.addArrangedSubview(spacer(MacTheme.Spacing.m))
-        column.addArrangedSubview(MacDialogs.sectionHeader(YourModelWords.others))
-        modelsPopUp.target = self
-        modelsPopUp.action = #selector(pickedModel)
-        modelsPopUp.autoenablesItems = false
-        modelsPopUp.setAccessibilityLabel(YourModelWords.others)
-        modelsPopUp.isHidden = true
-        modelsPopUp.widthAnchor.constraint(lessThanOrEqualToConstant: 320).isActive = true
-        column.addArrangedSubview(SettingsRow.make(title: modelsCount, detail: nil, trailing: [modelsPopUp]))
-
-        column.addArrangedSubview(spacer(MacTheme.Spacing.m))
-        column.addArrangedSubview(MacDialogs.sectionHeader(YourModelWords.usesTitle))
-        studioToggle.state = (YourModelStore.current()?.enabled ?? true) ? .on : .off
-        column.addArrangedSubview(
-            SettingsRow.make(title: YourModelWords.studioTitle, detail: YourModelWords.studioSubtitle, trailing: [studioToggle]))
-        addSample(
-            YourModelWords.youType + ": " + YourModelWords.sampleBrief, shownBy: #selector(showSample), in: sampleLabel, to: column)
-
-        shortToggle.state = NeuralGistSetting.isOn ? .on : .off
-        column.addArrangedSubview(
-            SettingsRow.make(title: NeuralGistWords.settingTitle, detail: Self.shortSubtitle, trailing: [shortToggle]))
-        addSample(
-            YourModelWords.rulesSay + ": " + NeuralGistSample.rulesWords, shownBy: #selector(showShortSample),
-            in: shortSampleLabel, to: column)
-
-        showClean()
-        column.addArrangedSubview(
-            SettingsRow.make(title: SettingsRow.heading(CleanTellerWords.useTitle), detail: cleanDetail, trailing: [cleanToggle]))
-
-        shippedToggle.state = ShippedSetting.isOn ? .on : .off
-        column.addArrangedSubview(
-            SettingsRow.make(title: ShippedWords.useTitle, detail: ShippedWords.useSubtitle, trailing: [shippedToggle]))
-
-        column.addArrangedSubview(spacer(MacTheme.Spacing.m))
-        column.addArrangedSubview(MacDialogs.sectionHeader(YourModelWords.agentsTitle))
+        section(YourModelPageWords.curiousTitle)
+        target(speedButton, #selector(measure))
         target(carryButton, #selector(carry))
-        carryButton.isHidden = true
-        agentsTitle.isHidden = true
-        column.addArrangedSubview(SettingsRow.make(title: agentsTitle, detail: agentsDetail, trailing: [carryButton]))
-
-        getOneColumn.spacing = MacTheme.Spacing.s
-        getOneColumn.isHidden = true
-        column.addArrangedSubview(getOneColumn)
+        curious = [
+            SettingsRow.make(title: aboutTitle, detail: aboutDetail),
+            SettingsRow.make(title: SettingsRow.heading(YourModelPageWords.speedTitle), detail: speedDetail, trailing: [speedButton]),
+            SettingsRow.make(title: SettingsRow.heading(YourModelWords.agentsTitle), detail: carryDetail, trailing: [carryButton]),
+        ]
+        curious.forEach(column.addArrangedSubview)
     }
 
-    /// What the model is given and a button that has it answer, with the answer under the two once there is one.
-    private func addSample(_ asked: String, shownBy action: Selector, in answer: NSTextField, to column: NSStackView) {
-        let show = NSButton(title: YourModelWords.showMe, target: self, action: action)
-        show.bezelStyle = .rounded
-        show.controlSize = .small
-        let row = SettingsRow.make(title: MacDialogs.detailLabel(asked, wraps: true), detail: answer, trailing: [show])
-        row.alignment = .top
-        answer.isHidden = true
-        if let above = column.arrangedSubviews.last { column.setCustomSpacing(MacTheme.Spacing.xs, after: above) }
-        column.addArrangedSubview(row)
-        column.setCustomSpacing(MacTheme.Spacing.l, after: row)
+    private func press(_ action: YourModelPage.Action) {
+        guard !room.press(action) else { return }
+        guard action == .openSettings else { return openSetup() }
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Siri-Settings.extension") { NSWorkspace.shared.open(url) }
     }
 
-    private func look() {
-        guard !looking else { return }
-        looking = true
-        spinner.startAnimation(nil)
-        lookButton.isEnabled = false
-        let profiles = ServerDirectory.shared.servers
-        let places = StudioPlatform.modelPlaces()
-        if servers.isEmpty { modelsCount.stringValue = YourModelWords.lookingOn(places.map(\.machine)) }
-        Task { [weak self] in
-            let servers = await YourModelSurvey.survey(places)
-            self?.landed(servers, profiles: profiles)
+    private func draw(_ next: YourModelRoom.Reading) {
+        let last = drawn
+        drawn = next
+        if last?.page != next.page { hero.draw(next.page) }
+        if last?.page.places != next.page.places { drawPlaces(next.page.places) }
+        if last?.show != next.show { show.draw(next.show) }
+        drawUses(next)
+        if last?.groups != next.groups { drawWriters(next.groups) }
+        suggestRow.isHidden = next.suggestion == nil
+        if let suggestion = next.suggestion {
+            suggestTitle.stringValue = YourModelWords.suggestTitle(suggestion)
+            suggestButton.title = YourModelWords.suggestAction(suggestion)
+        }
+        writersCount.stringValue = next.isLooking ? YourModelWords.looking : next.found
+        if next.isLooking { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
+        drawCurious(next)
+    }
+
+    private func drawUses(_ next: YourModelRoom.Reading) {
+        for (use, held) in toggles {
+            held.toggle.state = use.isOn ? .on : .off
+            held.row.isHidden = !next.uses.contains(use)
         }
     }
 
-    private func landed(_ servers: [YourModelServer], profiles: [ConnectionProfile]) {
-        looking = false
-        spinner.stopAnimation(nil)
-        lookButton.isEnabled = true
-        self.servers = servers
-        self.profiles = profiles
-        if let filed = YourModelStore.adopt(servers) {
-            if filed.identity != shown { hideSamples() }
-            shown = filed.identity
-            let candidate = YourModelPick.find(filed, in: servers)
-            showFiled(filed, candidate: candidate)
-            proveIfFree(candidate)
-        } else {
-            nameLabel.isHidden = false
-            nameLabel.stringValue = YourModelWords.noneTitle
-            placeLabel.stringValue = YourModelWords.noneBody
-        }
-        renderModels()
-        renderAgents()
-        renderSuggestion()
-        renderGetOne()
-        MidgarLog.info("your model survey servers=\(servers.count) filed=\(YourModelStore.current()?.model ?? "none")", category: .ui)
-    }
-
-    private func choose(_ candidate: YourModelCandidate) {
-        YourModelStore.choose(candidate, byHand: true)
-        filingChanged()
-    }
-
-    /// Another model was filed, here or by another surface, or the Studio's leave to use it changed.
-    private func filingChanged() {
-        guard let filed = YourModelStore.current() else { return }
-        let candidate = YourModelPick.find(filed, in: servers)
-        showFiled(filed, candidate: candidate)
-        guard filed.identity != shown else { return }
-        shown = filed.identity
-        renderModels()
-        renderAgents()
-        renderSuggestion()
-        hideSamples()
-        proveIfFree(candidate)
-    }
-
-    private func follow() {
-        watch = YourModelWatch { [weak self] in Task { @MainActor [weak self] in self?.filingChanged() } }
-    }
-
-    /// What one model wrote is not shown as another's.
-    private func hideSamples() {
-        sampleTask?.cancel()
-        shortTask?.cancel()
-        sampleLabel.isHidden = true
-        shortSampleLabel.isHidden = true
-    }
-
-    private func showFiled(_ filed: ImageGenHelper, candidate: YourModelCandidate?) {
-        nameLabel.isHidden = false
-        nameLabel.stringValue = filed.label ?? filed.model
-        var lines = [candidate.map(YourModelWords.place) ?? YourModelWords.place(filed)]
-        if let candidate {
-            if let state = YourModelWords.state(candidate) { lines[0] += " · " + state }
-            if filed.chosenByHand != true { lines.append(YourModelWords.defaultReason(candidate)) }
-        }
-        placeLabel.stringValue = lines.joined(separator: "\n")
-        privacyLabel.stringValue = YourModelWords.privacy(filed)
-        privacyLabel.superview?.isHidden = false
-        studioToggle.state = filed.enabled ? .on : .off
-        showClean()
-    }
-
-    private func proveIfFree(_ candidate: YourModelCandidate?) {
-        if YourModelPick.asksOnItsOwn(candidate) {
-            prove()
-            return
-        }
-        proof?.cancel()
-        generation += 1
-        proveButton.isEnabled = true
-        quoteLabel.isHidden = false
-        proofLabel.isHidden = false
-        proofLabel.stringValue = candidate == nil ? YourModelWords.notFoundTitle : YourModelWords.notLoadedTitle
-        quoteLabel.stringValue = candidate.flatMap(YourModelWords.caution) ?? YourModelWords.notFoundBody
-        proveButton.title = candidate == nil ? YourModelWords.proveAgain : YourModelWords.loadAndAsk
-        proveButton.isHidden = false
-    }
-
-    private func prove() {
-        guard let filed = YourModelStore.current() else { return }
-        proof?.cancel()
-        generation += 1
-        let mine = generation
-        proveButton.isHidden = false
-        proveButton.isEnabled = false
-        proveButton.title = YourModelWords.proveAgain
-        proofLabel.isHidden = false
-        proofLabel.stringValue = YourModelWords.proving(filed.label ?? filed.model)
-        quoteLabel.isHidden = true
-        proof = Task { [weak self] in
-            do {
-                let proof = try await YourModelProving.prove(filed) { [weak self] text in
-                    Task { @MainActor [weak self] in
-                        guard let self, self.generation == mine else { return }
-                        self.quoteLabel.isHidden = false
-                        self.quoteLabel.stringValue = "“" + text + "”"
-                    }
-                }
-                self?.finish(line: proof.line, quote: "“" + proof.text + "”", generation: mine)
-                MidgarLog.info("your model proof first=\(proof.firstWord) rate=\(proof.perSecond ?? -1)", category: .ui)
-            } catch {
-                let reason = (error as? ImageGenEnhancer.Failure)?.reason ?? error.localizedDescription
-                self?.finish(line: YourModelWords.provingFailed(reason), quote: nil, generation: mine)
-            }
+    private func drawPlaces(_ next: [YourModelPage.Place]) {
+        placesColumn.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for place in next {
+            let glyph = NSImageView(image: NSImage(systemSymbolName: Self.symbol(place.kind), accessibilityDescription: nil) ?? NSImage())
+            glyph.symbolConfiguration = .init(textStyle: .title3)
+            glyph.contentTintColor = place.isThis ? MacTheme.Color.accent : MacTheme.Color.secondaryLabel
+            glyph.widthAnchor.constraint(equalToConstant: 28).isActive = true
+            let here = MacDialogs.detailLabel(place.isThis ? YourModelPageWords.thisOne : "")
+            here.textColor = MacTheme.Color.accent
+            let words = SettingsRow.make(title: place.title, detail: place.detail, trailing: place.isThis ? [here] : [])
+            let row = NSStackView(views: [glyph, words])
+            row.alignment = .centerY
+            row.distribution = .fill
+            row.spacing = MacTheme.Spacing.m
+            placesColumn.addArrangedSubview(row)
         }
     }
 
-    private func finish(line: String, quote: String?, generation mine: Int) {
-        guard generation == mine else { return }
-        proveButton.isEnabled = true
-        proofLabel.stringValue = line
-        if let quote {
-            quoteLabel.isHidden = false
-            quoteLabel.stringValue = quote
-        }
-    }
-
-    private func renderModels() {
-        modelsPopUp.removeAllItems()
+    private func drawWriters(_ groups: [YourModelRoom.Group]) {
+        writersPopUp.removeAllItems()
         listed = []
-        let total = servers.flatMap(\.models).count
-        modelsCount.stringValue = total == 0 ? YourModelWords.noneTitle : YourModelWords.found(models: total, servers: servers.count)
-        modelsPopUp.isHidden = total == 0
-        let menu = modelsPopUp.menu ?? NSMenu()
-        var selected: NSMenuItem?
-        for server in servers {
-            let heading = NSMenuItem(title: server.heading, action: nil, keyEquivalent: "")
+        writersPopUp.isHidden = groups.isEmpty
+        let menu = writersPopUp.menu ?? NSMenu()
+        var chosen: NSMenuItem?
+        for group in groups {
+            let heading = NSMenuItem(title: group.title, action: nil, keyEquivalent: "")
             heading.isEnabled = false
             menu.addItem(heading)
             listed.append(nil)
-            for row in server.rows(filed: filed) {
-                let candidate = row.candidate
-                let item = NSMenuItem(title: row.title, action: nil, keyEquivalent: "")
+            for writer in group.writers {
+                let item = NSMenuItem(title: writer.title, action: nil, keyEquivalent: "")
                 item.indentationLevel = 1
-                item.toolTip = row.detail
-                if let state = YourModelWords.state(candidate) { item.title += "  —  " + state }
+                item.subtitle = writer.detail
                 menu.addItem(item)
-                listed.append(candidate)
-                if row.isFiled { selected = item }
+                listed.append(writer.id)
+                if writer.isChosen { chosen = item }
             }
         }
-        if let filed, selected == nil {
-            let away = NSMenuItem(title: filed.label ?? filed.model, action: nil, keyEquivalent: "")
-            away.isEnabled = false
-            menu.insertItem(away, at: 0)
+        if chosen == nil, !groups.isEmpty {
+            let nobody = NSMenuItem(title: YourModelPageWords.chooseTitle, action: nil, keyEquivalent: "")
+            nobody.isEnabled = false
+            menu.insertItem(nobody, at: 0)
             listed.insert(nil, at: 0)
-            selected = away
+            chosen = nobody
         }
-        if let selected { modelsPopUp.select(selected) }
+        if let chosen { writersPopUp.select(chosen) }
     }
 
-    private func renderAgents() {
-        guard let filed else {
-            agentsTitle.isHidden = true
-            agentsDetail.stringValue = YourModelWords.agentsNone
-            carryButton.isHidden = true
-            return
+    private func drawCurious(_ next: YourModelRoom.Reading) {
+        curious.forEach { $0.isHidden = next.filed == nil }
+        guard let filed = next.filed else { return }
+        aboutTitle.stringValue = filed.label ?? filed.model
+        aboutDetail.stringValue = [next.about, YourModelWords.privacy(filed)].compactMap(\.self).joined(separator: "\n")
+        speedButton.isEnabled = true
+        switch next.speed {
+        case .idle: speedDetail.stringValue = YourModelPageWords.speedBody
+        case .asking(let text):
+            speedButton.isEnabled = false
+            speedDetail.stringValue = text.isEmpty ? "…" : "“\(text)”"
+        case .told(let line, let text): speedDetail.stringValue = line + "\n“\(text)”"
+        case .failed(let reason): speedDetail.stringValue = YourModelWords.provingFailed(reason)
         }
-        agentsTitle.isHidden = false
-        agentsTitle.stringValue = filed.label ?? filed.model
-        let offers = YourModelAgents.offers(of: filed.model, profiles: profiles)
-        guard let first = offers.first else {
-            agentsDetail.stringValue = YourModelWords.agentsNone
-            carryButton.isHidden = true
-            return
-        }
-        agentsDetail.stringValue = YourModelWords.agentsOffer(offers.map(\.said))
-        let carried = YourModelAgents.isCarried(first)
-        carryButton.title = carried ? YourModelWords.carried : YourModelWords.carry
-        carryButton.isEnabled = !carried
-        carryButton.isHidden = false
+        carryDetail.stringValue = next.carry?.body ?? ""
+        carryButton.isHidden = next.carry?.isCarried ?? true
     }
 
-    private func renderSuggestion() {
-        suggested = YourModelPick.suggestion(for: YourModelStore.current(), in: servers)
-        showSuggestion()
-    }
-
-    private func showSuggestion() {
-        suggestRow.isHidden = suggested == nil
-        guard let suggested else { return }
-        suggestTitle.stringValue = YourModelWords.suggestTitle(suggested)
-        suggestButton.title = YourModelWords.suggestAction(suggested)
-    }
-
-    private func renderGetOne() {
-        getOneColumn.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let none = servers.isEmpty && YourModelStore.current() == nil
-        getOneColumn.isHidden = !none
-        guard none else { return }
-        getOneColumn.addArrangedSubview(spacer(MacTheme.Spacing.m))
-        getOneColumn.addArrangedSubview(MacDialogs.sectionHeader(YourModelWords.getOneTitle))
-        getOneColumn.addArrangedSubview(MacDialogs.detailLabel(YourModelWords.noneBody, wraps: true))
-        for (index, profile) in YourModelGetOne.askable(profiles).enumerated() {
-            let button = NSButton(title: YourModelWords.getOneAction, target: self, action: #selector(askAgent))
-            button.bezelStyle = .rounded
-            button.tag = index
-            getOneColumn.addArrangedSubview(
-                SettingsRow.make(title: profile.name, detail: YourModelWords.getOneBody(profile.name), trailing: [button]))
+    private static func symbol(_ kind: YourModelPage.Place.Kind) -> String {
+        switch kind {
+        case .iPhone: "iphone"
+        case .iPad: "ipad"
+        case .mac: "laptopcomputer"
+        case .linux: "desktopcomputer"
+        case .older: "iphone.gen1"
         }
     }
 
-    @objc private func proveAgain() { prove() }
-    @objc private func lookAgain() { look() }
-
-    @objc private func useSuggested() {
-        guard let suggested else { return }
-        choose(suggested)
+    @objc private func useChanged(_ sender: NSSwitch) {
+        guard YourModelUse.allCases.indices.contains(sender.tag) else { return }
+        room.set(YourModelUse.allCases[sender.tag], sender.state == .on)
     }
 
-    @objc private func pickedModel() {
-        let index = modelsPopUp.indexOfSelectedItem
-        guard listed.indices.contains(index), let candidate = listed[index] else { return }
-        choose(candidate)
+    @objc private func pickedWriter() {
+        let index = writersPopUp.indexOfSelectedItem
+        guard listed.indices.contains(index), let id = listed[index] else { return }
+        room.choose(id)
     }
 
-    @objc private func studioChanged() {
-        YourModelStore.setStudio(studioToggle.state == .on)
-    }
+    @objc private func useSuggested() { room.useSuggestion() }
+    @objc private func lookAgain() { room.press(.look) }
+    @objc private func measure() { room.measure() }
 
-    @objc private func shortChanged() {
-        NeuralGistSetting.set(shortToggle.state == .on)
-    }
-
-    @objc private func cleanChanged() {
-        CleanSetting.update { $0.modelTidies = cleanToggle.state == .on }
-        showClean()
-    }
-
-    private func showClean() {
-        cleanToggle.state = CleanSetting.current.modelTidies ? .on : .off
-        cleanDetail.stringValue = CleanTellerWords.line()
-    }
-
-    @objc private func shippedChanged() {
-        ShippedSetting.set(shippedToggle.state == .on)
-    }
-
-    /// What the switch does, and, with no model of the person's own filed, who tells turns instead.
-    private static var shortSubtitle: String {
-        guard YourModelStore.current() == nil, let device = NeuralGistDesk.shared.deviceModel else {
-            return NeuralGistWords.settingSubtitle
-        }
-        return NeuralGistWords.settingSubtitle + " "
-            + NeuralGistWords.deviceTells(NeuralGistWords.byline(writer: device.name, place: device.place))
-    }
-
-    @objc private func showShortSample() {
-        let filed = YourModelStore.current()
-        let device = filed == nil ? NeuralGistDesk.shared.deviceModel : nil
-        guard filed != nil || device != nil else { return }
-        shortTask?.cancel()
-        shortSampleLabel.isHidden = false
-        shortSampleLabel.stringValue = YourModelWords.itSays + ": …"
-        shortTask = Task { [weak self] in
-            let gist: NeuralGist? =
-                if let filed { await NeuralGistSample.write(helper: filed) } else if let device {
-                    await NeuralGistSample.write(device: device)
-                } else { nil }
-            guard !Task.isCancelled else { return }
-            self?.shortSampleLabel.stringValue =
-                gist.map { YourModelWords.itSays + ": " + NeuralGistSample.line($0) } ?? NeuralGistSample.failed
-        }
+    @objc private func openSetup() {
+        guard let window = hero.window else { return }
+        YourModelSetupSheet.present(on: window)
     }
 
     @objc private func carry() {
-        guard let filed = YourModelStore.current(),
-            let offer = YourModelAgents.offers(of: filed.model, profiles: profiles).first
-        else { return }
-        if YourModelAgents.carry(offer, name: filed.label) == .full {
-            agentsDetail.stringValue = YourModelWords.partyFull
-            return
-        }
-        renderAgents()
-    }
-
-    /// Opens a new chat on the server with the setup ask in its box, unsent.
-    @objc private func askAgent(_ sender: NSButton) {
-        let askable = YourModelGetOne.askable(profiles)
-        guard askable.indices.contains(sender.tag),
-            let main = NSApp.windows.lazy.compactMap({ $0.windowController as? MainWindowController }).first
-        else { return }
-        sender.window?.close()
-        main.window?.makeKeyAndOrderFront(nil)
-        main.presentNewChat(on: askable[sender.tag], carrying: CarryPlan(brief: nil, draft: YourModelGetOne.brief))
-    }
-
-    @objc private func showSample() {
-        guard let filed = YourModelStore.current() else { return }
-        sampleTask?.cancel()
-        sampleLabel.isHidden = false
-        sampleLabel.stringValue = YourModelWords.itWrites + ": …"
-        let enhancer = ImageGenEnhancer(helper: filed)
-        let ask = ImageGenRewriteAsk(brief: YourModelWords.sampleBrief, context: ImageGenRewriteContext())
-        sampleTask = Task { [weak self] in
-            do {
-                let read = try await enhancer.stream(ask) { [weak self] text in
-                    Task { @MainActor [weak self] in
-                        self?.sampleLabel.stringValue = YourModelWords.itWrites + ": " + YourModelWords.excerpt(text)
-                    }
-                }
-                self?.sampleLabel.stringValue = YourModelWords.itWrites + ": " + YourModelWords.excerpt(read.prompt)
-            } catch {
-                guard !Task.isCancelled else { return }
-                self?.sampleLabel.stringValue = YourModelWords.provingFailed(
-                    (error as? ImageGenEnhancer.Failure)?.reason ?? error.localizedDescription)
-            }
-        }
+        if let why = room.carry() { carryDetail.stringValue = why }
     }
 
     private func target(_ button: NSButton, _ action: Selector) {
         button.target = self
         button.action = action
+        button.bezelStyle = .rounded
     }
 
     private func spacer(_ height: CGFloat) -> NSView {

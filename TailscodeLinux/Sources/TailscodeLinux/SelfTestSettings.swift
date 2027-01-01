@@ -43,6 +43,7 @@ extension SelfTest {
         checks += try checkUpdateTiles()
         checks += try checkGroupInsert()
         checks += try checkGuide(context)
+        checks += try checkYourModelClosedEarly(context)
 
         let before = Preferences.settingsPage
         defer { if let before { Preferences.setSettingsPage(before) } }
@@ -62,6 +63,32 @@ extension SelfTest {
                 == true,
             "the caption under the cards names the chosen theme")
         return checks
+    }
+
+    /// Settings can be closed in the moment Your model is opening, and again while it looks for a model: a reading
+    /// that lands after either one has no page to be drawn on. Drawing it all the same is a crash, so the claim is
+    /// that the loop comes back.
+    private static func checkYourModelClosedEarly(_ context: SettingsContext) throws -> Int {
+        let waits = [0, 0.05, 0.4]
+        for wait in waits {
+            let window = gtk_window_new()!
+            let root = SettingsPage.yourModel.build(context)
+            gtk_window_set_child(ptr(window), root)
+            let page = Gtk.WeakWidget(root)
+            turnLoop(for: wait)
+            gtk_window_destroy(ptr(window))
+            turnLoop(for: 0.4)
+            guard page.widget == nil else { throw SelfTestFailure("settings: Your model is let go when Settings closes") }
+        }
+        return waits.count
+    }
+
+    private static func turnLoop(for seconds: Double) {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            while g_main_context_iteration(nil, 0) != 0 {}
+            usleep(4000)
+        }
     }
 
     /// What each part is for and cannot do is said twice, on the Guide page and behind the help

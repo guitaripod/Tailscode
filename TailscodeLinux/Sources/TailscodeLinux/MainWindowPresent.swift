@@ -203,6 +203,13 @@ extension MainWindow {
             activePane.insertIntoComposer(seed.replacingOccurrences(of: "\\n", with: "\n"))
         }
         installDriver()
+        Task.detached(priority: .utility) {
+            OwnModelDesk.shared.watch { state in
+                if case .fetching = state { return }
+                AppLog.write(.lifecycle, "own model: \(state)")
+            }
+            OwnModelDesk.shared.open()
+        }
         SettingsYourModelPage.open = { [weak self] in
             Gtk.onMain { [weak self] in self?.presentSettings(page: .yourModel) }
         }

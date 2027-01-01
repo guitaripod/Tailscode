@@ -30,6 +30,14 @@ public enum YourModelStore {
         ImageGenStore.remember(helper: candidate.helper(enabled: studio, chosenByHand: byHand))
     }
 
+    /// Gives the model inside the device the lead again. The filed one stays filed and stands in while the device
+    /// rests, as one the app found by itself does.
+    public static func letDeviceLead() {
+        guard var held = current(), held.isChosenByHand else { return }
+        held.chosenByHand = false
+        ImageGenStore.remember(helper: held)
+    }
+
     /// Whether the Studio writes briefs out with it.
     public static func setStudio(_ on: Bool) {
         guard var held = current() else { return }
@@ -62,10 +70,12 @@ public final class YourModelWatch: @unchecked Sendable {
     private struct Filing: Equatable {
         let model: String?
         let writesBriefs: Bool
+        let isByHand: Bool
 
         static var now: Filing {
             let filed = YourModelStore.current()
-            return Filing(model: filed?.identity, writesBriefs: filed?.enabled ?? true)
+            return Filing(
+                model: filed?.identity, writesBriefs: filed?.enabled ?? true, isByHand: filed?.isChosenByHand ?? false)
         }
     }
 
@@ -98,18 +108,7 @@ public enum YourModelWords {
     public static var title: String { Localized.text("Your model") }
     public static var thisDevice: String { Localized.text("This device") }
 
-    public static var explainer: String {
-        Localized.text(
-            "A language model you run yourself, on this device or one of your machines. Tailscode finds it, proves it and lets it write for you."
-        )
-    }
-
     public static var looking: String { Localized.text("Looking for models on your machines…") }
-
-    public static func lookingOn(_ machines: [String]) -> String {
-        guard !machines.isEmpty else { return looking }
-        return Localized.text("Looking on %@…", machines.joined(separator: ", "))
-    }
 
     public static func found(models: Int, servers: Int) -> String {
         if servers == 1 {
@@ -126,24 +125,8 @@ public enum YourModelWords {
         )
     }
 
-    public static var getOneTitle: String { Localized.text("Get one") }
-
-    public static func getOneBody(_ server: String) -> String {
-        Localized.text(
-            "An agent on %@ can set up a small model there. It starts a new chat with the ask written out, and every step it takes is yours to approve.",
-            server)
-    }
-
-    public static var getOneAction: String { Localized.text("Ask an agent to set one up") }
     public static var lookAgain: String { Localized.text("Look again") }
-    public static var proveAgain: String { Localized.text("Ask again") }
-    public static var loadAndAsk: String { Localized.text("Load and ask") }
-    public static var notLoadedTitle: String { Localized.text("Not loaded") }
-    public static var notFoundTitle: String { Localized.text("Not found just now") }
 
-    public static var notFoundBody: String {
-        Localized.text("Its server did not list it. Look again once that machine is up, or choose another below.")
-    }
     public static var others: String { Localized.text("Models on your machines") }
 
     public static func proving(_ model: String) -> String {
@@ -232,9 +215,6 @@ public enum YourModelWords {
         Localized.text("A few words in the Studio become the paragraph the painter was trained on. You see it and choose.")
     }
 
-    public static var showMe: String { Localized.text("Show me") }
-    public static var youType: String { Localized.text("You type") }
-    public static var itWrites: String { Localized.text("It writes") }
     public static var rulesSay: String { Localized.text("The rules say") }
     public static var itSays: String { Localized.text("It says") }
 
@@ -245,12 +225,6 @@ public enum YourModelWords {
         guard words.count > limit else { return text }
         return words.prefix(limit).joined(separator: " ") + " …"
     }
-
-    /// The brief the Studio sample rewrites.
-    public static var sampleBrief: String { Localized.text("a lighthouse in a storm") }
-
-    /// A command no rule reads, for the sample.
-    public static let sampleCommand = "ffprobe -v error -show_entries format=duration -of csv=p=0 clip.mp4"
 
     public static var agentsTitle: String { Localized.text("Your agents") }
 

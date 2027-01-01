@@ -50,19 +50,26 @@ public enum YourModelSetupWords {
 
     public static var tooSmall: String {
         Localized.text(
-            "Models this small often tell a turn wrong. 4 billion parameters or more reads right.")
+            "A model this small often tells a turn wrong. A larger one reads right.")
     }
 
-    public static var noneTitle: String { Localized.text("No model is running yet") }
+    public static var noneTitle: String { Localized.text("Bring your own model") }
 
-    /// What the page under "No model is running yet" says: an Ollama that answered empty is not
+    /// What the page under "Bring your own model" says: an Ollama that answered empty is not
     /// "nothing answered", and the fetch into it, on top, is the short road.
     public static func noneBody(_ state: YourModelSetup.State) -> String {
         guard state.fetchesInto == nil else {
             return Localized.text("Ollama answered but holds no model yet. Fetching one is the quickest road.")
         }
         return Localized.text(
-            "Nothing answered on this device or the machines your agents run on. Any of these gets you one.")
+            "None of your own was found on this device or the computers your agents run on. Any of these gets you one.")
+    }
+
+    public static var borrowTitle: String { Localized.text("From a Linux computer of yours") }
+
+    public static var borrowBody: String {
+        Localized.text(
+            "Open Tailscode there, press Set it up under Your model, then look again here. It costs nothing and your words stay between your devices.")
     }
 
     public static var agentTitle: String { Localized.text("Let an agent set one up") }
@@ -80,7 +87,7 @@ public enum YourModelSetupWords {
 
     public static var fetchBody: String {
         Localized.text(
-            "Ollama is running but has no model that tells turns well. This one is about %@ and was the smallest that told every turn right.",
+            "Ollama is running but has no model that tells turns well. This one is about %@.",
             YourModelSetup.recommendedSize)
     }
 

@@ -40,7 +40,7 @@ extension MainWindow {
         shippedPeek.onMore = { [weak self] in self?.runTranscriptSearch() }
         shippedPeek.onAccept = { [weak self] in self?.shippedLive.accept() }
         shippedPeek.onDecline = { [weak self] in self?.shippedLive.decline() }
-        shippedPeek.onSetUp = { [weak self] in YourModelSetupDialog.present(parent: self?.windowWidget) }
+        shippedPeek.onSetUp = { [weak self] in SettingsYourModelPage.setUp(parent: self?.windowWidget) }
         shippedPeek.onDeclineInvite = { [weak self] in self?.shippedLive.declineInvite() }
         let focus = gtk_event_controller_focus_new()!
         Gtk.connect(UnsafeMutableRawPointer(focus), "enter") { [weak self] in self?.shippedLive.warm() }
@@ -110,7 +110,7 @@ extension MainWindow {
             gtk_box_append(
                 ptr(sidebarList),
                 SidebarRow.shippedInvite(
-                    onSetUp: { [weak self] in Gtk.onMain { [weak self] in YourModelSetupDialog.present(parent: self?.windowWidget) } },
+                    onSetUp: { [weak self] in Gtk.onMain { [weak self] in SettingsYourModelPage.setUp(parent: self?.windowWidget) } },
                     onDecline: { [weak self] in Gtk.onMain { [weak self] in self?.shippedLive.declineInvite() } }))
         }
         let namesServer = Set(entries.map(\.profileID)).count > 1

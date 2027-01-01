@@ -56,7 +56,7 @@ An error left in a stage is a count and a tick, never the stage's mark: the real
 | Switch | Header: `✦ In short` / `Told 46`, and `i` | `i` | `Steps ›` in the title line, `‹ ✦ In short` above the steps |
 | Inside a stage | Rail with the stage lit, `‹ In short`, `[` `]`, Esc | — | Opened where it stands: what the agent said there and the work between |
 
-The switch (Tell each turn in short) is on the Your model page, on once a model is filed, with what the rules say of the demo's film turn beside what the model writes for it on Show me. The demo world carries a telling for its film turn (`NeuralGistDemo`), since no model answers there.
+The switch (Tell each turn in short) is on the Your model page, under the demo's film turn told live by whoever writes. The demo world carries a telling for its film turn (`NeuralGistDemo`), since no model answers there.
 
 ## 6. Implemented
 
@@ -160,7 +160,7 @@ Qwen3.5 4B (Q4_K_M, 3.3 GB from Ollama's library) is the smallest that tells a t
 
 **Two traps in Ollama.** Its `/v1` route ignores `chat_template_kwargs`, so a Qwen3.5 thought until `max_tokens` ran out and answered nothing; every ask now also sends `"reasoning_effort": "none"`, which Ollama, llama.cpp, SGLang and current vLLM honour (1.0 s and valid JSON where it had been 5 s and empty). And on a GPU under 24 GB Ollama gives a model 4096 tokens of context, which the longest turns overrun; it says so with "longer than the context length", which `NeuralGistTooLong` already reads, so the desk halves the log and asks again (the longest turn fits at 3078 tokens).
 
-**The offer.** An outline drawn because no model is the person's ends with one line (`NeuralGistInvite`): "Have your own model tell it", Set up… and Not now. It shows only while nothing is filed and the device has no model of its own (§6h), the switch is on, the person has not said not now and the desk is not muted for a check; Not now is remembered and taking the setup to its end settles it.
+**The offer.** An outline drawn because no model is the person's ends with one line (`NeuralGistInvite`): "Have your own model tell it", Set up… and Not now. It shows only while nothing is filed and the device has no model of its own (§6k), the switch is on, the person has not said not now and the desk is not muted for a check; Not now is remembered and taking the setup to its end settles it.
 
 **The setup** (`YourModelSetup`, Find › Try › Use) is one state drawn by each client: a GTK dialog on Linux, a sheet on the Mac, a sheet of pages on the phone and iPad.
 
@@ -272,6 +272,42 @@ A press on any of them goes to its step on **Every step**, the other side of the
 **On the iPhone XS** (iOS 18.7, an optimised development build, the 174-step demo turn, `TAILSCODE_SCROLL_BENCH=sheet:4:2500`): 60 fps, no late frame, the longest 5.5 ms of work. The first build dropped one or two frames at the top of every pass, 35 ms to make the three figures and set the answer again; a row that already wears its item is left as it is (`BriefCell.shown`), and only the part of an answer four lines can hold is set.
 
 Walk verbs: `sheet`, `steps=<n>`, `brief`, `pagescroll=<pt>`, `pagestage=<n>`, `dismiss`.
+
+## 6k. Who writes, and a model for a computer that has none (2027-01-01)
+
+**The device leads.** Apple Intelligence used to stand in for a model of the person's own; now it is the other way round (`DeviceLead`). It is there without a setup, it improves with the system and it runs on the part of the chip made for it. A model a look found stands in while the device rests, is hot or saves power. Only a model the person picked by hand writes before it, because that is somebody saying so.
+
+**A Linux computer gets one with one press** (`OwnModelDesk`, `OwnModel/`). Before, the road was Ollama, a model's name and a port. Now the Your model page has one button. It fetches llama.cpp's own build (MIT) and Qwen 3.5 2B (Apache 2.0), 1.31 GB together, each pinned by its sum.
+
+| Asked of it | Answer |
+|---|---|
+| Lines lost, a pause, a quit | The download goes on from what is there |
+| A computer with no graphics card | It runs on the processor and is given a shorter log (6,000 characters) |
+| A game, or a laptop saving power | It is not asked |
+| A desktop that must keep its frames | It reads 128 tokens at a time at the lowest priority, so nothing waits long for the card |
+| Nobody asks | It leaves the card's memory after five minutes, and the disk after 120 days |
+| No services in the session (a container) | It runs as a part of the app and goes with it |
+| The first ask after a setup | The driver builds its programs then, which took 28 seconds on a busy machine, so the setup does it before it says it is ready |
+
+**Why 2B is enough now.** Section 6e put the floor at 3.5 billion parameters, because a smaller model ended stages on the wrong step. Cut into parts first, as the device's model is asked, the stages are code's and the model only names them (`SmallModel`). Forty turns of this project, read by hand:
+
+| Model | Asked | Read | Told well |
+|---|---|---|---|
+| Qwen 3.5 4B | in parts | 40 of 40 | 40 |
+| Qwen 3.5 2B | in parts | 40 of 40 | 39 |
+| Qwen 3.5 0.8B | in parts | 40 of 40 | 28 |
+
+2B takes 0.4 seconds at the median on a graphics card and 16 on a processor alone.
+
+**What a picture at 144 Hz notices of it** (2560x1440 in a hidden gamescope on a card other programs kept at full load, the model telling without a break for half of it):
+
+| | p99.9 | Worst | Late frames |
+|---|---|---|---|
+| Nobody asks | 7.3 ms | 7.6 ms | 0 of 2,880 |
+| Telling, 128 tokens at a time | 7.3 ms | 12.5 ms | 1 of 3,005 |
+| Telling, 512 at a time, the engine's own setting | 13.9 ms | 14.8 ms | 4 of 2,979 |
+
+**One page for everybody** (`YourModelRoom`). Every client draws the same reading: who writes, what it costs, the one button that is missing, a turn told live, what each use is for in a sentence. Which model, how fast and on which port is under For the curious. Everything on it that moves is an opacity or a transform, so no frame of it lays anything out. On iOS what is under the first screen is laid one piece a frame, and the two folded parts are filled when they are opened.
 
 ## 7. What this leaves room for
 

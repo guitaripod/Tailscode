@@ -203,6 +203,7 @@ final class YourModelSetupViewController: UIViewController, UITextFieldDelegate 
         }
     }
 
+    @discardableResult
     private func card(_ content: UIView) -> UIView {
         let glass = Theme.Glass.view()
         glass.layer.cornerRadius = Theme.Radius.card
@@ -328,6 +329,9 @@ final class YourModelSetupViewController: UIViewController, UITextFieldDelegate 
 
     private func drawGetOne(_ state: YourModelSetup.State) {
         heading(YourModelSetupWords.noneTitle, YourModelSetupWords.noneBody(state))
+        road(
+            YourModelSetupWords.borrowTitle, YourModelSetupWords.borrowBody,
+            button(YourModelSetupWords.lookAgain) { [weak self] in self?.look() })
         if state.fetchesInto != nil { fetchCard(state) }
         for profile in YourModelGetOne.askable(profiles) {
             road(

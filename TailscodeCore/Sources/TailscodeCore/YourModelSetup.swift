@@ -157,9 +157,12 @@ public final class YourModelSetup: @unchecked Sendable {
         }
     }
 
-    /// What a survey found, as the setup reads it. Public so a check can land a survey it made up.
-    public func landed(_ servers: [YourModelServer], generation mine: Int? = nil) {
+    /// What a survey found, as the setup reads it. Tailscode's own model on this device is left out: the page
+    /// this opens from sets that one up by itself, and whoever comes here is after another. Public so a check
+    /// can land a survey it made up.
+    public func landed(_ found: [YourModelServer], generation mine: Int? = nil) {
         guard mine == nil || mine == lock.withLock({ generation }) else { return }
+        let servers = found.filter { !$0.models.contains { OwnModel.isHere($0.helper(chosenByHand: false)) } }
         let ranked = YourModelPick.ranked(servers)
         let ollamas = servers.filter { $0.software == PlainModelScout.Kind.ollama.title }.map(\.address)
         change {
@@ -238,12 +241,13 @@ public final class YourModelSetup: @unchecked Sendable {
     }
 
     /// Files the chosen model with its uses. The model the setup chose is filed as found, so a
-    /// better one kept warm later can take its place; one the person picked is kept.
+    /// better one kept warm later can take its place; one the person picked is kept. On a device with a
+    /// model of its own whoever goes through with this wants another to write, which is a pick.
     @discardableResult
     public func finish() -> ImageGenHelper? {
         let now = state
         guard let chosen = now.chosen else { return nil }
-        YourModelStore.choose(chosen, byHand: !now.tookDefault)
+        YourModelStore.choose(chosen, byHand: !now.tookDefault || NeuralGistDesk.shared.deviceModel != nil)
         YourModelStore.setStudio(now.uses.studio)
         NeuralGistSetting.set(now.uses.inShort)
         ShippedSetting.set(now.uses.shipped)
@@ -385,18 +389,17 @@ public final class YourModelSetup: @unchecked Sendable {
         }
     }
 
-    /// The model fetched into an Ollama that has nothing worth using: the smallest that told real
-    /// turns right in a check of 22 asks run twice (Qwen3.5 4B kept the shape asked for in 40 of 44
-    /// and ended on the right step in 40; every model under 4 billion parameters fell apart).
+    /// The model fetched into an Ollama that has nothing worth using. Ollama's copy of the one half its size is
+    /// only a fifth smaller, so there is no reason to take less.
     public static let recommendedOllama = "qwen3.5:4b"
     public static let recommendedLabel = "Qwen3.5 4B"
     public static let recommendedSize = "3.3 GB"
     static let recommendedBytes = 3_324_173_934.0
 
-    /// Models under this many billion parameters were measured to end their stages on the wrong
-    /// step, mix tenses and drop the language asked for, often enough that the outline reads
-    /// better.
-    public static let smallestThatTells = 3.5
+    /// Given a turn in parts to name (`SmallModel`), a model of 1.9 billion parameters told all of forty long
+    /// real turns, 39 of them without a slip. One of 0.8 billion slipped in twelve, which reads worse than the
+    /// outline.
+    public static let smallestThatTells = 1.7
 
     /// A model known to be too small to tell a turn well. A model whose size is unknown is not.
     public static func tooSmall(_ candidate: YourModelCandidate) -> Bool {

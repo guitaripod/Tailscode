@@ -312,6 +312,7 @@ Gtk.connect(UnsafeMutableRawPointer(app), "shutdown") {
     Gtk.markQuitting()
     DeskSense.leave()
     Notifier.shared.leave()
+    OwnModelDesk.shared.close()
     mainWindow?.tearDown()
     DraftStore.flush()
     SettingsFile.flush()

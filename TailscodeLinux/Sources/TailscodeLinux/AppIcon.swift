@@ -45,6 +45,13 @@ enum AppIcon: String, CaseIterable {
     case video = "tailscode-video-symbolic"
     case sound = "tailscode-sound-symbolic"
     case attachment = "tailscode-attachment-symbolic"
+    case free = "tailscode-free-symbolic"
+    case offline = "tailscode-offline-symbolic"
+    case rests = "tailscode-rests-symbolic"
+    case download = "tailscode-download-symbolic"
+    case remove = "tailscode-remove-symbolic"
+    case tablet = "tailscode-tablet-symbolic"
+    case laptop = "tailscode-laptop-symbolic"
 
     /// The name to hand GTK. Reading it is what puts the glyphs on disk and on the search path, so a
     /// name is never offered before its file exists.
@@ -274,6 +281,34 @@ enum AppIcon: String, CaseIterable {
             return """
                 <path d="M1.8 9.6C1.8 6 3.6 3.6 6.4 2.7l.6 1.3C5.5 4.8 4.7 6 4.6 7.4H7v5.8H1.8Z"/>\
                 <path d="M8.8 9.6C8.8 6 10.6 3.6 13.4 2.7l.6 1.3c-1.5.8-2.3 2-2.4 3.4H14v5.8H8.8Z"/>
+                """
+        case .free:
+            return """
+                <path fill-rule="evenodd" d="M1.8 1.8H8L14.6 8.4L8.4 14.6L1.8 8ZM4.9 3.6A1.3 1.3 0 1 0 4.9 6.2A1.3 1.3 0 1 0 4.9 3.6Z"/>
+                """
+        case .offline:
+            return """
+                <path d="M8 1C8.8 1 9.2 2 9.2 3V5.9L14.6 9.2V10.9L9.2 9.3V12.2L10.9 13.5V14.8L8 14L5.1 14.8V13.5L6.8 12.2V9.3L1.4 10.9V9.2L6.8 5.9V3C6.8 2 7.2 1 8 1Z"/>
+                """
+        case .rests:
+            return """
+                <path d="M6.4 1.4A6.8 6.8 0 1 0 14.6 9.6A5.8 5.8 0 0 1 6.4 1.4Z"/>
+                """
+        case .download:
+            return """
+                <path d="M7.1 1.4H8.9V7.4L11 5.3L12.2 6.5L8 10.7L3.8 6.5L5 5.3L7.1 7.4Z"/><rect x="2.2" y="12.4" width="11.6" height="1.9" rx=".9"/>
+                """
+        case .remove:
+            return """
+                <path fill-rule="evenodd" d="M6 1.2H10L10.6 2.5H13.6V4.1H2.4V2.5H5.4ZM3.4 5.2H12.6L11.9 14.8H4.1ZM6.1 6.8L6.4 13.2H7.3L7.1 6.8ZM8.9 6.8L8.7 13.2H9.6L9.9 6.8Z"/>
+                """
+        case .tablet:
+            return """
+                <path fill-rule="evenodd" d="M3.7 1h8.6A1.7 1.7 0 0 1 14 2.7v10.6a1.7 1.7 0 0 1-1.7 1.7H3.7A1.7 1.7 0 0 1 2 13.3V2.7A1.7 1.7 0 0 1 3.7 1ZM3.5 2.6v9.8h9V2.6Z"/>
+                """
+        case .laptop:
+            return """
+                <path fill-rule="evenodd" d="M3.6 2.4h8.8A1.2 1.2 0 0 1 13.6 3.6v7H2.4v-7A1.2 1.2 0 0 1 3.6 2.4ZM3.9 3.9v5.2h8.2V3.9Z"/><path d="M.8 11.6h14.4v.8a1.2 1.2 0 0 1-1.2 1.2H2a1.2 1.2 0 0 1-1.2-1.2Z"/>
                 """
         case .phone:
             return """

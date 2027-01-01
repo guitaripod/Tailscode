@@ -270,7 +270,7 @@ extension BrainAccount {
         Tip.set(words, YourModelSetupWords.inviteBody)
         let anchor = Gtk.WeakWidget(row)
         let setUp = Gtk.button(YourModelSetupWords.inviteAction, css: ["bn-gs-invite-go"]) {
-            Gtk.onMain { YourModelSetupDialog.present(parent: anchor.widget) }
+            Gtk.onMain { SettingsYourModelPage.setUp(parent: anchor.widget) }
         }
         let later = Gtk.button(YourModelSetupWords.inviteDismiss, css: ["flat", "bn-gs-invite-later"]) {
             Gtk.onMain { NeuralGistInvite.decline() }

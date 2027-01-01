@@ -327,6 +327,9 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
 
     private func drawGetOne(_ state: YourModelSetup.State) {
         heading(YourModelSetupWords.noneTitle, YourModelSetupWords.noneBody(state))
+        road(
+            YourModelSetupWords.borrowTitle, YourModelSetupWords.borrowBody,
+            button(YourModelSetupWords.lookAgain, #selector(lookTapped)))
         if state.fetchesInto != nil { fetchRow(state) }
         for (index, profile) in YourModelGetOne.askable(profiles).enumerated() {
             road(
