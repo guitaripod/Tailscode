@@ -28,7 +28,7 @@ extension ChatPane {
                 playhead: reference.url ?? key, owner: ObjectIdentifier(self))
         case .audio:
             deck.toggleAudio(key, name: name, owner: ObjectIdentifier(self), at: fraction)
-        case .picture, .model:
+        case .picture, .model, .document:
             break
         }
     }
