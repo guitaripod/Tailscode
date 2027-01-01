@@ -67,11 +67,11 @@ final class ComposerInk {
         if !force, told.count == 1, let edit = told.first, Self.fits(edit, painted: painted, length: length) {
             let plan = DraftInk.repaint(from: painted, to: runs, after: edit, length: length)
             for range in plan.clear {
-                storage.setAttributes(faces.base, range: NSRange(location: range.lowerBound, length: range.count))
+                ChipSeats.ink(storage, faces.base, in: NSRange(location: range.lowerBound, length: range.count))
             }
             for run in plan.paint where run.end <= length { apply(run, to: storage, in: faces) }
         } else {
-            storage.setAttributes(faces.base, range: NSRange(location: 0, length: length))
+            ChipSeats.ink(storage, faces.base, in: NSRange(location: 0, length: length))
             for run in runs where run.end <= length { apply(run, to: storage, in: faces) }
         }
         storage.endEditing()

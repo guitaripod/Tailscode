@@ -181,7 +181,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
             }
             guard let taken = viewModel.takeBackPending(id: id) else { return }
             announcedFailedSends.remove(id)
-            fillComposer(CarriedText.typed(taken.text))
+            fillComposer(PeerMark.handedBack(CarriedText.typed(taken.text), peers: taken.peers))
             composer.becomeFirstResponder()
             if !taken.attachments.isEmpty {
                 pendingAttachments = taken.attachments
@@ -214,7 +214,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
             }
             guard let taken = viewModel.actOnResume(id, .edit) else { return }
             announcedFailedSends.remove(id)
-            fillComposer(CarriedText.typed(taken.text))
+            fillComposer(PeerMark.handedBack(CarriedText.typed(taken.text), peers: taken.peers))
             composer.becomeFirstResponder()
             if !taken.attachments.isEmpty {
                 pendingAttachments = taken.attachments

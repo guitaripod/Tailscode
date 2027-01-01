@@ -239,7 +239,7 @@ extension TranscriptViewController {
             retryUnsent(id)
         case .edit:
             let words = QueuedSend(
-                text: send.text, model: send.model, effort: send.effort,
+                text: PeerMark.handedBack(send.text, peers: send.peers), model: send.model, effort: send.effort,
                 attachments: send.attachments)
             guard composer.adoptForEditing(words) else {
                 onToast?(Localized.text("Send or clear what is in the composer first."))

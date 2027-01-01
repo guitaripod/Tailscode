@@ -104,7 +104,7 @@ extension ChatViewController: PromptEnhanceOverlayDelegate {
             "enhance: chose card \"\(prompt.label)\" (\(prompt.text.count) chars)", category: .ui)
         Theme.Haptics.success()
         isApplyingEnhancedPrompt = true
-        composer.setDraft(prompt.text, focus: true)
+        composer.setDraft(ChipSeats.keeping(prompt.text, from: composer.rawText), focus: true)
         isApplyingEnhancedPrompt = false
         flushDraft()
         overlay.requestDismiss()

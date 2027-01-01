@@ -48,6 +48,8 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
     private var press = DictationPress()
     private var anchor = DictationInsertion(before: "", after: "")
     private var original = ""
+    /// The box as it was before the take, which still holds a chip the take was spoken over.
+    private var standing = NSAttributedString()
     private var originalSelection = NSRange(location: 0, length: 0)
     private var discarded: (text: String, caret: Int)?
     private var detached = false
@@ -361,6 +363,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         let end = min(selection.location + selection.length, ns.length)
         anchor = DictationInsertion(before: ns.substring(to: start), after: ns.substring(from: end))
         original = text
+        standing = NSAttributedString(attributedString: textView.textStorage)
         originalSelection = selection
         discarded = nil
         ending = nil
@@ -437,6 +440,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
                 [.foregroundColor: Theme.Color.tertiaryLabel, .strikethroughStyle: NSUnderlineStyle.single.rawValue],
                 range: composition.takeUTF16)
         }
+        ChipSeats.seat(text, from: [NSAttributedString(attributedString: textView.textStorage), standing])
         let settled = composition.settled.utf16.count
         let dried = settled > lastSettled
         lastSettled = settled
@@ -531,11 +535,14 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         write(text, selection: selection)
     }
 
-    private func write(_ text: String, selection: NSRange) {
+    /// Writes the whole box, every chip its words still hold in its place.
+    func write(_ text: String, selection: NSRange) {
         guard let host else { return }
         let textView = host.dictationTextView
         writing = true
-        textView.attributedText = NSAttributedString(string: text, attributes: baseAttributes)
+        let words = NSMutableAttributedString(string: text, attributes: baseAttributes)
+        ChipSeats.seat(words, from: [NSAttributedString(attributedString: textView.textStorage), standing])
+        textView.attributedText = words
         let length = (text as NSString).length
         let location = min(selection.location, length)
         textView.selectedRange = NSRange(location: location, length: min(selection.length, length - location))
@@ -604,7 +611,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         if let textView = host?.dictationTextView {
             let full = NSRange(location: 0, length: textView.textStorage.length)
             textView.textStorage.beginEditing()
-            textView.textStorage.setAttributes(baseAttributes, range: full)
+            ChipSeats.ink(textView.textStorage, baseAttributes, in: full)
             textView.textStorage.endEditing()
             textView.typingAttributes = baseAttributes
         }

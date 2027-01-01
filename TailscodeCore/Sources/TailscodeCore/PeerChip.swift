@@ -181,9 +181,30 @@ public struct PeerChip: Sendable, Hashable, Codable {
         let server = servers.first { $0.server.id == guest.server }?.server
             ?? servers.first { $0.server.name == guest.machine }?.server
             ?? PeerServerRef(id: guest.server, name: guest.machine)
+        let called = Self.called(guest.name)
         self.init(
-            name: guest.name, model: guest.model, label: guest.name, level: guest.level, server: server,
-            local: guest.local == true)
+            name: called.name, model: guest.model, label: called.name, level: guest.level, server: server,
+            local: guest.local == true, leadModel: called.another)
+    }
+
+    /// The chip a roster entry was made from, for a message that comes back to the box unsent.
+    public init(_ entry: PeerRosterEntry) {
+        let called = entry.chat == nil ? Self.called(entry.name) : (name: entry.name, another: false)
+        self.init(
+            name: called.name, model: entry.model, label: entry.label ?? called.name, level: entry.level, role: entry.role,
+            copies: entry.copies ?? 1, server: entry.server, local: entry.local == true, leadModel: called.another,
+            chat: entry.chat)
+    }
+
+    /// A name as it went out, taken back apart: "another Opus" is Opus beside a lead of the same model.
+    /// Read as a name of its own it would be a second model with a conversation of its own.
+    private static func called(_ shown: String) -> (name: String, another: Bool) {
+        let mark = "\u{1}"
+        let parts = Localized.text("another %@", mark).components(separatedBy: mark)
+        guard parts.count == 2, shown.count > parts[0].count + parts[1].count, shown.hasPrefix(parts[0]),
+            shown.hasSuffix(parts[1])
+        else { return (shown, false) }
+        return (String(shown.dropFirst(parts[0].count).dropLast(parts[1].count)), true)
     }
 
     /// The chats a roster names on each other server, by server id: what that server's grant for

@@ -142,7 +142,7 @@ extension ComposerView {
         for (index, item) in chipAttachments.enumerated().reversed() {
             words.replaceCharacters(in: item.range, with: "@" + handles[index])
         }
-        return words as String
+        return ChipSeats.bare(words as String)
     }
 
     /// Writes a chip over the half-typed `@` name. The same model again is one chip with a copy

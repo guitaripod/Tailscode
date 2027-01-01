@@ -41,6 +41,8 @@ final class PromptEditor: NSView {
     private var ribbonToken = 0
     private var glowToken = 0
     private(set) var dictating = false
+    /// The box as it was before the take in it, which still holds a chip the take was spoken over.
+    private var standing: NSAttributedString?
     private var writingDictation = false
     private var restingPlaceholder = ""
     private var suggestion: String?
@@ -337,9 +339,22 @@ final class PromptEditor: NSView {
     /// aura steps aside for the lit edge, and the words the take writes are not the person's typing.
     func setDictating(_ value: Bool) {
         guard value != dictating else { return }
+        if value, let storage = textView.textStorage { standing = NSAttributedString(attributedString: storage) }
         dictating = value
         refreshPlaceholder()
         aura.setParked(value)
+    }
+
+    /// Words the box is written anew with, every chip they still hold in its place.
+    private func seated(_ words: String) -> NSAttributedString {
+        let text = NSMutableAttributedString(string: words, attributes: baseAttributes)
+        seatChips(in: text)
+        return text
+    }
+
+    private func seatChips(in text: NSMutableAttributedString) {
+        let now = textView.textStorage.map { NSAttributedString(attributedString: $0) }
+        ChipSeats.seat(text, from: [now, standing].compactMap { $0 })
     }
 
     var baseAttributes: [NSAttributedString.Key: Any] {
@@ -363,6 +378,7 @@ final class PromptEditor: NSView {
                 [.foregroundColor: NSColor.tertiaryLabelColor, .strikethroughStyle: NSUnderlineStyle.single.rawValue],
                 range: composition.takeUTF16)
         }
+        seatChips(in: text)
         storage?.setAttributedString(text)
         textView.typingAttributes = baseAttributes
         textView.setSelectedRange(NSRange(location: composition.caretUTF16, length: 0))
@@ -375,12 +391,14 @@ final class PromptEditor: NSView {
     /// after the take unless the caller names where the typing left it.
     func commitDictation(_ composition: DictationComposition, from original: String, caretUTF16: Int? = nil) {
         writingDictation = true
-        textView.textStorage?.setAttributedString(NSAttributedString(string: original, attributes: baseAttributes))
+        let before = seated(original)
+        let after = seated(composition.text)
+        textView.textStorage?.setAttributedString(before)
         let whole = NSRange(location: 0, length: (original as NSString).length)
         if composition.text != original, textView.shouldChangeText(in: whole, replacementString: composition.text) {
             textView.breakUndoCoalescing()
             textView.textStorage?.replaceCharacters(
-                in: whole, with: NSAttributedString(string: composition.text, attributes: baseAttributes))
+                in: whole, with: after)
             textView.didChangeText()
             textView.undoManager?.setActionName(DictationReading.undoActionName)
         }
@@ -455,7 +473,7 @@ final class PromptEditor: NSView {
     /// The box exactly as it was before a take that was thrown away.
     func restoreDictation(_ original: String, selection: NSRange) {
         writingDictation = true
-        textView.textStorage?.setAttributedString(NSAttributedString(string: original, attributes: baseAttributes))
+        textView.textStorage?.setAttributedString(seated(original))
         let length = (original as NSString).length
         let location = min(selection.location, length)
         textView.setSelectedRange(NSRange(location: location, length: min(selection.length, length - location)))
@@ -469,7 +487,7 @@ final class PromptEditor: NSView {
     /// The words stay exactly as shown, in ink: a take stopped by typing or by leaving the chat.
     func keepDictationAsShown() {
         if let storage = textView.textStorage {
-            storage.setAttributes(baseAttributes, range: NSRange(location: 0, length: storage.length))
+            ChipSeats.ink(storage, baseAttributes, in: NSRange(location: 0, length: storage.length))
         }
         textView.typingAttributes = baseAttributes
         setDictating(false)

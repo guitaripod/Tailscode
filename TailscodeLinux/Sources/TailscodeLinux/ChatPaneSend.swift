@@ -563,7 +563,7 @@ extension ChatPane {
                 return
             }
             letGoOfUnsent(id)
-            fillComposer(with: send.text)
+            fillComposer(with: PeerMark.handedBack(send.text, peers: send.peers))
             gtk_widget_grab_focus(entryView)
             if !send.attachments.isEmpty {
                 attachments = send.attachments.map(PendingAttachment.init)

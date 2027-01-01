@@ -872,7 +872,8 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
 
     @objc func sendTapped() {
         if dictation.stopAndSend() { return }
-        let text = holdsChips ? chipWords.trimmingCharacters(in: .whitespacesAndNewlines) : trimmed
+        let text = holdsChips ? chipWords.trimmingCharacters(in: .whitespacesAndNewlines)
+            : ChipSeats.bare(trimmed).trimmingCharacters(in: .whitespacesAndNewlines)
         // Emptying the box is how a message being rewritten is taken back, so a send with nothing
         // in it is a real action while one is open — and the stop button otherwise.
         if text.isEmpty, !carriesAttachments, !isEditingQueued {

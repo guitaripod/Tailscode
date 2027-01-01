@@ -195,6 +195,16 @@ public enum PeerMark {
         PasteFold.draft(draft(raw, chips: chips), pastes: pastes)
     }
 
+    /// A message that did not go, as the box takes it back: its words with the chips it was sent with,
+    /// so it goes again to whoever it was for. A brief it carried stays behind the words.
+    public static func handedBack(_ text: String, peers: [PeerRosterEntry]?) -> String {
+        guard let peers, !peers.isEmpty else { return text }
+        let words = CarryMark.split(text)?.rest ?? text
+        let carried = text.hasPrefix(words) ? String(text.dropFirst(words.count)) : ""
+        let opened = PasteFold.undraft(words)
+        return keep(opened.words, pastes: opened.pastes, chips: peers.map { PeerChip($0) }) + carried
+    }
+
     /// A kept box opened again: the keystrokes, the pastes beside them and each chip in its place.
     public static func open(_ text: String) -> (words: String, pastes: [FoldedPaste], chips: [PlacedChip]) {
         let kept = PasteFold.undraft(text)

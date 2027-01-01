@@ -1,3 +1,4 @@
+import TailscodeCore
 import UIKit
 
 extension ComposerView {
@@ -5,6 +6,18 @@ extension ComposerView {
         textView.text = ""
         textViewDidChange(textView)
         resyncKeyboard()
+    }
+
+    /// Writes the whole box anew, every chip its words still hold in its place.
+    private func put(_ text: String) {
+        guard holdsChips, text.contains(ChipSeats.letter) else {
+            textView.text = ChipSeats.bare(text)
+            return
+        }
+        let words = NSMutableAttributedString(string: text, attributes: ComposerInk.base)
+        ChipSeats.seat(words, from: [NSAttributedString(attributedString: textView.textStorage)])
+        textView.attributedText = words
+        textView.typingAttributes = ComposerInk.base
     }
 
     /// Where the caret stands, in UTF-16 offsets.
@@ -35,14 +48,14 @@ extension ComposerView {
         let quoted = text.split(separator: "\n", omittingEmptySubsequences: false)
             .map { "> \($0)" }.joined(separator: "\n")
         let existing = textView.text ?? ""
-        textView.text = existing.isEmpty ? "\(quoted)\n\n" : "\(existing)\n\(quoted)\n\n"
+        put(existing.isEmpty ? "\(quoted)\n\n" : "\(existing)\n\(quoted)\n\n")
         textViewDidChange(textView)
         resyncKeyboard()
         textView.becomeFirstResponder()
     }
 
     func setDraft(_ text: String, focus: Bool = true, cursorAtEnd: Bool = false) {
-        textView.text = text
+        put(text)
         if cursorAtEnd {
             textView.selectedTextRange = textView.textRange(
                 from: textView.endOfDocument, to: textView.endOfDocument)
@@ -64,7 +77,7 @@ extension ComposerView {
         if let selection = textView.selectedTextRange {
             textView.replace(selection, withText: text)
         } else {
-            textView.text = (textView.text ?? "") + text
+            put((textView.text ?? "") + text)
         }
         textViewDidChange(textView)
         resyncKeyboard()
@@ -73,7 +86,7 @@ extension ComposerView {
     func appendPath(_ path: String) {
         let existing = textView.text ?? ""
         let sep = existing.isEmpty || existing.hasSuffix(" ") ? "" : " "
-        textView.text = existing + sep + path
+        put(existing + sep + path)
         textViewDidChange(textView)
         resyncKeyboard()
         textView.becomeFirstResponder()

@@ -18,12 +18,12 @@ extension PromptEditor {
     /// The box's words with every chip written as the `@handle` the lead reads.
     func text(handles: [String]) -> String {
         let chips = placedChips
-        guard !chips.isEmpty else { return text }
+        guard !chips.isEmpty else { return ChipSeats.bare(text) }
         let words = NSMutableString(string: text)
         for (index, placed) in chips.enumerated().reversed() where handles.indices.contains(index) {
             words.replaceCharacters(in: NSRange(location: placed.location, length: 1), with: "@" + handles[index])
         }
-        return words as String
+        return ChipSeats.bare(words as String)
     }
 
     /// Puts a chip where `range` stands (the `@` and its letters), followed by one space so typing
