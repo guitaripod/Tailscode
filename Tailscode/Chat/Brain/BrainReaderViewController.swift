@@ -86,8 +86,6 @@ final class BrainReaderViewController: UIViewController {
         }
     }
 
-    // MARK: Sides
-
     /// Has the page open on the steps, at one of them when there is one.
     func start(atStep step: String?) {
         showsSteps = true
@@ -141,8 +139,6 @@ final class BrainReaderViewController: UIViewController {
         account.visit(step)
         account.reveal(step: step, animated: false)
     }
-
-    // MARK: Head
 
     /// Who is at it and how it stands: the verdict, the model, how long, and what it cost.
     func showHead(_ header: NeuralAccount.Header, vitals now: NeuralAccount.Vitals) {

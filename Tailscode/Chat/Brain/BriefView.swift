@@ -37,6 +37,8 @@ final class BriefView: UIView, UICollectionViewDelegate {
     private var showsAll = Set<BriefSection>()
     private var showsPlan = false
 
+    /// Goes up with every change of theme, brightness or text size, after which no row is as drawn.
+    private var look = 0
     nonisolated static let fewest = 5
 
     override init(frame: CGRect) {
@@ -64,6 +66,7 @@ final class BriefView: UIView, UICollectionViewDelegate {
         registerForTraitChanges([
             UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self, UITraitPreferredContentSizeCategory.self,
         ]) { (view: BriefView, _) in
+            view.look += 1
             var snapshot = view.source.snapshot()
             snapshot.reconfigureItems(snapshot.itemIdentifiers)
             view.source.apply(snapshot, animatingDifferences: false)
@@ -85,8 +88,14 @@ final class BriefView: UIView, UICollectionViewDelegate {
         }
     }
 
+    /// Draws an item in a row that does not show it already: one that scrolled away and back is
+    /// worn by the same item, and a figure tile or an answer set in markdown costs a frame to make.
     private func fill(_ cell: BriefCell, with item: BriefItem) {
-        cell.show(item)
+        let standing = BriefCell.Shown(item: item, look: look)
+        if cell.shown != standing {
+            ScrollCost.time("brief.\(item.kind.rawValue).show") { cell.show(item) }
+            cell.shown = standing
+        }
         if let facts = cell as? BriefFactsCell {
             facts.onFact = { [weak self] kind in self?.reveal(kind) }
         }
@@ -151,8 +160,6 @@ final class BriefView: UIView, UICollectionViewDelegate {
         list.layoutIfNeeded()
         list.scrollToItem(at: path, at: .top, animated: animated && !UIAccessibility.isReduceMotionEnabled)
     }
-
-    // MARK: Presses
 
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
         source.itemIdentifier(for: indexPath).flatMap { items[$0] }?.isPressable ?? false

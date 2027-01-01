@@ -8,6 +8,13 @@ import UIKit
 class BriefCell: UICollectionViewCell {
     static let side: CGFloat = 20
 
+    /// What a row was last drawn with.
+    struct Shown: Equatable {
+        let item: BriefItem
+        let look: Int
+    }
+
+    var shown: Shown?
     let column = UIStackView()
     private let press = UIView()
     private var edges: [NSLayoutConstraint] = []
@@ -225,6 +232,7 @@ final class BriefLiveCell: BriefCardCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         dot.layer.removeAnimation(forKey: "swell")
+        shown = nil
     }
 }
 
@@ -303,6 +311,8 @@ private final class BriefFactTile: UIControl {
 
 /// How the turn answered, and the way to the whole of it in the chat.
 final class BriefAnswerCell: BriefCardCell {
+    /// More than its four lines hold at any width, and no more of a long answer than that is set.
+    private static let most = 700
     private let words = UILabel()
     private let more = UILabel()
 
@@ -316,7 +326,7 @@ final class BriefAnswerCell: BriefCardCell {
 
     override func show(_ item: BriefItem) {
         guard case .answer(let text) = item else { return }
-        words.attributedText = TextBubbleCell.rendered(text, color: Theme.Color.label)
+        words.attributedText = TextBubbleCell.rendered(String(text.prefix(Self.most)), color: Theme.Color.label)
         words.lineBreakMode = .byTruncatingTail
         set(more, Localized.text("Read the whole answer"), .control, Theme.Color.accent)
         speak([text, more.text])

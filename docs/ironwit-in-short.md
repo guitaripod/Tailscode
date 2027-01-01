@@ -269,6 +269,8 @@ A press on any of them goes to its step on **Every step**, the other side of the
 
 **Traps.** A stack view with margins of its own adds the safe area to them, so a list row near the bottom of the screen was measured 22 pt too tall (`insetsLayoutMarginsFromSafeArea`). An outline's stage is cut to a row's width, so the page reads the whole note back (`NeuralBrief.Stage.title`) and leaves it out of the opened stage, where it would be said twice.
 
+**On the iPhone XS** (iOS 18.7, an optimised development build, the 174-step demo turn, `TAILSCODE_SCROLL_BENCH=sheet:4:2500`): 60 fps, no late frame, the longest 5.5 ms of work. The first build dropped one or two frames at the top of every pass, 35 ms to make the three figures and set the answer again; a row that already wears its item is left as it is (`BriefCell.shown`), and only the part of an answer four lines can hold is set.
+
 Walk verbs: `sheet`, `steps=<n>`, `brief`, `pagescroll=<pt>`, `pagestage=<n>`, `dismiss`.
 
 ## 7. What this leaves room for
