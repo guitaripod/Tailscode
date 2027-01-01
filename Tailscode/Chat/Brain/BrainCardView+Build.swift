@@ -184,9 +184,7 @@ extension BrainCardView {
                     attributes: Theme.Ramp.attributes(.cardTitle, color: verdictInk)))
             liveHeadline.attributedText = word
             liveCountSource = reading.counts
-            liveCounts.attributedText = NSAttributedString(
-                string: reading.counts,
-                attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel))
+            liveCounts.attributedText = wholeCounts
         } else {
             liveHeadline.attributedText = nil
             liveCounts.attributedText = nil
@@ -369,9 +367,7 @@ extension BrainCardView {
     /// trying again" takes most of the line, and a mid-word cut ("3 step…") reads as a broken label
     /// rather than a short one. Cut from the counts whole, so a card that widens gets them back.
     func fittedCounts(toWidth width: CGFloat) {
-        guard let source = liveCountSource, !source.isEmpty, width > 0 else { return }
-        let attrs = liveCounts.attributedText?.attributes(at: 0, effectiveRange: nil) ?? [:]
-        let whole = NSAttributedString(string: source, attributes: attrs)
+        guard let source = liveCountSource, !source.isEmpty, let whole = wholeCounts, width > 0 else { return }
         if whole.size().width.rounded(.up) <= width {
             if liveCounts.attributedText?.string != source { liveCounts.attributedText = whole }
             return
@@ -382,7 +378,7 @@ extension BrainCardView {
         while low < high {
             let middle = (low + high + 1) / 2
             let candidate = NSAttributedString(
-                string: NeuralAccount.quote(of: source, maxChars: middle), attributes: attrs)
+                string: NeuralAccount.quote(of: source, maxChars: middle), attributes: Self.countAttributes)
             if candidate.size().width.rounded(.up) <= width {
                 best = candidate.string
                 low = middle
@@ -390,7 +386,17 @@ extension BrainCardView {
                 high = middle - 1
             }
         }
-        liveCounts.attributedText = NSAttributedString(string: best, attributes: attrs)
+        liveCounts.attributedText = NSAttributedString(string: best, attributes: Self.countAttributes)
+    }
+
+    private static var countAttributes: [NSAttributedString.Key: Any] {
+        Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel)
+    }
+
+    /// The counts before any cut, which the room for them is measured by: the label may hold a cut from
+    /// a narrower card, or nothing at all.
+    var wholeCounts: NSAttributedString? {
+        liveCountSource.map { NSAttributedString(string: $0, attributes: Self.countAttributes) }
     }
 
     func fittedDigest(width: CGFloat, card: NeuralBrainCard) -> NSAttributedString {

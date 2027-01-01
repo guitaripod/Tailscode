@@ -340,7 +340,7 @@ extension BrainCardView {
         if wide {
             let headlineWidth = layout.headline.width
             let verdict = liveHeadline.attributedText?.size().width.rounded(.up) ?? 0
-            let counts = liveCounts.attributedText?.size().width.rounded(.up) ?? 0
+            let counts = wholeCounts?.size().width.rounded(.up) ?? 0
             let verdictFrame = CGRect(
                 x: layout.headline.minX, y: layout.headline.minY,
                 width: min(verdict + 2, headlineWidth), height: layout.headline.height)
