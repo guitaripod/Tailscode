@@ -77,29 +77,43 @@ The rename gives up the searches the old name was found by (`claude code remote`
 
 "AI Terminal Remote" went live with iPhone 2.3 on 2026-12-29 at 10:55 UTC and renamed the Mac listing with it.
 
-| Per day (App Store Connect Analytics) | 12-22 to 12-28 | 12-29 | 12-30 | 12-31 |
-|---|---:|---:|---:|---:|
-| Impressions, all devices | 6,481 | 5,797 | 1,286 | not out yet |
-| First downloads | 7.9 | 10 | 2 | 0 |
+| Per day (App Store Connect Analytics) | 12-10 to 12-21 | 12-22 to 12-28 | 12-29 | 12-30 | 12-31 |
+|---|---:|---:|---:|---:|---:|
+| First downloads | 11.8 | 7.9 | 10 | 2 | 0 |
+| of them on a Mac | 6.8 | 4.7 | 5 | 0 | 0 |
+| Impressions | 7,586 | 6,481 | 5,797 | 1,286 | not out yet |
+| of them on a Mac | 6,517 | 5,628 | 5,143 | 1,068 | not out yet |
 
 My other apps together went from 25 to 50 first downloads between 12-30 and 12-31, so this is not the holiday and not a late report.
 
-**Why.** The name won a phrase nobody types. On 2027-01-01 it is first on the Mac for `ai terminal` in the US, the UK, Germany, France and Japan, and the store suggests `ai terminal` in the US only once all 11 letters are typed, and never in the UK, Germany or France. §2 read 6 letters for it a week earlier. §2 also set `ai agent` aside from the iPhone's first page, where the largest AI apps stand; on the Mac, which brings 57 % of the downloads, that page is held by apps with 0 to 10 ratings in most countries.
+**Why.** The name won a phrase nobody types. It is first on the Mac for `ai terminal` in the US, the UK, Germany, France and Japan, and no Mac suggests `ai terminal` at all; an iPhone does in the US once all 11 letters are typed. §2 read iPhone suggestions only, and set `ai agent` aside because the largest AI apps hold its iPhone page. What the old listing lived on was other companies' names: a Mac in the US suggests `claude` after one letter and `codex` after two. They stay out, as §1 says, so part of the old volume is gone under any name.
 
-**The next name** holds what people type in each country (letters until the store suggests it), in `store/metadata/*/app-info`:
+**The Mac suggests from a list of its own.** Letters until the store suggests a phrase, and its place in the list then, on 2027-01-01 (`tools/store/search_demand.py --device mac` in the Midgar repository):
 
-| Where | Phrase | Letters | Name |
-|---|---|---:|---|
-| English | `ai agent` / `ai coding` / `ai coding agent` (US only) | 4 / 5 / 6 | Tailscode: AI Coding Agents, with "Remote AI agent terminal" under it |
-| German, Italian, Nordic | `ai agent` | 4 | Tailscode: AI Agent Terminal |
-| French | `agent ia` | 3 | Tailscode: Agent IA à distance |
-| Spanish, Portuguese | `agente ia` | 5 | Tailscode: Agente IA remoto |
-| Polish | `agent ai` | 3 | Tailscode: Zdalny agent AI |
-| Japanese, Korean | `aiエージェント`, `ai 에이전트` | 3 | Tailscode: AIエージェント遠隔操作, Tailscode: AI 에이전트 터미널 |
-| Chinese | `智能体`, `ai编程`; `ai agent` in Taiwan | 2, 3; 3 | Tailscode: AI编程智能体终端, Tailscode: AI Agent 終端機 |
+| Phrase | On a Mac | On an iPhone, US |
+|---|---|---|
+| `ai agent` | US 4/4, UK 3/7, Germany 3/6, France 4/3, Japan 4/2, Korea 2/8, China 3/2, Taiwan 2/6; 2 to 4 letters in the other 14 countries measured | 4/3 |
+| `terminal` | US 3/2; 3 letters in every country measured but Finland, where it is not suggested | 3/6 |
+| `ai coding` | US 4/10, nowhere else | 5/8 |
+| `ai coding agent` | nowhere | 6/1 |
+| `ai usage`, `agentic ai` | US 4/1 and 4/5 | 4/10 and 5/5 |
+| `agente ia`, `agente ai`, `agent ai`, `ki agent`, `ai编程` | nowhere | |
+| `agent ia`, `aiエージェント`, `ai 에이전트`, `智能体` | France 2/8, Japan 3/1, Korea 3/5, China 2/2 | |
 
-On the Mac the US page for `ai coding agent` is led by apps with 0 to 4 ratings, and Tailscode already stands 5th to 11th for it in Australia, Germany, France, Japan, Korea and Brazil with the words only in its subtitle.
+**The name**, in `store/metadata/*/app-info`:
 
-Other companies' names stay out, as §1 says. What they brought will not all come back; the iPhone's pages for `ai agent` stay closed, so the gain is on the Mac.
+| Where | Name | Under it |
+|---|---|---|
+| United States | Tailscode: AI Coding Agents | Remote AI agent terminal |
+| Everywhere else in Latin letters | Tailscode: AI Agent Terminal | each country's own words for a coding agent |
+| France | Tailscode: Terminal Agent IA | Vos agents IA de code, partout |
+| Japan, Korea | Tailscode: AIエージェント用ターミナル, Tailscode: AI 에이전트 터미널 | |
+| China, Taiwan | Tailscode: AI Agent 智能体终端, Tailscode: AI Agent 終端機 | |
 
-**Judge it** seven full days after it is live: first downloads a day against 7.9, Mac impressions against 1,068, and the first page for the phrases above. Below 4 downloads a day, change it again.
+- The US is the exception because its Mac pages for `ai coding`, `ai code` and `agentic ai` are held by weak apps, an iPhone there suggests `ai coding agent` first after six letters, and the US store also reads the Spanish, Portuguese and French listings, which say AI Agent Terminal.
+- The phrase stays whole, and the brand may stand before it. Over 25 phrases on the US Mac, apps with fewer than 20 ratings are on the first page in 25 % of the cases when the name is the phrase, 14 % when it opens with it, 13 % when it comes later, 8 % when only its words are there, and 3 % when they are not. For `ai agent`: 6 of 20 with the phrase, none of 11 with the words apart.
+- On an iPhone the page for `ai agent` stays closed, so the gain is expected on the Mac.
+
+**How it goes out.** The name belongs to the app and not to a version: the first version approved puts it on both stores. Mac 2.4 was already waiting for review (sent 2026-12-30) and took the new names, subtitles and keywords without losing its place. iPhone 2.4.1 (build 382, branch `release-2.4.1`) carries the same name: it is the live 2.4 with two crash fixes and nothing else from master.
+
+**Judge it** seven full days after it is live (P6.162 and D98 in the Midgar repository): first downloads a day against 11.8 and 7.9, Mac impressions against 5,628 and 1,068, and the Mac's first page for `ai agent` and, in the US, `ai coding agent`. Below 4 downloads a day, change it again.
