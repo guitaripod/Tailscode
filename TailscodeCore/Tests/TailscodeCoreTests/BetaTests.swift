@@ -42,7 +42,7 @@ struct BetaTests {
 
     @Test("The catalog holds delegate, the call, masters, model peers and picture stories")
     func catalogCases() {
-        #expect(BetaFeature.allCases == [.delegate, .voiceCall, .masters, .device, .terminalReveal, .peers, .pictureStory])
+        #expect(BetaFeature.allCases == [.delegate, .voiceCall, .masters, .device, .peers, .pictureStory])
         #expect(BetaFeature.peers.stage == .beta)
         #expect(BetaFeature.peers.card.title == "Model peers are in beta")
         #expect(BetaFeature.pictureStory.stage == .beta)
@@ -51,9 +51,6 @@ struct BetaTests {
         #expect(BetaFeature.voiceCall.card.rough.count == 5)
         #expect(BetaFeature.device.stage == .alpha)
         #expect(BetaFeature.device.card.title == "The iPhone Duo is in alpha")
-        #expect(BetaFeature.terminalReveal.stage == .alpha)
-        #expect(BetaFeature.terminalReveal.card.title == "Terminal swipe is in alpha")
-        #expect(BetaFeature.terminalReveal.card.stage.badge == "ALPHA")
         #expect(BetaWords.badge == "BETA")
         #expect(BetaFeature.device.card.stage.badge == "ALPHA")
     }

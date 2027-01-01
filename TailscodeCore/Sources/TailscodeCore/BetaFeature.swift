@@ -7,7 +7,6 @@ public enum BetaFeature: String, Sendable, CaseIterable {
     case voiceCall
     case masters
     case device
-    case terminalReveal
     case peers
     case pictureStory
 
@@ -24,7 +23,7 @@ public enum BetaFeature: String, Sendable, CaseIterable {
 
     public var stage: Stage {
         switch self {
-        case .device, .terminalReveal: return .alpha
+        case .device: return .alpha
         default: return .beta
         }
     }
@@ -35,7 +34,6 @@ public enum BetaFeature: String, Sendable, CaseIterable {
         case .voiceCall: return Self.voiceCallCard
         case .masters: return Self.mastersCard
         case .device: return Self.deviceCard
-        case .terminalReveal: return Self.terminalRevealCard
         case .peers: return Self.peersCard
         case .pictureStory: return Self.pictureStoryCard
         }
@@ -93,32 +91,6 @@ public enum BetaFeature: String, Sendable, CaseIterable {
             ],
             changes: [],
             reportName: Localized.text("tailscode-server on the peer's machine"))
-    }
-
-    private static var terminalRevealCard: BetaCard {
-        BetaCard(
-            name: Localized.text("Terminal swipe"),
-            symbol: "terminal",
-            glyph: "▸",
-            title: Localized.text("Terminal swipe is in alpha"),
-            lead: Localized.text("Reveal a chat's terminal by swiping in from the right edge."),
-            paragraphs: [
-                Localized.text(
-                    "With this on, a swipe in from the trailing edge of a chat slides its terminal over the conversation, which falls back out of focus behind it. The terminal follows your finger and can be pushed back before it lands; turn it off in Settings anytime."),
-                Localized.text(
-                    "It is alpha because it takes over a screen edge, where iOS keeps its own back swipe. It is off until you turn it on, and the terminal's menu item keeps working without it."),
-            ],
-            works: [
-                Localized.text("Swipe in from the right edge of a chat to uncover its terminal"),
-                Localized.text("The Terminal menu item uses the same reveal while it is on"),
-            ],
-            rough: [
-                Localized.text("Alpha: edge gestures are still being tuned"),
-                Localized.text("Off by default; turn it on in Settings ▸ Chat"),
-            ],
-            changes: [],
-            reportName: Localized.text("Tailscode's log on this phone"),
-            stage: .alpha)
     }
 
     private static var deviceCard: BetaCard {
