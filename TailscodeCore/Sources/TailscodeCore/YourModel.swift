@@ -114,8 +114,9 @@ public struct YourModelServer: Sendable, Equatable, Identifiable {
 /// all asked at once so the whole look is one short wait. What each server says it has is read
 /// with what it says is in memory, which is what decides the default.
 public enum YourModelSurvey {
-    /// Ollama, llama-swap, llama.cpp, LM Studio, vLLM, SGLang, Lemonade, KoboldCpp and Jan.
-    public static let ports = [11434, 8081, 8080, 1234, 8000, 30000, 13305, 5001, 1337]
+    /// Tailscode's own model, then Ollama, llama-swap, llama.cpp, LM Studio, vLLM, SGLang, Lemonade, KoboldCpp
+    /// and Jan.
+    public static let ports = [OwnModel.port, 11434, 8081, 8080, 1234, 8000, 30000, 13305, 5001, 1337]
 
     /// One machine to look on, and what a person calls it.
     public struct Place: Sendable, Equatable {
@@ -435,12 +436,15 @@ public enum YourModelSurvey {
                 running = known.contains(model.id) || (running == true && !memory.leaving.contains(model.id))
             }
             if running == nil, servesWhatItLists { running = true }
+            if model.id == OwnModel.alias { return OwnModel.candidate(at: address, on: machine) }
             return YourModelCandidate(
                 address: address, model: model.id, name: model.name, detail: model.detail,
                 parameters: model.parameters, running: running, pinned: memory.pinned.contains(model.id),
                 software: software, machine: machine)
         }
-        return YourModelServer(address: address, software: software, machine: machine, models: models)
+        let isOwn = models.contains { $0.model == OwnModel.alias }
+        return YourModelServer(
+            address: address, software: isOwn ? "Tailscode" : software, machine: machine, models: models)
     }
 
     private static func fetch(_ address: String, session: URLSession) async -> Data? {
