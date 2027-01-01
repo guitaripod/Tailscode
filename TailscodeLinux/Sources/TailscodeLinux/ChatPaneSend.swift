@@ -10,10 +10,6 @@ import TailscodeCore
 #endif
 
 extension ChatPane {
-    /// The baseline a send written before the transcript loaded carries until it has: no count of
-    /// the server's account can pass it, so it is never retired by a transcript nobody has read.
-    static let unloadedBaseline = Int.max / 2
-
     var liveKey: LiveKey? { entry.map(LiveKey.init) }
 
     /// Whether the transcript's last turn is open as this pane reads it right now.
@@ -125,10 +121,11 @@ extension ChatPane {
 
     /// Everything a new state says about the sends this pane holds, before the rows are drawn:
     /// the ones the transcript now carries are retired (and their pictures handed to the server's
-    /// rows), a held or failed one whose words turn up is let go with any wait it was under, a
-    /// send written before the transcript loaded goes now that it has, the sends held across a quit
-    /// come back once there is a transcript to count them against, and a stream that has just come
-    /// back live, or a turn that has just ended, is the moment every held send is tried.
+    /// rows), a held or failed one whose words turn up is let go with any wait it was under, the
+    /// sends held across a quit come back once there is a transcript to count them against, and a
+    /// stream that has just come back live, or a turn that has just ended, is the moment every held
+    /// send is tried. A send written before the transcript loaded is not waiting for this: its own
+    /// attempt asks the conversation (`SendCourier.Opening`).
     func settleSends(with state: ConversationState) {
         let before = pending.sends
         pending.reconcile(userMessages: userTally.users(in: state.messages))
@@ -160,7 +157,6 @@ extension ChatPane {
         }
         feed.update { $0.echoBaseline = pending.echoBaseline }
         if let liveKey { host?.live.edges.noteUnsent(liveKey, pending.hasUnsent) }
-        if state.hasLoadedTranscript { postSendsAwaitingLoad(state) }
         let cameBack = state.connection == .live && lastConnection != .live && lastConnection != nil
         lastConnection = state.connection
         let idleNow = state.hasLoadedTranscript && !sendsBusy
@@ -197,19 +193,14 @@ extension ChatPane {
         AppLog.write(.session, "put back \(clocks.count) send(s) held across a quit")
     }
 
-    /// Sends written while the transcript was still loading are drawn at once and posted only once
-    /// it has, so the count their echo is reconciled against is a count of something.
-    func postSendsAwaitingLoad(_ state: ConversationState) {
-        let waiting = pending.sends.filter {
-            $0.isInFlight && $0.baselineUserCount == Self.unloadedBaseline && sendTasks[$0.id] == nil
-        }
-        guard !waiting.isEmpty, let conversation else { return }
-        let users = userTally.users(in: state.messages)
-        for send in waiting {
-            pending.restart(id: send.id, userMessages: users)
-            post(send.id, through: conversation, checkFirst: false)
-        }
-        feed.update { $0.echoBaseline = pending.echoBaseline }
+    /// How many messages from people a send written now stands after, as far as this pane knows. A
+    /// chat this device has just made holds none, whether or not that has been read yet; one that
+    /// is still loading cannot say, and a row written earlier keeps the count it has.
+    private func messagesAhead(of row: UUID? = nil) -> Int {
+        if let state = lastState, state.hasLoadedTranscript { return userTally.users(in: state.messages) }
+        let isNew = sessionID != nil && sessionID == freshlyCreatedID && lastState?.messages.isEmpty != false
+        guard !isNew else { return 0 }
+        return row.flatMap { pending.send(id: $0)?.baselineUserCount } ?? PendingSend.uncounted
     }
 
     /// Records the power a message went out at, which the agent wears everywhere from now on, and
@@ -241,8 +232,8 @@ extension ChatPane {
             return
         }
         openHandoff()
-        let users = loaded ? userTally.users(in: lastState?.messages ?? []) : Self.unloadedBaseline
-        let begins = loaded && users == 0 && pending.sends.isEmpty
+        let users = messagesAhead(of: row)
+        let begins = users == 0 && pending.sends.isEmpty
         let id: UUID
         if let row, pending.restart(id: row, userMessages: users) != nil {
             id = row
@@ -261,24 +252,29 @@ extension ChatPane {
             ultracodeInFlight = true
             refreshUltracodeAura()
         }
-        guard loaded else {
-            AppLog.write(.session, "send held until the transcript loads")
-            return
-        }
-        post(id, through: conversation, checkFirst: checkFirst)
+        post(id, through: conversation, checkFirst: checkFirst && users < PendingSend.uncounted)
     }
 
     /// One attempt at a send already in the ledger, and never a second beside it. The answer is
     /// applied to the conversation the send was written in — this pane's, another pane that has
     /// opened it since, or the shelf it went to — and only by the attempt that is still the
     /// current one, so a send that lands after a switch never touches the chat now on screen and a
-    /// called-back attempt never moves a row.
+    /// called-back attempt never moves a row. A send with no count yet reads the chat first, which is
+    /// part of the attempt: it goes with the chat to another pane or the shelf, and Stop ends it.
     func post(_ id: UUID, through conversation: AgentConversation, checkFirst: Bool) {
         guard let send = pending.send(id: id), let key = liveKey,
             SendAttempts.mayStart(sendTasks, id)
         else { return }
-        let courier = courier(for: send, through: conversation)
+        var courier = courier(for: send, through: conversation)
         let token = SendShelf.nextToken()
+        if !send.isCounted {
+            AppLog.write(.session, "send written before its chat loaded: reading the chat first")
+            courier.opening = .of(conversation) { [weak self] users in
+                await Self.onMain { [weak self] in
+                    self?.count(users, for: send.id, token: token, in: key)
+                }
+            }
+        }
         let task = Task { [weak self] in
             let outcome = await courier.run(
                 text: send.text, attachments: send.attachments.count,
@@ -300,14 +296,40 @@ extension ChatPane {
         let slow = sendFault.slow
         let fault = sendFault.next()
         guard fault != nil || slow > 0 else { return real }
-        return SendCourier(
-            bound: real.bound,
-            prepare: real.prepare,
-            post: {
-                if slow > 0 { try await Task.sleep(nanoseconds: UInt64(slow * 1_000_000_000)) }
-                if let fault { throw fault }
-                try await real.post()
-            }, reread: real.reread)
+        var faulty = real
+        faulty.post = {
+            if slow > 0 { try await Task.sleep(nanoseconds: UInt64(slow * 1_000_000_000)) }
+            if let fault { throw fault }
+            try await real.post()
+        }
+        return faulty
+    }
+
+    /// Runs `work` on the main loop and comes back once it has.
+    private static func onMain(_ work: @escaping @Sendable () -> Void) async {
+        await withCheckedContinuation { continuation in
+            Gtk.onMain {
+                work()
+                continuation.resume()
+            }
+        }
+    }
+
+    /// The count an attempt read for its own send, given to the row wherever the chat is now: this
+    /// pane, another one showing it, or the shelf. An attempt that has been called back counts
+    /// nothing.
+    private func count(_ users: Int, for id: UUID, token: Int, in key: LiveKey) {
+        let holder = liveKey == key && sendTasks[id]?.token == token
+            ? self : host?.panes(showing: key).first { $0.sendTasks[id]?.token == token }
+        guard let holder else {
+            SendShelf.change(key) { shelved in
+                guard shelved.attempts[id]?.token == token else { return }
+                shelved.ledger.count(id: id, userMessages: users)
+            }
+            return
+        }
+        holder.pending.count(id: id, userMessages: users)
+        holder.feed.update { $0.echoBaseline = holder.pending.echoBaseline }
     }
 
     /// What one attempt came to, handed to whoever holds that attempt now.
@@ -395,8 +417,8 @@ extension ChatPane {
     }
 
     /// Holds a send and wakes it on `SendWait`'s clock: soon at first, then every half minute. A
-    /// wait for the network counts as an attempt; a wait for a transcript to load or a turn to end
-    /// does not. A stream coming back live, or a turn ending, tries it at once.
+    /// wait for the network counts as an attempt; a wait for a turn to end does not. A stream coming
+    /// back live, or a turn ending, tries it at once.
     func armSendWait(_ id: UUID, through conversation: AgentConversation, counting: Bool) {
         var clock = sendWaits[id] ?? SendWaitClock(heldSince: Date())
         if counting { clock.attempts += 1 }
@@ -452,26 +474,24 @@ extension ChatPane {
         armSendWait(id, through: conversation, counting: false)
     }
 
-    /// One more attempt at a held send, once there is a transcript to count it against and nothing
-    /// running for it to collide with. The row keeps its place, its words and its line while the
-    /// attempt is on the wire, takes a fresh baseline — the server's account may have moved while
-    /// it waited — and asks the server first, because it may be standing in for words the server
-    /// already has.
+    /// One more attempt at a held send, once nothing is running for it to collide with. The row
+    /// keeps its place, its words and its line while the attempt is on the wire, takes a fresh
+    /// baseline — the server's account may have moved while it waited — and asks the server first,
+    /// because it may be standing in for words the server already has. In a chat this pane has not
+    /// seen load, the row keeps the baseline it has; one that never got one was never posted, so
+    /// its attempt reads the chat and there is nothing to ask about.
     private func retryHeld(_ id: UUID, through conversation: AgentConversation) {
         guard let send = pending.send(id: id), send.isWaiting, sendTasks[id] == nil else { return }
-        switch SendGate.attempt(loaded: lastState?.hasLoadedTranscript == true, busy: sendsBusy) {
-        case .awaitLoad:
-            armSendWait(id, through: conversation, counting: false)
-        case .behindTurn:
+        guard !sendsBusy else {
             holdBehindTurn(id, through: conversation)
-        case .post:
-            let users = userTally.users(in: lastState?.messages ?? [])
-            pending.restart(id: id, userMessages: users)
-            pending.mark(id: id, send.phase)
-            sendWaits[id]?.reachable(at: Date())
-            openHandoff()
-            post(id, through: conversation, checkFirst: true)
+            return
         }
+        let users = messagesAhead(of: id)
+        pending.restart(id: id, userMessages: users)
+        pending.mark(id: id, send.phase)
+        sendWaits[id]?.reachable(at: Date())
+        openHandoff()
+        post(id, through: conversation, checkFirst: users < PendingSend.uncounted)
     }
 
     /// The stream came back live, a turn ended, or the person said Send now: every held send with
@@ -576,7 +596,7 @@ extension ChatPane {
 
     /// Puts the sends of the chat this pane is leaving on the shelf with their attempts still
     /// running, and takes up whatever the shelf held for the chat it is opening — attempts still
-    /// on the wire included, so nothing is sent twice — to be tried once its transcript loads.
+    /// on the wire included, so nothing is sent twice — to be tried once its conversation exists.
     func shelveSends(leaving previous: LiveKey?, opening next: LiveKey?) {
         if let previous {
             SendShelf.put(
@@ -602,8 +622,7 @@ extension ChatPane {
         feed.update { $0.echoBaseline = pending.echoBaseline }
     }
 
-    /// Re-arms the sends a chat picked back up from the shelf once its conversation exists. Each
-    /// waits for the transcript to load before it is tried.
+    /// Tries the sends a chat picked back up from the shelf once its conversation exists.
     func resumeShelvedSends() {
         guard pending.waiting.contains(where: { sendTasks[$0.id] == nil }) else { return }
         retryWaitingNow()

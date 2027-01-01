@@ -243,10 +243,7 @@ extension ChatPane {
                     return
                 }
                 self.conversation = conversation
-                if let state = self.lastState {
-                    if state.hasLoadedTranscript { self.postSendsAwaitingLoad(state) }
-                    self.drainHeldQueue(state)
-                }
+                if let state = self.lastState { self.drainHeldQueue(state) }
                 self.resumeShelvedSends()
                 let served = self.onServed
                 self.onServed = nil

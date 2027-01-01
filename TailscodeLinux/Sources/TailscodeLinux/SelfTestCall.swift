@@ -198,7 +198,9 @@ extension SelfTest {
                 MatrixTheme.install()
                 report("peers: \(try checkPeers()) claims hold")
             case "paste": report("folded paste: \(try checkFoldedPaste()) claims hold")
-            case "send": report("send moment: \(try checkSendMoment()) claims hold")
+            case "send":
+                report("send moment: \(try checkSendMoment()) claims hold")
+                report("send pipeline: \(try checkSendPipeline()) claims hold")
             case "workflow":
                 report("workflow card: \(try checkWorkflowCard()) run shapes read correctly")
                 report("workflow card window: \(try checkWorkflowCardWindow()) claims hold for a 660-agent run")

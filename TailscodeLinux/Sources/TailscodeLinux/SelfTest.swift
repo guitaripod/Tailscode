@@ -136,6 +136,14 @@ public enum SelfTest {
         }
 
         do {
+            let checks = try checkSendPipeline()
+            report("send pipeline: \(checks) claims hold: the page hears that a chat has loaded though it asked for a rebuild in the same breath, and a message goes even when the page never hears it")
+        } catch {
+            report("\(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkPartyCards()
             report("party: \(checks) claims hold: six cards, the one in use, a search that lists a model once, a card's panel, a name kept and given back, a swap and a move, a level step, a slot filled on the server it names, room made for a seventh, no card on another")
         } catch {

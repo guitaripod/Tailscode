@@ -191,9 +191,61 @@ public struct SendAccount: Sendable {
 /// could have the prompt, and the server asked before anything that might have arrived is called a
 /// failure or sent again.
 ///
+/// A send written before its chat had loaded is an attempt like any other, and the chat is read by
+/// the attempt itself (`Opening`), under a limit. It used to wait for the window to be told the
+/// transcript was there, with no limit at all, so a window that missed that one piece of news held
+/// the message until the app or the server was started again.
+///
 /// Toolkit-free and never main-actor: a client awaits it from its own task and applies the outcome
 /// on its own main thread.
 public struct SendCourier: Sendable {
+    /// What a send written before its chat had loaded does first.
+    public struct Opening: Sendable {
+        /// The account the send is counted against, asked of the conversation itself.
+        public var read: @Sendable () async throws -> SendAccount
+        /// Told how many messages from people that account holds, before anything is posted, so the
+        /// row is counted by the time the server can show the message back.
+        public var counted: @Sendable (Int) async -> Void
+        /// How long the chat may take to load before the send is held instead.
+        public var bound: TimeInterval
+
+        public init(
+            bound: TimeInterval = Opening.patience + 12,
+            read: @escaping @Sendable () async throws -> SendAccount,
+            counted: @escaping @Sendable (Int) async -> Void
+        ) {
+            self.read = read
+            self.counted = counted
+            self.bound = bound
+        }
+
+        /// How long a load already under way is waited for before the conversation is asked to read
+        /// again.
+        public static let patience: TimeInterval = 4
+
+        /// The opening of a send through `conversation`: its account as soon as it has loaded, and
+        /// a read of its own when that does not come.
+        public static func of(
+            _ conversation: AgentConversation, patience: TimeInterval = Opening.patience,
+            counted: @escaping @Sendable (Int) async -> Void
+        ) -> Opening {
+            Opening(
+                bound: patience + 12,
+                read: {
+                    let deadline = ContinuousClock.now + .seconds(patience)
+                    repeat {
+                        let state = await conversation.state
+                        if state.hasLoadedTranscript { return SendAccount(state) }
+                        try await Task.sleep(for: .milliseconds(50))
+                    } while ContinuousClock.now < deadline
+                    try await conversation.refresh()
+                    return SendAccount(await conversation.state)
+                }, counted: counted)
+        }
+    }
+
+    /// Set for a send that has no count yet; nil for every other.
+    public var opening: Opening?
     /// What has to be there before the message can go, under no deadline of its own: the large files
     /// it names, on their way since they were attached.
     public var prepare: (@Sendable () async throws -> Void)?
@@ -259,6 +311,13 @@ public struct SendCourier: Sendable {
         text: String, attachments: Int, baselineUserCount: Int, checkFirst: Bool = false
     ) async -> SendOutcome {
         guard online() else { return .waiting(reason: DevicePath.offlineReason) }
+        var baselineUserCount = baselineUserCount
+        if let opening {
+            switch await open(opening) {
+            case .success(let count): baselineUserCount = count
+            case .failure(let unopened): return unopened.outcome
+            }
+        }
         if checkFirst {
             switch await look(text: text, attachments: attachments, baseline: baselineUserCount) {
             case .arrived: return .arrived
@@ -289,6 +348,32 @@ public struct SendCourier: Sendable {
                 case .unreachable: return .waiting(reason: reason)
                 case .missing, .unread: return .failed(reason: reason)
                 }
+            }
+        }
+    }
+
+    /// A chat that could not be read for a send that was waiting for it, and what that makes of the
+    /// send. Nothing has been posted, so it is always safe to hold the words and try again.
+    private struct Unopened: Error {
+        let outcome: SendOutcome
+    }
+
+    private func open(_ opening: Opening) async -> Result<Int, Unopened> {
+        do {
+            let account = try await Self.within(opening.bound, opening.read)
+            try Task.checkCancellation()
+            let count = account.messages.count { $0.role == .user }
+            await opening.counted(count)
+            return .success(count)
+        } catch {
+            guard !Task.isCancelled, let failure = SendFailure.read(error) else {
+                return .failure(Unopened(outcome: .cancelled))
+            }
+            switch failure {
+            case .neverLeft(let reason), .uncertain(let reason):
+                return .failure(Unopened(outcome: .waiting(reason: reason)))
+            case .refused(let reason):
+                return .failure(Unopened(outcome: .failed(reason: reason)))
             }
         }
     }

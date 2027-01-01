@@ -75,22 +75,8 @@ enum SendAttempts {
     }
 }
 
-/// Whether an attempt may go now.
+/// Whether a newly written prompt may go now.
 enum SendGate {
-    enum Verdict: Equatable {
-        case post
-        /// The transcript has not loaded, so no count it could be reconciled against exists yet.
-        case awaitLoad
-        /// A turn is running, or the last send has not shown its turn yet: the send keeps its
-        /// place and goes first when the turn ends.
-        case behindTurn
-    }
-
-    static func attempt(loaded: Bool, busy: Bool) -> Verdict {
-        guard loaded else { return .awaitLoad }
-        return busy ? .behindTurn : .post
-    }
-
     /// Whether a newly written prompt waits in the queue rather than going now: a turn running, a
     /// send still being handed over, messages already waiting, or a send held for the connection
     /// ahead of it — the order somebody wrote things in is the order they go.

@@ -169,27 +169,29 @@ extension SelfTest {
         return claims
     }
 
-    /// The attempts on the wire and the rows they belong to: nothing is posted before there is a
-    /// transcript to count against, a second attempt never starts beside one on the wire and an
+    /// The attempts on the wire and the rows they belong to: a send written before its chat loaded
+    /// is counted by its own attempt, a second attempt never starts beside one on the wire and an
     /// attempt called back changes nothing, a new prompt waits behind a held one, words whose row
     /// went while their attempt was out come back when it did not go, and a held send survives the
     /// app going away.
     private static func checkSendAttempts(
         now: Date, expect: (Bool, String) throws -> Void
     ) throws {
-        try expect(
-            SendGate.attempt(loaded: false, busy: false) == .awaitLoad
-                && SendGate.attempt(loaded: true, busy: true) == .behindTurn
-                && SendGate.attempt(loaded: true, busy: false) == .post,
-            "a held send waits for a transcript to load and for a turn to end before it goes")
         var unloaded = PendingSendLedger()
         let early = unloaded.begin(
-            text: "written while the chat was loading", userMessages: ChatPane.unloadedBaseline,
+            text: "written while the chat was loading", userMessages: PendingSend.uncounted,
             now: now)
         unloaded.reconcile(userMessages: 400)
         try expect(
             unloaded.send(id: early.id) != nil,
             "a send counted against no transcript is never retired by the one that loads")
+        unloaded.count(id: early.id, userMessages: 400)
+        unloaded.reconcile(userMessages: 400)
+        try expect(
+            unloaded.send(id: early.id)?.isCounted == true,
+            "once its attempt has read the chat, the messages already there do not retire it")
+        unloaded.reconcile(userMessages: 401)
+        try expect(unloaded.isEmpty, "and the message shown back does")
 
         var attempts: [UUID: SendAttempt] = [:]
         let id = UUID()

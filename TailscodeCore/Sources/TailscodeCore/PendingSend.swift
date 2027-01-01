@@ -57,6 +57,13 @@ public struct PendingSend: Sendable, Hashable, Identifiable {
     /// prompt cannot strand a duplicate.
     public let baselineUserCount: Int
 
+    /// The count of a send written before its chat had loaded, when there was nothing to count: no
+    /// account grows past it, so a transcript nobody had read never retires the row. Its attempt
+    /// reads the account first and counts against that (`SendCourier.Opening`).
+    public static let uncounted = Int.max / 2
+
+    public var isCounted: Bool { baselineUserCount < Self.uncounted }
+
     public init(
         id: UUID = UUID(), text: String, attachments: [PromptAttachment] = [],
         model: ModelSelection? = nil, effort: String? = nil, peers: [PeerRosterEntry]? = nil,
@@ -215,6 +222,19 @@ public struct PendingSendLedger: Sendable, Hashable {
             effort: old.effort, peers: old.peers, startedAt: now, phase: .sending, baselineUserCount: userMessages)
         sends[index] = restarted
         return restarted
+    }
+
+    /// Gives a row written before there was an account to count the count it is held against, once
+    /// its own attempt has read one. Nothing else about the row moves: it is the same attempt.
+    @discardableResult
+    public mutating func count(id: UUID, userMessages: Int) -> Bool {
+        guard let index = sends.firstIndex(where: { $0.id == id }) else { return false }
+        let old = sends[index]
+        sends[index] = PendingSend(
+            id: old.id, text: old.text, attachments: old.attachments, model: old.model,
+            effort: old.effort, peers: old.peers, startedAt: old.startedAt, phase: old.phase,
+            baselineUserCount: userMessages)
+        return true
     }
 
     @discardableResult

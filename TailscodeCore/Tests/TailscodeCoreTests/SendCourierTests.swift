@@ -1,3 +1,4 @@
+import AgentTestSupport
 import CodingAgentKit
 import Foundation
 import Testing
@@ -189,6 +190,114 @@ struct SendCourierTests {
         #expect(!SendArrival.arrived("", attachments: 1, baselineUserCount: 1, in: messages))
         #expect(!SendArrival.arrived("", attachments: 2, baselineUserCount: 2, in: messages))
         #expect(!SendArrival.arrived("", attachments: 0, baselineUserCount: 0, in: messages))
+    }
+
+    /// A chat with `messages` in it whose reads behave as the test has them, and its conversation.
+    private func chat(_ messages: [ChatMessage]) -> (backend: MockBackend, conversation: AgentConversation) {
+        let backend = MockBackend(
+            agentType: .claudeCode,
+            scripts: [
+                "s": messages.map { MockScriptStep(.messageUpserted($0, replaceParts: true), delay: .zero) }
+            ], interactive: true)
+        return (backend, AgentConversation(backend: backend, sessionID: "s"))
+    }
+
+    private func words(_ backend: MockBackend) -> [String] { backend.recordedPrompts.map(\.text) }
+
+    @Test("A send written before its chat loaded goes once the chat has, counted first")
+    func opensThenPosts() async {
+        let (backend, conversation) = chat([user("one", id: "1"), user("two", id: "2")])
+        backend.delayTranscript(by: .milliseconds(150))
+        let counted = Tally<Int>()
+        let postedWhenCounted = Tally<Int>()
+        var courier = SendCourier.through(
+            conversation, text: "three", model: nil, effort: nil, attachments: [])
+        courier.online = { true }
+        courier.opening = .of(conversation) { users in
+            counted.add(users)
+            postedWhenCounted.add(backend.recordedPrompts.count)
+        }
+        let states = await conversation.states()
+        let listening = Task { for await _ in states {} }
+        defer { listening.cancel() }
+        let outcome = await courier.run(
+            text: "three", attachments: 0, baselineUserCount: PendingSend.uncounted)
+        #expect(outcome == .accepted)
+        #expect(counted.all == [2])
+        #expect(postedWhenCounted.all == [0])
+        #expect(words(backend) == ["three"])
+    }
+
+    @Test("A chat nobody is listening to is read for the send itself")
+    func opensWithoutAStream() async {
+        let (backend, conversation) = chat([user("one", id: "1")])
+        let counted = Tally<Int>()
+        var courier = SendCourier.through(
+            conversation, text: "two", model: nil, effort: nil, attachments: [])
+        courier.online = { true }
+        courier.opening = .of(conversation, patience: 0.1) { counted.add($0) }
+        let outcome = await courier.run(
+            text: "two", attachments: 0, baselineUserCount: PendingSend.uncounted)
+        #expect(outcome == .accepted)
+        #expect(counted.all == [1])
+        #expect(words(backend) == ["two"])
+    }
+
+    @Test("A chat that cannot be read, or not in time, holds the send and posts nothing")
+    func unreadableChatHolds() async {
+        let (backend, conversation) = chat([])
+        backend.failTranscriptReads(20)
+        var courier = SendCourier.through(
+            conversation, text: "hi", model: nil, effort: nil, attachments: [])
+        courier.online = { true }
+        courier.opening = .of(conversation, patience: 0.05) { _ in Issue.record("nothing was counted") }
+        let cut = await courier.run(text: "hi", attachments: 0, baselineUserCount: PendingSend.uncounted)
+        #expect(cut == .waiting(reason: "the read was cut off"))
+        courier.opening = .init(
+            bound: 0.05, read: { try await Task.sleep(for: .seconds(60)); return SendAccount(messages: []) },
+            counted: { _ in Issue.record("nothing was counted") })
+        let late = await courier.run(text: "hi", attachments: 0, baselineUserCount: PendingSend.uncounted)
+        #expect(late == .waiting(reason: SendBound.Expired().reason))
+        #expect(words(backend).isEmpty)
+    }
+
+    @Test("A chat the server will not give says why, and Stop ends a send that is still waiting for one")
+    func refusedAndStoppedOpenings() async {
+        let (backend, conversation) = chat([])
+        var courier = SendCourier.through(
+            conversation, text: "hi", model: nil, effort: nil, attachments: [])
+        courier.online = { true }
+        courier.opening = .init(
+            read: { throw AgentError.http(status: 404, body: "no such chat") }, counted: { _ in })
+        if case .failed = await courier.run(
+            text: "hi", attachments: 0, baselineUserCount: PendingSend.uncounted)
+        {} else { Issue.record("a refusal is a failure with a reason") }
+        courier.opening = .init(
+            read: { try await Task.sleep(for: .seconds(60)); return SendAccount(messages: []) }, counted: { _ in })
+        let waiting = courier
+        let attempt = Task {
+            await waiting.run(text: "hi", attachments: 0, baselineUserCount: PendingSend.uncounted)
+        }
+        try? await Task.sleep(for: .milliseconds(30))
+        attempt.cancel()
+        #expect(await attempt.value == .cancelled)
+        #expect(words(backend).isEmpty)
+    }
+
+    @Test("A row with no count stays until its attempt counts it, and keeps everything else")
+    func countingARow() throws {
+        var ledger = PendingSendLedger()
+        let early = ledger.begin(text: "early", effort: "high", userMessages: PendingSend.uncounted, now: epoch)
+        #expect(!early.isCounted)
+        ledger.reconcile(userMessages: 900)
+        ledger.mark(id: early.id, .waiting(reason: "offline"))
+        let counted = ledger.count(id: early.id, userMessages: 3)
+        #expect(counted)
+        let row = try #require(ledger.send(id: early.id))
+        #expect(row.isCounted && row.baselineUserCount == 3)
+        #expect(row.text == "early" && row.effort == "high" && row.startedAt == epoch && row.isWaiting)
+        let stranger = ledger.count(id: UUID(), userMessages: 3)
+        #expect(!stranger)
     }
 }
 
