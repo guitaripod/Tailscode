@@ -319,7 +319,7 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
     @Test func theLinesForAFixtureRosterReadAsTheSpecSays() {
         let lines = PeerLine.lines([astra, qwen, neon], facts: PeerLineFacts(lead: "Opus", uncommitted: 3))
         #expect(lines.map(\.text) == [
-            "◆ Opus leads · Astra and 2 Qwen on arch, Neon here",
+            "◆ Opus leads · Astra and 2 Qwen on arch, Neon here · this message only",
             "✓ Neon checks every change before Opus applies it",
             "⇢ Your 3 uncommitted files go with them to arch",
         ])
@@ -332,7 +332,7 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
         let lines = PeerLine.lines([astra, chip("Neon", "opencode/neon", role: .check, copies: 2), flint],
             facts: PeerLineFacts(lead: "Sonnet", uncommitted: 1))
         #expect(lines.map(\.text) == [
-            "◆ Sonnet leads · Astra on arch, Flint on studio, 2 Neon here",
+            "◆ Sonnet leads · Astra on arch, Flint on studio, 2 Neon here · this message only",
             "✓ 2 Neon and Flint check every change before Sonnet applies it",
             "⇢ Your uncommitted file goes with them to arch",
         ])
@@ -340,8 +340,8 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
 
     @Test func nothingIsCarriedWithoutWorkAwayOrUncommittedFiles() {
         #expect(PeerLine.lines([neon, chip("Opus", "opus", role: .ask, leadModel: true)], facts: PeerLineFacts(lead: "Opus", uncommitted: 5)).map(\.text)
-            == ["◆ Opus leads · Neon and another Opus here"])
-        #expect(PeerLine.lines([astra], facts: PeerLineFacts(lead: "Opus")).map(\.text) == ["◆ Opus leads · Astra on arch"])
+            == ["◆ Opus leads · Neon and another Opus here · this message only"])
+        #expect(PeerLine.lines([astra], facts: PeerLineFacts(lead: "Opus")).map(\.text) == ["◆ Opus leads · Astra on arch · this message only"])
         #expect(PeerLine.lines([], facts: PeerLineFacts(lead: "Opus")).isEmpty)
     }
 
@@ -349,14 +349,14 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
         var two = chip("Opus", "opus", role: .ask, leadModel: true)
         two.copies = 2
         #expect(PeerLine.lines([neon, two], facts: PeerLineFacts(lead: "Opus")).map(\.text)
-            == ["◆ Opus leads · Neon and 2 more Opus here"])
+            == ["◆ Opus leads · Neon and 2 more Opus here · this message only"])
     }
 
     @Test func aMachineWithNoCopyTurnsWorkIntoAskBeforeSending() {
         let facts = PeerLineFacts(lead: "Opus", uncommitted: 2, noCheckout: ["arch-id"])
         let lines = PeerLine.lines([astra, qwen], facts: facts)
         #expect(lines.map(\.text) == [
-            "◆ Opus leads · Astra and 2 Qwen on arch",
+            "◆ Opus leads · Astra and 2 Qwen on arch · this message only",
             "⚠ arch has no copy of this project: Astra and 2 Qwen can only answer",
         ])
         #expect(PeerLine.sent([astra, qwen, neon], facts: facts).map(\.role) == [.ask, .ask, .check])
@@ -367,7 +367,7 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
         let flint = chip("Flint", "opencode/flint", on: studio)
         let lines = PeerLine.lines([astra, qwen, flint], facts: facts)
         #expect(lines.map(\.text) == [
-            "◆ Opus leads · Astra and 2 Qwen on arch, Flint on studio",
+            "◆ Opus leads · Astra and 2 Qwen on arch, Flint on studio · this message only",
             "◌ arch doesn't answer: Astra and 2 Qwen wait up to 10 minutes for it",
             "✕ Flint needs a key on studio",
         ])

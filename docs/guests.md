@@ -10,7 +10,7 @@ Built on 29 December 2026: CodingAgentKit 0.121.0, tailscode-server 1.103.0, and
 
 - **A message that opens with a model's chip is for that model.** It joins the chat as a **guest** and answers the person itself, under its own name and avatar. Several chips in a row at the start call several, and they answer in that order.
 - **A chip further into the sentence is work to hand out**, as before: "build this and have @opus check it" goes to the chat's own model, with Opus as its peer.
-- **The next message goes to the chat's own model** unless somebody is called again. A guest never takes the chat over.
+- **An `@` is for the message it stands in.** The next message goes to the chat's own model unless somebody is called again, and that model hands nothing to a peer named earlier: the server refuses a new run for one (`PeerRoster.named`), and a guest is never offered to it as a peer. A guest never takes the chat over.
 - **The models can talk to each other in front of the person.** One that has something to put to the other opens a paragraph with its handle, and the word goes there.
 
 `PeerChip.speaking` tells the two kinds of chip apart, in Core, once for the three clients, and the line above the box says which it is before anything is sent: "Opus answers you here".
@@ -31,7 +31,8 @@ One model speaks at a time. `Floor` in the server keeps whose turn it is:
 - **A line stands over a guest's words** (`ChatVoice`): its living face, its name, and its machine when that is another one. The chat's own model gets one only where it follows somebody else, so a chat nobody was brought into reads as it always did.
 - **The mark in the face's corner says what it is doing** (`VoiceAct`): thinking, reading, searching, editing, running, answering, a raised hand while it waits for the person. Once it is done the mark says what the turn came to: it answered, looked something up, changed files, or asked back.
 - **A model that answers another one** has that one's face beside its own, joined by a thread. A light runs along it while the model speaks. It is still afterwards, and with Reduce Motion on.
-- **A press on a guest's line** puts its chip into the box, so the next words go to it.
+- **A press on a guest's line** puts its chip into the box, so the next words go to it. Another copy of the chat's own model comes back as the same guest, never as a new one.
+- **A chip stays a chip while it waits to be sent** (`ChipSeats`): dictation, the box's ink, Enhance and editing a message that has not been sent all keep it. A box never sends the bare character a chip stands on.
 - **What the models say to each other never folds.** A short line of an agent's gives way to its next one (`CleanUpdates`), but only within one model's turn: the run ends where the floor passes on.
 - **A guest has no card**, except while it waits for the person or its machine is away: the approval and the reason have to be somewhere (`PeerSeat.carded`).
 

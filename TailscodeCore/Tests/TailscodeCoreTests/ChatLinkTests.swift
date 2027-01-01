@@ -150,7 +150,7 @@ private func chat(_ title: String) -> PeerCandidate { chats.first { $0.title == 
         #expect(lines([film], working: [filmID]) == ["⇄ Opus can read and ask Pixie marketing film · a question waits until it is free"])
         #expect(lines([film, parser]) == ["⇄ Opus can read and ask Pixie marketing film and Fix the parser"])
         let astra = PeerChip(name: "Astra", model: "codex/astra", label: "Astra", server: arch)
-        #expect(lines([film, astra]) == ["◆ Opus leads · Astra on arch", "⇄ Opus can read and ask Pixie marketing film"])
+        #expect(lines([film, astra]) == ["◆ Opus leads · Astra on arch · this message only", "⇄ Opus can read and ask Pixie marketing film"])
         let facts = PeerLineFacts(lead: "Opus", chips: [film], catalogs: servers)
         #expect(!PeerLine.blocksSend(facts))
     }

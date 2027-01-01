@@ -151,9 +151,9 @@ import Testing
         #expect(PeerChip.roster([here], speaking: [0]).first?.speaks == true)
         #expect(PeerChip.roster([here]).first?.speaks == nil)
         #expect(PeerLine.lines([here], facts: PeerLineFacts(lead: "Optimus Crime", speaking: [0])).map(\.text)
-            == ["❝ Opus answers you here"])
+            == ["❝ Opus answers you here · this message only"])
         #expect(PeerLine.lines([away], facts: PeerLineFacts(lead: "Optimus Crime", speaking: [0])).map(\.text)
-            == ["❝ Opus answers you here from arch and changes nothing"])
+            == ["❝ Opus answers you here from arch and changes nothing · this message only"])
     }
 
     @Test func aGuestNeverBecomesTheChatsModel() {

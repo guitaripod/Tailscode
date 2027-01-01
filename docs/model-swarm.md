@@ -151,7 +151,7 @@ You lead. Hand each peer a self-contained task with the tailscode peer tools; pe
 ```
 
 - **The client sends structured data and the bridge writes the text.** The client sends the roster in `SendRequest.peers` (§10). The bridge checks every entry, stores it on the session as its roster, and writes the block. The client never writes the block itself, so an old bridge never receives a roster it cannot honour.
-- **The roster lasts for the conversation.** A later message without chips keeps the peers already named, and a later chip adds one. "Forget Astra" means removing it from the chat's Peers menu (§7.3), never a word the model has to obey.
+- **An `@` is for the message it stands in** (2027-01-02; until then it lasted for the conversation, and a lead went on handing work to a peer the person had named once). The block lists only the peers this message names, `peer_start` refuses anybody else, and the check peers of a run are the ones its own message named. A peer is also named by saying its name in words ("ask Opus again"). The roster itself is kept, so the runs a peer already has can still be read, answered, stopped and applied.
 - **There is no capability call.** Everything the lead needs is in the block, so no turn opens with "Checked orchestration capabilities".
 
 ### 4.2 The tools

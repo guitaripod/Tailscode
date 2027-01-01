@@ -117,6 +117,9 @@ public struct PeerLine: Sendable, Hashable {
         } else if !models.isEmpty {
             found.append(leads(models, facts: facts))
         }
+        if !found.isEmpty {
+            found[0].pieces.append(Piece(text: " · " + Localized.text("this message only"), strong: false))
+        }
         if !chats.isEmpty { found.append(asks(chats, facts: facts)) }
         let work = chips.filter { $0.role == .work }
         let checkers = speaking.isEmpty ? chips.filter { $0.role == .check } : []
