@@ -299,17 +299,41 @@ final class AuroraInkView: UIView {
             dirtyFrom = 0
             for tile in tiles { tile.drawn = false }
         }
-        guard let from = dirtyFrom else { return }
+        guard let dirty = dirtyFrom else { return }
         dirtyFrom = nil
+        let from = fitWords() ? 0 : dirty
         let firstTop = scene.extent(from: from, to: from)?.lowerBound ?? 0
         if let refusal = scene.capture(textView, from: from, scale: scale, atlas: atlas) {
             refuse(refusal)
             return
         }
-        trace("read \(scene.instances.count) glyphs from \(from) at \(Int(bounds.width))x\(Int(bounds.height)) pt")
+        trace(
+            "read \(scene.instances.count) glyphs from \(from), \(Int(inkedWidth)) pt across, "
+                + "at \(Int(bounds.width))x\(Int(bounds.height)) pt")
         let changed = min(firstTop, scene.extent(from: from, to: from)?.lowerBound ?? 0) - 2
         for tile in tiles where Float(tile.top + tile.height) > changed { tile.drawn = false }
         fillsStale = true
+    }
+
+    /// Lays the words out at the row's own width before they are read. A text view made narrower
+    /// inside an animation keeps its container at the old width until the animation ends, and tells
+    /// nobody when it lets go: a prompt read while the phone was turning back upright was laid out
+    /// for the wider row, and stayed cut off at the bubble's edge for good. Says whether it moved
+    /// them, because then every word has to be read again.
+    private func fitWords() -> Bool {
+        let container = textView.textContainer
+        guard container.widthTracksTextView else { return false }
+        let inset = textView.textContainerInset
+        let width = textView.bounds.width - inset.left - inset.right
+        guard width > 0, container.size.width != width else { return false }
+        container.size.width = width
+        return true
+    }
+
+    /// Where the rightmost glyph read last ends, in points. Past the row's own width, the words were
+    /// laid out for a wider one.
+    var inkedWidth: CGFloat {
+        CGFloat(scene.instances.reduce(0) { max($0, $1.origin.x + $1.size.x) }) / scale
     }
 
     /// Text the GPU cannot draw faithfully goes back to the text view whole, said once a view so a
