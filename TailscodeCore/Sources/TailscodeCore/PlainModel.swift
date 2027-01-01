@@ -100,14 +100,12 @@ public enum PlainModel {
     public static func request(model: String, raw: String) -> Data {
         let body: [String: Any] = [
             "model": model, "stream": false, "temperature": 0.1, "max_tokens": 40,
-            "chat_template_kwargs": ["enable_thinking": false],
-            "reasoning_effort": "low",
             "messages": [
                 ["role": "system", "content": systemPrompt],
                 ["role": "user", "content": "Command: " + redact(raw) + "\nOne plain line:"],
             ],
         ]
-        return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
+        return QuietAsk.body(body)
     }
 
     /// The one line a reply may show, or nil when it is not fit to: more than a line, longer than

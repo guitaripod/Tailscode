@@ -388,15 +388,13 @@ public struct NeuralGistAsk: Sendable, Equatable {
     public func body(model: String) -> Data {
         let body: [String: Any] = [
             "model": model, "stream": false, "temperature": 0.2, "max_tokens": 600,
-            "chat_template_kwargs": ["enable_thinking": false],
-            "reasoning_effort": "low",
             "response_format": ["type": "json_object"],
             "messages": [
                 ["role": "system", "content": system],
                 ["role": "user", "content": user],
             ],
         ]
-        return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
+        return QuietAsk.body(body)
     }
 
     /// What was written, read out of a chat completion's body. Nil when it is not a telling.

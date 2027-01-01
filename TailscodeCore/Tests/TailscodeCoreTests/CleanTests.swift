@@ -332,7 +332,7 @@ private let reply = CleanFixtures.reply
         #expect(!ask.user.contains("DetailBoard.columns"))
         #expect(ask.system.contains("No jargon."))
         let body = try #require(JSONSerialization.jsonObject(with: ask.body(model: "m")) as? [String: Any])
-        #expect(body["reasoning_effort"] as? String == "low")
+        #expect(body["reasoning_effort"] as? String == "none")
         #expect(ask.read("<think>x</think>{\"text\": \"Yes.\"}")?.text == "Yes.")
     }
 }

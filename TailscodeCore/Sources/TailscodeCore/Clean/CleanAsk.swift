@@ -86,20 +86,17 @@ public struct CleanAsk: Sendable, Equatable {
         }
     }
 
-    /// The JSON body of the chat completion: no thinking, JSON out, the same two switches every
-    /// ask in this app sends (`NeuralGistAsk.body`).
+    /// The JSON body of the chat completion: no thinking (`QuietAsk`), JSON out.
     public func body(model: String) -> Data {
         let body: [String: Any] = [
             "model": model, "stream": false, "temperature": 0.2, "max_tokens": answerTokens,
-            "chat_template_kwargs": ["enable_thinking": false],
-            "reasoning_effort": "low",
             "response_format": ["type": "json_object"],
             "messages": [
                 ["role": "system", "content": system],
                 ["role": "user", "content": user],
             ],
         ]
-        return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
+        return QuietAsk.body(body)
     }
 
     /// What the model answered, read out of a chat completion.

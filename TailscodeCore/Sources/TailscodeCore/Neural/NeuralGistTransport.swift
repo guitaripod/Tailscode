@@ -91,8 +91,8 @@ public final class NeuralGistURLTransport: NSObject, NeuralGistTransport, URLSes
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
-        let (data, response) = try await session.data(for: request)
-        guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
+        let (data, answered) = try await QuietAsk.data(for: request, session: session)
+        guard let status = answered, (200..<300).contains(status) else {
             if NeuralGistTooLong.says(data) { throw NeuralGistTooLong() }
             if NeuralGistFreeForm.says(data) { throw NeuralGistFreeForm() }
             throw URLError(.badServerResponse)
