@@ -1,5 +1,7 @@
 import SwiftUI
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 
 /// Draws a card's marks into a picture: the wall's orb and the island's dot.
 ///

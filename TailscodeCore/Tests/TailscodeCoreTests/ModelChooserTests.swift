@@ -16,10 +16,10 @@ struct ModelChooserTests {
 
     @Test("Tokens split letters from digits so GPT-5 and o3 still match")
     func tokens() {
-        #expect(ModelFamily.tokens("GPT-5.6").contains("gpt"))
-        #expect(ModelFamily.tokens("GPT-5.6").contains("5"))
-        #expect(ModelFamily.tokens("deepseek-v4").contains("deepseek"))
-        #expect(ModelFamily.tokens("o3-mini").contains("o"))
+        #expect(ModelNeedles.tokens("GPT-5.6").contains("gpt"))
+        #expect(ModelNeedles.tokens("GPT-5.6").contains("5"))
+        #expect(ModelNeedles.tokens("deepseek-v4").contains("deepseek"))
+        #expect(ModelNeedles.tokens("o3-mini").contains("o"))
     }
 
     @Test("Fold collapses the same model offered by two doors into one candidate")

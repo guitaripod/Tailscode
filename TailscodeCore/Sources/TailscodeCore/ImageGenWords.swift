@@ -96,7 +96,7 @@ public enum ImageGenWords {
         mode == .edit ? Localized.text("Edit") : Localized.text("Generate")
     }
 
-    public static var stopTitle: String { Localized.text("Stop") }
+    public static var stopTitle: String { StudioCardWords.stop }
 
     public static var attachTitle: String { Localized.text("Add a reference") }
 

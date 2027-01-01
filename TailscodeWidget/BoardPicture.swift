@@ -1,5 +1,7 @@
 import SwiftUI
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 
 /// A board's rows, all of them drawn in one picture.
 ///

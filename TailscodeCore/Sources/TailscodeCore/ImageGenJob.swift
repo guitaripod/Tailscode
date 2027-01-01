@@ -341,7 +341,7 @@ public enum ImageGenJobWords {
             : Localized.text("%@ pictures on the way", "\(count)")
     }
 
-    public static var stopAll: String { Localized.text("Stop all") }
+    public static var stopAll: String { StudioCardWords.stopAll }
 
     public static var watch: String { Localized.text("Watch it paint") }
 }

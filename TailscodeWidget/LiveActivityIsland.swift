@@ -1,5 +1,7 @@
 import SwiftUI
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 import WidgetKit
 
 /// The card wherever the system shows the Lock Screen presentation: the Lock Screen and StandBy in

@@ -1,6 +1,8 @@
 import ActivityKit
 import SwiftUI
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 import WidgetKit
 
 private func board(_ context: ActivityViewContext<BoardActivityAttributes>) -> BoardModel {

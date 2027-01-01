@@ -142,11 +142,11 @@ struct DownloadShelfTests {
         ("../../etc/passwd", "passwd"), ("/r/film.mp4", "film.mp4"), (".hidden", "_hidden"), ("..", "_."), ("", "file"),
         ("a:b\nc.txt", "a_b_c.txt"), ("kuva ä.png", "kuva ä.png"),
     ])
-    func safe(_ given: String, _ expected: String) { #expect(DownloadShelf.safeName(given) == expected) }
+    func safe(_ given: String, _ expected: String) { #expect(DownloadRecord.safeName(given) == expected) }
 
     @Test("a very long name keeps its ending")
     func longNames() {
-        let name = DownloadShelf.safeName(String(repeating: "ä", count: 400) + ".mp4")
+        let name = DownloadRecord.safeName(String(repeating: "ä", count: 400) + ".mp4")
         #expect(name.utf8.count <= 200)
         #expect(name.hasSuffix(".mp4"))
     }

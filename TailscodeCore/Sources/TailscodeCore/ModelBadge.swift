@@ -40,13 +40,13 @@ public enum ModelBadge {
 
     /// The agent a session's model is reached through, as the session itself names it: what a
     /// badge falls back on while the catalog that would say so has not been read.
-    private static func hostName(of session: AgentSession) -> String? {
+    static func hostName(of session: AgentSession) -> String? {
         guard let agent = session.agentID, !agent.isEmpty, agent == session.modelProviderID else { return nil }
         return session.agentName
     }
 
     /// The agent that hosts every model reached through `providerID`, as the catalog names it.
-    private static func hostName(of providerID: String?, in catalog: [ModelInfo]) -> String? {
+    static func hostName(of providerID: String?, in catalog: [ModelInfo]) -> String? {
         guard let providerID, !providerID.isEmpty else { return nil }
         return catalog.first { $0.providerID == providerID && $0.agentName != nil }?.agentName
     }
@@ -130,50 +130,12 @@ public enum ModelBadge {
     /// distinguishing tail, reads better than a truncated display name.
     public static let catalogNameLimit = 20
 
-    /// Whether the model runs on the server's own machine rather than through a hosted door, read
-    /// from the door when the caller has it and from the id's own `provider/` prefix when it does
-    /// not. `ollama/qwen3:14b` is free and local; `ollama-cloud/qwen3:14b` is the same model
-    /// metered, and the two must not read alike.
-    public static func runsLocally(_ id: String, providerID: String?) -> Bool {
-        let door = providerID.flatMap { $0.isEmpty ? nil : $0 } ?? ProviderIdentity.provider(ofModel: id)
-        return door.map(ProviderIdentity.isLocal) ?? false
-    }
-
-    /// The one-word mark a view adds beside a model that runs locally, or nil for a hosted one.
-    public static func localMark(_ id: String, providerID: String?) -> String? {
-        runsLocally(id, providerID: providerID) ? Localized.text("local") : nil
-    }
-
     /// The badge as parts rather than a sentence, for a surface that colours the model by its
     /// family and the effort by its heat instead of folding both into one dim line.
     public static func chip(for session: AgentSession, catalog: [ModelInfo]) -> ModelChip? {
         chip(
             model: session.model, effort: session.reasoningEffort,
             providerID: session.modelProviderID, catalog: catalog, agent: hostName(of: session))
-    }
-
-    /// The chip for a listed conversation, read in the order the composer's own pill reads: the
-    /// pick this device recorded for the chat wins over the server's session record, because the
-    /// record lags a pick until the next turn lands — and a row must never name a different model
-    /// than the composer open above it. Each fact falls back independently, so an effort picked
-    /// without a model still colours the record's own model name. This is also the only reader
-    /// that can say ultracode: the server maps the tier to xhigh in its store, so the word
-    /// survives only in the device's own pick.
-    public static func chip(for entry: SessionEntry) -> ModelChip? {
-        let key = "\(entry.profileID)/\(entry.session.id)"
-        let pick = pick(for: entry)
-        return chip(
-            model: pick.model,
-            effort: EffortPreferenceStore.effort(forKey: key) ?? entry.session.reasoningEffort,
-            providerID: pick.providerID, catalog: ModelCatalogStore.cached(entry.profileID),
-            agent: pick.providerID == entry.session.modelProviderID ? hostName(of: entry.session) : nil)
-    }
-
-    /// The model a listed conversation runs and the door it comes through, the pick this device
-    /// recorded winning over the server's record, each fact on its own.
-    static func pick(for entry: SessionEntry) -> (model: String?, providerID: String?) {
-        let pick = ModelPreferenceStore.model(forKey: "\(entry.profileID)/\(entry.session.id)")
-        return (pick?.modelID ?? entry.session.model, pick?.providerID ?? entry.session.modelProviderID)
     }
 
     /// The chip with the door the model runs through, which is what decides whether a model
@@ -336,7 +298,7 @@ public enum ModelBadge {
     /// tag, `latest`, a `-GGUF` or `-AWQ` tail — and a size tag joined by a hyphen so it reads as
     /// one name. Never empty: an id that is nothing but packaging keeps its own last segment.
     static func identityName(_ trimmed: String) -> String {
-        guard trimmed != DeviceChat.modelID else { return DeviceChatWords.model }
+        guard trimmed != DeviceModel.id else { return DeviceModel.name }
         let segment = ModelNeedles.lastSegment(trimmed)
         let pieces = segment.split(separator: ":").map(String.init)
         guard let base = pieces.first else { return trimmed }

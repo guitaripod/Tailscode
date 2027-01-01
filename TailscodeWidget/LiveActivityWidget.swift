@@ -1,6 +1,8 @@
 import ActivityKit
 import SwiftUI
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 import WidgetKit
 
 private func sessionURL(_ context: ActivityViewContext<ChatActivityAttributes>) -> URL? {

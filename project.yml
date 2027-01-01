@@ -409,6 +409,81 @@ targets:
       - path: Tailscode/Usage/LiveQuotaFetcher.swift
       - path: Tailscode/Connection/SharedConnectionStore.swift
       - path: Tailscode/Logging/TailscodeLogging.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Activity.swift
+      - path: TailscodeCore/Sources/TailscodeCore/AgentBeat.swift
+      - path: TailscodeCore/Sources/TailscodeCore/AgentLine.swift
+      - path: TailscodeCore/Sources/TailscodeCore/AgentPlain.swift
+      - path: TailscodeCore/Sources/TailscodeCore/AgentPlainShell.swift
+      - path: TailscodeCore/Sources/TailscodeCore/AgentWallBrief.swift
+      - path: TailscodeCore/Sources/TailscodeCore/AgentWallState.swift
+      - path: TailscodeCore/Sources/TailscodeCore/AlertFace.swift
+      - path: TailscodeCore/Sources/TailscodeCore/AnswerlessTurn.swift
+      - path: TailscodeCore/Sources/TailscodeCore/BrandMark.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ContextWindow.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Contrast.swift
+      - path: TailscodeCore/Sources/TailscodeCore/DemoMode.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Elapsed.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ForgeEntryPoint.swift
+      - path: TailscodeCore/Sources/TailscodeCore/FormatterShelf.swift
+      - path: TailscodeCore/Sources/TailscodeCore/HeldFlag.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Hourglass.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ImageGenEntryPoint.swift
+      - path: TailscodeCore/Sources/TailscodeCore/LiveActivity.swift
+      - path: TailscodeCore/Sources/TailscodeCore/LiveActivityBoard.swift
+      - path: TailscodeCore/Sources/TailscodeCore/LiveActivityBrief.swift
+      - path: TailscodeCore/Sources/TailscodeCore/LiveActivityLook.swift
+      - path: TailscodeCore/Sources/TailscodeCore/LiveActivityTelling.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Localized.swift
+      - path: TailscodeCore/Sources/TailscodeCore/MediaKind.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ModelBadge.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ModelNaming.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ModelNeedles.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ModelTint.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Money.swift
+      - path: TailscodeCore/Sources/TailscodeCore/PeerCallWords.swift
+      - path: TailscodeCore/Sources/TailscodeCore/PeerSeat.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Presence.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ProviderBrand.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaBinding.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaBoard.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaGlance.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaKeeping.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaPace.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaReset.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaRollup.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaSurface.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaTrail.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaUnit.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaUnitLoan.swift
+      - path: TailscodeCore/Sources/TailscodeCore/QuotaWorth.swift
+      - path: TailscodeCore/Sources/TailscodeCore/RangeReading.swift
+      - path: TailscodeCore/Sources/TailscodeCore/SceneryGround.swift
+      - path: TailscodeCore/Sources/TailscodeCore/SceneryHorizon.swift
+      - path: TailscodeCore/Sources/TailscodeCore/SceneryRaster.swift
+      - path: TailscodeCore/Sources/TailscodeCore/SessionTitle.swift
+      - path: TailscodeCore/Sources/TailscodeCore/StoreNotice.swift
+      - path: TailscodeCore/Sources/TailscodeCore/String+Ellipsized.swift
+      - path: TailscodeCore/Sources/TailscodeCore/StudioCard.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ThemeCloudNine.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ThemeFarReach.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ThemeScenery.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ThemeSelection.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Themes.swift
+      - path: TailscodeCore/Sources/TailscodeCore/TokenCount.swift
+      - path: TailscodeCore/Sources/TailscodeCore/ToolKindMemo.swift
+      - path: TailscodeCore/Sources/TailscodeCore/TurnOutcome.swift
+      - path: TailscodeCore/Sources/TailscodeCore/TurnScan.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Ultracode.swift
+      - path: TailscodeCore/Sources/TailscodeCore/UsageSpectrum.swift
+      - path: TailscodeCore/Sources/TailscodeCore/WallPalette.swift
+      - path: TailscodeCore/Sources/TailscodeCore/WidgetGlance.swift
+      - path: TailscodeCore/Sources/TailscodeCore/DeviceChat/DeviceModel.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Downloads/DownloadCard.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Downloads/DownloadRecord.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Downloads/DownloadWords.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGistWords.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphGeometry.swift
+      - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphWire.swift
     info:
       path: TailscodeWidget/Info.plist
       properties:
@@ -425,8 +500,6 @@ targets:
         product: CodingAgentKit
       - package: CodingAgentKit
         product: CodingAgentKitApple
-      - package: TailscodeCore
-        product: TailscodeCore
       - package: MidgarKit
         product: MidgarCore
       - sdk: SwiftUI.framework
@@ -435,6 +508,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.guitaripod.tailscode.widget
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) CORE_BY_PATH"
         MARKETING_VERSION: "2.3"
         CURRENT_PROJECT_VERSION: "225"
         SKIP_INSTALL: YES
@@ -494,7 +568,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.guitaripod.tailscode.nse
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) NOTICE_EXTENSION"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) CORE_BY_PATH"
         MARKETING_VERSION: "2.3"
         CURRENT_PROJECT_VERSION: "225"
         SKIP_INSTALL: YES
@@ -609,7 +683,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.guitaripod.tailscode.notificationui
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) NOTICE_EXTENSION"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) CORE_BY_PATH"
         MARKETING_VERSION: "2.3"
         CURRENT_PROJECT_VERSION: "225"
         SKIP_INSTALL: YES

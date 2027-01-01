@@ -108,13 +108,7 @@ public struct AgentAskCard: Sendable, Equatable, Identifiable {
 
 /// A turn that ended in the last hour.
 public struct AgentFinish: Sendable, Equatable, Identifiable {
-    public enum Outcome: Sendable, Equatable {
-        case done
-        case failed
-        case stopped
-        /// Ended while nobody here was watching, so how is not known.
-        case unknown
-    }
+    public typealias Outcome = TurnOutcome
 
     public let id: String
     public let profileID: String
@@ -468,29 +462,10 @@ public struct AgentBoard: Sendable, Equatable {
 }
 
 extension AgentFinish {
-    /// How a turn is remembered in a line: how long, how much, what it touched — or what went wrong.
+    /// How a turn is remembered in a line (``TurnOutcome/line(duration:tools:files:failure:)``).
     public static func line(
         outcome: Outcome, duration: TimeInterval?, tools: Int, files: Int, failure: String? = nil
     ) -> String {
-        switch outcome {
-        case .failed:
-            if let failure, !failure.isEmpty { return Localized.text("Failed: %@", failure) }
-            return Localized.text("Something went wrong")
-        case .stopped:
-            return Localized.text("Stopped")
-        case .unknown:
-            return Localized.text("Finished")
-        case .done:
-            var parts = [Localized.text("Done")]
-            if let duration, duration >= 1 { parts[0] = Localized.text("Done in %@", Elapsed.running(duration)) }
-            if tools > 0 { parts.append(Localized.text("%lld tools", tools)) }
-            if files > 0 {
-                parts.append(
-                    files == 1
-                        ? Localized.text("edited 1 file") : Localized.text("edited %lld files", files))
-            }
-            return parts.joined(separator: " · ")
-        }
+        outcome.line(duration: duration, tools: tools, files: files, failure: failure)
     }
-
 }

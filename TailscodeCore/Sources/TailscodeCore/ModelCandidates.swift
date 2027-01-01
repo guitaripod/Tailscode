@@ -89,29 +89,6 @@ public struct ModelFamily: Sendable, Hashable, Comparable {
         let title = ModelNeedles.houses[rank].title
         return ModelFamily(key: title.lowercased(), title: title, rank: rank)
     }
-
-    /// A name breaks into the words a family is named by: letters and digits part company, so
-    /// "GPT-5.6" and "deepseek-v4" both yield the bare word the table looks for.
-    static func tokens(_ raw: String) -> [String] {
-        var words: [String] = []
-        var current = ""
-        var lastWasDigit = false
-        for character in raw.lowercased() {
-            guard character.isLetter || character.isNumber else {
-                if !current.isEmpty { words.append(current) }
-                current = ""
-                continue
-            }
-            if character.isNumber != lastWasDigit, !current.isEmpty {
-                words.append(current)
-                current = ""
-            }
-            lastWasDigit = character.isNumber
-            current.append(character)
-        }
-        if !current.isEmpty { words.append(current) }
-        return words
-    }
 }
 
 /// One provider's willingness to run a model: the same model reached through a different door.
@@ -424,4 +401,3 @@ public enum ChatEngine: Sendable, Hashable {
         return admits(listed)
     }
 }
-

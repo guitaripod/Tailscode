@@ -598,15 +598,8 @@ public struct StatusFacts: Sendable {
         return shared >= 24 ? shared : 0
     }
 
-    /// Counts read in the largest unit that still says something: a conversation that has read a
-    /// hundred million cache tokens must not report "104857.6k", which is a number nobody can see
-    /// the size of.
-    public static func tokens(_ count: Int) -> String {
-        if count >= 1_000_000_000 { return String(format: "%.1fB", Double(count) / 1_000_000_000) }
-        if count >= 1_000_000 { return String(format: "%.1fM", Double(count) / 1_000_000) }
-        if count >= 1000 { return String(format: "%.1fk", Double(count) / 1000) }
-        return "\(count)"
-    }
+    /// A count as words (``TokenCount/words(_:)``).
+    public static func tokens(_ count: Int) -> String { TokenCount.words(count) }
 
     /// A slice's share of the whole, honest about smallness: a rounding that reads 0% beside a
     /// nonzero count is a lie the reader can see, so anything under half a point reads "<1%".

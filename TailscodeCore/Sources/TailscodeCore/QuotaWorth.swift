@@ -304,7 +304,7 @@ public enum QuotaWorthStore {
         func read<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
             defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode(type, from: $0) }
         }
-        MarkLookStore.lend(unit: read(QuotaUnit.self, unitKey) ?? .standard)
+        QuotaUnitLoan.lend(read(QuotaUnit.self, unitKey) ?? .standard)
         let book = read(QuotaWorthBook.self, key) ?? QuotaWorthBook()
         lock.withLock { held = Held(book: book) }
     }

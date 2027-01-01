@@ -148,3 +148,10 @@ extension BrandMark {
     /// The ones with no face at all, who say what they do with the light in them.
     static let faceless: Set<BrandMark> = [.fernCrane, .fernDragon, .fernHare, .fernKoi, .fernOwl, .fernWolf, .indigoCrane, .indigoDragon, .indigoHare, .indigoKoi, .indigoOwl, .indigoWolf, .roseCrane, .roseDragon, .roseHare, .roseKoi, .roseOwl, .roseWolf, .snowCrane, .snowDragon, .snowHare, .snowKoi, .snowOwl, .snowWolf, .starBlackBishop, .starBlackKing, .starBlackKnight, .starBlackPawn, .starBlackQueen, .starBlackRook, .starGreenBishop, .starGreenKing, .starGreenKnight, .starGreenPawn, .starGreenQueen, .starGreenRook, .starRedBishop, .starRedKing, .starRedKnight, .starRedPawn, .starRedQueen, .starRedRook, .starWhiteBishop, .starWhiteKing, .starWhiteKnight, .starWhitePawn, .starWhiteQueen, .starWhiteRook]
 }
+
+extension BrandMark {
+    /// The character's shape. Empty only for one the outlines file has lost, which a test refuses.
+    public var outline: BrandOutline { Self.outlines[self] ?? BrandOutline(steps: []) }
+
+    private static let outlines: [BrandMark: BrandOutline] = drawn.mapValues(BrandOutline.init(drawn:))
+}

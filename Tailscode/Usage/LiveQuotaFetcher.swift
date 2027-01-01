@@ -1,7 +1,9 @@
 import CodingAgentKit
 import CodingAgentKitApple
 import Foundation
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 
 /// Fetches live provider quotas (Claude, Grok) straight from every saved Claude Code
 /// bridge and folds them into the account's own numbers — a limit belongs to the account, not

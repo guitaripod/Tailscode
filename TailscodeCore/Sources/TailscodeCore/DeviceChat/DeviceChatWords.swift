@@ -8,7 +8,7 @@ public enum DeviceChatWords {
     public static var device: String { place.withLock { $0.name } ?? Localized.text("this device") }
 
     /// What the model is called wherever a chat names the one it runs on.
-    public static var model: String { Localized.text("On-device model") }
+    public static var model: String { DeviceModel.name }
 
     private static let place = Mutex<(name: String?, stopsBehind: Bool)>((nil, false))
 

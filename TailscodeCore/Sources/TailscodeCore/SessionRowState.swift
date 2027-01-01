@@ -185,7 +185,7 @@ public enum SessionPresence: Sendable, Equatable {
 
     /// A step the desktops name by the tool alone, with an MCP tool's wire name read as words.
     private static func readable(_ step: String) -> String {
-        PeerReading.tool(named: step) ?? (step.hasPrefix("mcp__") ? AgentPlain.humanName(step) : step)
+        PeerCallWords.tool(named: step) ?? (step.hasPrefix("mcp__") ? AgentPlain.humanName(step) : step)
     }
 }
 

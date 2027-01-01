@@ -1,6 +1,8 @@
 import ActivityKit
 import Foundation
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 
 /// The board: one Live Activity for every chat of a server, its rows each chat's own card state
 /// (`LiveActivityBoard`). The app writes it while it runs and tailscode-server pushes it while the

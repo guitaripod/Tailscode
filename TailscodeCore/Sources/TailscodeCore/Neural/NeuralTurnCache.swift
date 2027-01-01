@@ -595,9 +595,4 @@ public final class NeuralTurnCache: @unchecked Sendable {
 }
 
 extension ChatMessage {
-    /// Whether this note is Claude Code's harness reporting background work back, which wakes the
-    /// agent again: tailscode-server sends the harness's line as a note in place of the prompt it
-    /// was. opencode writes the same note inside the turn that is still running, so there it is
-    /// that turn's work and wakes nothing.
-    public var opensHarnessTurn: Bool { agentType != .openCode && reportsWorkBack }
 }

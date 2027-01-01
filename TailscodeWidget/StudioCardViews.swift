@@ -1,6 +1,8 @@
 import AppIntents
 import SwiftUI
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 import UIKit
 import WidgetKit
 
@@ -290,7 +292,7 @@ struct StudioCardStop: View {
     var body: some View {
         Button(intent: StopStudioIntent()) {
             Label(
-                model.card.more > 0 ? ImageGenJobWords.stopAll : ImageGenWords.stopTitle,
+                model.card.more > 0 ? StudioCardWords.stopAll : StudioCardWords.stop,
                 systemImage: "stop.fill"
             )
             .font(.caption.weight(.semibold))

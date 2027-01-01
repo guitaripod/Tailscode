@@ -101,7 +101,7 @@ public struct ContextFill: Sendable, Equatable {
     /// What the band wears: the share first because it is the fact you act on, the count after it
     /// because it is the fact you compare. A count with no window is only a count.
     public var badge: String {
-        let count = (isEstimate ? "~" : "") + StatusFacts.tokens(used)
+        let count = (isEstimate ? "~" : "") + TokenCount.words(used)
         guard let percent else { return count }
         return "\(percent)% · \(count)"
     }
@@ -110,8 +110,8 @@ public struct ContextFill: Sendable, Equatable {
 
     /// The hero line of the panel: what is in the window against what it holds.
     public var headline: String {
-        guard let window else { return Localized.text("%@ tokens", StatusFacts.tokens(used)) }
-        return Localized.text("%@ of %@", StatusFacts.tokens(used), StatusFacts.tokens(window))
+        guard let window else { return Localized.text("%@ tokens", TokenCount.words(used)) }
+        return Localized.text("%@ of %@", TokenCount.words(used), TokenCount.words(window))
     }
 
     /// One sentence for a reader in a hurry: the share, whose window, and what is left.
@@ -121,20 +121,20 @@ public struct ContextFill: Sendable, Equatable {
             if let name {
                 return Localized.text(
                     "%@ tokens are in the conversation. How much %@ can hold is not reported, so there is no share to state.",
-                    StatusFacts.tokens(used), name)
+                    TokenCount.words(used), name)
             }
             return Localized.text(
                 "%@ tokens are in the conversation. This model's window is not reported, so there is no share to state.",
-                StatusFacts.tokens(used))
+                TokenCount.words(used))
         }
-        let whose = name.map { Localized.text("%@'s %@ window", $0, StatusFacts.tokens(window)) }
-            ?? Localized.text("the %@ window", StatusFacts.tokens(window))
+        let whose = name.map { Localized.text("%@'s %@ window", $0, TokenCount.words(window)) }
+            ?? Localized.text("the %@ window", TokenCount.words(window))
         if remaining == 0 {
             return Localized.text("%@ is full. The next request has to compact first.", whose.capitalizedFirst)
         }
         return Localized.text(
             "%d%% of %@ is in use, with room for about %@ more.", percent, whose,
-            StatusFacts.tokens(remaining))
+            TokenCount.words(remaining))
     }
 
     /// What to do about it, when there is something to do. Nil while the room is comfortable.
@@ -165,9 +165,9 @@ public struct ContextFill: Sendable, Equatable {
 
     /// The facts under the hero, in the order a person asks them.
     public var facts: [(label: String, value: String)] {
-        var rows: [(String, String)] = [(Localized.text("in use"), StatusFacts.tokens(used))]
-        if let window { rows.append((Localized.text("window"), StatusFacts.tokens(window))) }
-        if let remaining { rows.append((Localized.text("free"), StatusFacts.tokens(remaining))) }
+        var rows: [(String, String)] = [(Localized.text("in use"), TokenCount.words(used))]
+        if let window { rows.append((Localized.text("window"), TokenCount.words(window))) }
+        if let remaining { rows.append((Localized.text("free"), TokenCount.words(remaining))) }
         if let model { rows.append((Localized.text("model"), ModelBadge.shortName(model))) }
         return rows
     }
@@ -195,52 +195,6 @@ public struct ContextFill: Sendable, Equatable {
         return bands.filter { $0.2 > 0 }.map {
             Slice(id: $0.0, label: $0.1, tokens: $0.2, share: Double($0.2) / whole)
         }
-    }
-
-    /// The fill of a conversation as it stands, from the transcript and what is known of the model.
-    ///
-    /// - Parameters:
-    ///   - messages: the transcript, oldest first.
-    ///   - sessionModel: what the session record says it runs, for a chat with no answer in it yet.
-    ///   - sessionProvider: the provider that session runs through, so a model id two providers
-    ///     share is measured against the right one's window.
-    ///   - catalog: the server's model catalog, whose stated limits outrank anything known by name.
-    public static func read(
-        messages: [ChatMessage], sessionModel: String? = nil, sessionProvider: String? = nil,
-        catalog: [ModelInfo] = []
-    ) -> ContextFill? {
-        let author = messages.last(where: { $0.isOwnAnswer && $0.modelID != nil })
-        let model = author?.modelID ?? sessionModel
-        let provider = author == nil ? sessionProvider : author?.providerID
-        var used: Int?
-        var basis = Basis.estimated
-        var tiers: MessageUsage?
-        scan: for message in messages.reversed() {
-            for part in message.parts.reversed() {
-                if case .compaction(let compaction) = part.kind {
-                    if let after = compaction.tokensAfter {
-                        used = after
-                        basis = .compacted
-                    } else {
-                        used = StatusFacts.estimateContextTokens([message])
-                    }
-                    break scan
-                }
-            }
-            if message.isOwnAnswer, let context = message.context, !context.isEmpty {
-                used = context.total
-                tiers = context
-                basis = .reported
-                break
-            }
-        }
-        if used == nil { used = StatusFacts.estimateContextTokens(messages) }
-        guard let used else { return nil }
-        let window = ContextWindow.resolve(
-            model: model, providerID: provider, catalog: catalog, observed: used)
-        return ContextFill(
-            used: used, window: window, model: model, basis: basis, tiers: tiers,
-            providerID: window == nil ? nil : provider)
     }
 }
 

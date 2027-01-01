@@ -3,7 +3,7 @@ import UIKit
 import UserNotifications
 import UserNotificationsUI
 
-#if !NOTICE_EXTENSION
+#if !CORE_BY_PATH
     import TailscodeCore
 #endif
 

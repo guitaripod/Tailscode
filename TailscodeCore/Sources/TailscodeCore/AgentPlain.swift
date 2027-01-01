@@ -35,29 +35,6 @@ public enum AgentPlain {
         return PlainLine(Localized.text("%@, failed", line.text), rewritable: line.rewritable)
     }
 
-    /// What an agent is doing right now, as `AgentLine.doing` says it but plainly.
-    public static func doing(in state: ConversationState) -> PlainLine? {
-        let calls = LiveActivityReading.turnCalls(in: state)
-        switch ActivityKind.inFlight(in: state) {
-        case .needsApproval?, .needsAnswer?:
-            return PlainLine(Localized.text("Waiting for you"))
-        case .compacting?:
-            return PlainLine(Localized.text("Tidying up the conversation to free room"))
-        case .retrying?:
-            return PlainLine(Localized.text("The AI service is busy, trying again"))
-        case .writing?:
-            return PlainLine(Localized.text("Writing the answer"))
-        case .thinking?:
-            return PlainLine(Localized.text("Thinking"))
-        case .usingTool?:
-            guard let call = calls.last(where: { AgentLine.outcome(of: $0) == .running }) ?? calls.last
-            else { return PlainLine(Localized.text("Working")) }
-            return words(for: call)
-        default:
-            return nil
-        }
-    }
-
     /// A shell command in plain words; `.running` for one that is out, `.done` for one that came back.
     public static func command(_ raw: String, tense: Tense) -> PlainLine {
         let reading = ShellReading(raw)
@@ -82,7 +59,7 @@ public enum AgentPlain {
         case "task", "agent": return Localized.text("Handing work to a helper")
         case "todowrite", "todoread", "todo": return Localized.text("Updating its to-do list")
         case "skill": return Localized.text("Following a playbook")
-        default: return PeerReading.tool(named: name)
+        default: return PeerCallWords.tool(named: name)
         }
     }
 
@@ -152,7 +129,7 @@ public enum AgentPlain {
 
     /// A tool no rule names: said by its own name, and offered to a model.
     private static func unnamed(_ call: ToolCall, _ tense: Tense) -> PlainLine {
-        if let reading = PeerReading.reading(call) { return PlainLine(reading) }
+        if let reading = PeerCallWords.reading(call) { return PlainLine(reading) }
         if let known = tool(named: call.name) { return PlainLine(known) }
         let name = humanName(call.name)
         return PlainLine(

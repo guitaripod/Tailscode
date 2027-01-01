@@ -71,25 +71,3 @@ public struct AlertFace: Sendable, Equatable {
         symbol: "gauge.with.dots.needle.67percent", glyph: "◔", tone: .attention, category: .usage,
         themedIcon: "dialog-information-symbolic")
 }
-
-extension ActivityAlert.Reason {
-    public var face: AlertFace {
-        switch self {
-        case .turnEnded: return .turnEnded
-        case .turnFailed: return .turnFailed
-        case .needsApproval: return .needsApproval
-        case .needsAnswer: return .needsAnswer
-        }
-    }
-}
-
-extension MissedActivity.Reason {
-    public var face: AlertFace {
-        switch self {
-        case .turnEnded: return .turnEnded
-        case .turnFailed: return .turnFailed
-        case .needsApproval: return .needsApproval
-        case .needsAnswer: return .needsAnswer
-        }
-    }
-}

@@ -299,10 +299,10 @@ private func chat(_ title: String) -> PeerCandidate { chats.first { $0.title == 
                 id: "c", name: "mcp__tailscode__" + name, status: output == nil ? .running : .completed,
                 input: .object(["chat": .string("@pixie-film")]), output: output)
         }
-        #expect(PeerReading.reading(call("chat_read", output: nil)) == "Reading “pixie film”")
-        #expect(PeerReading.reading(call("chat_read", output: "The chat \"Pixie film\" on arch, run by Opus.")) == "Read “Pixie film”")
-        #expect(PeerReading.reading(call("chat_ask", output: "pixie-film#1: \"Pixie film\" has your question.")) == "Asked “Pixie film”")
-        #expect(PeerReading.reading(call("peer_wait", output: nil)) == nil)
+        #expect(PeerCallWords.reading(call("chat_read", output: nil)) == "Reading “pixie film”")
+        #expect(PeerCallWords.reading(call("chat_read", output: "The chat \"Pixie film\" on arch, run by Opus.")) == "Read “Pixie film”")
+        #expect(PeerCallWords.reading(call("chat_ask", output: "pixie-film#1: \"Pixie film\" has your question.")) == "Asked “Pixie film”")
+        #expect(PeerCallWords.reading(call("peer_wait", output: nil)) == nil)
         #expect(AgentPlain.humanName("chat_read") == "chat read")
     }
 

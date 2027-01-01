@@ -1,7 +1,9 @@
 import ActivityKit
 import AppIntents
 import Foundation
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 
 /// The Live Activity of the downloads: one card for all that are on their way, from leaving the app
 /// until the last of them is here.

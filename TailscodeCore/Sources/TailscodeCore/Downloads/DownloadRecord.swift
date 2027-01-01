@@ -94,7 +94,7 @@ public struct DownloadRecord: Codable, Sendable, Equatable, Identifiable {
         self.id = id
         self.profileID = profileID
         self.file = file
-        self.name = DownloadShelf.safeName(name)
+        self.name = Self.safeName(name)
         self.landing = landing
         self.form = form
         self.askedAt = askedAt
@@ -176,5 +176,21 @@ public struct DownloadPieces: Sendable, Equatable {
     public func missing(_ held: some Sequence<Int>) -> [Int] {
         let held = Set(held)
         return (0..<count).filter { !held.contains($0) }
+    }
+}
+
+extension DownloadRecord {
+    /// A name a server gave, as one a folder here can hold: no path, no leading dot, not too long.
+    public static func safeName(_ name: String) -> String {
+        let last = name.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? ""
+        let plain = String(last.map { $0 == ":" || $0.isNewline || $0 == "\0" ? "_" : $0 })
+            .trimmingCharacters(in: .whitespaces)
+        let shown = plain.hasPrefix(".") ? "_" + plain.dropFirst() : plain
+        guard !shown.isEmpty else { return "file" }
+        guard shown.utf8.count > 200 else { return shown }
+        let ext = String((shown as NSString).pathExtension.prefix(16))
+        var stem = (shown as NSString).deletingPathExtension
+        while stem.utf8.count > 180 { stem.removeLast() }
+        return ext.isEmpty ? stem : stem + "." + ext
     }
 }

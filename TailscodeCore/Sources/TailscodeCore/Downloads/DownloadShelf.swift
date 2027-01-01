@@ -32,7 +32,6 @@ public struct DownloadShelf: Sendable {
     private func whole(_ folder: String) -> URL { place(folder).appendingPathComponent("whole.part") }
     private func piece(_ folder: String, _ index: Int) -> URL { place(folder).appendingPathComponent("\(index).piece") }
 
-
     public func load() -> [DownloadRecord] {
         guard let data = try? Data(contentsOf: ledger) else { return [] }
         return (try? JSONDecoder().decode([Kept].self, from: data))?.compactMap(\.record) ?? []
@@ -48,7 +47,6 @@ public struct DownloadShelf: Sendable {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try JSONEncoder().encode(records).write(to: ledger, options: .atomic)
     }
-
 
     /// Takes a piece the system just handed over, which it deletes the moment this returns.
     ///
@@ -158,7 +156,6 @@ public struct DownloadShelf: Sendable {
             .filter { $0 != ledger.lastPathComponent }
     }
 
-
     /// Moves the whole file under its own name into the folder it goes to, beside whatever has that
     /// name already, and answers with the name it got.
     public func settle(_ record: DownloadRecord) throws -> URL {
@@ -192,21 +189,6 @@ public struct DownloadShelf: Sendable {
         }
         return first
     }
-
-    /// A name a server gave, as one a folder here can hold: no path, no leading dot, not too long.
-    public static func safeName(_ name: String) -> String {
-        let last = name.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? ""
-        let plain = String(last.map { $0 == ":" || $0.isNewline || $0 == "\0" ? "_" : $0 })
-            .trimmingCharacters(in: .whitespaces)
-        let shown = plain.hasPrefix(".") ? "_" + plain.dropFirst() : plain
-        guard !shown.isEmpty else { return "file" }
-        guard shown.utf8.count > 200 else { return shown }
-        let ext = String((shown as NSString).pathExtension.prefix(16))
-        var stem = (shown as NSString).deletingPathExtension
-        while stem.utf8.count > 180 { stem.removeLast() }
-        return ext.isEmpty ? stem : stem + "." + ext
-    }
-
 
     /// Lets go of what nobody is waiting for: the pieces of downloads that stopped long ago or that
     /// are too much together, folders no record knows, shared copies past their day, and the oldest

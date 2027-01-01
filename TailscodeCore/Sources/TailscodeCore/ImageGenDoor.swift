@@ -465,41 +465,6 @@ public enum ImageGenDoorCheck {
     }
 }
 
-/// How making a picture is reached, and what the control promises before it is pressed. The video
-/// forge's own entry point, said about the other thing that machine does — one title, one SF
-/// Symbol and one text glyph everywhere, so a menu row, a lane pill and a phone's button cannot
-/// disagree about what they open.
-public enum ImageGenEntryPoint {
-    public static var title: String { Localized.text("Image") }
-
-    /// The title on a menu row, where the ellipsis is the convention for "this opens something".
-    public static var menuTitle: String { Localized.text("Image…") }
-
-    public static var symbol: String { "photo.on.rectangle.angled" }
-
-    public static var glyph: String { "◼" }
-
-    /// What the control promises, which is a different promise before a renderer exists: one
-    /// opens a box you describe a picture in, the other opens the setup that makes that possible.
-    public static func tooltip(configured: Bool) -> String {
-        configured
-            ? Localized.text("Describe a picture and watch it be made")
-            : Localized.text("Set up the machine that makes pictures")
-    }
-
-    /// What the way in is called while its light is on, for a screen reader and a tooltip: how much
-    /// is on its way, or how what was on its way ended. Nil when there is nothing to add.
-    public static func spoken(_ light: ForgeLight, out: Int) -> String? {
-        switch light {
-        case .dark: return nil
-        case .landed: return Localized.text("Image: a picture is ready")
-        case .failed: return Localized.text("Image: the last render failed")
-        case .waking, .waiting, .rendering, .saving:
-            return Localized.text("Image: %@", ImageGenJobWords.out(out))
-        }
-    }
-}
-
 /// How the image surface is presented, which is the same argument the forge already settled.
 ///
 /// Making a picture is a task you start, watch and collect. It is not a place you work, so it does

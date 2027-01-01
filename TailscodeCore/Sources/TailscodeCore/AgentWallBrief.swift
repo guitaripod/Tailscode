@@ -25,14 +25,6 @@ public struct WallBrief: Sendable, Equatable {
 
     public var isEmpty: Bool { facts == nil && plan == nil && said == nil && files.isEmpty }
 
-    /// The brief of a watched session, from what its conversation says.
-    public static func read(_ facts: AgentFacts) -> WallBrief {
-        WallBrief(
-            facts: line(tools: facts.toolCount, files: facts.edits),
-            plan: facts.plan.flatMap(WallPlan.init(board:)), said: facts.said,
-            files: facts.edits)
-    }
-
     /// "38 tools · 4 files +120 −35", or nil when the work has nothing to count yet.
     static func line(tools: Int, files: [WallFile]) -> String? {
         var parts: [String] = []
@@ -62,17 +54,6 @@ public struct WallPlan: Sendable, Equatable {
         self.total = total
         self.current = current
         self.next = next
-    }
-
-    /// Nil for a board with nothing on it, or one that is finished: a plan worth showing is one
-    /// still being worked through.
-    public init?(board: TaskBoard) {
-        guard !board.isEmpty, board.doneCount < board.items.count else { return nil }
-        done = board.doneCount
-        total = board.items.count
-        let current = board.current
-        self.current = current.map { $0.activeForm ?? $0.subject }
-        next = board.items.filter { $0.status == .pending && $0.id != current?.id }.map(\.subject)
     }
 
     /// "Plan · 4 of 7".

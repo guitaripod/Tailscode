@@ -379,8 +379,6 @@ public enum MarkLookStore {
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var memo: (ledger: MarkLookLedger, looks: MarkLooks, unit: QuotaUnit)?
-    /// The unit a widget was handed by its app, whose own settings it cannot read.
-    nonisolated(unsafe) private static var lent: QuotaUnit?
     nonisolated(unsafe) private static var posed: MarkLooks?
     /// What the demo world wears, or nil in the real one; read once for every coming and going of the demo.
     nonisolated(unsafe) private static var demo: MarkLooks??
@@ -448,7 +446,7 @@ public enum MarkLookStore {
     }
 
     /// What the person counts limits and costs in.
-    static var unit: QuotaUnit { lock.withLock { lent ?? heldLocked().unit } }
+    static var unit: QuotaUnit { lock.withLock { heldLocked().unit } }
 
     static func choose(unit: QuotaUnit) {
         let isNew = lock.withLock { () -> Bool in
@@ -462,8 +460,6 @@ public enum MarkLookStore {
         StoreNotice.post(MoneySetting.didChange)
         MarkLookSync.shared.schedule()
     }
-
-    static func lend(unit: QuotaUnit?) { lock.withLock { lent = unit } }
 
     /// Folds in what a server holds. Returns whether it knew something this device did not.
     @discardableResult

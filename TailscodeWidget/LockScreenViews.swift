@@ -1,5 +1,7 @@
 import SwiftUI
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 import WidgetKit
 
 /// What every Lock Screen accessory leads with: the window that decides the next send, and the next

@@ -1,6 +1,8 @@
 import ActivityKit
 import Foundation
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 
 struct ChatActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable, Sendable {

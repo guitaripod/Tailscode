@@ -1,5 +1,7 @@
 import SwiftUI
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 
 /// The Colosseum's colours for a card: the theme the app is wearing, read from the shared
 /// container because an extension cannot see the app's own defaults, always on its dark side —

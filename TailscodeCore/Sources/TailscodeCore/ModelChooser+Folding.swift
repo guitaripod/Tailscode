@@ -162,7 +162,7 @@ extension ModelChooser {
         }
         let names = entries.map(ModelGate.bareName)
         func score(_ name: String) -> (Int, Int, Int, Int) {
-            let dated = spokenTokens(name).count < ModelFamily.tokens(name).count
+            let dated = spokenTokens(name).count < ModelNeedles.tokens(name).count
             let served = spokenTokens(name).count - modelTokens(name).count
             let spelled = name.contains(" ") || name.contains(where: \.isUppercase)
             return (dated ? 0 : 1, -served, spelled ? 1 : 0, name.count)
@@ -212,9 +212,9 @@ extension ModelChooser {
     private static func identity(_ model: ModelInfo) -> String {
         if model.agentName != nil { return agentScope(model) + agentTokens(model).joined() }
         let scope = ProviderIdentity.isLocal(model.providerID) ? "local:" : "hosted:"
-        let name = ModelFamily.tokens(model.name).joined()
+        let name = ModelNeedles.tokens(model.name).joined()
         guard name.isEmpty else { return scope + name }
-        return scope + ModelFamily.tokens(bareID(model.id)).joined()
+        return scope + ModelNeedles.tokens(bareID(model.id)).joined()
     }
 
     /// The agent and the side of the wire an agent's model is on: two models are never one across
@@ -290,7 +290,7 @@ extension ModelChooser {
     }
 
     /// Whether the words a longer name adds are a model's size and nothing else: `550B`, `24B`,
-    /// the active share `A55B`, as ``ModelFamily/tokens(_:)`` splits them (a number apart from the
+    /// the active share `A55B`, as ``ModelNeedles/tokens(_:)`` splits them (a number apart from the
     /// letters around it). One number to a size, so a version before a size (`3 675B`) is not one.
     private static func isSize(_ words: ArraySlice<String>) -> Bool {
         var rest = words
@@ -311,7 +311,7 @@ extension ModelChooser {
     /// another. A plus is a word, so "Command A+" is not "Command A". A name that is nothing but
     /// such a stamp keeps it.
     static func spokenTokens(_ name: String) -> [String] {
-        let all = ModelFamily.tokens(name.replacingOccurrences(of: "+", with: " plus "))
+        let all = ModelNeedles.tokens(name.replacingOccurrences(of: "+", with: " plus "))
         let kept = all.filter { !($0.count >= 4 && $0.allSatisfy(\.isNumber)) }
         return kept.isEmpty ? all : kept
     }
@@ -340,7 +340,7 @@ extension ModelChooser {
     /// Whether an agent's model is a dated snapshot rather than the alias that follows the line.
     private static func isDated(_ model: ModelInfo) -> Bool {
         let id = ModelGate.bareID(model)
-        return spokenTokens(id).count < ModelFamily.tokens(id).count
+        return spokenTokens(id).count < ModelNeedles.tokens(id).count
     }
 
     /// The part of an id that names the model: gateways prefix their own vendor path, Ollama tags

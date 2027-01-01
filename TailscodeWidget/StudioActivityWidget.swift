@@ -1,6 +1,8 @@
 import ActivityKit
 import SwiftUI
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 import WidgetKit
 
 /// The Studio's Live Activity: the picture or the clip in hand, with how long it has been at it.

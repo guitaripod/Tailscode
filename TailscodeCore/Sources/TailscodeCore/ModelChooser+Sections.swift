@@ -353,9 +353,9 @@ extension ModelChooser {
     /// doors spends its second line naming them instead: each door's own id is one keystroke away
     /// under the row, and a line that tried to carry both is a line that carries neither.
     static func saysMoreThanTheName(_ id: String, name: String) -> Bool {
-        let spoken = ModelFamily.tokens(name).joined()
-        return ModelFamily.tokens(id).joined() != spoken
-            && ModelFamily.tokens(ModelNeedles.lastSegment(id)).joined() != spoken
+        let spoken = ModelNeedles.tokens(name).joined()
+        return ModelNeedles.tokens(id).joined() != spoken
+            && ModelNeedles.tokens(ModelNeedles.lastSegment(id)).joined() != spoken
     }
 }
 

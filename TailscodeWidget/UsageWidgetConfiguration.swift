@@ -1,6 +1,8 @@
 import AppIntents
 import Foundation
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 
 /// A provider the account actually meters, offered by name in the widget's own editor.
 ///

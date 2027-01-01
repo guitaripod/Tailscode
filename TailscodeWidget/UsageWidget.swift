@@ -1,7 +1,9 @@
 import AppIntents
 import MidgarCore
 import SwiftUI
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 import WidgetKit
 
 /// What one render of the Usage widget draws: the reading, already made, and the choices the person

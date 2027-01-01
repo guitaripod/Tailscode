@@ -1,6 +1,8 @@
 import CodingAgentKit
 import Foundation
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 import WidgetKit
 
 extension UsageWidgetStore {

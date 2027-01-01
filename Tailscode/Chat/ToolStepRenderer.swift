@@ -131,7 +131,7 @@ final class ToolStepRenderer {
         }
         attributed.append(
             NSAttributedString(
-                string: (PeerReading.reading(call) ?? call.name) + "  ",
+                string: (PeerCallWords.reading(call) ?? call.name) + "  ",
                 attributes: [.font: Theme.Ramp.font(.toolName)]))
         attributed.append(
             NSAttributedString(

@@ -1,7 +1,9 @@
 import ActivityKit
 import AppIntents
 import Foundation
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 
 /// The Studio's Live Activity: the picture or the clip in hand, from the press that asked for it until
 /// nothing is out. The app alone writes it; no server knows of it.

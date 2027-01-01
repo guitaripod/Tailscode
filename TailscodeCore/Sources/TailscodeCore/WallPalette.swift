@@ -136,15 +136,6 @@ public struct WallPalette: Sendable, Equatable {
         }
     }
 
-    public func ink(for worker: WorkerState) -> WallInk {
-        switch worker {
-        case .working: return working
-        case .quiet: return quiet
-        case .background(let stuck): return stuck ? needs : working
-        case .finished: return dim
-        }
-    }
-
     public func mood(_ mood: WallMood, hasFailure: Bool) -> WallInk {
         switch mood {
         case .calm: return text.mixed(with: dim, 0.35)

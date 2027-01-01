@@ -45,7 +45,7 @@ extension SelfTest {
         }
         tailscode_set_animations_enabled(1)
         let previousDemo = DemoMode.isActive
-        DemoMode.isActive = true
+        DemoMode.turn(true)
         let flag = ShimmerFlag()
         let host = MainWindow()
         host.agentsShimmer = flag.memory
@@ -62,7 +62,7 @@ extension SelfTest {
             ColosseumDoor.shared = door
             pump(0.3)
             gtk_window_destroy(ptr(window))
-            DemoMode.isActive = previousDemo
+            DemoMode.turn(previousDemo)
             tailscode_set_animations_enabled(1)
         }
         pump(0.5)

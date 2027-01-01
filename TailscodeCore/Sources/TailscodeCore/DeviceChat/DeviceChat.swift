@@ -17,7 +17,7 @@ public enum DeviceChat {
     public static let agentID = "apple-intelligence"
     /// A product's name, never translated.
     public static let agentName = NeuralGistDeviceWords.appleIntelligence
-    public static let modelID = "on-device"
+    public static let modelID = DeviceModel.id
     /// The message that is the line above which the model no longer reads.
     public static let seamID = "device-chat-seam"
 

@@ -121,8 +121,8 @@ extension ModelChooser {
         let asked = words.filter { $0.count > 1 && !name.contains($0) }
         guard !asked.isEmpty else { return nil }
         return candidate.offers.firstIndex { offer in
-            let door = ModelFamily.tokens(offer.gate?.id ?? offer.providerID)
-                + ModelFamily.tokens(offer.doorName)
+            let door = ModelNeedles.tokens(offer.gate?.id ?? offer.providerID)
+                + ModelNeedles.tokens(offer.doorName)
             return asked.contains { word in door.contains { $0.hasPrefix(word) } }
         }
     }

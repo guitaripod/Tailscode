@@ -74,15 +74,15 @@ public struct InterruptedTurn: Sendable, Hashable {
     /// The face, in the same two alphabets every state in this app is drawn in. A cut-off turn is
     /// settled — nothing is running — so it holds perfectly still, and it wears the attention tone
     /// rather than the danger one: nothing failed, something stopped.
-    public static let symbol = "bolt.horizontal.circle"
-    public static let glyph = "⚡"
-    public static let tone = ActivityTone.attention
+    public static let symbol = ActivityIcon.cutOff.symbol
+    public static let glyph = ActivityIcon.cutOff.glyph
+    public static let tone = ActivityIcon.cutOff.tone
 
     /// The card's own mark: the bolt of a machine that stopped, or the hourglass of one that ran
     /// out of memory, its sand running while the turn goes on by itself.
     public var icon: ActivityIcon {
         guard let pending else {
-            return ActivityIcon(symbol: Self.symbol, glyph: Self.glyph, tone: Self.tone, motion: .still)
+            return .cutOff
         }
         return ActivityKind.pending(picksUp: pending.picksUp || state != .waiting).icon
     }
@@ -354,7 +354,7 @@ public enum InterruptedTurnReading {
                     : Localized.text("Ran %@ tools", "\(progress.toolCount)"))
         }
         if let last = progress.lastTool, !last.isEmpty {
-            lines.append(Localized.text("Was in the middle of %@", PeerReading.tool(named: last).map { "“\($0)”" } ?? last))
+            lines.append(Localized.text("Was in the middle of %@", PeerCallWords.tool(named: last).map { "“\($0)”" } ?? last))
         }
         if !progress.filesTouched.isEmpty {
             lines.append(

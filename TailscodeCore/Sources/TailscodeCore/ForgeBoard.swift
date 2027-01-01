@@ -61,7 +61,7 @@ public struct ForgeBoard: Sendable, Equatable {
 
     /// The name of the whole surface, said statically so a control that only wants the word does
     /// not have to build a board to read it.
-    public static var heading: String { Localized.text("Video") }
+    public static var heading: String { ForgeEntryPoint.title }
 
     public var heading: String { Self.heading }
 

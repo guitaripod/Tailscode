@@ -7,41 +7,8 @@ import Foundation
 public enum DemoMode {
     public static let defaultsKey = "tailscode.demoMode"
 
-    nonisolated(unsafe) private static var thisLaunch = false
-    private static let flag = HeldFlag(defaultsKey)
+    nonisolated(unsafe) static var thisLaunch = false
+    static let flag = HeldFlag(defaultsKey)
 
-    public static var isActive: Bool {
-        get { thisLaunch || flag.isOn }
-        set {
-            UserDefaults.standard.set(newValue, forKey: defaultsKey)
-            flag.turned(to: newValue)
-            MarkLookStore.demoDidChange()
-        }
-    }
-
-    public static func enter() {
-        DemoNudge.reset()
-        isActive = true
-        QuotaUnitForm.stage()
-    }
-
-    /// `--demo`: the world for this one launch. A screenshot, a recording or a check run with the
-    /// flag shares its defaults with the app the person actually uses, so writing the choice down
-    /// would put that app into the demo on its next launch, and every launch after.
-    public static func enterForThisLaunch() {
-        thisLaunch = true
-        MarkLookStore.demoDidChange()
-        QuotaUnitForm.stage()
-    }
-
-    public static func leave() {
-        thisLaunch = false
-        isActive = false
-    }
-
-    /// Whether a machine is one of a demo's that is over. Its chats open nowhere any more, so what a listing or an
-    /// arrangement kept of them is left out when it is read again.
-    public static func isOver(for profileID: String) -> Bool {
-        profileID.hasPrefix(DemoWorld.profilePrefix) && !isActive
-    }
+    public static var isActive: Bool { thisLaunch || flag.isOn }
 }

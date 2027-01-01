@@ -119,3 +119,16 @@ public enum TailscodeClientFeatures {
         ClientFeatures.declare([ClientFeatures.mediaByPath, ClientFeatures.modelsByPath, ClientFeatures.permissions])
     }
 }
+
+/// What a file is, for one that has not proved to be something else.
+extension MediaKind {
+    public static func of(_ file: FileReference) -> MediaKind? {
+        guard !MediaMisses.isMissed(file) else { return nil }
+        let mime = (file.mime ?? "").lowercased()
+        if mime.hasPrefix("image/") { return .picture }
+        if mime.hasPrefix("video/") { return .video }
+        if mime.hasPrefix("audio/") { return .audio }
+        if mime.hasPrefix("model/") { return .model }
+        return (file.filename ?? file.path).flatMap { of(path: $0)?.kind }
+    }
+}

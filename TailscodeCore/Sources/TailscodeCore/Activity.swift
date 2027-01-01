@@ -266,35 +266,9 @@ public struct ActivityIcon: Sendable, Equatable {
     public static let stopped = ActivityIcon(
         symbol: "stop.circle", glyph: "■", tone: .quiet, motion: .still)
 
-    /// The mark one workflow agent wears, read against the run it belongs to rather than against
-    /// its own record alone: turning while it is out, a tick when it is done, idle before it
-    /// starts, and settled the moment the run around it is over.
-    ///
-    /// An agent's record goes on claiming it is active for as long as its sidecar's window lasts,
-    /// which outlives the run by up to half an hour. Nothing corrects it afterwards, because the
-    /// per-second restate that would re-ask is itself gated on the run being live — so an ended
-    /// card would sweep a row of agents under a header that says the work stopped, forever. The
-    /// run outranks the agent: work cannot still be in flight inside a run that is over. An agent
-    /// that never reported finishing wears the ended mark, which is neither a tick it did not earn
-    /// nor a fault nobody pinned on it.
-    public static func workflowAgent(_ agent: WorkflowAgent, in run: WorkflowRun) -> ActivityIcon {
-        if agent.isCompleted { return .finished }
-        guard run.isLive else { return .stopped }
-        return agent.isActive ? .openWork : .idle
-    }
-
-    /// The mark a whole run wears, so the card's own header cannot disagree with the agent rows
-    /// under it. A run is the one piece of work whose launching call answers in milliseconds while
-    /// the work itself takes minutes, so nothing about the tool row can be read as its progress:
-    /// only the state settles it, and every settled state here holds perfectly still.
-    public static func workflowRun(_ run: WorkflowRun) -> ActivityIcon {
-        switch run.state {
-        case .launching, .running: return .openWork
-        case .finished: return .finished
-        case .stopped: return .stopped
-        case .failed: return .failed
-        }
-    }
+    /// A turn the machine was pulled out from under (``InterruptedTurn``).
+    public static let cutOff = ActivityIcon(
+        symbol: "bolt.horizontal.circle", glyph: "⚡", tone: .attention, motion: .still)
 }
 
 /// The one-column marks written into prose — a goal met, an agent finished, a thing still being
@@ -486,7 +460,7 @@ public enum ActivityKind: Sendable, Equatable {
         case .working: return Localized.text("live")
         case .thinking: return Localized.text("thinking")
         case .writing: return Localized.text("writing")
-        case .usingTool(let name, _): return PeerReading.tool(named: name) ?? name
+        case .usingTool(let name, _): return PeerCallWords.tool(named: name) ?? name
         case .delegating: return Localized.text("agents")
         case .inBackground(let tasks): return Localized.text("%@ in background", "\(tasks)")
         case .stalled(let tasks): return Localized.text("%@ stuck", "\(tasks)")
@@ -510,7 +484,7 @@ public enum ActivityKind: Sendable, Equatable {
         case .working: return Localized.text("A turn is running")
         case .thinking: return Localized.text("Thinking")
         case .writing: return Localized.text("Writing the answer")
-        case .usingTool(let name, _): return PeerReading.tool(named: name) ?? Localized.text("Running %@", name)
+        case .usingTool(let name, _): return PeerCallWords.tool(named: name) ?? Localized.text("Running %@", name)
         case .delegating(let active): return Localized.text("%@ agents working", "\(active)")
         case .inBackground(let tasks):
             return tasks == 1

@@ -123,14 +123,14 @@ enum ModelNeedles {
         return (provider, model)
     }
 
-    /// The words a name is matched by: the letter and digit runs ``ModelFamily/tokens(_:)``
+    /// The words a name is matched by: the letter and digit runs ``ModelNeedles/tokens(_:)``
     /// yields, plus each whole run between separators, so `o3-mini` offers `o3` as well as `o`
     /// and `3`, while `o3xx` never offers `o3`.
     static func words(_ raw: String) -> Set<String> {
         let runs = raw.lowercased()
             .split(whereSeparator: { !($0.isLetter || $0.isNumber) })
             .map(String.init)
-        return Set(ModelFamily.tokens(raw) + runs)
+        return Set(ModelNeedles.tokens(raw) + runs)
     }
 
     private static func isAnthropicDoor(_ providerID: String) -> Bool {
@@ -148,5 +148,30 @@ enum ModelNeedles {
             rest = rest[rest.startIndex..<bracket]
         }
         return rest.allSatisfy { $0.isNumber || $0 == "-" || $0 == "." }
+    }
+}
+
+extension ModelNeedles {
+    /// A name breaks into the words a family is named by: letters and digits part company, so
+    /// "GPT-5.6" and "deepseek-v4" both yield the bare word the table looks for.
+    static func tokens(_ raw: String) -> [String] {
+        var words: [String] = []
+        var current = ""
+        var lastWasDigit = false
+        for character in raw.lowercased() {
+            guard character.isLetter || character.isNumber else {
+                if !current.isEmpty { words.append(current) }
+                current = ""
+                continue
+            }
+            if character.isNumber != lastWasDigit, !current.isEmpty {
+                words.append(current)
+                current = ""
+            }
+            lastWasDigit = character.isNumber
+            current.append(character)
+        }
+        if !current.isEmpty { words.append(current) }
+        return words
     }
 }

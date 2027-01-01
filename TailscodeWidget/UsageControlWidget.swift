@@ -1,6 +1,8 @@
 import AppIntents
 import SwiftUI
-import TailscodeCore
+#if !CORE_BY_PATH
+    import TailscodeCore
+#endif
 import WidgetKit
 
 /// Which quota the Control Center button watches. A control is one line on a screen somebody swipes
