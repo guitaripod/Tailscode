@@ -230,7 +230,7 @@ extension CloudBalanceViewController {
         words.addAttribute(
             .font, value: large,
             range: NSRange(
-                location: whole.distance(from: whole.startIndex, to: spot.lowerBound), length: "\(value)".utf16.count))
+                location: whole[..<spot.lowerBound].utf16.count, length: "\(value)".utf16.count))
         return words
     }
 
