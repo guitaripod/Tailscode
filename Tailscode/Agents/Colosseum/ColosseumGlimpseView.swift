@@ -23,6 +23,9 @@ final class ColosseumGlimpseView: UIView {
     /// How long the Colosseum has another room to itself before the window paints that too, and how long it takes over it.
     private static let settles = Duration.seconds(1)
     private static let paints = Duration.seconds(2.5)
+    /// How long everything has been at rest before it is painted ahead, and how often it asks whether anything is known yet.
+    private static let calms = Duration.milliseconds(1200)
+    private static let asks = 12
 
     static var isAvailable: Bool { ColosseumMetalView.isSupported }
 
@@ -31,8 +34,22 @@ final class ColosseumGlimpseView: UIView {
     /// Told each time somebody begins or stops to wait for the person.
     var onNeeds: ((Bool) -> Void)?
 
+    /// How much of its foot melts away, for one without an edge there.
+    private var melt: CGFloat = 0 {
+        didSet {
+            guard melt != oldValue else { return }
+            world?.melt = Double(melt)
+            fadeStill()
+        }
+    }
+    /// What is known of the agents now, for one that is painted ahead of being looked at; it answers nil while there is no
+    /// use in that. What the GPU keeps for it then stays for as long as there is.
+    var foresees: (() -> ColosseumNews?)?
+
     /// What is known of the agents that fight in it.
     var news: ColosseumNews { feed.news }
+    /// The same once any machine has said something.
+    var heard: ColosseumNews? { feed.hasSpoken && feed.news.isHeard ? feed.news : nil }
 
     private var world: ColosseumMetalView?
     private let feed = ColosseumFeed(isGlimpse: true)
@@ -44,6 +61,7 @@ final class ColosseumGlimpseView: UIView {
     private var isOut = false
     /// What it showed last, under the living world.
     private let still = UIImageView()
+    private let fade = CAGradientLayer()
     /// Whether its picture is being taken, and who else waits for it.
     private var waiting: [@MainActor (CGImage?) -> Void]?
     /// How round its corners are. Each picture in it is cut to them by itself: a mask over them all would have the
@@ -61,12 +79,84 @@ final class ColosseumGlimpseView: UIView {
     private var following: Task<Void, Never>?
     private var pending: Task<Void, Never>?
     private var letting: Task<Void, Never>?
+    private var preparing: Task<Void, Never>?
+    /// Whether it lies across the top of a side bar, which says by the layout margins what its head covers.
+    private var isPortal = false
+    /// Whether it was told what goes on as it was woken, and need not wait to ask.
+    private var knows = false
 
-    /// The one in a side bar, whose name and words stand on the earth under the fight.
+    /// The one across the top of a side bar: the sky behind the head, the fight under it, and a foot that melts into the
+    /// glass. It stands still until it is woken.
     static func portal() -> ColosseumGlimpseView {
         let portal = ColosseumGlimpseView()
-        portal.insets.bottom = 34
+        portal.isPortal = true
+        portal.backgroundColor = .clear
+        portal.still.backgroundColor = dusk
+        portal.setHeld(true, by: .shut)
         return portal
+    }
+
+    override func layoutMarginsDidChange() {
+        super.layoutMarginsDidChange()
+        guard isPortal else { return }
+        insets = .init(top: Double(layoutMargins.top), bottom: Double(layoutMargins.bottom))
+        melt = layoutMargins.bottom
+    }
+
+    /// The picture that is left behind melts as the world does. It does not move, so a mask costs it nothing.
+    private func fadeStill() {
+        still.layer.mask = melt > 0 ? fade : nil
+        guard melt > 0, bounds.height > 0 else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        fade.frame = bounds
+        fade.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
+        fade.locations = [0, NSNumber(value: Double(1 - melt / bounds.height)), 1]
+        CATransaction.commit()
+    }
+
+    /// Goes on at once from what is known elsewhere, with nothing to wait for.
+    func wake(knowing news: ColosseumNews?) {
+        if let news {
+            feed.news = news
+            knows = true
+        }
+        setHeld(false, by: .shut)
+        knows = false
+    }
+
+    /// Has the world painted while nobody sees it, once everything is calm and the agents are known, and then leaves it
+    /// standing, so that whoever looks finds it under way.
+    func prepare() {
+        preparing?.cancel()
+        guard foresees != nil else { return }
+        preparing = Task { [weak self] in
+            for _ in 0..<Self.asks {
+                try? await Task.sleep(for: Self.calms)
+                guard !Task.isCancelled, let self, !self.isSeen, self.world == nil else { return }
+                guard self.isActive, self.window != nil, self.bounds.width > 1, let news = self.foresees?() else { continue }
+                self.letting?.cancel()
+                self.feed.news = news
+                self.build()
+                self.show()
+                self.world?.isUnseen = false
+                break
+            }
+            try? await Task.sleep(for: Self.paints)
+            guard !Task.isCancelled, let self, !self.isSeen else { return }
+            self.remember()
+            self.world?.isUnseen = true
+        }
+    }
+
+    /// Lets go of what the GPU keeps after a while, unless it may be looked at any moment by then.
+    func letGoSoon() {
+        letting?.cancel()
+        letting = Task { [weak self] in
+            try? await Task.sleep(for: Self.keeps)
+            guard !Task.isCancelled, self?.foresees?() == nil else { return }
+            self?.letGo()
+        }
     }
 
     override init(frame: CGRect) {
@@ -101,6 +191,7 @@ final class ColosseumGlimpseView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         world?.frame = bounds
+        if melt > 0 { fadeStill() }
         settle()
     }
 
@@ -118,7 +209,9 @@ final class ColosseumGlimpseView: UIView {
         pending?.cancel()
         letting?.cancel()
         guard seen else { return rest() }
+        preparing?.cancel()
         wake()
+        guard !knows else { return feed.resume() }
         pending = Task { [weak self] in
             try? await Task.sleep(for: Self.dwell)
             guard !Task.isCancelled else { return }
@@ -155,11 +248,7 @@ final class ColosseumGlimpseView: UIView {
             guard !Task.isCancelled else { return }
             self?.feed.suspend()
         }
-        letting = Task { [weak self] in
-            try? await Task.sleep(for: Self.keeps)
-            guard !Task.isCancelled else { return }
-            self?.letGo()
-        }
+        letGoSoon()
     }
 
     /// Leaves the world as it stands behind the living one, for as long as that is still or gone.
@@ -187,6 +276,7 @@ final class ColosseumGlimpseView: UIView {
     /// The app is on its way to the background, where nothing may be asked and what the GPU keeps is held against it.
     private func leave() {
         feed.suspend()
+        preparing?.cancel()
         letGo()
     }
 
@@ -209,6 +299,7 @@ final class ColosseumGlimpseView: UIView {
         world.clipsToBounds = true
         world.layer.cornerRadius = corner
         world.round = Double(corner)
+        world.melt = Double(melt)
         world.onStanding = { [weak self, weak world] standing in
             guard let world, world === self?.world else { return }
             guard standing == .open else {
@@ -280,6 +371,7 @@ final class ColosseumGlimpseView: UIView {
         guard isMine(note) else { return }
         isActive = true
         settle()
+        if !isSeen, world == nil { prepare() }
     }
 
     /// The Colosseum itself is in front of this view's screen, or has left it: heard too while the view is in no window,
@@ -290,7 +382,10 @@ final class ColosseumGlimpseView: UIView {
         setHeld(covered, by: .board)
     }
 
-    @objc private func memoryIsShort() { letGo() }
+    @objc private func memoryIsShort() {
+        preparing?.cancel()
+        letGo()
+    }
 
     @objc private func styleChanged() {
         if isSeen { return show() }

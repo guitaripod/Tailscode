@@ -5,8 +5,8 @@ import MidgarUI
 import TailscodeCore
 import UIKit
 
-/// The iPhone's sidebar over Home: the Colosseum's portal and every place the iPad's sidebar lists, from the same outline,
-/// and, while this copy has no Pro, Pro or its free week on the Pro sheet's own stage at the top. A swipe from the leading edge or Home's bar button opens it;
+/// The iPhone's sidebar over Home: every place the iPad's sidebar lists, from the same outline, under the Colosseum, which
+/// plays across its top from edge to edge and leads nowhere, and, while this copy has no Pro, Pro or its free week on the Pro sheet's own stage at the top. A swipe from the leading edge or Home's bar button opens it;
 /// a window wide enough for the workspace's own columns has those instead.
 @MainActor
 final class PhoneSidebar: NSObject {
@@ -38,12 +38,9 @@ final class PhoneSidebar: NSObject {
     private weak var workspace: WorkspaceSplitViewController?
     private var listed: MidgarSidebarContent?
     private var outline: [String: SidebarOutline.Item] = [:]
-    /// What moves behind the Colosseum's portal, which fights only while the drawer is open.
-    private lazy var portal: ColosseumGlimpseView = {
-        let portal = ColosseumGlimpseView.portal()
-        portal.setHeld(!sidebar.headsOpen, by: .shut)
-        return portal
-    }()
+    /// The Colosseum across the drawer's top, once the drawer has asked for it. It fights only while some of the drawer is
+    /// out, and is painted ahead while Home is in front, so it is under way from the first of it that shows.
+    private var portal: ColosseumGlimpseView?
     /// The colours and machines the Pro stage's cards were last listed with, which its pictures are painted from.
     private var stageDrawing: (inks: ProStage.Inks, machines: [ProStage.Machine])?
     private var isStale = true
@@ -108,7 +105,7 @@ final class PhoneSidebar: NSObject {
     /// goes without a word that it closed.
     func yieldToColumns() {
         sidebar.uninstall()
-        lookIn(false)
+        lookAway()
     }
 
     /// The window is one stack again; the drawer listens at once and warms its panel once the
@@ -153,7 +150,6 @@ final class PhoneSidebar: NSObject {
         let target = AppPreferences.lastComposeTarget?.profileID
         let machine = servers.first { $0.id == target } ?? servers.first
         var digest = ChatListDigest(listing: home.viewModel, isLive: home.isLive)
-        digest.signal = home.agentsSignal
         return Facts(
             digest: digest, machine: machine?.name, address: machine?.baseURL.host,
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
@@ -187,7 +183,8 @@ final class PhoneSidebar: NSObject {
         if let stage = stage(facts) {
             sections.append(MidgarSidebarSection(id: Identifier.cards, items: [MidgarSidebarItem(id: Identifier.offer, kind: .premium(stage))]))
         }
-        return MidgarSidebarContent(header: header(facts), sections: sections, footer: footer(facts.version), floor: floor(facts))
+        return MidgarSidebarContent(header: header(facts), sections: sections, footer: footer(facts.version), floor: floor(facts),
+            canopy: ColosseumGlimpseView.isAvailable ? SidebarOutline.portalArt : nil)
     }
 
     /// The sidebar's rain rising behind the foot for a copy that owns Pro, which the stage at the top no longer sells.
@@ -208,7 +205,6 @@ final class PhoneSidebar: NSObject {
         let id = SidebarOutline.id(item)
         switch item {
         case .header: return nil
-        case .place(.agents) where ColosseumGlimpseView.isAvailable: return portal(id, digest.signal)
         case .place(let place):
             return .row(
                 id, title: SidebarOutline.title(of: place), symbol: SidebarOutline.symbol(of: place),
@@ -239,16 +235,9 @@ final class PhoneSidebar: NSObject {
         }
     }
 
-    /// The Colosseum as a window onto its fight, with what goes on in it under its name.
-    private static func portal(_ id: String, _ signal: PresenceSignal) -> MidgarSidebarItem {
-        MidgarSidebarItem(id: id, kind: .window(SidebarOutline.portal(signal)))
-    }
-
-    /// Whether the place has work going on now, as the iPad's sidebar says: a chat live for the Colosseum, a render,
-    /// a picture.
+    /// Whether the place has work going on now, as the iPad's sidebar says: a render, a picture, a download.
     private static func isBusy(_ place: SidebarPlace, _ facts: Facts) -> Bool {
         switch place {
-        case .agents: facts.digest.live > 0
         case .studio: facts.isRendering || facts.isPainting
         case .downloads: facts.isDownloading
         default: false
@@ -341,19 +330,42 @@ extension PhoneSidebar: MidgarSidebarDelegate {
         workspace?.isShowingColumns ?? true
     }
 
-    /// The drawer covers Home's own window and shows its portal, so one of the two fights at a time.
-    func sidebarDidOpen(_ sidebar: MidgarSidebar) { lookIn(true) }
-
-    func sidebarDidClose(_ sidebar: MidgarSidebar) { lookIn(false) }
-
-    private func lookIn(_ isOpen: Bool) {
-        portal.setHeld(!isOpen, by: .shut)
-        workspace?.home.barWindow.glimpse.setHeld(isOpen, by: .sidebar)
+    /// The Colosseum goes on from where Home's own window has it, with the first of the drawer.
+    func sidebarWillShow(_ sidebar: MidgarSidebar) {
+        portal?.wake(knowing: workspace?.home.barWindow.glimpse.heard)
     }
 
-    /// The Colosseum behind its portal.
+    /// The drawer covers Home's own window, which stands still from here on, so one of the two fights at a time.
+    func sidebarDidOpen(_ sidebar: MidgarSidebar) { workspace?.home.barWindow.glimpse.setHeld(true, by: .sidebar) }
+
+    func sidebarDidClose(_ sidebar: MidgarSidebar) { lookAway() }
+
+    private func lookAway() {
+        portal?.setHeld(true, by: .shut)
+        workspace?.home.barWindow.glimpse.setHeld(false, by: .sidebar)
+    }
+
+    /// Home is in front, where a swipe may bring the drawer any moment.
+    func homeCame() { portal?.prepare() }
+
+    /// Home has gone under a chat, and what was painted ahead goes too unless it is soon back.
+    func homeLeft() { portal?.letGoSoon() }
+
+    private func makePortal() -> ColosseumGlimpseView {
+        let portal = ColosseumGlimpseView.portal()
+        portal.setHeld(!sidebar.headsOpen, by: .shut)
+        portal.foresees = { [weak self] in
+            guard let workspace = self?.workspace, !workspace.isShowingColumns, !workspace.home.isLeaving else { return nil }
+            return workspace.home.barWindow.glimpse.heard
+        }
+        self.portal = portal
+        portal.prepare()
+        return portal
+    }
+
+    /// The Colosseum across the top.
     func sidebar(_ sidebar: MidgarSidebar, liveViewFor art: MidgarSidebarArt) -> UIView? {
-        art == SidebarOutline.portalArt ? portal : nil
+        art == SidebarOutline.portalArt ? portal ?? makePortal() : nil
     }
 
     /// A card of the Pro stage's tour, painted off the main thread as the Pro sheet paints it.

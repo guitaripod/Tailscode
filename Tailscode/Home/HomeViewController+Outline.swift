@@ -10,7 +10,6 @@ extension HomeViewController {
         let stack = navigationController
         switch item {
         case .header, .place(.home): return
-        case .place(.agents): AgentsPresenter.present(from: self)
         case .place(.journal): stack?.pushViewController(JournalViewController(), animated: true)
         case .place(.usage): pushUsage()
         case .place(.schedules): stack?.pushViewController(SchedulesViewController(), animated: true)

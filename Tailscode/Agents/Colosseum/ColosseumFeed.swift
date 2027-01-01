@@ -12,6 +12,8 @@ final class ColosseumFeed {
     private static let settled: TimeInterval = 0.6
 
     var news = ColosseumNews()
+    /// Whether there has been anything to know yet.
+    private(set) var hasSpoken = false
     /// Told each time there is something to read anew.
     var onNews: (() -> Void)?
     private var tasks: [Task<Void, Never>] = []
@@ -61,6 +63,7 @@ final class ColosseumFeed {
 
     private func say() {
         saidAt = Date()
+        hasSpoken = true
         news.isHeard = AgentsHub.shared.isHeard
         onNews?()
     }

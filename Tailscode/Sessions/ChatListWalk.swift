@@ -259,9 +259,6 @@ struct ChatListWalk: Sendable {
             archived: input.entries.count {
                 input.archived.contains(ArchivedChatStore.key($0.profileID, $0.session.id))
             },
-            pinned: pinned,
-            signal: PresenceSignal.aggregate(
-                live.map { PresenceSignal.kind(presence: presence(of: $0, in: input), session: $0.session) }
-                    + input.unreachable.map { _ in .offline }))
+            pinned: pinned)
     }
 }

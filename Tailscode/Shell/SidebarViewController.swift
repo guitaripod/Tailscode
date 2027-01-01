@@ -1,5 +1,6 @@
 import CodingAgentKit
 import MidgarBoardUI
+import MidgarUI
 import TailscodeCore
 import UIKit
 
@@ -12,7 +13,7 @@ enum SidebarScope: Hashable {
 /// A place that fills the conversation column, or opens over the window, rather than choosing
 /// what the list shows.
 enum SidebarPlace: Hashable {
-    case home, agents, journal, usage, schedules, delegate, studio, masters, downloads
+    case home, journal, usage, schedules, delegate, studio, masters, downloads
 }
 
 /// Everything the chat list knows that the side of the window shows beside it, taken from the one
@@ -40,8 +41,6 @@ struct ChatListDigest: Equatable {
     var live = 0
     var archived = 0
     var pinned: [Pinned] = []
-    /// What goes on over every chat, in the words under the Colosseum's portal.
-    var signal = PresenceSignal()
 }
 
 /// What the sidebar draws: the listing's digest, and what the two columns beside it are holding.
@@ -72,8 +71,12 @@ final class SidebarViewController: UIViewController {
     private var wasRendering = false
     private var applied: SidebarReading?
     private let updateChip = UpdateChipButton()
-    /// What moves behind the Colosseum's portal, which fights only while the sidebar is out.
+    /// The Colosseum across the sidebar's top, edge to edge behind its title, which fights only while the sidebar is out.
+    /// It is there to be looked at and leads nowhere.
     private let portal = ColosseumGlimpseView.portal()
+    private let canopy = MidgarSidebarCanopyView()
+    /// How far down the bar reached at its tallest in a sidebar of this size, with its large title out.
+    private var tallestBar: (size: CGSize, reach: CGFloat) = (.zero, 0)
     /// The bug board's card, of glass, which stands over the list's foot in a copy that has a board. The list goes on
     /// behind it and rests above it at its end.
     private var boardFoot: UIView?
@@ -109,7 +112,7 @@ final class SidebarViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setToolbarHidden(false, animated: false)
-        portal.setHeld(false, by: .shut)
+        portal.wake(knowing: owner?.home.barWindow.glimpse.heard)
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -165,6 +168,7 @@ final class SidebarViewController: UIViewController {
         collectionView.backgroundColor = .clear
         collectionView.delegate = self
         collectionView.selectionFollowsFocus = true
+        spreadCanopy()
         view.addSubview(collectionView)
         NSLayoutConstraint.activate([
             collectionView.topAnchor.constraint(equalTo: view.topAnchor),
@@ -172,6 +176,36 @@ final class SidebarViewController: UIViewController {
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             listToEdge,
         ])
+    }
+
+    /// Lays the Colosseum behind the list and the title, which then is light on it in either appearance.
+    private func spreadCanopy() {
+        guard ColosseumGlimpseView.isAvailable else { return }
+        canopy.frame = view.bounds
+        canopy.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(canopy)
+        canopy.liveView = portal
+        navigationController?.navigationBar.overrideUserInterfaceStyle = .dark
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        placeCanopy()
+    }
+
+    /// Stands the Colosseum over the list where that has scrolled to, as tall as it is under the large title however
+    /// small the title has become, and has the list begin under it.
+    private func placeCanopy() {
+        guard canopy.liveView != nil, view.bounds.width > 1 else { return }
+        let bar = view.safeAreaInsets.top, drop = MidgarSidebarCanopyView.drop(in: view.bounds.size)
+        if tallestBar.size != view.bounds.size { tallestBar = (view.bounds.size, 0) }
+        tallestBar.reach = max(tallestBar.reach, bar)
+        if abs(collectionView.contentInset.top - drop) > 0.5 {
+            let rests = collectionView.contentOffset.y <= -collectionView.adjustedContentInset.top + 0.5
+            collectionView.contentInset.top = drop
+            if rests { collectionView.contentOffset.y = -collectionView.adjustedContentInset.top }
+        }
+        canopy.place(.init(height: tallestBar.reach + drop, listTop: -collectionView.contentOffset.y, bar: bar))
     }
 
     private func configureDataSource() {
@@ -186,16 +220,8 @@ final class SidebarViewController: UIViewController {
             [weak self] cell, _, item in
             self?.configure(cell, for: item)
         }
-        let portal = UICollectionView.CellRegistration<ColosseumPortalCell, PresenceSignal> {
-            [weak self] cell, _, signal in
-            if let self { cell.show(signal, onto: self.portal) }
-        }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) {
             [weak self] collectionView, indexPath, item in
-            if case .place(.agents) = item, ColosseumGlimpseView.isAvailable {
-                return collectionView.dequeueConfiguredReusableCell(
-                    using: portal, for: indexPath, item: self?.reading.digest.signal)
-            }
             if case .header(let section) = item {
                 return collectionView.dequeueConfiguredReusableCell(
                     using: header, for: indexPath, item: section)
@@ -463,11 +489,9 @@ final class SidebarViewController: UIViewController {
             .withTintColor(SidebarOutline.tint(of: scope, in: reading.digest), renderingMode: .alwaysOriginal)
     }
 
-    /// Whether the place has work going on now: a render, a picture, or a chat the listing has live,
-    /// which is what the Colosseum is about.
+    /// Whether the place has work going on now: a render, a picture or a download.
     private func isBusy(_ place: SidebarPlace) -> Bool {
         switch place {
-        case .agents: return reading.digest.live > 0
         case .studio: return ForgeRunner.shared.isRendering || StudioNotices.shared.out > 0
         case .downloads: return DownloadCenter.shared.isBusy
         default: return false
@@ -476,7 +500,6 @@ final class SidebarViewController: UIViewController {
 
     private static func busyWords(of place: SidebarPlace) -> String {
         switch place {
-        case .agents: return String(localized: "Working")
         case .downloads: return Localized.text("Downloading")
         default:
             return ForgeRunner.shared.isRendering
@@ -499,7 +522,6 @@ final class SidebarViewController: UIViewController {
         Theme.Haptics.selection()
         switch place {
         case .home: workspace.showHome()
-        case .agents: AgentsPresenter.present(from: workspace, out: portal.window == nil ? collectionView.cellForItem(at: indexPath) : portal)
         case .journal: workspace.show(place: JournalViewController())
         case .usage: workspace.show(place: UsageViewController())
         case .schedules: workspace.show(place: SchedulesViewController())
@@ -538,6 +560,8 @@ final class SidebarViewController: UIViewController {
 }
 
 extension SidebarViewController: UICollectionViewDelegate {
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { placeCanopy() }
+
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath)
         -> Bool
     {

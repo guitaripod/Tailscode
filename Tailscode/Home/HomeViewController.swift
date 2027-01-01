@@ -83,8 +83,6 @@ final class HomeViewController: UIViewController {
     lazy var agentsBarItem = makeAgentsBarItem()
     /// The window into the Colosseum, across the bar.
     let barWindow = ColosseumBarWindow()
-    /// What goes on over every chat, as the board last drew it.
-    var agentsSignal = PresenceSignal()
     lazy var sideBar = HomeSideBar(
         actions: .init(
             chats: { [weak self] in self?.pushChats() },
@@ -445,6 +443,7 @@ final class HomeViewController: UIViewController {
         Task { [weak self] in await self?.mirrorActions(force: false) }
         phoneSidebar?.sidebar.peekWhenDue()
         studioGlint.showWhenDue()
+        phoneSidebar?.homeCame()
         #if DEBUG
             DelegateGate.debugOpenIfAsked(from: self)
             if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_SESSION"] == nil { composerBar.dictation.stageIfAsked() }
@@ -486,6 +485,7 @@ final class HomeViewController: UIViewController {
         isLeaving = true
         phoneSidebar?.sidebar.leave()
         studioGlint.leave()
+        phoneSidebar?.homeLeft()
         composerFollowsKeyboard(false)
         hideCommandPalette()
         stopLiveRefresh()

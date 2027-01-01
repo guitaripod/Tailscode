@@ -28,8 +28,7 @@ enum SidebarOutline {
         masters: MasterBoard = MasterDesk.shared.board, hasBoard: Bool = MidgarBugBoard.model != nil
     ) -> [(Section, [Item])] {
         var places: [Item] = [
-            .place(.agents), .place(.home), .place(.journal), .place(.usage), .place(.schedules), .place(.delegate), .place(.studio),
-            .place(.downloads),
+            .place(.home), .place(.journal), .place(.usage), .place(.schedules), .place(.delegate), .place(.studio), .place(.downloads),
         ]
         var result: [(Section, [Item])] = [(.places, places)]
         var chats: [Item] = [.scope(.all), .scope(.live), .scope(.saved)]
@@ -97,7 +96,6 @@ enum SidebarOutline {
     static func title(of place: SidebarPlace) -> String {
         switch place {
         case .home: return String(localized: "Home")
-        case .agents: return "Colosseum"
         case .journal: return JournalWords.title
         case .usage: return String(localized: "Usage")
         case .schedules: return ScheduleWords.title
@@ -108,18 +106,12 @@ enum SidebarOutline {
         }
     }
 
-    /// What the Colosseum's portal is asked for by, on the drawer and on the iPad's sidebar.
+    /// What the phone's drawer asks for the Colosseum across its top by. It is no row and leads nowhere.
     static let portalArt = MidgarSidebarArt("colosseum")
-
-    /// The Colosseum's portal, in the words of `signal`: the same name, symbol and shape on either side bar.
-    static func portal(_ signal: PresenceSignal) -> MidgarSidebarWindow {
-        MidgarSidebarWindow(title: title(of: .agents), symbol: symbol(of: .agents), art: portalArt, detail: signal.spoken)
-    }
 
     static func symbol(of place: SidebarPlace) -> String {
         switch place {
         case .home: return "house"
-        case .agents: return AgentsPresenter.symbol
         case .journal: return JournalWords.symbol
         case .usage: return "gauge.with.dots.needle.33percent"
         case .schedules: return "clock"
@@ -134,7 +126,6 @@ enum SidebarOutline {
     static func tint(of place: SidebarPlace) -> UIColor {
         switch place {
         case .home: .systemBlue
-        case .agents: .systemGreen
         case .journal: .systemMint
         case .usage: .systemOrange
         case .schedules: .systemIndigo

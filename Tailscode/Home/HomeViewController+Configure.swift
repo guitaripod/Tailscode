@@ -299,7 +299,6 @@ extension HomeViewController {
         var kinds = viewModel.entries.map { PresenceSignal.kind(presence: presence[$0.session.id] ?? .unobserved, session: $0.session) }
         kinds += viewModel.unreachable.map { _ in ActivityKind.offline }
         let signal = PresenceSignal.aggregate(kinds, ultracode: composerBar.auraIsActive)
-        agentsSignal = signal
         agentsOrb.update(signal: signal)
         barWindow.update(signal: signal)
     }

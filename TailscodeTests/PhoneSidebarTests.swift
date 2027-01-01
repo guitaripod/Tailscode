@@ -84,7 +84,7 @@ struct PhoneSidebarTests {
 
     /// Every place and chat scope wears a colour of its own, so no two in one list share a hue.
     @Test func everyPlaceAndScopeWearsItsOwnColour() {
-        let places: [SidebarPlace] = [.home, .agents, .journal, .usage, .schedules, .delegate, .studio, .masters, .downloads]
+        let places: [SidebarPlace] = [.home, .journal, .usage, .schedules, .delegate, .studio, .masters, .downloads]
         let placeTints = places.map(SidebarOutline.tint(of:))
         #expect(Set(placeTints).count == places.count)
         let scopes: [SidebarScope] = [.all, .live, .saved, .archived]
@@ -93,37 +93,34 @@ struct PhoneSidebarTests {
         #expect(rows["chats.live"]?.tint == MidgarColor(UIColor.systemRed))
     }
 
-    /// The Colosseum stands among the places as its portal: under the row's own id, saying what goes on in there, and
-    /// asking for the view behind it by the one picture the drawer answers with it.
-    @Test func theColosseumIsAPortalAmongThePlaces() throws {
-        var digest = Self.full
-        digest.signal = PresenceSignal.aggregate([.working, .needsApproval])
-        let items = PhoneSidebar.content(PhoneSidebar.Facts(digest: digest)).allItems
-        let item = try #require(items.first { $0.id == "place.agents" })
-        guard ColosseumGlimpseView.isAvailable else {
-            guard case .row = item.kind else {
-                Issue.record("without Metal the Colosseum keeps its row")
-                return
-            }
-            return
-        }
-        guard case .window(let window) = item.kind else {
-            Issue.record("the Colosseum is a window")
-            return
-        }
-        #expect(window == SidebarOutline.portal(digest.signal))
-        #expect(window.title == SidebarOutline.title(of: .agents) && window.art == SidebarOutline.portalArt)
-        #expect(window.detail == digest.signal.spoken && window.detail?.isEmpty == false)
-        #expect(items.count { if case .window = $0.kind { true } else { false } } == 1)
+    /// The Colosseum plays across the drawer's top as a picture alone: no row, card or window of either side bar leads
+    /// into it, and the places begin with Home.
+    @Test func theColosseumIsAPictureAcrossTheTopAndNoWayIn() {
+        let content = PhoneSidebar.content(PhoneSidebar.Facts(digest: Self.full))
+        #expect(content.canopy == (ColosseumGlimpseView.isAvailable ? SidebarOutline.portalArt : nil))
+        #expect(content.allItems.first?.id == "place.home")
+        #expect(!content.allItems.contains { $0.id == "place.agents" || $0.title == "Colosseum" })
+        #expect(content.allItems.allSatisfy { if case .window = $0.kind { false } else { true } })
+        #expect(!iPadListing(Self.full).contains("place.agents"))
     }
 
-    /// The Colosseum leads the list, and no chat stands in it but the pinned ones.
-    @Test func theColosseumLeadsAndNoRecentChatFollows() {
+    /// No chat stands in the list but the pinned ones.
+    @Test func noRecentChatIsListed() {
         let content = PhoneSidebar.content(PhoneSidebar.Facts(digest: Self.full))
-        #expect(content.allItems.first?.id == "place.agents")
-        #expect(content.allItems.dropFirst().first?.id == "place.home")
         #expect(content.allItems.allSatisfy { if case .shelf = $0.kind { false } else { true } })
         #expect(content.sections.map(\.id) == ["section.places", "section.chats", "section.servers", "section.pinned"] + content.sections.map(\.id).dropFirst(4))
+    }
+
+    /// The one in a side bar stands still and asks nobody anything until it is woken, takes what its head covers and how
+    /// much of its foot melts from its margins, and never takes a touch.
+    @Test func thePortalWaitsToBeWokenAndReadsItsMargins() {
+        let portal = ColosseumGlimpseView.portal()
+        portal.frame = CGRect(x: 0, y: 0, width: 337, height: 270)
+        portal.insetsLayoutMarginsFromSafeArea = false
+        portal.layoutMargins = UIEdgeInsets(top: 130, left: 0, bottom: 40, right: 0)
+        #expect(portal.insets == ColosseumScreen.Insets(top: 130, bottom: 40))
+        #expect(!portal.isUserInteractionEnabled && portal.accessibilityElementsHidden)
+        #expect(portal.heard == nil)
     }
 
     /// The drawer's digest skips the joined key per chat; it must still count and order exactly what joining every key
