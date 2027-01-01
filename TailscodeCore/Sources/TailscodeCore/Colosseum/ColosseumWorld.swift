@@ -129,6 +129,8 @@ public final class ColosseumWorld: @unchecked Sendable {
         var still: ColosseumStill?
         /// How round the corners of the view it is drawn in are, in points.
         var round = 0.0
+        /// How much of its foot melts away, in points.
+        var melt = 0.0
         var lost = false
         /// The same for whoever sets the words, who hears of it on a thread of its own.
         var sheetLost = false
@@ -292,6 +294,9 @@ public final class ColosseumWorld: @unchecked Sendable {
     /// leaves out whatever the system would have cut off it.
     public func trim(to round: Double) { locked { $0.round = round } }
 
+    /// Has the last `points` of its foot fade to nothing, for a small window without an edge there.
+    public func melt(_ points: Double) { locked { $0.melt = points } }
+
     /// Draws the moment `time` and hands it over. The frame is only good inside `render`. Answers how
     /// soon another is worth drawing; nil while there is nothing to draw yet. `behind` is how much later it is
     /// by the clock of what is heard, and `trims` whether its corners are cut.
@@ -308,7 +313,7 @@ public final class ColosseumWorld: @unchecked Sendable {
             }
             return box
         }
-        let round = trims ? taken.round : 0
+        let round = trims ? taken.round : 0, melt = trims ? taken.melt : 0
         heard.removeAll(keepingCapacity: true)
         if taken.lost {
             troupe.lose()
@@ -340,9 +345,9 @@ public final class ColosseumWorld: @unchecked Sendable {
         if posted != nil { pending = nil }
         let pace: ColosseumPace?
         switch door.shown {
-        case .hunt: pace = drawHunt(posted, taken, at: time, round: round, render)
-        case .raid: pace = drawRaid(posted, taken, at: time, behind: behind, round: round, render)
-        case .board: pace = drawBoard(posted, taken, at: time, round: round, render)
+        case .hunt: pace = drawHunt(posted, taken, at: time, round: round, melt: melt, render)
+        case .raid: pace = drawRaid(posted, taken, at: time, behind: behind, round: round, melt: melt, render)
+        case .board: pace = drawBoard(posted, taken, at: time, round: round, melt: melt, render)
         }
         guard let pace else { return nil }
         hasDrawn = true
@@ -496,7 +501,7 @@ public final class ColosseumWorld: @unchecked Sendable {
     }
 
     private func drawBoard(
-        _ posted: Posted?, _ taken: Box, at time: Double, round: Double, _ render: (ColosseumFrame) -> Void
+        _ posted: Posted?, _ taken: Box, at time: Double, round: Double, melt: Double, _ render: (ColosseumFrame) -> Void
     ) -> ColosseumPace? {
         painter.scene.hovered = taken.hovered
         painter.scene.pressed = taken.pressed
@@ -509,14 +514,14 @@ public final class ColosseumWorld: @unchecked Sendable {
         if let posted { painter.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, at: time) }
         guard painter.paint(at: time) else { return nil }
         painter.finish(dark: door.dark, dropping: spent(painter.frame), laying: laying(painter.frame))
-        painter.finish(round: round)
+        painter.finish(round: round, melt: melt)
         painter.ready { ready(within: &$0) }
         render(painter.frame)
         return painter.pace(at: time)
     }
 
     private func drawHunt(
-        _ posted: Posted?, _ taken: Box, at time: Double, round: Double, _ render: (ColosseumFrame) -> Void
+        _ posted: Posted?, _ taken: Box, at time: Double, round: Double, melt: Double, _ render: (ColosseumFrame) -> Void
     ) -> ColosseumPace? {
         hunt.scene.hand.board.hovered = taken.hovered
         hunt.scene.hand.board.pressed = taken.pressed
@@ -528,14 +533,14 @@ public final class ColosseumWorld: @unchecked Sendable {
         if let posted { hunt.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, at: time) }
         guard hunt.paint(at: time) else { return nil }
         hunt.finish(dark: door.dark, dropping: spent(hunt.frame), laying: laying(hunt.frame))
-        hunt.finish(round: round)
+        hunt.finish(round: round, melt: melt)
         hunt.ready { ready(within: &$0) }
         render(hunt.frame)
         return hunt.pace(at: time)
     }
 
     private func drawRaid(
-        _ posted: Posted?, _ taken: Box, at time: Double, behind: Double, round: Double, _ render: (ColosseumFrame) -> Void
+        _ posted: Posted?, _ taken: Box, at time: Double, behind: Double, round: Double, melt: Double, _ render: (ColosseumFrame) -> Void
     ) -> ColosseumPace? {
         raid.scene.board.hovered = taken.hovered
         raid.scene.board.pressed = taken.pressed
@@ -557,7 +562,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         ledger.keep(battle, at: time)
         if bosses != taken.bosses { locked { $0.bosses = bosses } }
         raid.finish(dark: door.dark, dropping: spent(raid.frame), laying: laying(raid.frame))
-        raid.finish(round: round)
+        raid.finish(round: round, melt: melt)
         raid.ready { ready(within: &$0) }
         render(raid.frame)
         return raid.pace(at: time)

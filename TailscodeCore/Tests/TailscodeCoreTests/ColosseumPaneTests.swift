@@ -185,6 +185,25 @@ struct ColosseumPaneTests {
         _ = world.draw(at: 2.1) { #expect(cuts($0).isEmpty) }
     }
 
+    @Test("a side bar's portal has its foot melt in what is drawn, and in no picture of it", arguments: ColosseumRoom.allCases)
+    func meltsItsFoot(room: ColosseumRoom) {
+        let world = ColosseumWorld(scribe: CountingScribe()), now = ColosseumGlass.day
+        let portal = ColosseumScreen(width: 338, height: 272, scale: 3, insets: .init(top: 130, bottom: 40), touch: true, isGlimpse: true)
+        var style = ColosseumStyle.standard
+        style.room = room
+        world.melt(40)
+        world.read(
+            ColosseumReading(wall: AgentDemo.colosseumWall(now: now, beat: 0, agents: 5), hour: nil, theme: .farReach, screen: portal, style: style, now: now), at: 0)
+        func cuts(_ frame: ColosseumFrame) -> [ColosseumBatch] { frame.batches.filter { $0.blend == ColosseumBatch.Blend.cut.rawValue && $0.program == ColosseumProgram.veil.rawValue } }
+        for n in 0..<30 {
+            _ = world.draw(at: Double(n) / 30) { frame in
+                #expect(cuts(frame).map(\.count) == [1] && cuts(frame).last == frame.batches.last, "the last thing drawn")
+                #expect(frame.quads.last.map { $0.rect == SIMD4(507, 756, 1014, 120) } == true)
+            }
+        }
+        _ = world.draw(at: 2, trims: false) { #expect(cuts($0).isEmpty) }
+    }
+
     @Test("without a window it is a globe, and with less motion neither")
     func onlyOutOfAWindow() {
         var passage = opened()

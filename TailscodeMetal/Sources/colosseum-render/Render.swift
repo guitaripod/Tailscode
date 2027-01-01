@@ -27,6 +27,8 @@ struct Order {
     var touch = false
     /// Whether it is the small window somebody only glances into.
     var glimpses = false
+    /// How much of a small window's foot melts away.
+    var melts = 0.0
     var beat = 0
     var scene: String?
     var fps = 30.0
@@ -123,6 +125,7 @@ struct Order {
                 if parts.count == 4 { enters = ColosseumRect(x: parts[0], y: parts[1], width: parts[2], height: parts[3]) }
             case "--window": window = Double(value)
             case "--leave": leaves = Double(value)
+            case "--melt": melts = Double(value) ?? 0
             case "--fight": fight = ColosseumStyle.Fight(rawValue: value) ?? .lively
             case "--text": text = Double(value) ?? 1
             case "--answer": answer = Self.answers[value]
@@ -216,6 +219,7 @@ struct Show {
         world = ColosseumWorld(scribe: Scribe(), ledger: ledger, isPatient: order.bench == 0)
         world.budget = order.budget
         if order.glimpses, let round = order.window { world.trim(to: round) }
+        if order.glimpses { world.melt(order.melts) }
         style.room = order.room
         day = Calendar.current.startOfDay(for: Date()).addingTimeInterval(order.hour * 3600)
     }

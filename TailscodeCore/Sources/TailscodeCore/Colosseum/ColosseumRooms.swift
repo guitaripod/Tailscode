@@ -84,14 +84,21 @@ extension ColosseumFrame {
     /// Leaves the view clear: what a frame shows while the world is only being made ready.
     mutating func rest() { passes.append(ColosseumPass(.frame, clears: true, first: batches.count, count: 0)) }
 
-    /// Cuts the corners of the whole frame to `round` pixels, leaving nothing at all beyond them.
-    mutating func cut(_ round: Double) {
-        guard round > 0.5, isWhole, !passes.isEmpty else { return }
+    /// Cuts the corners of the whole frame to `round` pixels, leaving nothing at all beyond them, and has the last `melt`
+    /// pixels of its foot fade to nothing.
+    mutating func cut(_ round: Double, melt: Double = 0) {
+        guard round > 0.5 || melt > 0.5, isWhole, !passes.isEmpty else { return }
         let wide = Double(width), tall = Double(height), side = min(round, min(wide, tall) / 2)
-        let quads = [(0.0, 0.0), (1, 0), (0, 1), (1, 1)].map { x, y in
+        var quads = round <= 0.5 ? [] : [(0.0, 0.0), (1, 0), (0, 1), (1, 1)].map { x, y in
             ColosseumQuad(
                 rect: SIMD4(Float(side / 2 + x * (wide - side)), Float(side / 2 + y * (tall - side)), Float(side), Float(side)),
                 m: SIMD4(0, 4, 0, 0), color: SIMD4(0, 0, 0, 1), a: SIMD4(Float(1 - 2 * x), Float(1 - 2 * y), 0, 0), b: SIMD4())
+        }
+        if melt > 0.5 {
+            let deep = min(melt, tall)
+            quads.append(
+                ColosseumQuad(
+                    rect: SIMD4(Float(wide / 2), Float(tall - deep / 2), Float(wide), Float(deep)), m: SIMD4(0, 3, 0, 0), color: SIMD4(0, 0, 0, 1), a: SIMD4(), b: SIMD4()))
         }
         let first = batches.count
         ColosseumCanvas.batch(quads, program: .veil, blend: .cut, textures: (.frame, .frame, .grit), into: &self)

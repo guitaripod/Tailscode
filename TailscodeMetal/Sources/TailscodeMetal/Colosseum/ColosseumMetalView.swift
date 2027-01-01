@@ -62,6 +62,17 @@ public final class ColosseumMetalView: ColosseumPlatformView {
         }
     }
 
+    /// How much of its foot fades to nothing, in the view's points. It is drawn so, because a mask would have the system
+    /// draw every frame once more.
+    public var melt = 0.0 {
+        didSet {
+            guard melt != oldValue else { return }
+            let melt = melt
+            if melt > 0 { metalLayer.isOpaque = false }
+            engine?.desk.touch { world, _ in world.melt(melt) }
+        }
+    }
+
     private let engine: ColosseumEngine?
     private let isGlimpse: Bool
     private var hasStarted = false
@@ -190,7 +201,7 @@ public final class ColosseumMetalView: ColosseumPlatformView {
 
     private func stand(_ standing: ColosseumStanding) {
         self.standing = standing
-        metalLayer.isOpaque = standing == .open && round == 0
+        metalLayer.isOpaque = standing == .open && round == 0 && melt == 0
         onStanding?(standing)
     }
 

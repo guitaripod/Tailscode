@@ -13,8 +13,9 @@ struct ColosseumGlimpseTests {
         ("bar beside other buttons", ColosseumScreen(width: 170, height: 44, scale: 3, insets: .init(left: 10, right: 10), isGlimpse: true)),
         ("bar of a phone on its side", ColosseumScreen(width: 700, height: 44, scale: 3, insets: .init(left: 10, right: 10), isGlimpse: true)),
         ("bar of a small phone on its side", ColosseumScreen(width: 520, height: 30, scale: 2, insets: .init(left: 10, right: 10), isGlimpse: true)),
-        ("portal", ColosseumScreen(width: 308, height: 154, scale: 3, insets: .init(bottom: 34), isGlimpse: true)),
-        ("iPad's portal", ColosseumScreen(width: 236, height: 118, scale: 2, insets: .init(bottom: 34), isGlimpse: true)),
+        ("portal", ColosseumScreen(width: 338, height: 272, scale: 3, insets: .init(top: 130, bottom: 40), isGlimpse: true)),
+        ("iPad's portal", ColosseumScreen(width: 320, height: 256, scale: 2, insets: .init(top: 122, bottom: 40), isGlimpse: true)),
+        ("portal of a phone on its side", ColosseumScreen(width: 399, height: 158, scale: 3, insets: .init(top: 82, bottom: 40), isGlimpse: true)),
     ]
 
     private static func screen(_ name: String) -> ColosseumScreen { windows.first { $0.name == name }!.screen }

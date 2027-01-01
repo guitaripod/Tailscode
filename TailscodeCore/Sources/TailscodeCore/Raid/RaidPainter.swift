@@ -528,8 +528,8 @@ struct RaidPainter {
         if let still { frame.lay(still) }
     }
 
-    /// The very last of them: the round corners of the view it is drawn in, in points.
-    mutating func finish(round: Double) { frame.cut(round * Double(frame.uniforms.screen.z)) }
+    /// The very last of them: the round corners of the view it is drawn in and how much of its foot melts, in points.
+    mutating func finish(round: Double, melt: Double) { frame.cut(round * Double(frame.uniforms.screen.z), melt: melt * Double(frame.uniforms.screen.z)) }
 
     /// How soon the next frame is worth drawing.
     func pace(at time: Double) -> ColosseumPace {
