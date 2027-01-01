@@ -268,7 +268,7 @@ extension FirstRunDialog {
             case .link: link.append(block)
             case .diagnosis: status.append(block)
             case .password(let value): password = value
-            case .note, .agents, .signIn, .remedy: break
+            case .note, .agents, .signIn, .remedy, .listening, .arrival, .shortcuts, .reminder, .ahead: break
             }
         }
         refill(waysBox, with: ways)

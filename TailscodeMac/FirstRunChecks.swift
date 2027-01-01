@@ -68,7 +68,7 @@ enum FirstRunChecks {
         try expect(!texts.contains { $0.hasSuffix("?") }, "and nobody is asked which they run: \(texts)")
         try expect(texts.contains("Open or paste a link"), "the link way is offered under it")
         try expect(
-            !texts.contains("I don't have a machine set up yet"),
+            !texts.contains("It isn't set up yet"),
             "the install is the row itself, not a way beside it")
         try expect(texts.contains("Try the demo"), "first run keeps the demo one press away")
         try expect(window.returnButton == nil, "a Mac has no code to scan, so nothing is primary while it waits")
@@ -80,7 +80,7 @@ enum FirstRunChecks {
         try expect(
             !texts.contains("Run this on your machine"),
             "a person whose machine is set up is shown the ways in, not the command")
-        try expect(texts.contains("I don't have a machine set up yet"), "and still has the install as a way")
+        try expect(texts.contains("It isn't set up yet"), "and still has the install as a way")
 
         try show("tailscale-down")
         texts = window.drawnTexts

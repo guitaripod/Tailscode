@@ -34,6 +34,16 @@ public struct FirstRunPlan: Sendable, Equatable {
         case agents([AgentRowReading])
         case command(CommandCard)
         case waiting(String)
+        /// A phone is up for computers to call (`PairingCall`), so the one being installed shows up by itself.
+        case listening(Listening)
+        /// The computer that called, or whose code was read, before it is connected.
+        case arrival(Arrival)
+        /// The ways in for somebody who will not wait, as quiet presses under what they are waiting for.
+        case shortcuts([Way])
+        /// Asks to be told later, for somebody who is not at the computer now.
+        case reminder(Reminder)
+        /// Opens the step after the one in the way.
+        case ahead(String)
         case diagnosis(ConnectDiagnosis)
         case link(LinkCard)
         case password(PasswordField)
@@ -44,6 +54,8 @@ public struct FirstRunPlan: Sendable, Equatable {
     public struct Way: Sendable, Equatable, Identifiable {
         public enum Kind: String, Sendable, Equatable {
             case scan, link, install, tailnet
+            /// Every way in, for a machine that is set up already.
+            case known
         }
 
         public let kind: Kind
@@ -67,9 +79,35 @@ public struct FirstRunPlan: Sendable, Equatable {
         public var id: AgentType { agent }
     }
 
+    public struct Listening: Sendable, Equatable {
+        public let title: String
+        public let detail: String
+    }
+
+    public struct Arrival: Sendable, Equatable {
+        public let name: String
+        public let detail: String
+    }
+
+    public struct Reminder: Sendable, Equatable {
+        public let title: String
+        /// What takes a set reminder back, nil while none is set and a press offers the times.
+        public let cancelTitle: String?
+    }
+
+    /// The page that sets a computer up, under an address short enough to read off a phone and type.
+    public struct Place: Sendable, Equatable {
+        public let address: String
+        public let url: String
+        /// What opens the command itself, for whoever would rather carry the line than the address.
+        public let otherwise: String
+    }
+
     public struct CommandCard: Sendable, Equatable {
         public let title: String
         public let detail: String
+        /// Where the same command waits with a Copy button, for a phone whose command is run elsewhere.
+        public let place: Place?
         public let command: String
         /// The agents the one command serves, drawn as a row of marks under it.
         public let agents: [AgentMark]
@@ -99,6 +137,10 @@ public struct FirstRunPlan: Sendable, Equatable {
     public struct Primary: Sendable, Equatable {
         public enum Intent: Sendable, Equatable {
             case connect, openTailscale, signIn, scan
+            /// Hands the setup page to the computer: AirDrop opens it there, and a message carries it.
+            case send
+            /// Ask the computer that did not answer again (`FirstRunFlow.retry`).
+            case retry
             /// Ask the saved machine again which agents it has (`FirstRunFlow.recheck`).
             case recheck
         }
@@ -122,6 +164,8 @@ public struct FirstRunPlan: Sendable, Equatable {
     }
 
     public let mode: FirstRunState.Mode
+    /// What the page is for, where the page carries its own headline.
+    public let headline: String?
     public let intro: String
     public let rows: [Row]
     public let primary: Primary?
@@ -138,8 +182,18 @@ public struct FirstRunPlan: Sendable, Equatable {
 
     public func row(_ id: Row.ID) -> Row? { rows.first { $0.id == id } }
 
+    /// Whether the page is waiting for a computer to call this device.
+    public var isListening: Bool {
+        rows.contains { $0.blocks.contains { if case .listening = $0 { true } else { false } } }
+    }
+
     /// The agents one machine's server runs, for a welcome that names them before any setup.
     public static var agentMarks: [AgentMark] { FirstRunReading.agentMarks }
+
+    /// The word that turns down a question asked along the way.
+    public static var notNow: String { ConnectLinkReading.notNow }
+
+    public static var openTailscale: String { FirstRunReading.openTailscale }
 
     /// What a scanner says it is looking for.
     public static var scanPrompt: String { FirstRunReading.scanPrompt }
@@ -150,15 +204,18 @@ extension FirstRunPlan {
         var rows: [Row] = []
         if state.mode == .firstRun { rows.append(tailscaleRow(state)) }
         rows.append(machineRow(state, number: rows.count + 1))
-        rows.append(connectedRow(state, number: rows.count + 1))
+        if !state.isGuided || state.connection != .notYet {
+            rows.append(connectedRow(state, number: rows.count + 1))
+        }
         return FirstRunPlan(
             mode: state.mode,
-            intro: FirstRunReading.intro,
+            headline: state.isGuided ? FirstRunReading.headline(stage(state)) : nil,
+            intro: state.isGuided ? FirstRunReading.guidedIntro(stage(state)) : FirstRunReading.intro,
             rows: rows,
             primary: primary(state),
             later: later(state),
             dismiss: later(state) ?? (state.mode == .addition ? ConnectLinkReading.notNow : FirstRunReading.later),
-            back: state.way != state.home && !state.hasLiveConnection ? FirstRunReading.back : nil,
+            back: back(state),
             demo: state.mode == .firstRun && state.offersDemo && !state.hasLiveConnection
                 ? FirstRunReading.demo : nil,
             offer: offer(state),
@@ -166,6 +223,42 @@ extension FirstRunPlan {
             outcome: state.outcome,
             milestones: FirstRunMilestone.reached(by: state),
             failure: FirstRunMilestone.failure(of: state))
+    }
+
+    /// How far a stranger's walk on a phone has come, which is what the page says over its steps.
+    enum Stage: Sendable, Equatable {
+        case connecting, found, unfinished, connected
+    }
+
+    private static func stage(_ state: FirstRunState) -> Stage {
+        switch state.connection {
+        case .notYet:
+            switch state.machine {
+            case .found, .holdsKey: return .found
+            case .idle, .looking, .failed: return .connecting
+            }
+        case .saving: return .found
+        case .failed: return .connecting
+        case .saved:
+            switch state.claude {
+            case .signedOut: return .unfinished
+            case .absent: return state.hostsAnAgent || state.isAddingAgents ? .connected : .unfinished
+            case .checking, .notAsked, .signedIn, .cannotSay: return .connected
+            }
+        }
+    }
+
+    /// What takes a person back to where they were. Under a computer that came by itself it turns that computer down.
+    private static func back(_ state: FirstRunState) -> String? {
+        guard state.way != state.home, !state.hasLiveConnection else { return nil }
+        return arrived(state) == nil ? FirstRunReading.back : FirstRunReading.notThisOne
+    }
+
+    /// The link a phone draws as a computer rather than as an address: one on the tailnet, with no key to warn about.
+    private static func arrived(_ state: FirstRunState) -> ConnectLinkPlan? {
+        guard state.way == .link, state.platform.isPhone, let link = state.link, link.isOnTailnet, !link.carriesKey
+        else { return nil }
+        return link
     }
 
     private static func offer(_ state: FirstRunState) -> Offer? {
@@ -187,13 +280,14 @@ extension FirstRunPlan {
             pill = FirstRunReading.checking
         case .up(let address):
             glyph = .proven
-            pill = address
-            detail = FirstRunReading.onTailnet(state.platform)
+            pill = state.platform.isPhone ? FirstRunReading.connectedPill : address
+            detail = state.platform.isPhone ? nil : FirstRunReading.onTailnet(state.platform)
         case .some(let reading):
             glyph = reading.blocksReaching ? .attention : .current
             if state.platform.isPhone {
-                pill = FirstRunReading.notConnected
-                detail = FirstRunReading.installTailscaleHere
+                pill = reading == .notInstalled ? nil : FirstRunReading.notConnected
+                detail = reading == .notInstalled
+                    ? FirstRunReading.getTailscale : FirstRunReading.turnTailscaleOn
             } else {
                 pill = reading.title
                 detail = reading.detail
@@ -206,13 +300,20 @@ extension FirstRunPlan {
     }
 
     private static func machineRow(_ state: FirstRunState, number: Int) -> Row {
+        let title = state.platform.isPhone ? FirstRunReading.computerTitle : FirstRunReading.machineTitle
+        if state.waitsForTailscale {
+            return Row(
+                id: .machine, number: number, title: title, glyph: .waiting, pill: nil, detail: nil,
+                blocks: [.ahead(FirstRunReading.ahead)])
+        }
         var pill: String?
         var glyph = Row.Glyph.current
-        var detail: String? = state.way == state.home ? FirstRunReading.whatAMachineIs : nil
+        var detail: String? =
+            state.way == state.home && !state.isGuided ? FirstRunReading.whatAMachineIs : nil
         switch state.machine {
         case .found(let found):
             glyph = .proven
-            pill = FirstRunReading.answering(found)
+            pill = state.isGuided ? FirstRunReading.ready : FirstRunReading.answering(found)
         case .holdsKey:
             glyph = .proven
             pill = FirstRunReading.wantsItsPassword
@@ -221,14 +322,14 @@ extension FirstRunPlan {
         case .failed:
             glyph = .attention
         case .idle:
-            if state.way == .install { pill = FirstRunReading.waiting }
+            if state.way == .install, !state.listens { pill = FirstRunReading.waiting }
         }
         if state.hasLiveConnection || isSaved(state) { glyph = .proven }
         if case .holdsKey(let label, _, _) = state.machine {
             detail = FirstRunReading.holdsKey(label)
         }
         return Row(
-            id: .machine, number: number, title: FirstRunReading.machineTitle, glyph: glyph,
+            id: .machine, number: number, title: title, glyph: glyph,
             pill: pill, detail: detail, blocks: machineBlocks(state))
     }
 
@@ -243,6 +344,7 @@ extension FirstRunPlan {
         switch state.way {
         case .choosing:
             blocks.append(.ways(FirstRunReading.ways(state, for: .everyWay)))
+            if state.listens { blocks.append(.listening(FirstRunReading.listeningForKnown)) }
             if state.platform.watchesTailnet, !state.offersTailnetScan {
                 blocks.append(.note(FirstRunReading.tailnetScanUnavailable))
             }
@@ -250,6 +352,14 @@ extension FirstRunPlan {
             blocks.append(.paste(FirstRunReading.paste(state)))
         case .install:
             blocks.append(.command(FirstRunReading.commandCard(state)))
+            if state.listens {
+                blocks.append(
+                    state.isOffTailnet
+                        ? .note(FirstRunReading.listensOnceConnected) : .listening(FirstRunReading.listening))
+                blocks.append(.shortcuts(FirstRunReading.shortcuts(state)))
+                if state.mode == .firstRun { blocks.append(.reminder(FirstRunReading.reminder(state.reminder))) }
+                break
+            }
             blocks.append(.waiting(FirstRunReading.waitingForMachine(state)))
             let scanIsPrimary = primary(state)?.intent == .scan
             blocks.append(.ways(FirstRunReading.ways(state, for: .installing(scanIsPrimary: scanIsPrimary))))
@@ -257,7 +367,10 @@ extension FirstRunPlan {
                 blocks.append(.note(FirstRunReading.tailnetScanUnavailable))
             }
         case .link:
-            if let link = state.link {
+            if let link = arrived(state) {
+                blocks.append(
+                    .arrival(FirstRunReading.arrival(link, called: state.wasCalled, on: state.platform)))
+            } else if let link = state.link {
                 blocks.append(.link(FirstRunReading.linkCard(link, confirmed: state.offTailnetConfirmed)))
             }
         }
@@ -271,13 +384,28 @@ extension FirstRunPlan {
     private static func statusBlocks(_ state: FirstRunState) -> [Block] {
         switch state.machine {
         case .looking(let label): return [.waiting(FirstRunReading.looking(label))]
-        case .failed(let diagnosis): return [.diagnosis(diagnosis)]
+        case .failed(let diagnosis):
+            return [.diagnosis(fixIntent(state) == nil ? diagnosis : diagnosis.withoutAction)]
         case .idle, .found, .holdsKey: return []
         }
     }
 
+    /// What is wrong, when the page's one press is what puts it right, so the button is not a dead "Connect" under a
+    /// card that holds the live one.
+    private static func fixIntent(_ state: FirstRunState) -> Primary.Intent? {
+        guard case .failed(let diagnosis) = state.machine, state.way == .link || state.way == .paste,
+            hasSomethingToConnect(state)
+        else { return nil }
+        switch diagnosis.fix {
+        case .retry: return .retry
+        case .openTailscale: return .openTailscale
+        case .none, .openAppSettings, .retryOtherPort, .usePlainHTTP, .revealPassword, .seePro, .copyCommand:
+            return nil
+        }
+    }
+
     private static func connectedRow(_ state: FirstRunState, number: Int) -> Row {
-        let title = FirstRunReading.connectedTitle
+        let title = state.isGuided ? FirstRunReading.agentsTitle : FirstRunReading.connectedTitle
         switch state.connection {
         case .saving:
             return Row(
@@ -412,12 +540,16 @@ extension FirstRunPlan {
             return Primary(
                 title: FirstRunReading.checking, intent: .connect, isEnabled: false, isLoading: true)
         case .idle, .failed:
-            if state.platform.isPhone, state.mode == .firstRun, state.tailscale?.isUp == false,
-                state.way == .choosing || state.way == .install
+            if state.isGuided, state.isOffTailnet, state.way == .choosing || state.way == .install
             {
                 return Primary(
-                    title: FirstRunReading.openTailscale, intent: .openTailscale, isEnabled: true,
-                    isLoading: false)
+                    title: state.tailscale == .notInstalled
+                        ? FirstRunReading.getTailscaleAction : FirstRunReading.openTailscale,
+                    intent: .openTailscale, isEnabled: true, isLoading: false)
+            }
+            if state.sendsFirst {
+                return Primary(
+                    title: SetupHandoff.action, intent: .send, isEnabled: true, isLoading: false)
             }
             if state.platform.scansCodes, state.way == .install {
                 return Primary(
@@ -426,6 +558,11 @@ extension FirstRunPlan {
             }
             guard state.way == .link || state.way == .paste, hasSomethingToConnect(state) else {
                 return nil
+            }
+            if case .failed(let diagnosis) = state.machine, let intent = fixIntent(state),
+                let title = diagnosis.actionTitle
+            {
+                return Primary(title: title, intent: intent, isEnabled: true, isLoading: false)
             }
             return Primary(
                 title: FirstRunReading.connect, intent: .connect, isEnabled: false, isLoading: false)

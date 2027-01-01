@@ -80,17 +80,14 @@ extension DeviceStores {
             }
         }
 
-        @Test("The handoff carries the install command verbatim between the other two steps")
+        @Test("The handoff is one short address, and says which Tailscale account the computer needs")
         func handoffMessage() {
-            let command = "curl -fsSL https://example.com/install.sh | BRIDGE_PASSWORD=abc bash"
-            let message = SetupHandoff.message(installCommand: command)
-            #expect(message.contains(SetupHandoff.tailscaleDownloadURL))
-            #expect(message.contains("\n\(command)\n"))
-            #expect(message.contains("prints a code and a link"))
-            #expect(!message.contains("tailscale ip"))
-            let order = [SetupHandoff.tailscaleDownloadURL, command, "prints a code and a link"]
-                .compactMap { message.range(of: $0)?.lowerBound }
-            #expect(order == order.sorted() && order.count == 3)
+            #expect(SetupHandoff.pageURL == "https://" + SetupHandoff.pageAddress)
+            #expect(SetupHandoff.pageAddress.count <= 16)
+            #expect(SetupHandoff.message.contains(SetupHandoff.pageURL))
+            #expect(SetupHandoff.message.contains("Tailscale account"))
+            #expect(!SetupHandoff.message.contains("curl"))
+            #expect(!SetupHandoff.message.contains("\n"))
         }
     }
 }

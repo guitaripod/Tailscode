@@ -42,13 +42,14 @@ final class FirstRunChoiceRow: NSView {
             detail: way.detail, action: action)
     }
 
-    /// The same four marks the phone's ways wear, so a way looks like itself on every client.
+    /// The same marks the phone's ways wear, so a way looks like itself on every client.
     private static func symbol(for kind: FirstRunPlan.Way.Kind) -> String {
         switch kind {
         case .scan: return "qrcode.viewfinder"
         case .link: return "link"
         case .install: return "terminal"
         case .tailnet: return "dot.radiowaves.left.and.right"
+        case .known: return "checkmark.circle"
         }
     }
 

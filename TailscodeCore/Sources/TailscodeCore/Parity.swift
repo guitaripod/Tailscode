@@ -207,6 +207,8 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case firstRunOneCommand
     case pairingLink
     case pairingScan
+    case computerCall
+    case setupReminder
     case serverSignIn
     case machinePermissions
     case machineCores

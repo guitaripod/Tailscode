@@ -362,7 +362,8 @@ final class FirstRunDialog: @unchecked Sendable {
         case .connect: send { await $0.connect() }
         case .openTailscale: performRemedy()
         case .signIn: presentSignIn()
-        case .scan: break
+        case .scan, .send: break
+        case .retry: send { await $0.retry() }
         case .recheck: send { await $0.recheck() }
         }
     }

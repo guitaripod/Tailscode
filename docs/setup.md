@@ -153,9 +153,12 @@ acceptance first.
 
 One screen, and it asks nothing. If a link or code arrived, the machine is already known and the rows
 prove themselves. Otherwise the screen rests on the one install command, the same whichever agent the
-person runs, with the three agents it serves named under it (Claude Code, opencode, Oh My Pi), a
-Share button to send it to the computer, and the ways in for a machine that is already set up: scan
-the code from your computer, open a link, find it on the tailnet. The demo stays one tap away.
+person runs. A desktop shows it with the three agents it serves named under it (Claude Code, opencode,
+Oh My Pi). A phone shows the address of the page that holds it, `midgarcorp.cc/ts`, with Send to my
+computer as the one press, and listens: the computer calls the phone when the install finishes and
+shows up by name, so nothing is scanned or typed. The ways in for a machine that is already set up
+(scan the code from your computer, open a link, find it on the tailnet) are one press away, and so is
+the demo.
 Tailscale on this device is proven first and its absence is the only thing the screen asks the
 person to go and do.
 
@@ -178,9 +181,10 @@ Core owns it: `FirstRunPlan` is the rows and every word, `FirstRunFlow` is the s
 `ConnectLinkPlan` read a pairing link. A client draws the plan and wires each intent to its own
 door; it writes no sentence of its own, so the three clients cannot drift.
 
-- **The rows**, in order: Tailscale on this device, your machine, connected. The machine row opens
-  on the one install command and waits, with the ways in for a machine that is already set up under
-  it: scan the code the computer printed (phones only), open or paste a link, and a quiet way that
+- **The rows**, in order: Tailscale on this device, your machine, connected (a phone shows the third
+  only once there is a connection). The machine row opens on the one install command and waits, with
+  the ways in for a machine that is already set up beside it: scan the code the computer printed
+  (phones only), open or paste a link, and a quiet way that
   looks for a machine already answering on the tailnet. An address typed or pasted works exactly as
   before. Nobody is asked which agent they run: the command is the same for all three.
 - **No password in the command.** The bridge admits a node signed into the machine's own Tailscale
@@ -190,6 +194,11 @@ door; it writes no sentence of its own, so the three clients cannot drift.
   shows for its own computer, which is reached over loopback (`docs/local-chats.md`). A server of an agent's own that somebody saved
   (`opencode serve`, omp-bridge) is never connected to: its entry shows the move to the one
   server (`docs/one-bridge.md`).
+- **The computer calls the phone.** While a phone's setup is open it takes one line on TCP 4180 from
+  a computer on the tailnet (`PairingCall` in the Kit, `ComputerListener` on the phone). A server
+  from 1.109.0 on calls the phones of its own account after an install and on `tailscode-server pair`.
+  The link it sends must name the address it called from and may hold no password, and nothing is
+  saved before Connect.
 - **The agents are read, not asked for.** After the save the Connected row says "Reading which
   agents it runs", then names each agent the bridge found beside Claude Code, in its own colour,
   and adds them. An agent that wants a key or a sign-in says so there and is set up from the
@@ -222,7 +231,8 @@ door; it writes no sentence of its own, so the three clients cannot drift.
 - **Every state can be put on screen.** `FirstRunFixtures` names them (`checking`,
   `tailscale-down`, `installing`, `machine-known`, `link-offered`, `link-pasted`, `probing`,
   `signed-out`, `connected`, `connected-agents`, `adding-agents`, `no-agent`, `failed:<cause>`,
-  each optionally `+add`). The Mac opens one with `--open first-run[:state]`, the welcome with
+  each optionally `+add`, and a phone's own: `tailscale-missing`, `looking-ahead`, `listening`,
+  `reminded`, `listening-known`, `called`, `called-probing`, `called-failed`). The Mac opens one with `--open first-run[:state]`, the welcome with
   `--open welcome[:state]` and the Servers screen with a failure on it with
   `--open servers:failed:<cause>`; its selftest (`FirstRunChecks`,
   `TAILSCODE_SELFTEST_ONLY=firstrun`) reads every state back from what was drawn, and with
@@ -247,7 +257,7 @@ What only a real device shows, and was therefore not seen:
   may ask permission to read it), and the sandboxed Store build's "cannot see it" Tailscale row.
 - **Linux:** the harness shows every state (`TAILSCODE_DRIVE` verbs `openlink`, `frpaste`,
   `frchoose`, `frconfirm`, `frconnect`, `frlater`, `frstate=<fixture>`, `frwelcome=<fixture>`;
-  `TAILSCODE_FAKE_TAILNET=up|down` in a debug build; `TAILSCODE_SELFTEST_ONLY=firstrun`). A desktop's handler registration is what is not seen there: with the `.desktop`
+  `TAILSCODE_FAKE_TAILNET=up|down|missing` in a debug build; `TAILSCODE_SELFTEST_ONLY=firstrun`). A desktop's handler registration is what is not seen there: with the `.desktop`
   entry installed (`MimeType=x-scheme-handler/tailscode;`, `Exec=tailscode %u`), `xdg-open
   'tailscode://connect?…'` and `tailscode --connect '<link>'` must reach the window that is already
   running rather than start a second one.

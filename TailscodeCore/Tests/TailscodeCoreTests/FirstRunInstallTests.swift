@@ -8,13 +8,13 @@ import Testing
 struct FirstRunInstallTests {
     @Test("one command sets up a machine whichever agent it runs, and it carries no password")
     func oneCommandForEveryAgent() {
-        #expect(BridgeInstall.installCommand.contains("guitaripod/tailscode-server"))
+        #expect(BridgeInstall.installCommand == "curl -fsSL https://midgarcorp.cc/ts.sh | bash")
         #expect(!BridgeInstall.installCommand.contains("PASSWORD"))
         for platform in FirstRunPlatform.allCases {
             let card = FirstRunReading.commandCard(FirstRunState(platform: platform))
             #expect(card.command == BridgeInstall.installCommand)
-            #expect(card.agents.map(\.name) == ["Claude Code", "opencode", "Oh My Pi"])
-            #expect(card.sharedMessage.contains(BridgeInstall.installCommand))
+            #expect(card.agents.map(\.name) == (platform.isPhone ? [] : ["Claude Code", "opencode", "Oh My Pi"]))
+            #expect(card.sharedMessage.contains(SetupHandoff.pageURL))
         }
     }
 

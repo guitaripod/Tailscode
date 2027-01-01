@@ -118,7 +118,7 @@
             }
             let password = try #require(BridgeInstall.password(in: line))
             #expect(await computer.passwords["watch"] == password)
-            #expect(line.hasPrefix("curl -fsSL https://raw.githubusercontent.com/guitaripod/tailscode-server/"))
+            #expect(line.hasPrefix("curl -fsSL https://midgarcorp.cc/ts.sh "))
             #expect(line.hasSuffix("| BRIDGE_PASSWORD=\(password) bash"))
             #expect(password.count == 20 && password.allSatisfy { $0.isLetter || $0.isNumber })
             #expect(await computer.offered.isEmpty)

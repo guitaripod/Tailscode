@@ -18,6 +18,7 @@ extension FirstRunEnvironment {
                 await MainActor.run {
                     do {
                         try ConnectionController.shared.save(profile, password: password)
+                        SetupReminderDesk.cancel()
                         return .saved
                     } catch is ConnectionController.ProRequired {
                         return .needsPro

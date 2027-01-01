@@ -69,7 +69,7 @@ final class SetupStepCard: UIView {
         let headerText = UIStackView(arrangedSubviews: [titleLabel, statusPill])
         headerText.axis = .horizontal
         headerText.spacing = Theme.Spacing.s
-        headerText.alignment = .firstBaseline
+        headerText.alignment = .center
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         titleLabel.setContentHuggingPriority(UILayoutPriority(249), for: .horizontal)
         statusPill.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
@@ -93,10 +93,12 @@ final class SetupStepCard: UIView {
             badgeCheck.centerXAnchor.constraint(equalTo: badge.centerXAnchor),
             badgeCheck.centerYAnchor.constraint(equalTo: badge.centerYAnchor),
 
-            column.topAnchor.constraint(equalTo: topAnchor, constant: Theme.Spacing.l),
+            column.topAnchor.constraint(equalTo: topAnchor, constant: Theme.Spacing.l + Theme.Spacing.xs),
             column.leadingAnchor.constraint(equalTo: badge.trailingAnchor, constant: Theme.Spacing.m),
             column.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
-            column.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Theme.Spacing.l),
+            column.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Theme.Spacing.l - Theme.Spacing.xs)
+                .withPriority(UILayoutPriority(999)),
+            badge.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -Theme.Spacing.l),
         ])
         self.headerText = headerText
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) { (view: SetupStepCard, _) in
@@ -118,7 +120,7 @@ final class SetupStepCard: UIView {
             traitCollection.preferredContentSizeCategory.isAccessibilityCategory || !headerFitsOneLine
         guard (headerText.axis == .vertical) != stacked else { return }
         headerText.axis = stacked ? .vertical : .horizontal
-        headerText.alignment = stacked ? .leading : .firstBaseline
+        headerText.alignment = stacked ? .leading : .center
         headerText.spacing = stacked ? Theme.Spacing.xs : Theme.Spacing.s
     }
 
@@ -170,6 +172,14 @@ final class SetupStepCard: UIView {
     /// the gap in front of it, which left a done step with a taller foot than the steps around it.
     func contentDidChange() {
         content.isHidden = content.arrangedSubviews.isEmpty
+        spaceHeader()
+    }
+
+    /// The title keeps its sentence close, and a card that follows it with no sentence between stands off it.
+    private func spaceHeader() {
+        guard let headerText, let column = headerText.superview as? UIStackView else { return }
+        let isBare = detailLabel.isHidden && !content.isHidden
+        column.setCustomSpacing(isBare ? Theme.Spacing.m : Theme.Spacing.xs, after: headerText)
     }
 
     private func applyStatus(animated: Bool) {
@@ -514,12 +524,12 @@ final class DiagnosisCardView: UIView {
     }
 }
 
-/// The primary action, docked in glass above the safe area so it is never the
+/// The primary action, docked above the safe area on the page it belongs to, so it is never the
 /// thing that scrolled away.
 @MainActor
 final class OnboardingFooterBar: UIView {
     let primary = PrimaryButton(title: "")
-    private let glass = Theme.Glass.view()
+    private let ground = FadeScrimView(fade: Theme.Spacing.l, canvas: Theme.Color.groupedBackground)
     private let secondary = UIButton(type: .system)
     private let stack = UIStackView()
     private var secondaryAction: UIAction?
@@ -528,8 +538,8 @@ final class OnboardingFooterBar: UIView {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
 
-        glass.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(glass)
+        ground.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(ground)
 
         secondary.isHidden = true
         stack.axis = .vertical
@@ -540,10 +550,10 @@ final class OnboardingFooterBar: UIView {
         addSubview(stack)
 
         NSLayoutConstraint.activate([
-            glass.topAnchor.constraint(equalTo: topAnchor),
-            glass.leadingAnchor.constraint(equalTo: leadingAnchor).withPriority(.defaultHigh),
-            glass.trailingAnchor.constraint(equalTo: trailingAnchor).withPriority(.defaultHigh),
-            glass.bottomAnchor.constraint(equalTo: bottomAnchor).withPriority(.defaultHigh),
+            ground.topAnchor.constraint(equalTo: topAnchor, constant: -Theme.Spacing.l),
+            ground.leadingAnchor.constraint(equalTo: leadingAnchor).withPriority(.defaultHigh),
+            ground.trailingAnchor.constraint(equalTo: trailingAnchor).withPriority(.defaultHigh),
+            ground.bottomAnchor.constraint(equalTo: bottomAnchor).withPriority(.defaultHigh),
             stack.topAnchor.constraint(equalTo: topAnchor, constant: Theme.Spacing.m),
             stack.centerXAnchor.constraint(equalTo: centerXAnchor),
             stack.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, constant: -2 * Theme.Spacing.l),
@@ -556,17 +566,17 @@ final class OnboardingFooterBar: UIView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// The bar is docked above the keyboard's guide, which rests on the safe area, so glass that
-    /// stopped at the bar's own edges left a strip of bare screen under it beside the home
-    /// indicator and, held sideways, beside the sensor housing. The glass runs to the edges of the
+    /// The bar is docked above the keyboard's guide, which rests on the safe area, so a ground that
+    /// stopped at the bar's own edges left a strip of passing page under it beside the home
+    /// indicator and, held sideways, beside the sensor housing. The ground runs to the edges of the
     /// screen it is on instead, and the buttons stay where the bar is.
     override func didMoveToSuperview() {
         super.didMoveToSuperview()
         guard let superview else { return }
         NSLayoutConstraint.activate([
-            glass.leadingAnchor.constraint(equalTo: superview.leadingAnchor),
-            glass.trailingAnchor.constraint(equalTo: superview.trailingAnchor),
-            glass.bottomAnchor.constraint(equalTo: superview.bottomAnchor),
+            ground.leadingAnchor.constraint(equalTo: superview.leadingAnchor),
+            ground.trailingAnchor.constraint(equalTo: superview.trailingAnchor),
+            ground.bottomAnchor.constraint(equalTo: superview.bottomAnchor),
         ])
     }
 

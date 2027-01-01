@@ -4,9 +4,9 @@ import TailscodeCore
 import UIKit
 
 /// The first screen of the app. It opens on a turn already being worked, because the first seconds
-/// should show the product running rather than explain it. It names the agents it drives and asks
-/// nothing about them: one command sets a machine up whichever it runs, and every press here is
-/// a way into working.
+/// should show the product running rather than explain it. Under it stand one sentence about what the
+/// app is, the one press that leads to somebody's own agents, and the demo for whoever wants to look
+/// first. It names the agents it drives and asks nothing about them.
 @MainActor
 final class WelcomeViewController: UIViewController {
     var onConnected: (() -> Void)?
@@ -19,17 +19,14 @@ final class WelcomeViewController: UIViewController {
     private let pitch = UIStackView()
     private let preview = WelcomeTurnView()
     private lazy var picture = makePlainLink(EmptyWelcome.makePicture.title) { [weak self] in self?.openStudio() }
-    private lazy var setUp = makePlainLink(String(localized: "Set up a machine")) { [weak self] in
-        self?.pushSetup(.command)
-    }
+    private lazy var demo = makeDemoButton()
     private var isWide = false
     private var boardsWidth: NSLayoutConstraint!
 
     private lazy var sideBar = WelcomeSideBar(
         actions: .init(
             demo: { [weak self] in self?.demoTapped() },
-            connect: { [weak self] in self?.pushSetup(.alreadySetUp) },
-            setUp: { [weak self] in self?.pushSetup(.command) }))
+            connect: { [weak self] in self?.pushSetup(.command) }))
 
     #if DEBUG
         private var startedDemo = false
@@ -96,7 +93,7 @@ final class WelcomeViewController: UIViewController {
         preview.onTap = { [weak self] in self?.demoTapped() }
 
         let headline = UILabel()
-        headline.text = String(localized: "Your agents stay on your machine.")
+        headline.text = Localized.text("Your agents, from anywhere.")
         headline.font = Theme.Font.display(.title1)
         headline.adjustsFontForContentSizeCategory = true
         headline.textColor = Theme.Color.label
@@ -104,20 +101,15 @@ final class WelcomeViewController: UIViewController {
         Self.letWrap(headline)
 
         let subtitle = UILabel()
-        subtitle.text = String(
-            localized:
-                "Send a prompt from anywhere on your tailnet and watch the turn land — thinking, tool runs, approvals."
-        )
+        subtitle.text = Localized.text(
+            "They run on your computer. Ask from here, watch them work, and say yes or no when they need you.")
         subtitle.font = Theme.Ramp.font(.panelLabel)
         subtitle.adjustsFontForContentSizeCategory = true
         subtitle.textColor = Theme.Color.secondaryLabel
         subtitle.numberOfLines = 0
         Self.letWrap(subtitle)
 
-        let demo = makeDemoButton()
-        let existing = makePlainLink(String(localized: "I have a code or a link")) { [weak self] in
-            self?.pushSetup(.alreadySetUp)
-        }
+        let connect = makeConnectButton()
         let marks = AgentMarksRow(marks: FirstRunPlan.agentMarks)
         let avatars = WelcomeAvatarTable()
         avatars.onChoose = { [weak self] in self?.wear($0) }
@@ -136,13 +128,12 @@ final class WelcomeViewController: UIViewController {
         pitch.axis = .vertical
         pitch.spacing = Theme.Spacing.l
         [
-            headline, subtitle, marks, demo, existing, setUp, picture, avatars, look, footnote,
+            headline, subtitle, marks, connect, demo, picture, avatars, look, footnote,
         ].forEach(pitch.addArrangedSubview)
         pitch.setCustomSpacing(Theme.Spacing.s, after: headline)
         pitch.setCustomSpacing(Theme.Spacing.m, after: subtitle)
         pitch.setCustomSpacing(Theme.Spacing.xl, after: marks)
-        pitch.setCustomSpacing(Theme.Spacing.s, after: demo)
-        pitch.setCustomSpacing(0, after: existing)
+        pitch.setCustomSpacing(Theme.Spacing.s, after: connect)
         pitch.setCustomSpacing(Theme.Spacing.xl, after: picture)
         pitch.setCustomSpacing(Theme.Spacing.xl, after: avatars)
         pitch.setCustomSpacing(Theme.Spacing.m, after: look)
@@ -173,14 +164,14 @@ final class WelcomeViewController: UIViewController {
             scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
             box.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
             box.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
             box.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
             box.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
             box.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
-            box.heightAnchor.constraint(greaterThanOrEqualTo: scroll.frameLayoutGuide.heightAnchor),
+            box.heightAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor),
 
             boards.topAnchor.constraint(
                 greaterThanOrEqualTo: box.topAnchor, constant: Theme.Spacing.xl),
@@ -214,7 +205,7 @@ final class WelcomeViewController: UIViewController {
         boards.spacing = wide ? Theme.Spacing.xxl : Theme.Spacing.xl
     }
 
-    /// Hands the three ways in to the bar the system draws now: at the foot of a side bar, under
+    /// Hands the two ways in to the bar the system draws now: at the foot of a side bar, under
     /// the thumb, while the page above keeps its own copy for every other arrangement.
     private func refreshSideBar() {
         guard isViewLoaded, let navigationController,
@@ -231,21 +222,42 @@ final class WelcomeViewController: UIViewController {
         }
     }
 
+    private func makeConnectButton() -> UIButton {
+        makeWideButton(
+            title: Localized.text("Connect my computer"), subtitle: Localized.text("A few minutes, once."),
+            prominent: true
+        ) { [weak self] in
+            Theme.Haptics.tap()
+            self?.pushSetup(.command)
+        }
+    }
+
     private func makeDemoButton() -> UIButton {
-        var config = Theme.Glass.buttonConfiguration(prominent: true)
-        config.title = String(localized: "Try the demo")
-        config.subtitle = String(localized: "Nothing real. No sign-in.")
+        makeWideButton(
+            title: String(localized: "Try the demo"), subtitle: Localized.text("See it work first. No sign-in."),
+            prominent: false
+        ) { [weak self] in self?.demoTapped() }
+    }
+
+    private func makeWideButton(
+        title: String, subtitle: String, prominent: Bool, action: @escaping () -> Void
+    ) -> UIButton {
+        let ink = prominent ? Theme.Color.onAccent : Theme.Color.label
+        var config = Theme.Glass.buttonConfiguration(prominent: prominent)
+        config.title = title
+        config.subtitle = subtitle
+        config.titleAlignment = .center
         config.buttonSize = .large
         config.cornerStyle = .large
-        config.baseForegroundColor = Theme.Color.onAccent
+        config.baseForegroundColor = ink
         config.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
             var outgoing = $0
             outgoing.font = Theme.Ramp.font(.panelFootnote)
-            outgoing.foregroundColor = Theme.Color.onAccent.withAlphaComponent(0.85)
+            outgoing.foregroundColor = prominent ? ink.withAlphaComponent(0.85) : Theme.Color.secondaryLabel
             return outgoing
         }
         let button = UIButton(configuration: config)
-        button.addAction(UIAction { [weak self] _ in self?.demoTapped() }, for: .touchUpInside)
+        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
         return button
     }
 
@@ -278,7 +290,7 @@ final class WelcomeViewController: UIViewController {
     /// A picture is the one thing to do here without a machine, and only while the cloud paints for this copy.
     @objc private func offerPicture() {
         picture.isHidden = !CloudDesk.shared.isOffered
-        pitch.setCustomSpacing(picture.isHidden ? Theme.Spacing.xl : 0, after: setUp)
+        pitch.setCustomSpacing(picture.isHidden ? Theme.Spacing.xl : Theme.Spacing.xs, after: demo)
     }
 
     /// The Studio over this page. It closes back to it, with what was made kept in the Studio.
@@ -317,6 +329,12 @@ final class WelcomeViewController: UIViewController {
         let setup = makeSetup()
         navigationController.pushViewController(setup, animated: true)
         setup.receive(link: text)
+    }
+
+    /// The reminder to connect a computer, pressed: setup as it would open from the button here.
+    func openSetup() {
+        guard setup == nil else { return }
+        navigationController?.pushViewController(makeSetup(), animated: true)
     }
 
     private var setup: ServerSetupViewController? {

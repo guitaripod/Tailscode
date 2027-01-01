@@ -46,6 +46,11 @@ public struct ConnectDiagnosis: Equatable, Sendable {
         self.cause = cause
     }
 
+    /// The same words with no press of their own, where the page around them holds it.
+    var withoutAction: ConnectDiagnosis {
+        ConnectDiagnosis(symbol: symbol, title: title, detail: detail, fix: .none, actionTitle: nil, cause: cause)
+    }
+
     public static func make(
         outcome: ConnectionProbe.Outcome,
         address: HostAddress,

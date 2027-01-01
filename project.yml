@@ -98,6 +98,7 @@ targetTemplates:
           - CFBundleURLName: com.guitaripod.tailscode
             CFBundleURLSchemes: [tailscode, com.guitaripod.tailscode]
         LSApplicationQueriesSchemes:
+          - tailscale
           - com.guitaripod.embr
           - com.guitaripod.helia
           - com.guitaripod.payday
@@ -122,7 +123,6 @@ targetTemplates:
           - midgar-06
           - midgar-07
           - midgar-08
-          - midgar-09
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         NSLocalNetworkUsageDescription: Tailscode connects to coding-agent servers you run on your own machines, including ones on your local network.

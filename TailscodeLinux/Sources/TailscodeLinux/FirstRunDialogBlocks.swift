@@ -38,7 +38,7 @@ extension FirstRunDialog {
             appendDiagnosis(diagnosis, to: box)
         case .note(let text):
             gtk_box_append(ptr(box), FirstRunDialog.wrapped(text, css: "fr-prose"))
-        case .paste, .password, .signIn, .remedy:
+        case .paste, .password, .signIn, .remedy, .listening, .arrival, .shortcuts, .reminder, .ahead:
             break
         }
     }
@@ -123,6 +123,7 @@ extension FirstRunDialog {
         case .link: return "↗"
         case .install: return ">_"
         case .tailnet: return "◎"
+        case .known: return "✓"
         }
     }
 
@@ -166,8 +167,8 @@ extension FirstRunDialog {
         case .link:
             send { await $0.choose(.link) }
             gtk_widget_grab_focus(pasteEntry)
-        case .install:
-            send { await $0.choose(.install) }
+        case .install, .known:
+            send { await $0.choose(kind) }
         case .tailnet:
             discoveryRequested = true
             gtk_widget_set_visible(discoveryBox, 1)

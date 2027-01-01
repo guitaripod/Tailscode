@@ -12,7 +12,9 @@ final class SetupBlockRenderer {
         var paste: (String) -> Void
         var type: (String) -> Void
         var useClipboard: () -> Void
-        var share: (String, UIView) -> Void
+        var send: (UIView) -> Void
+        var lookAhead: () -> Void
+        var remind: (SetupReminder?) -> Void
         var password: (String) -> Void
         var submit: () -> Void
         var fix: (ConnectDiagnosis.Fix) -> Void
@@ -82,6 +84,11 @@ final class SetupBlockRenderer {
         case .agents(let rows): return HostedAgentsView(rows: rows)
         case .command(let card): return commandView(card)
         case .waiting(let text): return WaitingLineView(text: text)
+        case .listening(let listening): return SetupListeningView(listening)
+        case .arrival(let arrival): return SetupArrivalView(arrival)
+        case .shortcuts(let ways): return SetupShortcutsView(ways, onPress: actions.way)
+        case .reminder(let reminder): return SetupReminderButton.make(reminder, onChoose: actions.remind)
+        case .ahead(let title): return aheadView(title)
         case .diagnosis(let diagnosis): return diagnosisView(diagnosis)
         case .link(let card):
             return LinkCardView(card: card, onConnectAnyway: actions.connectAnyway)
@@ -111,20 +118,32 @@ final class SetupBlockRenderer {
         stack.spacing = Theme.Spacing.s
         stack.addArrangedSubview(
             SetupLink.label(card.title, role: .panelLabel, color: Theme.Color.label))
-        stack.addArrangedSubview(SetupLink.label(card.detail))
-        let marks = AgentMarksRow(marks: card.agents)
-        stack.addArrangedSubview(marks)
-        stack.setCustomSpacing(Theme.Spacing.m, after: marks)
+        if let place = card.place {
+            let plate = SetupPlaceView(place: place, copyTitle: card.copyTitle)
+            plate.onCopy = { TailscodeFunnel.commandCopied() }
+            [plate, SetupLink.label(card.detail)].forEach(stack.addArrangedSubview)
+        } else {
+            stack.addArrangedSubview(SetupLink.label(card.detail))
+        }
+        if !card.agents.isEmpty {
+            let marks = AgentMarksRow(marks: card.agents)
+            stack.addArrangedSubview(marks)
+            stack.setCustomSpacing(Theme.Spacing.m, after: marks)
+        }
         let command = CommandBlockView(command: card.command, copyLabel: card.copyTitle, offersShare: false)
         command.onCopy = { TailscodeFunnel.commandCopied() }
-        stack.addArrangedSubview(command)
+        if let place = card.place {
+            fold(command, behind: place.otherwise, in: stack)
+        } else {
+            stack.addArrangedSubview(command)
+        }
         if let sendTitle = card.sendTitle {
             let send = Self.sendButton(title: sendTitle)
             send.addAction(
                 UIAction { [actions, weak send] _ in
                     guard let send else { return }
                     Theme.Haptics.tap()
-                    actions.share(card.sharedMessage, send)
+                    actions.send(send)
                 }, for: .touchUpInside)
             stack.addArrangedSubview(send)
         }
@@ -133,6 +152,33 @@ final class SetupBlockRenderer {
                 SetupLink.label(note, role: .panelFootnote, color: Theme.Color.secondaryLabel))
         }
         return stack
+    }
+
+    /// The line itself waits behind a press on a phone: the address over it is the way most people take, and what the
+    /// phone is listening for has to be on the same screen.
+    private func fold(_ command: UIView, behind title: String, in stack: UIStackView) {
+        let button = SetupLink.button(title: title, symbol: "chevron.down")
+        button.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0)
+        command.isHidden = true
+        button.addAction(
+            UIAction { [weak button, weak command] _ in
+                Theme.Haptics.tap()
+                button?.isHidden = true
+                command?.isHidden = false
+                UIAccessibility.post(notification: .layoutChanged, argument: command)
+            }, for: .touchUpInside)
+        stack.addArrangedSubview(button)
+        stack.addArrangedSubview(command)
+    }
+
+    private func aheadView(_ title: String) -> UIView {
+        let button = SetupLink.button(title: title, symbol: "chevron.down")
+        button.addAction(
+            UIAction { [actions] _ in
+                Theme.Haptics.tap()
+                actions.lookAhead()
+            }, for: .touchUpInside)
+        return button
     }
 
     /// The command is run on another computer, so on a phone the press that matters is the one that

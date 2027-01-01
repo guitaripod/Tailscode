@@ -1,8 +1,10 @@
+import TailscodeCore
 import UIKit
 
 /// A window into a turn already being worked, because the first seconds of the app should show the
 /// product running rather than describe it. The whole window is one control: it is the way into the
-/// demo, and its reveal is a single performance of the turn, never a loop.
+/// demo, and its reveal is a single performance of the turn from the question to the answer, never a
+/// loop.
 @MainActor
 final class WelcomeTurnView: UIControl {
     var onTap: (() -> Void)?
@@ -19,6 +21,10 @@ final class WelcomeTurnView: UIControl {
     private let sentenceLabel = UILabel()
     private let runningRow = UIStackView()
     private let spinner = ActivityBadgeView(pointSize: 11)
+    private let passed = WelcomeTurnView.checkmark()
+    private let stateLabel = WelcomeTurnView.label(
+        String(localized: "running"), font: Theme.Ramp.font(.panelFootnote), color: Theme.Color.secondaryLabel)
+    private let resultLabel = UILabel()
     private var hasRevealed = false
 
     private var revealTargets: [UIView] { [promptBubble, completedRow, sentenceLabel, runningRow] }
@@ -39,10 +45,11 @@ final class WelcomeTurnView: UIControl {
         configureCompletedRow()
         configureSentence()
         configureRunningRow()
+        configureResult()
 
         let header = makeHeader()
         let body = UIStackView(arrangedSubviews: [
-            header, promptRow, completedRow, sentenceLabel, runningRow,
+            header, promptRow, completedRow, sentenceLabel, runningRow, resultLabel,
         ])
         body.axis = .vertical
         body.spacing = Theme.Spacing.s
@@ -50,6 +57,7 @@ final class WelcomeTurnView: UIControl {
         body.setCustomSpacing(Theme.Spacing.m, after: promptRow)
         body.setCustomSpacing(Theme.Spacing.m, after: completedRow)
         body.setCustomSpacing(Theme.Spacing.m, after: sentenceLabel)
+        body.setCustomSpacing(Theme.Spacing.m, after: runningRow)
         body.translatesAutoresizingMaskIntoConstraints = false
         body.isUserInteractionEnabled = false
 
@@ -65,8 +73,7 @@ final class WelcomeTurnView: UIControl {
         spinner.working(true)
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityLabel = String(
-            localized: "Demo turn: the agent is fixing a flaky reconnect test, tests running.")
+        accessibilityLabel = Localized.text("Demo turn: the agent found why a test kept failing and fixed it.")
         accessibilityHint = String(localized: "Opens the demo.")
         addAction(UIAction { _ in Theme.Haptics.tap() }, for: .touchDown)
         addAction(UIAction { [weak self] _ in self?.onTap?() }, for: .touchUpInside)
@@ -125,7 +132,7 @@ final class WelcomeTurnView: UIControl {
     }
 
     private func configurePrompt() {
-        promptLabel.text = "The reconnect test fails maybe one run in five on CI. Find the race and fix it."
+        promptLabel.text = Localized.text("The reconnect test fails one run in five. Find out why and fix it.")
         promptLabel.font = Theme.Ramp.font(.cardBody)
         promptLabel.adjustsFontForContentSizeCategory = true
         promptLabel.textColor = Theme.Color.onAccent
@@ -163,14 +170,7 @@ final class WelcomeTurnView: UIControl {
     }
 
     private func configureCompletedRow() {
-        let check = UIImageView(
-            image: UIImage(
-                systemName: "checkmark",
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold)))
-        check.tintColor = Theme.Color.success
-        check.contentMode = .center
-        check.setContentHuggingPriority(.required, for: .horizontal)
-        check.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let check = Self.checkmark()
 
         let name = Self.label(
             String(localized: "Read"), font: Theme.Ramp.font(.toolName), color: Theme.Color.label)
@@ -191,7 +191,7 @@ final class WelcomeTurnView: UIControl {
 
     private func configureSentence() {
         sentenceLabel.text =
-            "Found it: the scheduler adds 40 percent jitter to a 400 ms base, so the 560 ms case is past the test's 500 ms ceiling."
+            Localized.text("Found it: a retry can wait 560 ms, and the test gives up at 500.")
         sentenceLabel.font = Theme.Ramp.font(.cardBody)
         sentenceLabel.adjustsFontForContentSizeCategory = true
         sentenceLabel.textColor = Theme.Color.label
@@ -209,16 +209,50 @@ final class WelcomeTurnView: UIControl {
         command.lineBreakMode = .byTruncatingMiddle
         command.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        let state = Self.label(
-            String(localized: "running"), font: Theme.Ramp.font(.panelFootnote),
-            color: Theme.Color.secondaryLabel)
-        state.setContentHuggingPriority(.required, for: .horizontal)
-        state.setContentCompressionResistancePriority(.required, for: .horizontal)
+        stateLabel.setContentHuggingPriority(.required, for: .horizontal)
+        stateLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        passed.alpha = 0
+        let slot = UIView()
+        slot.setContentHuggingPriority(.required, for: .horizontal)
+        for mark in [spinner, passed] {
+            mark.translatesAutoresizingMaskIntoConstraints = false
+            slot.addSubview(mark)
+            NSLayoutConstraint.activate([
+                mark.centerXAnchor.constraint(equalTo: slot.centerXAnchor),
+                mark.centerYAnchor.constraint(equalTo: slot.centerYAnchor),
+            ])
+        }
+        NSLayoutConstraint.activate([
+            slot.widthAnchor.constraint(equalTo: passed.widthAnchor),
+            slot.heightAnchor.constraint(equalTo: passed.heightAnchor),
+        ])
 
-        [spinner, command, state].forEach(runningRow.addArrangedSubview)
+        [slot, command, stateLabel].forEach(runningRow.addArrangedSubview)
         runningRow.axis = .horizontal
         runningRow.alignment = .center
         runningRow.spacing = Theme.Spacing.xs
+    }
+
+    private func configureResult() {
+        resultLabel.text = Localized.text("Fixed. It passed 200 times in a row.")
+        resultLabel.font = Theme.Ramp.font(.cardBody)
+        resultLabel.adjustsFontForContentSizeCategory = true
+        resultLabel.textColor = Theme.Color.label
+        resultLabel.numberOfLines = 0
+        resultLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        resultLabel.alpha = 0
+    }
+
+    private static func checkmark() -> UIImageView {
+        let check = UIImageView(
+            image: UIImage(
+                systemName: "checkmark",
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold)))
+        check.tintColor = Theme.Color.success
+        check.contentMode = .center
+        check.setContentHuggingPriority(.required, for: .horizontal)
+        check.setContentCompressionResistancePriority(.required, for: .horizontal)
+        return check
     }
 
     private func makeHeader() -> UIStackView {
@@ -253,6 +287,7 @@ final class WelcomeTurnView: UIControl {
         let targets = revealTargets
         guard !UIAccessibility.isReduceMotionEnabled else {
             targets.forEach { $0.alpha = 1 }
+            finish()
             return
         }
         for (index, target) in targets.enumerated() {
@@ -268,6 +303,28 @@ final class WelcomeTurnView: UIControl {
                 completion: settle
             )
         }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Double(targets.count) * 0.34 + Self.work))
+            self?.finish()
+        }
+    }
+
+    /// How long the test run is watched before it passes: long enough to read the turn above it.
+    private static let work: TimeInterval = 2.4
+
+    /// The end of the turn: the tests pass and the agent says so, which is the moment the app is for.
+    private func finish() {
+        stateLabel.text = Localized.text("passed")
+        stateLabel.textColor = Theme.Color.success
+        pill.settle()
+        spinner.working(false)
+        let show = {
+            self.passed.alpha = 1
+            self.resultLabel.alpha = 1
+        }
+        guard !UIAccessibility.isReduceMotionEnabled, window != nil else { return show() }
+        passed.addSymbolEffect(.bounce)
+        UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseOut, .allowUserInteraction], animations: show)
     }
 
     private func applyHighlight() {
@@ -318,6 +375,11 @@ private final class RunningPillView: UIView {
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// The turn is over, and the capsule says so in the same place.
+    func settle() {
+        label.text = Localized.text("Done")
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()

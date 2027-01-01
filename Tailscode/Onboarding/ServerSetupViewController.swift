@@ -32,8 +32,10 @@ final class ServerSetupViewController: UIViewController {
     private let scroll = UIScrollView()
     private let column = UIStackView()
     private let footer = OnboardingFooterBar()
+    private let headline = UILabel()
     private let introLabel = SetupLink.label("")
     private let backButton = SetupLink.button(title: "", symbol: "chevron.left")
+    private lazy var backGlyph = backButton.configuration?.image
     private lazy var renderer = makeRenderer()
     private var cards: [FirstRunPlan.Row.ID: SetupStepCard] = [:]
     private var scrollToFooter: NSLayoutConstraint?
@@ -54,6 +56,8 @@ final class ServerSetupViewController: UIViewController {
     private var didFinish = false
     private var didSeed = false
     private var didAutoConnect = false
+    private lazy var listener = makeListener()
+    private var awakeUntil: Date?
     /// Set where the screen draws one state from `FirstRunFixtures` rather than a machine's. The
     /// state is a picture, so nothing in it finishes, connects or leaves the screen.
     private var drawsFixture = false
@@ -99,9 +103,9 @@ final class ServerSetupViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = mode == .firstRun ? Localized.text("Set up") : Localized.text("Add a server")
+        title = mode == .firstRun ? nil : Localized.text("Add a server")
         view.backgroundColor = Theme.Color.groupedBackground
-        navigationItem.largeTitleDisplayMode = .always
+        navigationItem.largeTitleDisplayMode = mode == .firstRun ? .never : .always
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             image: UIImage(systemName: "ellipsis.circle"), menu: helpMenu())
         buildUI()
@@ -110,6 +114,10 @@ final class ServerSetupViewController: UIViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(didBecomeActive),
             name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(didEnterBackground),
+            name: UIApplication.didEnterBackgroundNotification, object: nil)
+        readReminder()
         MidgarLog.info(
             "server setup shown (\(mode == .firstRun ? "first run" : "add server"))",
             category: .lifecycle
@@ -119,6 +127,7 @@ final class ServerSetupViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         startTailnetTicker()
+        beginListening()
         if entry == .link {
             entry = .command
             focusFieldWhenShown = true
@@ -131,6 +140,7 @@ final class ServerSetupViewController: UIViewController {
         super.viewDidDisappear(animated)
         tailnetTicker?.cancel()
         tailnetTicker = nil
+        endListening()
         guard isMovingFromParent || isBeingDismissed else { return }
         planTask?.cancel()
         planTask = nil
@@ -158,7 +168,12 @@ final class ServerSetupViewController: UIViewController {
                     guard let self else { return }
                     Task { await self.flow.useClipboardLink() }
                 },
-                share: { [weak self] text, source in self?.share(text, from: source) },
+                send: { [weak self] source in self?.send(from: source) },
+                lookAhead: { [weak self] in
+                    guard let self else { return }
+                    Task { await self.flow.lookAhead() }
+                },
+                remind: { [weak self] in self?.remind($0) },
                 password: { [weak self] text in
                     guard let self else { return }
                     Task { await self.flow.setPassword(text) }
@@ -178,7 +193,15 @@ final class ServerSetupViewController: UIViewController {
     private func buildUI() {
         column.axis = .vertical
         column.spacing = Theme.Spacing.l
+        headline.font = Theme.Font.display(.title1)
+        headline.adjustsFontForContentSizeCategory = true
+        headline.textColor = Theme.Color.label
+        headline.numberOfLines = 0
+        headline.accessibilityTraits = .header
+        column.addArrangedSubview(headline)
         column.addArrangedSubview(introLabel)
+        column.setCustomSpacing(Theme.Spacing.s, after: headline)
+        column.setCustomSpacing(Theme.Spacing.xl, after: introLabel)
         column.translatesAutoresizingMaskIntoConstraints = false
 
         backButton.configuration?.imagePlacement = .leading
@@ -296,15 +319,17 @@ final class ServerSetupViewController: UIViewController {
 
     private func render(_ plan: FirstRunPlan) {
         self.plan = plan
-        if cards.isEmpty { buildCards(plan) }
-        introLabel.text = plan.intro
+        addMissingCards(plan)
+        showHeadline(plan)
         renderer.remedyBlock.showsOpenButton = plan.primary?.intent != .openTailscale
         backButton.configuration?.title = plan.back
+        backButton.configuration?.image = placeOfBack(among: plan.row(.machine)?.blocks ?? []) == 0 ? backGlyph : nil
         for row in plan.rows {
             guard let card = cards[row.id] else { continue }
             apply(row, of: plan, to: card)
         }
         announceMachine(plan)
+        keepAwake(while: plan.isListening)
         applyFooter(plan)
         focusIfAsked()
         revealIfAsked()
@@ -314,8 +339,24 @@ final class ServerSetupViewController: UIViewController {
         connectForVerification(plan)
     }
 
-    private func buildCards(_ plan: FirstRunPlan) {
-        for row in plan.rows {
+    /// The page's own words, which melt into the next ones when the computer arrives.
+    private func showHeadline(_ plan: FirstRunPlan) {
+        let changes = { [headline, introLabel] in
+            headline.text = plan.headline
+            introLabel.text = plan.intro
+        }
+        defer { headline.isHidden = plan.headline == nil }
+        guard let shown = headline.text, shown != plan.headline, view.window != nil else { return changes() }
+        for label in [headline, introLabel] {
+            UIView.transition(with: label, duration: 0.3, options: [.transitionCrossDissolve, .allowUserInteraction]) {
+                changes()
+            }
+        }
+    }
+
+    /// A step is drawn once the plan has it: a phone's last one comes with the connection it is about.
+    private func addMissingCards(_ plan: FirstRunPlan) {
+        for row in plan.rows where cards[row.id] == nil {
             let card = SetupStepCard(
                 index: row.number, total: plan.rows.count, title: row.title, detail: row.detail ?? "")
             cards[row.id] = card
@@ -328,10 +369,23 @@ final class ServerSetupViewController: UIViewController {
         card.setDetail(row.detail)
         card.setStatus(row.glyph.cardStatus)
         card.setPill(row.pill, symbol: row.glyph.pillSymbol, tint: row.glyph.pillTint)
-        var views = renderer.views(for: row.blocks, slot: row.id.rawValue)
-        if row.id == .machine, plan.back != nil { views.insert(backButton, at: 0) }
+        var views = renderer.views(for: row.blocks.filter(isShownHere), slot: row.id.rawValue)
+        if row.id == .machine, plan.back != nil { views.insert(backButton, at: placeOfBack(among: row.blocks)) }
         arrange(views, in: card.content)
         card.contentDidChange()
+    }
+
+    /// The sign-in is this page's one press at its foot, and the step's own sentence says why, so the card that would
+    /// say and offer both again is left out.
+    private func isShownHere(_ block: FirstRunPlan.Block) -> Bool {
+        if case .signIn = block { return false }
+        return true
+    }
+
+    /// The way back leads the step it leaves, and comes last under a computer that arrived: what was found is read
+    /// first, and turning it down is for the few.
+    private func placeOfBack(among blocks: [FirstRunPlan.Block]) -> Int {
+        blocks.contains { if case .arrival = $0 { true } else { false } } ? blocks.count : 0
     }
 
     private func arrange(_ views: [UIView], in stack: UIStackView) {
@@ -422,6 +476,8 @@ final class ServerSetupViewController: UIViewController {
         case .openTailscale: TailnetStatus.openTailscaleApp()
         case .signIn: presentSignIn()
         case .scan: presentScanner()
+        case .send: send(from: footer.primary)
+        case .retry: Task { await flow.retry() }
         case .recheck: Task { await flow.recheck() }
         }
     }
@@ -446,6 +502,8 @@ final class ServerSetupViewController: UIViewController {
             Task { await flow.choose(.install) }
         case .tailnet:
             presentDiscovery()
+        case .known:
+            Task { await flow.choose(.known) }
         }
     }
 
@@ -459,12 +517,66 @@ final class ServerSetupViewController: UIViewController {
             })
     }
 
-    private func share(_ text: String, from source: UIView) {
-        MidgarLog.info("setup steps shared for another computer", category: .lifecycle)
-        let activity = UIActivityViewController(activityItems: [text], applicationActivities: nil)
-        activity.popoverPresentationController?.sourceView = source
-        activity.popoverPresentationController?.sourceRect = source.bounds
-        present(activity, animated: true)
+    private func send(from source: UIView) {
+        SetupShare.present(from: self, source: source) {
+            MidgarLog.info("setup page sent to another computer", category: .lifecycle)
+            TailscodeFunnel.commandCopied()
+        }
+    }
+
+    private func remind(_ reminder: SetupReminder?) {
+        guard let reminder else {
+            SetupReminderDesk.cancel()
+            Task { await flow.remind(at: nil) }
+            return
+        }
+        Task { [weak self] in
+            let date = await SetupReminderDesk.set(reminder)
+            guard let self else { return }
+            guard let date else { return SetupReminderDesk.explainRefusal(over: self) }
+            Theme.Haptics.success()
+            await self.flow.remind(at: date)
+        }
+    }
+
+    private func readReminder() {
+        Task { await flow.remind(at: SetupReminderDesk.pending()) }
+    }
+
+    private func makeListener() -> ComputerListener {
+        ComputerListener(
+            changed: { [flow] listens in Task { await flow.listens(listens) } },
+            answer: { [flow] link in await flow.call(from: link) })
+    }
+
+    private func beginListening() {
+        guard !drawsFixture, view.window != nil else { return }
+        listener.start()
+    }
+
+    private func endListening() {
+        guard !drawsFixture else { return }
+        listener.stop()
+        keepAwake(while: false)
+    }
+
+    /// The person is at their computer and this screen is what they look back at, so it stays lit while it waits. It
+    /// stops after ten minutes: a phone left lying on this page must not run its battery down.
+    private func keepAwake(while listening: Bool) {
+        guard listening, !drawsFixture else {
+            guard awakeUntil != nil else { return }
+            awakeUntil = nil
+            UIApplication.shared.isIdleTimerDisabled = false
+            return
+        }
+        guard awakeUntil == nil else { return }
+        awakeUntil = Date(timeIntervalSinceNow: 10 * 60)
+        UIApplication.shared.isIdleTimerDisabled = true
+    }
+
+    private func letSleepIfLate() {
+        guard let awakeUntil, awakeUntil < Date() else { return }
+        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     private func presentScanner() {
@@ -550,19 +662,28 @@ final class ServerSetupViewController: UIViewController {
         footer.setPrimaryHidden(false)
         footer.primary.setLoading(false)
         footer.primary.setTitle(Localized.text("Connected"))
+        footer.primary.configuration?.image = UIImage(systemName: "checkmark")
+        footer.primary.configuration?.imagePadding = Theme.Spacing.s
         footer.primary.isEnabled = false
         guard !UIAccessibility.isReduceMotionEnabled else {
             completion()
             return
         }
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(450))
+            try? await Task.sleep(for: .milliseconds(700))
             completion()
         }
     }
 
     @objc private func didBecomeActive() {
         refreshTailnet()
+        readReminder()
+        beginListening()
+    }
+
+    /// The system takes the port from an app it suspends, so it is given back here and asked for again on the way in.
+    @objc private func didEnterBackground() {
+        endListening()
     }
 
     private func startTailnetTicker() {
@@ -572,6 +693,7 @@ final class ServerSetupViewController: UIViewController {
                 try? await Task.sleep(for: .seconds(2))
                 guard let self, !Task.isCancelled else { return }
                 self.refreshTailnet()
+                self.letSleepIfLate()
             }
         }
     }
@@ -589,7 +711,8 @@ final class ServerSetupViewController: UIViewController {
             UIAccessibility.post(
                 notification: .announcement, argument: DeviceWord.onTailnetAnnouncement)
         }
-        Task { await flow.tailscale(TailnetStatus.reading) }
+        let reading = TailnetStatus.setupReading
+        Task { await flow.tailscale(reading) }
     }
 
     private func seedFromEnvironment() {

@@ -289,10 +289,56 @@ public actor FirstRunFlow {
             state.notice = nil
         case .install:
             state.way = .install
+        case .known:
+            return alreadySetUp()
         case .scan, .tailnet:
             return
         }
         publish()
+    }
+
+    /// Whether this device is up for computers to call now.
+    public func listens(_ listens: Bool) {
+        guard state.listens != listens else { return }
+        state.listens = listens
+        publish()
+    }
+
+    /// The person wants the computer's step while Tailscale is still missing here.
+    public func lookAhead() {
+        guard !state.looksAhead else { return }
+        state.looksAhead = true
+        publish()
+    }
+
+    public func remind(at date: Date?) {
+        guard state.reminder != date else { return }
+        state.reminder = date
+        publish()
+    }
+
+    /// A computer introduced itself. It comes on screen the way a scanned one does, and only where the page is waiting
+    /// for one: it never takes the place of something the person is in the middle of. One this device already has, or
+    /// that was sent away, is told it was taken so that it stops calling, and nothing on screen changes.
+    public func call(from link: PairingLink) async -> PairingCall.Answer {
+        guard isWaitingForACall else { return .busy }
+        let profiles = await environment.profiles()
+        let plan = ConnectLinkPlan.make(link: link, profiles: profiles)
+        guard isWaitingForACall else { return .busy }
+        guard !plan.opensExisting, !state.dismissed.contains(link.host),
+            !profiles.contains(where: { $0.isFormer && $0.baseURL.host == link.host })
+        else { return .taken }
+        environment.log("a computer called: \(ConnectLink.logLine(link))")
+        show(plan, called: true)
+        return .taken
+    }
+
+    private var isWaitingForACall: Bool {
+        guard state.listens, !state.hasLiveConnection, state.outcome == nil else { return false }
+        switch state.machine {
+        case .idle, .failed: return state.way == .install || state.way == .choosing
+        case .looking, .found, .holdsKey: return false
+        }
     }
 
     /// The person holds a code or a link, or knows their machine answers: the ways in lead from
@@ -307,6 +353,8 @@ public actor FirstRunFlow {
 
     public func back() {
         probeTask?.cancel()
+        if state.wasCalled, let link = state.link { state.dismissed.insert(link.link.host) }
+        state.wasCalled = false
         state.way = state.home
         state.link = nil
         state.typed = ""
@@ -467,6 +515,13 @@ public actor FirstRunFlow {
             publish()
             return
         }
+        show(plan, called: false)
+    }
+
+    /// Puts the machine a link names on screen and asks it whether it is there.
+    private func show(_ plan: ConnectLinkPlan, called: Bool) {
+        probeTask?.cancel()
+        state.wasCalled = called
         state.link = plan
         state.agent = plan.agent
         state.way = .link

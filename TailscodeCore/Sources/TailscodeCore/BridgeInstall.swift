@@ -13,7 +13,7 @@ public enum BridgeInstall {
     /// Installs or updates the bridge: a prebuilt program, its config, and a service that
     /// survives a reboot.
     public static let installCommand =
-        "curl -fsSL https://raw.githubusercontent.com/guitaripod/tailscode-server/master/install.sh | bash"
+        "curl -fsSL https://midgarcorp.cc/ts.sh | bash"
 
     /// The same line with a password this app already holds in it, for the computer the app runs on:
     /// the app connects by itself once the server answers, with nothing to copy back. An install that

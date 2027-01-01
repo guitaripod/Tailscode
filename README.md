@@ -21,12 +21,12 @@ Free watches, live: every session on one server, and on a Mac or a Linux desktop
 1. **On the machine where you code**, install [tailscode-server](https://github.com/guitaripod/tailscode-server), the one server that runs every agent there. One command, no Swift or git needed; it ends with a QR code:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/guitaripod/tailscode-server/master/install.sh | bash
+   curl -fsSL https://midgarcorp.cc/ts.sh | bash
    ```
 
    (`brew install guitaripod/tap/tailscode-server` works too.)
 2. **Install Tailscale** on that machine and on your phone or computer, signed in to the same account.
-3. **Open Tailscode** and scan the QR code, open the link, or pick the machine it discovers. It checks each step and tells you what is left; "Try the demo" shows every screen with no server at all.
+3. **Open Tailscode** and press Connect my computer: the machine shows up on your phone by itself. Scanning the QR code, opening the link or picking the machine it discovers works too. It checks each step and tells you what is left; "Try the demo" shows every screen with no server at all.
 
 ## What it does
 
@@ -74,7 +74,7 @@ tar xf tailscode-*-linux-x86_64.tar.gz -C ~/.local --strip-components=2
 
 The app watches the release feed and lights an update mark in its own chrome, then hands you the command for the way it was installed. A Flatpak manifest lives in `packaging/flatpak/` but is not on Flathub. On a Steam Deck use Desktop Mode with a keyboard; install Tailscale with the [deck script](https://github.com/tailscale-dev/deck-tailscale) first.
 
-First run is a checklist the app verifies: Tailscale on this device, your machine (scan its QR code, open its link, or pick one it found on the tailnet), connected. Nothing to type.
+First run is a checklist the app verifies: Tailscale on this device, your machine (it calls your phone when it is ready; or scan its QR code, open its link, or pick one it found on the tailnet), connected. Nothing to type.
 
 ## Build
 

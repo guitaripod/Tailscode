@@ -201,6 +201,8 @@ enum ParityManifest {
         case .firstRunOneCommand: return .implemented("AgentMarksRow")
         case .pairingLink: return .implemented("ConnectLink")
         case .pairingScan: return .implemented("QRScannerViewController")
+        case .computerCall: return .implemented("ComputerListener")
+        case .setupReminder: return .implemented("SetupReminderDesk")
         case .serverSignIn: return .implemented("ServerSignInViewController")
         case .machinePermissions: return .implemented("MachinePermissionsView")
         case .machineCores: return .implemented("MachineCoresView")

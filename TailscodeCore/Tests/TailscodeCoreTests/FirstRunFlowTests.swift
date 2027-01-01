@@ -24,6 +24,10 @@ private func flow(
     return flow
 }
 
+private func computer(_ host: String = "studio.tail1234.ts.net", name: String = "Studio") throws -> PairingLink {
+    try #require(PairingLink(host: host, port: 4098, agent: .claude, name: name))
+}
+
 private func foundAgent(_ id: String, added: Bool = false) -> MachineAgent {
     MachineAgent(id: id, name: id, source: "found", added: added, state: added ? .ready : .notAdded)
 }
@@ -58,7 +62,7 @@ struct FirstRunFlowTests {
         let plan = await flow.plan
         #expect(plan.row(.tailscale)?.glyph == .proven)
         #expect(plan.row(.machine)?.glyph == .proven)
-        #expect(plan.row(.connected)?.glyph == .current)
+        #expect(plan.row(.connected) == nil)
         #expect(plan.primary?.title == "Connect to Studio")
     }
 
@@ -723,5 +727,78 @@ struct FirstRunFlowTests {
             }
         }
         #expect(sawPaste)
+    }
+
+    @Test("a computer that calls a waiting phone is on its screen, asked whether it answers, and never saved by itself")
+    func callIsShown() async throws {
+        let recorder = FirstRunRecorder()
+        await recorder.answer(studio, with: .ok(agentType: .claudeCode, version: "1.109.0"))
+        let flow = await flow(recorder: recorder)
+        await flow.listens(true)
+        #expect(try await flow.call(from: computer()) == .taken)
+        let state = await settle(flow, until: isFound)
+        #expect(state.wasCalled)
+        #expect(state.way == .link)
+        #expect(await flow.plan.primary?.title == "Connect to Studio")
+        #expect(await recorder.saves.isEmpty)
+        await flow.connect()
+        #expect(await recorder.saves.first?.0.name == "Studio")
+    }
+
+    @Test("a call is answered busy wherever the page is not waiting for one")
+    func callDoesNotInterrupt() async throws {
+        let recorder = FirstRunRecorder()
+        let flow = await flow(recorder: recorder)
+        #expect(try await flow.call(from: computer()) == .busy)
+        await flow.listens(true)
+        await flow.choose(.link)
+        #expect(try await flow.call(from: computer()) == .busy)
+        #expect(await flow.snapshot.link == nil)
+        await flow.back()
+        #expect(try await flow.call(from: computer()) == .taken)
+        #expect(try await flow.call(from: computer("attic.tail1234.ts.net", name: "Attic")) == .busy)
+        #expect(await flow.snapshot.link?.link.name == "Studio")
+    }
+
+    @Test("a computer sent away with Back is told to stop calling, and another one still gets through")
+    func dismissedCaller() async throws {
+        let recorder = FirstRunRecorder()
+        let flow = await flow(recorder: recorder)
+        await flow.listens(true)
+        #expect(try await flow.call(from: computer()) == .taken)
+        await flow.back()
+        #expect(try await flow.call(from: computer()) == .taken)
+        #expect(await flow.snapshot.link == nil)
+        #expect(try await flow.call(from: computer("attic.tail1234.ts.net", name: "Attic")) == .taken)
+        #expect(await flow.snapshot.link?.link.name == "Attic")
+    }
+
+    @Test("a computer this device already has changes nothing on screen when it calls")
+    func callFromASavedMachine() async throws {
+        let recorder = FirstRunRecorder()
+        await recorder.setProfiles([
+            ConnectionProfile(
+                id: "saved", name: "Studio", backend: .claudeCode,
+                baseURL: try #require(URL(string: studio)), username: "")
+        ])
+        await recorder.setMovedOnto("saved")
+        let flow = await flow(recorder: recorder, mode: .addition)
+        await flow.listens(true)
+        #expect(try await flow.call(from: computer()) == .taken)
+        let state = await flow.snapshot
+        #expect(state.link == nil && state.outcome == nil && state.way == .choosing)
+    }
+
+    @Test("going on to the computer opens its step, and the ways in are one press further")
+    func looksAhead() async {
+        let recorder = FirstRunRecorder()
+        let flow = await flow(recorder: recorder)
+        await flow.listens(true)
+        await flow.tailscale(.notInstalled)
+        #expect(await flow.snapshot.waitsForTailscale)
+        await flow.lookAhead()
+        #expect(await !flow.snapshot.waitsForTailscale)
+        await flow.choose(.known)
+        #expect(await flow.snapshot.way == .choosing)
     }
 }

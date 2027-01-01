@@ -206,6 +206,11 @@ enum FirstRunBlocks {
         case .agents: return "agents"
         case .command: return "command"
         case .waiting: return "waiting"
+        case .listening: return "listening"
+        case .arrival: return "arrival"
+        case .shortcuts: return "shortcuts"
+        case .reminder: return "reminder"
+        case .ahead: return "ahead"
         case .diagnosis: return "diagnosis"
         case .link: return "link"
         case .password: return "password"
@@ -221,7 +226,8 @@ enum FirstRunBlocks {
         case .paste: return FirstRunPastePart(intents: intents)
         case .password: return FirstRunPasswordPart(intents: intents)
         case .remedy: return FirstRunRemedyPart(remedy: remedy)
-        case .note, .ways, .agents, .command, .waiting, .diagnosis, .link, .signIn:
+        case .note, .ways, .agents, .command, .waiting, .listening, .arrival, .shortcuts, .reminder, .ahead,
+            .diagnosis, .link, .signIn:
             return FirstRunRebuiltPart { drawn in views(for: drawn, intents: intents) }
         }
     }
@@ -244,7 +250,7 @@ enum FirstRunBlocks {
             return [linkCard(card, intents: intents)]
         case .signIn(let card):
             return signIn(card)
-        case .paste, .password, .remedy:
+        case .paste, .password, .remedy, .listening, .arrival, .shortcuts, .reminder, .ahead:
             return []
         }
     }

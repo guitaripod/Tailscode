@@ -614,6 +614,10 @@ final class AppCoordinator: NSObject {
             handleConnectLink(url)
             return
         }
+        if url.host() == SetupReminder.route {
+            resumeSetup(url)
+            return
+        }
         if url.host() == "compose" {
             let draft = PromptLink.text(in: url)
             MidgarLog.info("compose link carrying \(draft?.count ?? 0) characters", category: .lifecycle)
@@ -733,7 +737,24 @@ final class AppCoordinator: NSObject {
         guard let parked = pendingConnectLink else { return }
         pendingConnectLink = nil
         guard Date().timeIntervalSince(parked.parkedAt) < 60 else { return }
-        handleConnectLink(parked.url)
+        handle(parked.url)
+    }
+
+    /// The reminder to connect a computer, pressed. Somebody who has one by now has nothing left to set up, and
+    /// somebody in the demo sets theirs up over it.
+    private func resumeSetup(_ url: URL) {
+        guard isStanding else {
+            pendingConnectLink = (url, Date())
+            return
+        }
+        MidgarLog.info("setup reminder opened", category: .lifecycle)
+        guard let welcome, let nav = welcome.navigationController else {
+            guard EmptyWelcome.holdsNoRealServer(ConnectionController.shared.profiles) else { return }
+            home?.presentServerSetup()
+            return
+        }
+        guard nav.presentedViewController != nil else { return welcome.openSetup() }
+        nav.dismiss(animated: true) { welcome.openSetup() }
     }
 
     private func openSetup(with text: String) {

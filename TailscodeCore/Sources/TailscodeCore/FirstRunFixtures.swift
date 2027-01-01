@@ -5,6 +5,8 @@ import Foundation
 /// `FirstRunState` a client draws through the ordinary plan, so a picture of "the machine refused"
 /// is the real card and not a mock of it. Used by the desktops' drive hooks and selftests.
 ///
+/// `phoneNames` are the states only a phone is in, which a computer calls and a walk leads by the hand.
+///
 /// A name is `state` or `state+add` for the add-another mode. Failures take their cause after a
 /// colon, as `failed:refused`.
 public enum FirstRunFixtures {
@@ -17,6 +19,11 @@ public enum FirstRunFixtures {
         "checking", "tailscale-down", "installing", "machine-known", "link-offered", "link-pasted",
         "probing", "signed-out", "connected", "connected-agents", "adding-agents", "no-agent",
     ] + causes.map { "failed:\($0)" }
+
+    public static let phoneNames = [
+        "tailscale-missing", "looking-ahead", "listening", "reminded", "listening-known", "called", "called-probing",
+        "called-failed",
+    ]
 
     public static let host = "studio.tail1234.ts.net"
 
@@ -32,6 +39,33 @@ public enum FirstRunFixtures {
             state.tailscale = .daemonDown
         case "installing":
             state.way = .install
+        case "tailscale-missing":
+            state.tailscale = .notInstalled
+            state.listens = true
+        case "looking-ahead":
+            state.tailscale = .notInstalled
+            state.listens = true
+            state.looksAhead = true
+        case "listening":
+            state.way = .install
+            state.listens = true
+        case "reminded":
+            state.way = .install
+            state.listens = true
+            state.reminder = SetupReminder.morning.date(from: Date())
+        case "listening-known":
+            state.alreadySetUp = true
+            state.way = state.home
+            state.listens = true
+        case "called", "called-probing", "called-failed":
+            useLink(&state)
+            state.listens = true
+            state.wasCalled = true
+            state.machine = .found(found())
+            if name == "called-probing" { state.machine = .looking(label: "Studio") }
+            if name == "called-failed", let diagnosis = failure("no-answer", platform) {
+                state.machine = .failed(diagnosis)
+            }
         case "machine-known":
             state.alreadySetUp = true
             state.way = state.home

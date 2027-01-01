@@ -220,6 +220,8 @@ enum ParityManifest {
         case .firstRunOneCommand: return .implemented("FirstRunAgentMarks")
         case .pairingLink: return .implemented("ConnectLink")
         case .pairingScan: return .notApplicable("a Mac has no camera to point at a terminal, so the code the install prints is read where a Mac can read it: the link beside it is pasted into the setup window, offered from the clipboard when it is already there, or opened (tailscode:// is registered for both builds)")
+        case .computerCall: return .notApplicable("a Mac finds a new machine by watching the tailnet while setup is open, which a phone cannot do as well in the background of somebody walking to their computer, and it is often the computer itself")
+        case .setupReminder: return .notApplicable("a Mac is a computer, so nobody setting one up there has to wait until they are at one")
         case .serverSignIn: return .implemented("SignInSheet")
         case .machinePermissions: return .implemented("MachinePermissionsView")
         case .machineCores: return .implemented("MachineCoresView")

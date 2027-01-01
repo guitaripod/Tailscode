@@ -55,7 +55,8 @@ extension AppCapability {
         case .machineSchedules, .quickAskLater:
             .schedules
         case .serverManagement, .tailnetDiscovery, .connectDiagnosis, .reachHelp, .serverAccess, .firstRunPlan,
-            .firstRunOneCommand, .pairingLink, .pairingScan, .serverSignIn, .machinePermissions, .machineCores,
+            .firstRunOneCommand, .pairingLink, .pairingScan, .computerCall, .setupReminder, .serverSignIn, .machinePermissions,
+            .machineCores,
             .machineAgents, .oneServerMove, .movingDay, .firstRunSetup, .emptyWelcome, .addAnotherMachine,
             .tailscaleReadiness, .setupChecklist, .serverCapabilities, .serverRestart, .serverRestartAll:
             .machines

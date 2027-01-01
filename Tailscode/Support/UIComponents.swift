@@ -28,9 +28,12 @@ final class PrimaryButton: UIButton {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    /// A press that is out keeps the button's own colour, with the mark of the work drawn in what reads on it: on the
+    /// grey of a disabled button that mark could not be seen.
     func setLoading(_ loading: Bool) {
         work.show(loading, on: self)
-        isEnabled = !loading
+        isEnabled = true
+        isUserInteractionEnabled = !loading
     }
 
     func setTitle(_ title: String) {

@@ -133,6 +133,16 @@ public struct FirstRunState: Sendable, Equatable {
     /// Whether the machine's failure came from an attempt the person meant: a press, a link, Tailscale coming up. A
     /// probe made while they paused typing finds half an address and is no pairing that failed.
     public var machineFailureIsSettled = true
+    /// Whether this device is up for a computer to call, which takes the code and the link off the person's hands.
+    public var listens = false
+    /// Whether the machine on screen introduced itself, rather than being scanned, opened or typed.
+    public var wasCalled = false
+    /// Hosts that called and were sent away with Back, which are not put on screen again by themselves.
+    public var dismissed: Set<String> = []
+    /// The person went on to the computer while Tailscale was still missing here.
+    public var looksAhead = false
+    /// When the person asked to be reminded of this, while that is still to come.
+    public var reminder: Date?
     public var finished = false
     public var outcome: Outcome?
 
@@ -147,6 +157,24 @@ public struct FirstRunState: Sendable, Equatable {
     /// said theirs is set up, rests on the ways in.
     public var home: Way {
         mode == .firstRun && !alreadySetUp ? .install : .choosing
+    }
+
+    /// A stranger's walk on a phone, which shows one step at a time and says the least it can.
+    public var isGuided: Bool { platform.isPhone && mode == .firstRun }
+
+    /// Whether this device is known to be off the tailnet, where no machine can be reached.
+    public var isOffTailnet: Bool { tailscale?.blocksReaching == true }
+
+    /// Whether the step after Tailscale stays closed: nothing found there could be reached yet, and two open steps are
+    /// one too many to read.
+    public var waitsForTailscale: Bool {
+        isGuided && way == home && machine == .idle && !looksAhead && !hasLiveConnection && isOffTailnet
+    }
+
+    /// Whether handing the setup page to the computer is the one press: this device hears the computer call back, so
+    /// there is nothing to scan first.
+    public var sendsFirst: Bool {
+        platform.sharesToComputer && way == .install && listens && !(isGuided && isOffTailnet)
     }
 
     /// Whether the machine's server runs an agent a chat can start on besides Claude Code.

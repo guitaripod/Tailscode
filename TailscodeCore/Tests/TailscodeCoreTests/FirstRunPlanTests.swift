@@ -25,14 +25,171 @@ private func ways(in row: FirstRunPlan.Row) -> [FirstRunPlan.Way] {
     }.first ?? []
 }
 
+private func shortcuts(in row: FirstRunPlan.Row) -> [FirstRunPlan.Way] {
+    row.blocks.compactMap { if case .shortcuts(let ways) = $0 { ways } else { nil } }.first ?? []
+}
+
+private func card(in row: FirstRunPlan.Row) -> FirstRunPlan.CommandCard? {
+    row.blocks.compactMap { if case .command(let card) = $0 { card } else { nil } }.first
+}
+
 @Suite("First run plan")
 struct FirstRunPlanTests {
     @Test("the rows are Tailscale, the machine, then connected, in that order, on every client")
     func orderedRows() {
         for platform in FirstRunPlatform.allCases {
-            let plan = FirstRunPlan.make(state(platform))
+            var store = state(platform)
+            store.connection = .saving
+            let plan = FirstRunPlan.make(store)
             #expect(plan.rows.map(\.id) == [.tailscale, .machine, .connected])
             #expect(plan.rows.map(\.number) == [1, 2, 3])
+        }
+    }
+
+    @Test("a phone counts two steps until something is being connected, and a desktop shows where it ends")
+    func twoStepsOnAPhone() {
+        for platform in [FirstRunPlatform.iPhone, .iPad] {
+            #expect(FirstRunPlan.make(state(platform)).rows.map(\.id) == [.tailscale, .machine])
+            #expect(FirstRunPlan.make(state(platform)).headline == "Connect your computer")
+        }
+        for platform in [FirstRunPlatform.mac, .linux] {
+            #expect(FirstRunPlan.make(state(platform)).rows.map(\.id) == [.tailscale, .machine, .connected])
+            #expect(FirstRunPlan.make(state(platform)).headline == nil)
+        }
+    }
+
+    @Test("with Tailscale missing a phone shows that step alone, until the person goes on to the computer")
+    func oneStepAtATime() throws {
+        for reading in [TailscaleReading.notInstalled, .daemonDown, .loggedOut] {
+            var store = state(.iPhone, tailscale: reading)
+            store.listens = true
+            let closed = try #require(FirstRunPlan.make(store).row(.machine))
+            #expect(closed.glyph == .waiting)
+            #expect(closed.blocks == [.ahead("Start on the computer now")])
+            #expect(FirstRunPlan.make(store).primary?.intent == .openTailscale)
+            store.looksAhead = true
+            let open = FirstRunPlan.make(store)
+            let row = try #require(open.row(.machine))
+            #expect(card(in: row)?.place?.address == SetupHandoff.pageAddress)
+            #expect(card(in: row)?.sendTitle == SetupHandoff.action)
+            #expect(!row.blocks.contains { if case .listening = $0 { true } else { false } })
+            #expect(open.primary?.intent == .openTailscale)
+        }
+        for platform in [FirstRunPlatform.mac, .linux] {
+            let row = try #require(FirstRunPlan.make(state(platform, tailscale: .daemonDown)).row(.machine))
+            #expect(!row.blocks.contains { if case .ahead = $0 { true } else { false } })
+        }
+    }
+
+    @Test("Tailscale that is not on the phone is fetched, and one that is off is opened")
+    func getsOrOpensTailscale() {
+        let missing = FirstRunPlan.make(state(.iPhone, tailscale: .notInstalled))
+        #expect(missing.primary?.title == "Get Tailscale")
+        #expect(missing.rows[0].detail?.contains("free app") == true)
+        let off = FirstRunPlan.make(state(.iPhone, tailscale: .daemonDown))
+        #expect(off.primary?.title == "Open Tailscale")
+        #expect(off.rows[0].detail?.contains("free app") == false)
+    }
+
+    @Test("a phone that hears computers call sends the page as its one press, and keeps the other ways small")
+    func listeningPhone() throws {
+        for platform in [FirstRunPlatform.iPhone, .iPad] {
+            var store = state(platform)
+            store.listens = true
+            let plan = FirstRunPlan.make(store)
+            #expect(plan.primary?.intent == .send)
+            #expect(plan.primary?.title == SetupHandoff.action)
+            let row = try #require(plan.row(.machine))
+            #expect(row.pill == nil)
+            #expect(row.blocks.contains { if case .listening = $0 { true } else { false } })
+            #expect(!row.blocks.contains { if case .waiting = $0 { true } else { false } })
+            #expect(card(in: row)?.sendTitle == nil)
+            #expect(ways(in: row).isEmpty)
+            #expect(shortcuts(in: row).map(\.kind) == [.scan, .known])
+            #expect(row.blocks.contains { if case .reminder = $0 { true } else { false } })
+        }
+    }
+
+    @Test("adding another machine is called too, without the reminder a stranger gets")
+    func listeningAddition() throws {
+        var store = FirstRunState(platform: .iPhone, mode: .addition)
+        store.listens = true
+        let resting = try #require(FirstRunPlan.make(store).row(.machine))
+        #expect(resting.blocks.contains { if case .listening = $0 { true } else { false } })
+        store.way = .install
+        let plan = FirstRunPlan.make(store)
+        let row = try #require(plan.row(.machine))
+        #expect(plan.primary?.intent == .send)
+        #expect(shortcuts(in: row).map(\.kind) == [.scan, .link])
+        #expect(!row.blocks.contains { if case .reminder = $0 { true } else { false } })
+    }
+
+    @Test("a computer that called is named with one press, and says how it got there")
+    func calledMachine() throws {
+        var store = try #require(FirstRunFixtures.state(named: "called", platform: .iPhone))
+        let plan = FirstRunPlan.make(store)
+        let row = try #require(plan.row(.machine))
+        #expect(row.pill == "Ready")
+        #expect(
+            row.blocks == [
+                .arrival(FirstRunPlan.Arrival(name: "Studio", detail: "It found this iPhone by itself."))
+            ])
+        #expect(plan.primary?.title == "Connect to Studio")
+        store.wasCalled = false
+        let scanned = try #require(FirstRunPlan.make(store).row(.machine))
+        #expect(
+            scanned.blocks == [.arrival(FirstRunPlan.Arrival(name: "Studio", detail: FirstRunFixtures.host))])
+    }
+
+    @Test("a reminder that is set says when, and can be taken back")
+    func reminder() throws {
+        var store = state()
+        store.listens = true
+        store.reminder = Date(timeIntervalSinceNow: 3600)
+        let row = try #require(FirstRunPlan.make(store).row(.machine))
+        let set = try #require(row.blocks.compactMap { if case .reminder(let reminder) = $0 { reminder } else { nil } }.first)
+        #expect(set.title.hasPrefix("Reminder: "))
+        #expect(set.cancelTitle != nil)
+    }
+
+    @Test("the page over the steps says how far the walk has come")
+    func headlineFollowsTheWalk() throws {
+        let expected = [
+            "listening": "Connect your computer", "called": "Found your computer",
+            "called-probing": "Connect your computer", "called-failed": "Connect your computer",
+            "signed-out": "Almost there", "no-agent": "Almost there", "connected": "You're connected",
+        ]
+        for (name, headline) in expected {
+            let store = try #require(FirstRunFixtures.state(named: name, platform: .iPhone))
+            #expect(FirstRunPlan.make(store).headline == headline, "\(name)")
+        }
+    }
+
+    @Test("a computer that arrived is turned down by name of what it is, and a way in is left with Back")
+    func wordsOfTheWayBack() throws {
+        let called = try #require(FirstRunFixtures.state(named: "called", platform: .iPhone))
+        #expect(FirstRunPlan.make(called).back == "Not this one")
+        let desktop = try #require(FirstRunFixtures.state(named: "link-pasted", platform: .linux))
+        #expect(FirstRunPlan.make(desktop).back == "Back")
+    }
+
+    @Test("a computer that did not answer is asked again from the page's one press, and from nowhere else")
+    func retryIsTheOnePress() throws {
+        for platform in FirstRunPlatform.allCases {
+            let store = try #require(FirstRunFixtures.state(named: "failed:no-answer", platform: platform))
+            let plan = FirstRunPlan.make(store)
+            #expect(plan.primary == .init(title: "Try again", intent: .retry, isEnabled: true, isLoading: false))
+            let cards = plan.rows.flatMap(\.blocks).compactMap { if case .diagnosis(let card) = $0 { card } else { nil } }
+            #expect(cards.count == 1)
+            #expect(cards.first?.actionTitle == nil)
+            #expect(cards.first?.cause == .noAnswer)
+        }
+    }
+
+    @Test("every state a phone can be put in by name exists")
+    func phoneFixtures() {
+        for name in FirstRunFixtures.names + FirstRunFixtures.phoneNames {
+            #expect(FirstRunFixtures.state(named: name, platform: .iPhone) != nil, "\(name)")
         }
     }
 
@@ -50,10 +207,15 @@ struct FirstRunPlanTests {
 
     @Test("Tailscale is proven by an address, still being read, or not proven")
     func tailscaleRow() throws {
-        let up = try #require(FirstRunPlan.make(state()).row(.tailscale))
+        let up = try #require(FirstRunPlan.make(state(.linux)).row(.tailscale))
         #expect(up.glyph == .proven)
         #expect(up.pill == "100.101.102.103")
         #expect(up.blocks.isEmpty)
+
+        let phone = try #require(FirstRunPlan.make(state()).row(.tailscale))
+        #expect(phone.glyph == .proven)
+        #expect(phone.pill == "Connected")
+        #expect(phone.detail == nil)
 
         let reading = try #require(FirstRunPlan.make(state(tailscale: nil)).row(.tailscale))
         #expect(reading.glyph == .working)
@@ -90,14 +252,17 @@ struct FirstRunPlanTests {
             #expect(store.way == .install)
             let plan = FirstRunPlan.make(store)
             let row = try #require(plan.row(.machine))
-            #expect(row.detail == "A machine is the computer that runs your coding agent, on your Tailscale network.")
+            #expect(
+                row.detail
+                    == (platform.isPhone
+                        ? nil : "A machine is the computer that runs your coding agent, on your Tailscale network."))
             guard case .command(let card) = row.blocks.first else {
                 Issue.record("expected the command first on \(platform)")
                 return
             }
             #expect(card.command == BridgeInstall.installCommand)
-            #expect(card.agents.map(\.name) == ["Claude Code", "opencode", "Oh My Pi"])
-            #expect(card.detail.contains("every agent"))
+            #expect(card.agents.map(\.name) == (platform.isPhone ? [] : ["Claude Code", "opencode", "Oh My Pi"]))
+            #expect((card.place != nil) == platform.isPhone)
             #expect(plan.back == nil)
         }
     }
@@ -110,7 +275,7 @@ struct FirstRunPlanTests {
         let row = try #require(FirstRunPlan.make(store).row(.machine))
         #expect(row.blocks.count == 1)
         #expect(ways(in: row).map(\.kind) == [.scan, .link, .install, .tailnet])
-        #expect(ways(in: row)[2].title == "I don't have a machine set up yet")
+        #expect(ways(in: row)[2].title == "It isn't set up yet")
         var desktop = state(.linux)
         desktop.alreadySetUp = true
         desktop.way = desktop.home
@@ -154,7 +319,7 @@ struct FirstRunPlanTests {
         }.first)
         #expect(!command.command.contains("PASSWORD"))
         #expect(command.sendTitle == SetupHandoff.action)
-        #expect(command.sharedMessage.contains(command.command))
+        #expect(command.sharedMessage.contains(SetupHandoff.pageURL))
         #expect(!(command.note ?? "").contains("password"))
         #expect(row.blocks.contains { if case .waiting = $0 { return true } else { return false } })
         #expect(!row.blocks.contains { if case .password = $0 { return true } else { return false } })
@@ -191,7 +356,10 @@ struct FirstRunPlanTests {
         phone.way = .install
         let plan = FirstRunPlan.make(phone)
         #expect(plan.primary?.intent == .openTailscale)
-        #expect(ways(in: try #require(plan.row(.machine))).map(\.kind) == [.scan, .link, .tailnet])
+        phone.looksAhead = true
+        let ahead = FirstRunPlan.make(phone)
+        #expect(ahead.primary?.intent == .openTailscale)
+        #expect(ways(in: try #require(ahead.row(.machine))).map(\.kind) == [.scan, .link, .tailnet])
     }
 
     @Test("a phone adding another machine scans as its one press too")
@@ -212,7 +380,11 @@ struct FirstRunPlanTests {
 
     @Test("a found machine proves its row, names the agent and version, and offers Connect")
     func foundMachine() throws {
-        var store = state()
+        var phone = state()
+        phone.machine = .found(found())
+        #expect(FirstRunPlan.make(phone).row(.machine)?.pill == "Ready")
+        #expect(FirstRunPlan.make(phone).primary?.title == "Connect to Studio")
+        var store = state(.linux)
         store.machine = .found(found())
         let plan = FirstRunPlan.make(store)
         let machine = try #require(plan.row(.machine))
@@ -263,7 +435,7 @@ struct FirstRunPlanTests {
         store.machine = .failed(diagnosis)
         let row = try #require(FirstRunPlan.make(store).row(.machine))
         #expect(row.glyph == .attention)
-        #expect(row.blocks.contains(.diagnosis(diagnosis)))
+        #expect(row.blocks.contains(.diagnosis(diagnosis.withoutAction)))
         #expect(!diagnosis.detail.localizedCaseInsensitiveContains("check the port"))
         #expect(diagnosis.detail.contains("studio"))
     }

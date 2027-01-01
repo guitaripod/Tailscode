@@ -83,7 +83,9 @@ final class AddMachineViewController: UIViewController {
                 paste: { _ in },
                 type: { _ in },
                 useClipboard: {},
-                share: { _, _ in },
+                send: { _ in },
+                lookAhead: {},
+                remind: { _ in },
                 password: { [weak self] text in
                     guard let self else { return }
                     Task { await self.flow.setPassword(text) }
@@ -201,7 +203,8 @@ final class AddMachineViewController: UIViewController {
     private func isShownHere(_ block: FirstRunPlan.Block) -> Bool {
         switch block {
         case .waiting, .diagnosis, .password, .signIn, .agents: return true
-        case .note, .ways, .paste, .command, .link, .remedy: return false
+        case .note, .ways, .paste, .command, .link, .remedy, .listening, .arrival, .shortcuts, .reminder, .ahead:
+            return false
         }
     }
 
@@ -291,7 +294,8 @@ final class AddMachineViewController: UIViewController {
         case .connect: Task { await flow.connect() }
         case .openTailscale: TailnetStatus.openTailscaleApp()
         case .signIn: presentSignIn()
-        case .scan: break
+        case .scan, .send: break
+        case .retry: Task { await flow.retry() }
         case .recheck: Task { await flow.recheck() }
         }
     }

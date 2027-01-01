@@ -9,6 +9,7 @@ extension FirstRunPlan.Way.Kind {
         case .link: return "link"
         case .install: return "terminal"
         case .tailnet: return "dot.radiowaves.left.and.right"
+        case .known: return "checkmark.circle"
         }
     }
 }
@@ -313,7 +314,7 @@ final class TailscaleRemedyView: UIStackView {
 
     init() {
         var config = Theme.Glass.buttonConfiguration()
-        config.title = Localized.text("Open Tailscale")
+        config.title = FirstRunPlan.openTailscale
         config.image = UIImage(
             systemName: "arrow.up.forward.app",
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))

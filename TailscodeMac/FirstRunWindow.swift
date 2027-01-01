@@ -392,8 +392,10 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
             fix(.openTailscale)
         case .signIn:
             signIn()
-        case .scan:
+        case .scan, .send:
             return
+        case .retry:
+            Task { await flow.retry() }
         case .recheck:
             Task { await flow.recheck() }
         }
@@ -405,7 +407,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
             findOnTailnet()
         case .scan:
             return
-        case .link, .install:
+        case .link, .install, .known:
             let flow = self.flow
             Task { await flow.choose(kind) }
         }

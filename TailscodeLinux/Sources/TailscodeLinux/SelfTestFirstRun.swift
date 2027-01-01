@@ -54,7 +54,7 @@ extension SelfTest {
         try expect(!texts.contains { $0.hasSuffix("?") }, "and nobody is asked which they run: \(texts)")
         try expect(texts.contains("Open or paste a link"), "the way to paste a link is drawn under it")
         try expect(
-            !texts.contains("I don't have a machine set up yet"),
+            !texts.contains("It isn't set up yet"),
             "the install is the row itself, not a way beside it")
         try expect(!texts.contains { $0.hasPrefix("Scan the code") }, "a desktop draws no scanner")
         try expect(texts.contains("100.101.102.103"), "Tailscale is proven by its address")
@@ -68,7 +68,7 @@ extension SelfTest {
         try expect(
             !texts.contains("Run this on your machine"),
             "a person whose machine is set up is shown the ways in, not the command")
-        try expect(texts.contains("I don't have a machine set up yet"), "and still has the install as a way")
+        try expect(texts.contains("It isn't set up yet"), "and still has the install as a way")
 
         state = FirstRunState(platform: .linux)
         state.tailscale = .up(address: "100.101.102.103")

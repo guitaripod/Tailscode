@@ -10,6 +10,25 @@ enum FirstRunReading {
             "Tailscode drives the coding agent on your computer. Each step below is checked for you.")
     }
 
+    static func headline(_ stage: FirstRunPlan.Stage) -> String {
+        switch stage {
+        case .connecting: return Localized.text("Connect your computer")
+        case .found: return Localized.text("Found your computer")
+        case .unfinished: return Localized.text("Almost there")
+        case .connected: return Localized.text("You're connected")
+        }
+    }
+
+    static func guidedIntro(_ stage: FirstRunPlan.Stage) -> String {
+        switch stage {
+        case .connecting:
+            return Localized.text("Your agents run there, and you talk to them from here. You set it up once.")
+        case .found: return Localized.text("One press, and your agents are here.")
+        case .unfinished: return Localized.text("Your computer is connected. One thing is left.")
+        case .connected: return Localized.text("Your agents are here.")
+        }
+    }
+
     static var demo: FirstRunPlan.Demo {
         FirstRunPlan.Demo(
             title: Localized.text("Try the demo"),
@@ -19,23 +38,33 @@ enum FirstRunReading {
     static var checking: String { Localized.text("Checking…") }
     static var notConnected: String { Localized.text("Not connected") }
     static var openTailscale: String { Localized.text("Open Tailscale") }
+    static var getTailscaleAction: String { Localized.text("Get Tailscale") }
+    static var ahead: String { Localized.text("Start on the computer now") }
+    static var ready: String { Localized.text("Ready") }
     static var connect: String { Localized.text("Connect") }
     static var connecting: String { Localized.text("Connecting…") }
     static var later: String { Localized.text("Later") }
     static var back: String { Localized.text("Back") }
+    static var notThisOne: String { Localized.text("Not this one") }
     static var waiting: String { Localized.text("Waiting") }
     static var machineTitle: String { Localized.text("Your machine") }
+    static var computerTitle: String { Localized.text("Your computer") }
     static var connectedTitle: String { Localized.text("Connected") }
+    static var agentsTitle: String { Localized.text("Your agents") }
     static var connectedPill: String { Localized.text("Connected") }
     static var signedOutPill: String { Localized.text("Signed out") }
     static var signInAction: String { Localized.text("Sign in to Claude") }
     static var wantsItsPassword: String { Localized.text("Wants its password") }
     static var saving: String { Localized.text("Connecting…") }
 
-    static var installTailscaleHere: String {
+    static var getTailscale: String {
         Localized.text(
-            "Install Tailscale here and on the computer that will run the agent, then sign both into the same account. Free for personal use."
+            "A free app that links your own devices, so Tailscode reaches your computer from anywhere. Get it, sign in and come back."
         )
+    }
+
+    static var turnTailscaleOn: String {
+        Localized.text("It is how Tailscode reaches your computer from anywhere. Open it, connect, and come back.")
     }
 
     static var whatAMachineIs: String {
@@ -97,7 +126,7 @@ enum FirstRunReading {
         if list == .everyWay {
             ways.append(
                 FirstRunPlan.Way(
-                    kind: .install, title: Localized.text("I don't have a machine set up yet"),
+                    kind: .install, title: Localized.text("It isn't set up yet"),
                     detail: Localized.text("One command installs it. You run it on the computer.")))
         }
         if state.offersTailnetScan, offersTailnet(list, on: state.platform) {
@@ -114,6 +143,59 @@ enum FirstRunReading {
         case .everyWay: return true
         case .installing: return !platform.watchesTailnet
         }
+    }
+
+    static var listening: FirstRunPlan.Listening {
+        FirstRunPlan.Listening(
+            title: Localized.text("Listening for your computer"),
+            detail: Localized.text(
+                "It shows up here by itself when it is ready. Keep this page open, and use the same Tailscale account on both."
+            ))
+    }
+
+    static var listensOnceConnected: String {
+        Localized.text("Once Tailscale is connected above, your computer shows up here by itself.")
+    }
+
+    /// For somebody whose computer runs the server already: what makes it call.
+    static var listeningForKnown: FirstRunPlan.Listening {
+        FirstRunPlan.Listening(
+            title: Localized.text("Listening for your computer"),
+            detail: Localized.text("Run %@ on it and it shows up here by itself.", "tailscode-server pair"))
+    }
+
+    static func arrival(
+        _ plan: ConnectLinkPlan, called: Bool, on platform: FirstRunPlatform
+    ) -> FirstRunPlan.Arrival {
+        guard called else { return FirstRunPlan.Arrival(name: plan.displayName, detail: plan.link.host) }
+        return FirstRunPlan.Arrival(
+            name: plan.displayName,
+            detail: platform == .iPad
+                ? Localized.text("It found this iPad by itself.") : Localized.text("It found this iPhone by itself."))
+    }
+
+    /// The ways in beside the wait: the code, for a phone that is not being called, and the rest behind one press.
+    static func shortcuts(_ state: FirstRunState) -> [FirstRunPlan.Way] {
+        [
+            FirstRunPlan.Way(kind: .scan, title: Localized.text("Scan its code"), detail: scanPrompt),
+            state.mode == .firstRun
+                ? FirstRunPlan.Way(
+                    kind: .known, title: Localized.text("It's already set up"),
+                    detail: Localized.text("For a machine that already runs an agent."))
+                : FirstRunPlan.Way(
+                    kind: .link, title: Localized.text("Open or paste a link"),
+                    detail: Localized.text("Open the link on this device, or paste it here.")),
+        ]
+    }
+
+    static func reminder(_ date: Date?) -> FirstRunPlan.Reminder {
+        guard let date else {
+            return FirstRunPlan.Reminder(
+                title: Localized.text("Not at your computer? Remind me"), cancelTitle: nil)
+        }
+        return FirstRunPlan.Reminder(
+            title: Localized.text("Reminder: %@", SetupReminder.spoken(date)),
+            cancelTitle: Localized.text("Remove the reminder"))
     }
 
     static var scanPrompt: String { Localized.text("Scan the code your computer printed") }
@@ -170,19 +252,38 @@ enum FirstRunReading {
     /// The one command, whichever agent the person runs: it installs the server that runs all
     /// three, so nobody is asked which.
     static func commandCard(_ state: FirstRunState) -> FirstRunPlan.CommandCard {
-        FirstRunPlan.CommandCard(
+        if state.platform.isPhone { return carriedCard(state) }
+        return FirstRunPlan.CommandCard(
             title: Localized.text("Run this on your machine"),
             detail: Localized.text(
-                "Paste it in a terminal on the computer. It installs one small server that runs every agent there, and prints a code and a link."
+                "Paste it in a terminal on the computer your agents run on, which can be this one. It installs one small server that runs every agent there, and prints a code and a link."
             ),
+            place: nil,
             command: BridgeInstall.installCommand,
             agents: agentMarks,
             note: Localized.text(
                 "Downloads a prebuilt program in seconds. It runs the agents already on that computer and installs none."
             ),
             copyTitle: Localized.text("Copy"),
-            sendTitle: state.platform.sharesToComputer ? SetupHandoff.action : nil,
-            sharedMessage: SetupHandoff.message(installCommand: BridgeInstall.installCommand))
+            sendTitle: nil,
+            sharedMessage: SetupHandoff.message)
+    }
+
+    /// The same command on a phone, whose computer is somewhere else: an address to open there comes first, because a
+    /// person can read it off this screen, and the line itself is there for whoever would rather paste it.
+    private static func carriedCard(_ state: FirstRunState) -> FirstRunPlan.CommandCard {
+        FirstRunPlan.CommandCard(
+            title: Localized.text("On the computer your agents run on, open this page:"),
+            detail: Localized.text("It has one line to copy, and that line sets everything up."),
+            place: FirstRunPlan.Place(
+                address: SetupHandoff.pageAddress, url: SetupHandoff.pageURL,
+                otherwise: Localized.text("Or paste the line yourself")),
+            command: BridgeInstall.installCommand,
+            agents: [],
+            note: nil,
+            copyTitle: Localized.text("Copy"),
+            sendTitle: state.sendsFirst ? nil : SetupHandoff.action,
+            sharedMessage: SetupHandoff.message)
     }
 
     /// What the person waits for, by what this copy can do about it: a desktop that watches its
@@ -266,7 +367,7 @@ enum FirstRunReading {
         FirstRunPlan.SignInCard(
             title: Localized.text("Claude is signed out on %@", name),
             detail: Localized.text(
-                "%@ is connected, but Claude is signed out there. Every turn would be refused until it signs in.",
+                "%@ is connected, but Claude is signed out there. Sign in once and it can start working.",
                 name),
             action: signInAction)
     }

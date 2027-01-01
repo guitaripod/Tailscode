@@ -135,7 +135,7 @@ enum TailnetStatus {
     static func localAddress() -> String? {
         #if DEBUG
             switch ProcessInfo.processInfo.environment["TAILSCODE_FAKE_TAILNET"] {
-            case "down": return nil
+            case "down", "missing": return nil
             case "up": return "100.101.102.103"
             default: break
             }
@@ -170,6 +170,29 @@ enum TailnetStatus {
         return .up(address: address)
     }
 
+    /// ``reading`` with the one thing more a phone can tell, for the screen that sets it up: whether the Tailscale app is
+    /// here to be opened or has to be fetched first.
+    @MainActor
+    static var setupReading: TailscaleReading {
+        let reading = reading
+        guard !reading.isUp, !isInstalled else { return reading }
+        return .notInstalled
+    }
+
+    @MainActor
+    private static var isInstalled: Bool {
+        #if DEBUG
+            switch ProcessInfo.processInfo.environment["TAILSCODE_FAKE_TAILNET"] {
+            case "down": return true
+            case "missing": return false
+            default: break
+            }
+        #endif
+        return UIApplication.shared.canOpenURL(app)
+    }
+
+    private static let app = URL(string: "tailscale://")!
+
     private static func numericHost(of addr: UnsafeMutablePointer<sockaddr>) -> String? {
         var buffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
         let resolved = buffer.withUnsafeMutableBufferPointer { host -> String? in
@@ -194,7 +217,6 @@ enum TailnetStatus {
     /// down, and both are one tap from here.
     @MainActor
     static func openTailscaleApp() {
-        let app = URL(string: "tailscale://")!
         let store = URL(string: "https://apps.apple.com/app/tailscale/id1470499037")!
         UIApplication.shared.open(app, options: [:]) { opened in
             guard !opened else { return }
