@@ -12,6 +12,7 @@ final class GistDevice: NeuralGistDeviceModel, @unchecked Sendable {
     private var mayWork = true
     private var warm = false
     private var rests = true
+    private var mute = false
     private var held: [NeuralGistAsk] = []
     private let clock: GistClock?
     private let takes: TimeInterval
@@ -41,12 +42,19 @@ final class GistDevice: NeuralGistDeviceModel, @unchecked Sendable {
         set { lock.withLock { rests = newValue } }
     }
 
+    /// Whether it is asked and writes nothing.
+    var isMute: Bool {
+        get { lock.withLock { mute } }
+        set { lock.withLock { mute = newValue } }
+    }
+
     var asks: [NeuralGistAsk] { lock.withLock { held } }
 
     func tell(fitting make: @escaping @Sendable (Int) -> NeuralGistAsk?) async -> (ask: NeuralGistAsk, text: String)? {
         guard let ask = make(NeuralGistAsk.logBudget), let parts = ask.parts else { return nil }
         lock.withLock { held.append(ask) }
         clock?.advance(takes)
+        if isMute { return nil }
         let names = parts.indices.map { "Did part \($0 + 1)" }
         let object: [String: Any] = ["title": "Shipping the film", "now": "Shipped it.", "stages": names]
         return (ask, String(decoding: try! JSONSerialization.data(withJSONObject: object), as: UTF8.self))
@@ -186,7 +194,7 @@ struct NeuralGistDeviceTests {
         transport.fails = true
         let device = GistDevice()
         let desk = NeuralGistDesk(
-            transport: transport, clock: { Date() }, helper: { G.helper }, isOn: { true }, isReady: { _ in true })
+            transport: transport, clock: { Date() }, helper: { G.picked }, isOn: { true }, isReady: { _ in true })
         desk.useDevice(device)
         desk.want(key: "a", model: G.model(), answer: "All shipped.", prompt: "ship the film")
         #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
@@ -249,16 +257,98 @@ struct NeuralGistDeviceTests {
         #expect(desk.heldModels == 0)
     }
 
-    @Test func aFiledModelInMemoryWritesAndTheDeviceDoesNot() async {
+    @Test func aModelPickedByHandWritesAndTheDeviceDoesNot() async {
         let transport = GistTransport()
         let device = GistDevice()
         let desk = NeuralGistDesk(
-            transport: transport, clock: { Date() }, helper: { G.helper }, isOn: { true }, isReady: { _ in true })
+            transport: transport, clock: { Date() }, helper: { G.picked }, isOn: { true }, isReady: { _ in true })
         desk.useDevice(device)
         desk.want(key: "a", model: G.model(), answer: "All shipped.", prompt: "ship the film")
         #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
         #expect(desk.reading(for: "a").gist?.writer == "Pennyroyal")
         #expect(device.asks.isEmpty && transport.asked.count == 1)
+    }
+
+    @Test func theDeviceWritesBeforeAModelTheAppFiledItself() async {
+        let transport = GistTransport()
+        let device = GistDevice()
+        let desk = NeuralGistDesk(
+            transport: transport, clock: { Date() }, helper: { G.helper }, isOn: { true }, isReady: { _ in true })
+        desk.useDevice(device)
+        #expect(desk.teller?.name == NeuralGistDeviceWords.appleIntelligence)
+        desk.want(key: "a", model: G.model(), answer: "All shipped.", prompt: "ship the film")
+        #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
+        #expect(desk.reading(for: "a").gist?.writer == NeuralGistDeviceWords.appleIntelligence)
+        #expect(transport.asked.isEmpty && device.asks.count == 1)
+    }
+
+    @Test(arguments: ["hot", "resting", "silent"])
+    func aModelTheAppFiledStandsInWhereTheDeviceDoesNotWrite(why: String) async {
+        let transport = GistTransport()
+        let clock = GistClock()
+        let device = GistDevice(clock: clock, takes: why == "resting" ? 600 : 0)
+        let desk = NeuralGistDesk(
+            transport: transport, clock: { clock.now }, helper: { G.helper }, isOn: { true }, isReady: { _ in true })
+        desk.useDevice(device)
+        device.mayTell = why != "hot"
+        device.isMute = why == "silent"
+        desk.want(key: "a", model: G.model(), answer: "All shipped.", prompt: "ship the film")
+        #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
+        if why == "resting" {
+            desk.want(key: "b", model: G.model(rounds: 6), answer: "All shipped.", prompt: "ship the film")
+            #expect(await eventually { desk.reading(for: "b").gist?.writer == "Pennyroyal" })
+            #expect(device.asks.count == 1)
+        } else {
+            #expect(desk.reading(for: "a").gist?.writer == "Pennyroyal")
+        }
+        #expect(transport.asked.count == 1)
+    }
+
+    /// The model stays the same one; only who picked it changes, which is who writes first.
+    @Test func pickingTheFiledModelByHandTellsTurnsAgain() async {
+        let filed = Filed(G.helper)
+        let desk = NeuralGistDesk(
+            transport: GistTransport(), clock: { Date() }, helper: { filed.helper }, isOn: { true }, isReady: { _ in true })
+        desk.useDevice(GistDevice())
+        desk.want(key: "a", model: G.model(), answer: "All shipped.", prompt: "ship the film")
+        #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
+        filed.helper = G.picked
+        desk.settingsChanged()
+        #expect(desk.reading(for: "a").gist == nil && desk.teller?.name == "Pennyroyal")
+        desk.useDevice(nil)
+        desk.want(key: "b", model: G.model(), answer: "All shipped.", prompt: "ship the film")
+        #expect(await eventually { desk.reading(for: "b").gist?.isModelWritten == true })
+        filed.helper = G.helper
+        desk.settingsChanged()
+        #expect(desk.reading(for: "b").gist?.isModelWritten == true, "with no model in the device nothing changed")
+    }
+
+    private final class Filed: @unchecked Sendable {
+        private let lock = NSLock()
+        private var held: ImageGenHelper
+        init(_ helper: ImageGenHelper) { held = helper }
+        var helper: ImageGenHelper {
+            get { lock.withLock { held } }
+            set { lock.withLock { held = newValue } }
+        }
+    }
+
+    @Test func aSmallModelIsGivenThePartsAndALargeOneFindsThem() {
+        func gives(_ model: String, _ label: String? = nil) -> Bool {
+            SmallModel.isGivenParts(ImageGenHelper(address: "http://127.0.0.1:1", model: model, label: label))
+        }
+        #expect(gives(OwnModel.alias) && gives("qwen3.5:4b") && gives("flint", "Qwen3.5 2B · Q4"))
+        #expect(!gives("qwen38-27b") && !gives("pennyroyal") && !gives("qwen3.6-35b-a3b"))
+    }
+
+    @Test func aFiledSmallModelNamesThePartsOfATurn() async throws {
+        let transport = GistTransport()
+        let small = ImageGenHelper(address: "http://127.0.0.1:8081", model: "qwen3.5:2b")
+        let desk = NeuralGistDesk(
+            transport: transport, clock: { Date() }, helper: { small }, isOn: { true }, isReady: { _ in true })
+        desk.want(key: "a", model: G.model(), answer: "All shipped.", prompt: "ship the film")
+        #expect(await eventually { transport.asked.count == 1 })
+        #expect(transport.asked.first?.contains("PART 1 (steps 1-") == true)
     }
 
     @Test func aFiledModelOutOfMemoryLeavesTheTurnToTheDevice() async {

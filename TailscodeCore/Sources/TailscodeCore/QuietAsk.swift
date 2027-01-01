@@ -34,9 +34,23 @@ public enum QuietAsk {
         ["chat_template_kwargs": ["enable_thinking": false], effort: "none"]
     }
 
-    /// An ask's body with the quiet fields in it.
+    /// An ask's body with the quiet fields in it. Its keys are sorted because a server that holds an answer to a
+    /// shape has the model write the fields in the order they are listed, which must not change from one launch to
+    /// the next.
     static func body(_ fields: [String: Any]) -> Data {
-        (try? JSONSerialization.data(withJSONObject: fields.merging(Self.fields) { asked, _ in asked })) ?? Data()
+        (try? JSONSerialization.data(
+            withJSONObject: fields.merging(Self.fields) { asked, _ in asked }, options: .sortedKeys)) ?? Data()
+    }
+
+    /// The `response_format` that holds an answer to an object of exactly these properties, which a small model
+    /// needs to answer in the shape it was asked for every time.
+    static func held(to properties: [String: Any]) -> [String: Any] {
+        ["type": "json_schema", "json_schema": ["name": "answer", "strict": true, "schema": object(properties)] as [String: Any]]
+    }
+
+    /// An object of exactly these properties, every one of them there.
+    static func object(_ properties: [String: Any]) -> [String: Any] {
+        ["type": "object", "properties": properties, "required": properties.keys.sorted(), "additionalProperties": false]
     }
 
     /// Sends an ask the way its model is known to take it, and again one word louder each time the

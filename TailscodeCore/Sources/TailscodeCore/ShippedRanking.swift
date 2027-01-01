@@ -63,7 +63,10 @@ public struct ShippedAsk: Sendable, Equatable {
     public func body(model: String) -> Data {
         let body: [String: Any] = [
             "model": model, "stream": false, "temperature": 0.1, "max_tokens": 160,
-            "response_format": ["type": "json_object"],
+            "response_format": QuietAsk.held(to: [
+                "best": ["type": "array", "items": ["type": "integer"]] as [String: Any],
+                "why": ["type": "string"],
+            ]),
             "messages": [
                 ["role": "system", "content": system],
                 ["role": "user", "content": user],

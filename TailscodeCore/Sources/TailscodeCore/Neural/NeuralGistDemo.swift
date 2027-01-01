@@ -61,9 +61,10 @@ public enum NeuralGistDemo {
 /// The sample the Your model page shows for a telling: the scripted film turn, what the rules say
 /// of it, and what the person's own model writes for it when asked.
 public enum NeuralGistSample {
-    static func model() -> NeuralBrainModel? {
+    static func model() -> NeuralBrainModel? { film }
+
+    private static let film: NeuralBrainModel? =
         NeuralTurns.partition(messages: NeuralDemo.turn(), running: false).last.map { NeuralBrainModel(turn: $0) }
-    }
 
     /// How many steps the film turn has, which is what the model reads when it is shown.
     public static var stepCount: Int { model()?.steps.count ?? 0 }
@@ -75,15 +76,36 @@ public enum NeuralGistSample {
         return clauses.isEmpty ? "" : clauses.joined(separator: ", ") + "."
     }
 
+    static func ask(parted: Bool, budget: Int = NeuralGistAsk.logBudget) -> NeuralGistAsk? {
+        guard let model = model() else { return nil }
+        let prompt = "Make a product demonstration .mp4"
+        let answer = answer(of: model)
+        let (account, steps) = (model.account(answer: answer, prompt: prompt), model.steps.count)
+        return parted
+            ? NeuralGistAsk.makeParted(
+                account: account, stepCount: steps, running: false, prompt: prompt, answer: answer, budget: budget)
+            : NeuralGistAsk.make(
+                account: account, stepCount: steps, running: false, prompt: prompt, answer: answer, told: nil)
+    }
+
+    /// What the agent said at the end of it, which a real turn is told with.
+    private static func answer(of model: NeuralBrainModel) -> String? {
+        let ids = Set(model.turn.answerPartIDs)
+        let words = NeuralDemo.turn().flatMap { message in
+            message.parts.compactMap { part -> String? in
+                guard ids.contains("\(message.id):\(part.id)"), case .text(let text) = part.kind else { return nil }
+                return text
+            }
+        }
+        return words.isEmpty ? nil : words.joined(separator: "\n")
+    }
+
     /// Asks the model for the film turn in short, once, whatever the switch says: the person
-    /// pressed Show me. Nil when it did not answer with a telling.
+    /// opened the page that shows it. Nil when it did not answer with a telling.
     public static func write(
         helper: ImageGenHelper, transport: any NeuralGistTransport = NeuralGistURLTransport()
     ) async -> NeuralGist? {
-        guard YourModelStore.isPrivate(helper), let model = model(),
-            let ask = NeuralGistAsk.make(
-                account: model.account(), stepCount: model.steps.count, running: false,
-                prompt: "Make a product demonstration .mp4", answer: nil, told: nil),
+        guard YourModelStore.isPrivate(helper), let ask = ask(parted: SmallModel.isGivenParts(helper)),
             let url = URL(string: helper.address + "/v1/chat/completions"),
             let data = try? await transport.post(url, body: ask.body(model: helper.model))
         else { return nil }
@@ -92,17 +114,10 @@ public enum NeuralGistSample {
             place: YourModelWords.inSentence(YourModelWords.machine(of: helper)))
     }
 
-    /// Asks the device's own model for the film turn in short, once: the person pressed Show me
-    /// with no model of their own filed. Nil when it did not answer with a telling.
+    /// Asks the device's own model for the film turn in short, once, for
+    /// the page that shows it. Nil when it did not answer with a telling.
     public static func write(device: any NeuralGistDeviceModel) async -> NeuralGist? {
-        guard let model = model() else { return nil }
-        let account = model.account()
-        let steps = model.steps.count
-        let told = await device.tell { budget in
-            NeuralGistAsk.makeParted(
-                account: account, stepCount: steps, running: false, prompt: "Make a product demonstration .mp4",
-                answer: nil, budget: budget)
-        }
+        let told = await device.tell { budget in ask(parted: true, budget: budget) }
         return told.flatMap { $0.ask.read($0.text, writer: device.name, place: device.place) }
     }
 

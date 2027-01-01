@@ -26,7 +26,8 @@ public struct NeuralGistFreeForm: Error, Equatable {
 
     /// Whether an error body is a server refusing the ask's `response_format`.
     public static func says(_ body: Data) -> Bool {
-        String(decoding: body.prefix(2_000), as: UTF8.self).lowercased().contains("response_format")
+        let text = String(decoding: body.prefix(2_000), as: UTF8.self).lowercased()
+        return ["response_format", "json_schema", "grammar"].contains { text.contains($0) }
     }
 
     /// The ask's body without `response_format`, or nil when it carried none.

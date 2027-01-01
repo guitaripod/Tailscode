@@ -59,6 +59,9 @@ enum GistFixtures {
         #"{"title": "Shipping the film.", "now": "Everything shipped.", "stages": [{"says": "The agent looked around", "to": 6}, {"says": "built the project", "to": 13}, {"says": "Shipped it", "to": 19}]}"#
 
     static let helper = ImageGenHelper(address: "http://127.0.0.1:8081", model: "pennyroyal", label: "Pennyroyal")
+    /// The same model where the person picked it, which puts it before the device's own.
+    static let picked = ImageGenHelper(
+        address: "http://127.0.0.1:8081", model: "pennyroyal", label: "Pennyroyal", chosenByHand: true)
     /// The same model on a machine of the person's network that no test runs on.
     static let elsewhere = ImageGenHelper(address: "http://10.255.255.254:8081", model: "pennyroyal", label: "Pennyroyal")
 }
@@ -208,7 +211,10 @@ struct NeuralGistTests {
         let body = try #require(try JSONSerialization.jsonObject(with: ask.body(model: "qwen3.5:4b")) as? [String: Any])
         #expect(body["reasoning_effort"] as? String == "none")
         #expect((body["chat_template_kwargs"] as? [String: Bool])?["enable_thinking"] == false)
-        #expect((body["response_format"] as? [String: String])?["type"] == "json_object")
+        let format = try #require(body["response_format"] as? [String: Any])
+        let held = try #require((format["json_schema"] as? [String: Any])?["schema"] as? [String: Any])
+        #expect(format["type"] as? String == "json_schema")
+        #expect(held["required"] as? [String] == ["now", "stages", "title"])
     }
 
     @Test func aRunningTurnSaysSoAndSendsNoAnswer() throws {

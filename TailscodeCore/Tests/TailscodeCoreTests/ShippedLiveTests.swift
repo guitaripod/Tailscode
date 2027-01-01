@@ -64,9 +64,14 @@ private final class PickingDevice: ShippedDeviceReader, @unchecked Sendable {
         nil
     }
 
+    /// How long a pick takes, which is half of how long the device then rests.
+    let takes: Duration
+
+    init(takes: Duration = .milliseconds(40)) { self.takes = takes }
+
     func pick(_ ask: ShippedAsk) async -> ShippedAsk.Verdict? {
         lock.withLock { picks += 1 }
-        try? await Task.sleep(for: .milliseconds(40))
+        try? await Task.sleep(for: takes)
         return ask.read("{\"best\": [1], \"why\": \"It holds the chat at full rate.\"}")
     }
 }
@@ -239,11 +244,32 @@ struct ShippedLiveTests {
         #expect(faces.last?.query == "menu" && faces.last?.isReading == false)
     }
 
+    @Test("the device's own reads before a model the app filed, and after one picked by hand", arguments: [false, true])
+    func whoReadsFirst(byHand: Bool) async {
+        let model = SlowModel()
+        let device = PickingDevice(takes: .seconds(2))
+        var filed = penny
+        filed.chosenByHand = byHand
+        let desk = desk(model, helper: filed, device: device)
+        let faces = Faces()
+        let box = live(desk, faces)
+        await box.submitted("chat")
+        await settle(faces) { $0.isRanked }
+        #expect(device.asked == (byHand ? 0 : 1) && model.asked.count == (byHand ? 1 : 0))
+        guard !byHand else { return }
+        await box.submitted("ch")
+        await settle(faces) { $0.query == "ch" && $0.isRanked }
+        #expect(device.asked == 1 && model.asked.count == 1, "while the device rests the filed one reads")
+    }
+
     @Test("a filed model that gives no answer hands the reading to the device, and is then left alone")
     func silentFallsToDevice() async {
         let device = PickingDevice()
+        var picked = penny
+        picked.chosenByHand = true
+        let filed = picked
         let desk = ShippedDesk(
-            transport: DeadServer(), clock: { Date() }, helper: { penny }, isOn: { true }, isReady: { _ in true },
+            transport: DeadServer(), clock: { Date() }, helper: { filed }, isOn: { true }, isReady: { _ in true },
             device: { device })
         desk.place(ledger)
         let faces = Faces()

@@ -384,17 +384,29 @@ public struct NeuralGistAsk: Sendable, Equatable {
     }
 
     /// The JSON body of the chat completion. A model that can think first is asked not to, and
-    /// one that can be held to JSON is.
+    /// one that can be held to the shape of its answer is.
     public func body(model: String) -> Data {
         let body: [String: Any] = [
             "model": model, "stream": false, "temperature": 0.2, "max_tokens": 600,
-            "response_format": ["type": "json_object"],
+            "response_format": QuietAsk.held(to: shape),
             "messages": [
                 ["role": "system", "content": system],
                 ["role": "user", "content": user],
             ],
         ]
         return QuietAsk.body(body)
+    }
+
+    /// The telling its answer is held to: a title, a sentence, and exactly one name for each part the log was
+    /// cut into, or the stages the model cuts itself.
+    private var shape: [String: Any] {
+        let words: [String: Any] = ["type": "string"]
+        guard let parts else {
+            let stage = QuietAsk.object(["says": words, "to": ["type": "integer"]])
+            return ["title": words, "now": words, "stages": ["type": "array", "items": stage] as [String: Any]]
+        }
+        let names: [String: Any] = ["type": "array", "items": words, "minItems": parts.count, "maxItems": parts.count]
+        return ["title": words, "now": words, "stages": names]
     }
 
     /// What was written, read out of a chat completion's body. Nil when it is not a telling.

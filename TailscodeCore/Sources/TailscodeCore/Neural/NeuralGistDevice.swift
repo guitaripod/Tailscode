@@ -1,8 +1,8 @@
 import Foundation
 
 /// The model that ships inside the device, where the device has one: on Apple's platforms the one
-/// Apple Intelligence runs. It tells a turn when the person filed no model of their own, or theirs
-/// is not in memory, so a turn is told on a phone that has no server of its own to ask.
+/// Apple Intelligence runs. It leads wherever there is one (`DeviceLead`), so a turn is told on a
+/// phone that has no server to ask and nothing set up.
 ///
 /// It is a seam rather than a type here because the framework that runs it is not on every
 /// platform: the clients that can link it hand the desk one (`NeuralGistDesk.useDevice`), and a
@@ -16,6 +16,8 @@ public protocol NeuralGistDeviceModel: Sendable {
     /// Read often and from any thread, so it answers from what it last read and never asks the
     /// system on the caller's thread.
     var isAvailable: Bool { get }
+    /// How it stands where it cannot answer, which is what somebody is told to do about it.
+    var standing: BuiltInModel { get }
     /// Whether it may work this moment: available, the app in front, the device neither hot nor
     /// saving power. Asked only when a telling is due, so a telling already held stays shown
     /// while the device rests.
@@ -34,6 +36,30 @@ public protocol NeuralGistDeviceModel: Sendable {
 
 extension NeuralGistDeviceModel {
     public var needsRest: Bool { true }
+    public var standing: BuiltInModel { isAvailable ? .ready : .none }
+}
+
+/// A model small enough that a turn's log is cut into parts for it and it only names them, which is how the
+/// device's own is asked. One of two billion parameters asked to find the stages itself lost the shape of its
+/// answer in 5 of 40 long turns; given the parts it told all 40, and wrote half as much. A larger one cuts the
+/// turn better than the app does.
+public enum SmallModel {
+    static let under = 9.0
+
+    public static func isGivenParts(_ helper: ImageGenHelper) -> Bool {
+        if helper.model == OwnModel.alias { return true }
+        return PlainModelScout.parameters(in: [helper.model, helper.label ?? ""]).map { $0 < under } ?? false
+    }
+}
+
+/// Who writes first where the device has a model of its own and another is filed.
+///
+/// The device's own leads: it is there without a download or a server, it works where no network reaches,
+/// the system keeps it cool and betters it with every update, and nothing it reads leaves the device. A
+/// model somebody picked by hand goes before it, because they picked it. One the app filed by itself
+/// stands in while the device may not write (hot, saving power, at rest) or wrote nothing.
+public enum DeviceLead {
+    public static func leads(over filed: ImageGenHelper?) -> Bool { filed?.isChosenByHand != true }
 }
 
 /// How the device's own model is paced. It shares the phone with everything else the phone does,

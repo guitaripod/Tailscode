@@ -36,7 +36,7 @@ public final class AppleGistModel: PictureSceneModel, @unchecked Sendable {
 
     private let lock = NSLock()
     private var usage: Usage?
-    private var available = false
+    private var stands = BuiltInModel.none
     private var inFront = true
     private var reading = false
     private var couldTell = false
@@ -66,8 +66,8 @@ public final class AppleGistModel: PictureSceneModel, @unchecked Sendable {
     private static var heat: Int { ProcessInfo.processInfo.thermalState.rawValue }
 
     public var mayTell: Bool {
-        let (available, inFront) = lock.withLock { (self.available, self.inFront) }
-        guard available, inFront else { return false }
+        let (stands, inFront) = lock.withLock { (self.stands, self.inFront) }
+        guard stands == .ready, inFront else { return false }
         return !ProcessInfo.processInfo.isLowPowerModeEnabled
             && NeuralGistDevicePolicy.mayWork(heat: Self.heat, isMac: Self.isMac)
     }
@@ -91,7 +91,9 @@ public final class AppleGistModel: PictureSceneModel, @unchecked Sendable {
     }
 
     /// Whether Apple Intelligence can answer, as last read.
-    public var isAvailable: Bool { lock.withLock { available } }
+    public var isAvailable: Bool { standing == .ready }
+
+    public var standing: BuiltInModel { lock.withLock { stands } }
 
     public var lastUsage: Usage? { lock.withLock { usage } }
 
@@ -118,14 +120,13 @@ public final class AppleGistModel: PictureSceneModel, @unchecked Sendable {
         guard start else { return }
         Task.detached(priority: .utility) { [self] in
             let model = SystemLanguageModel.default
-            let language = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
-            let now = model.availability == .available && model.supportsLocale(language)
+            let now = Self.standing(of: model)
             let changed = lock.withLock { () -> Bool in
                 defer {
-                    available = now
+                    stands = now
                     reading = false
                 }
-                return available != now
+                return stands != now
             }
             let may = mayTell
             if changed {
@@ -134,6 +135,18 @@ public final class AppleGistModel: PictureSceneModel, @unchecked Sendable {
             } else {
                 sayIfItMayAgain()
             }
+        }
+    }
+
+    /// What the system says of it. One it has no word for yet is one that cannot be waited for.
+    private static func standing(of model: SystemLanguageModel) -> BuiltInModel {
+        switch model.availability {
+        case .available:
+            let language = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+            return model.supportsLocale(language) ? .ready : .language
+        case .unavailable(.appleIntelligenceNotEnabled): return .off
+        case .unavailable(.modelNotReady): return .gettingReady
+        case .unavailable: return .none
         }
     }
 

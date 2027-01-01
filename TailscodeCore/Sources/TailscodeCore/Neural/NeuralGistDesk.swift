@@ -133,6 +133,8 @@ public final class NeuralGistDesk: @unchecked Sendable {
     private var pinned: Pin?
     private var device: (any NeuralGistDeviceModel)?
     private var deviceRestsUntil: Date?
+    /// When Tailscode's own model on this computer may be asked again.
+    private var filedRestsUntil: Date?
     private var muted = false
     private var outcome: (@Sendable (String) -> Void)?
     private var settingsObserver: NSObjectProtocol?
@@ -242,22 +244,20 @@ public final class NeuralGistDesk: @unchecked Sendable {
         return device?.isAvailable == true ? device : nil
     }
 
-    /// Who would write now: the person's own model when one is filed, the device's own when
-    /// none is and the device has one that can answer, nobody while the switch is off. Whether
-    /// the device may work this moment (in front, not hot) is asked only when a telling is due,
-    /// so a telling already held stays shown while the device rests.
+    /// How the model inside the device stands, nil on a device whose system has no way to be asked.
+    public var builtIn: BuiltInModel? { lock.withLock { device }?.standing }
+
+    /// Who would write now: the device's own model where it has one that can answer, unless the
+    /// person picked another by hand (`DeviceLead`), then the filed one, and nobody while the switch
+    /// is off. Whether the device may work this moment (in front, not hot) is asked only when a telling
+    /// is due, so a telling already held stays shown while the device rests.
     public var teller: Teller? { teller(staysHere: false) }
 
     private func teller(staysHere: Bool) -> Teller? {
         if isMuted { return nil }
-        if let helper = writer(staysHere: staysHere) { return .yours(helper) }
-        let (pin, device) = lock.withLock { (pinned, self.device) }
-        guard let device, device.isAvailable else { return nil }
-        switch pin {
-        case .device: return .device(device)
-        case .helper: return nil
-        case nil: return isOn() ? .device(device) : nil
-        }
+        let filed = writer(staysHere: staysHere)
+        if let device = standIn, DeviceLead.leads(over: filed) { return .device(device) }
+        return filed.map(Teller.yours)
     }
 
     /// The person's own model, when one is filed, on their own network, and the switch is on.
@@ -282,16 +282,22 @@ public final class NeuralGistDesk: @unchecked Sendable {
     }
 
     /// The model or the switch may have changed: the next look reads them again. A telling by a
-    /// model that is no longer the person's is dropped with it.
+    /// model that is no longer the one that writes is dropped with it.
     public func settingsChanged() {
         let before = lock.withLock { () -> ImageGenHelper?? in
             defer { writerMemo = nil }
             return writerMemo
         }
         let after = writer
-        guard let before, before?.identity != after?.identity else { return }
+        guard let before, first(of: before) != first(of: after) else { return }
         outliner.async { [shelf] in shelf?.clear() }
         forgetAll()
+    }
+
+    /// Who writes first with this model filed, as one word to compare by.
+    private func first(of filed: ImageGenHelper?) -> String? {
+        if let device = standIn, DeviceLead.leads(over: filed) { return device.name }
+        return filed?.identity
     }
 
     public func reading(for key: String) -> Reading {
@@ -552,6 +558,12 @@ public final class NeuralGistDesk: @unchecked Sendable {
     /// the same reading the Your model page shows, for the one door the model is behind.
     public static let inMemory: @Sendable (ImageGenHelper) async -> Bool = { helper in
         guard let parts = URLComponents(string: helper.address), let host = parts.host else { return false }
+        #if os(Linux)
+            if OwnModel.isHere(helper) {
+                guard OwnModelLeave.mayWork else { return false }
+                OwnModelDesk.shared.used()
+            }
+        #endif
         let port = parts.port ?? (parts.scheme == "https" ? 443 : 80)
         let server = await YourModelSurvey.server(
             host: host, port: port, machine: YourModelSurvey.machineName(host), session: .shared)
@@ -559,11 +571,12 @@ public final class NeuralGistDesk: @unchecked Sendable {
         return YourModelPick.asksOnItsOwn(found)
     }
 
-    /// When a telling that is due may start. The person's own model may whenever it is filed and
-    /// not known to be out of memory. The device's own may while the device lets it work (the app in
-    /// front, not hot); where it does not, the turn waits to be shown again, which a surface does
-    /// when the device says it may (`didChange` naming no turn), and is never held as failed. While
-    /// Clean has the device's model the turn is looked at again once it is let go.
+    /// When a telling that is due may start. The filed model may whenever it is not known to be out
+    /// of memory, which is also what keeps a turn from waiting on a device that rests. The device's own
+    /// may while the device lets it work (the app in front, not hot); where neither may, the turn waits
+    /// to be shown again, which a surface does when the device says it may (`didChange` naming no turn),
+    /// and is never held as failed. While Clean has the device's model the turn is looked at again once
+    /// it is let go.
     private enum Leave {
         case now
         case after(TimeInterval)
@@ -571,7 +584,10 @@ public final class NeuralGistDesk: @unchecked Sendable {
     }
 
     private func leave(staysHere: Bool) -> Leave {
-        if let writer = writer(staysHere: staysHere), !isKnownAsleep(writer) { return .now }
+        if let writer = writer(staysHere: staysHere), !isKnownAsleep(writer) {
+            let rest = lock.withLock { filedRestsUntil }?.timeIntervalSince(clock()) ?? 0
+            return rest > 0 && OwnModel.isHere(writer) ? .after(rest) : .now
+        }
         guard let device = standIn, device.mayTell else { return .held }
         guard let wait = duty.wait(clock(), needsRest: device.needsRest) else { return .now }
         return .after(wait)
@@ -759,28 +775,54 @@ public final class NeuralGistDesk: @unchecked Sendable {
         case told(NeuralGist)
         /// A model was asked and wrote nothing that could be read.
         case nothing
-        /// No model was asked: the person's is out of memory and the device may not write now.
+        /// No model was asked: the filed one is out of memory and the device may not write now.
         case held
+
+        var isTold: Bool {
+            if case .told = self { return true }
+            return false
+        }
+
+        /// What came of asking a second model after this: its telling, or the most that is known.
+        func or(_ next: Written) -> Written {
+            if case .held = next { return self }
+            return next
+        }
     }
 
-    /// The person's own model writes where it is in memory, and the device's own where it is not or
-    /// where theirs gave no answer. A server that is there and does not write is then left alone as
-    /// long as one whose model is out of memory, so a turn does not wait it out at every telling.
+    /// The one that leads writes (`DeviceLead`), and the other where it may not or gave no answer. A
+    /// server that is there and does not write is then left alone as long as one whose model is out of
+    /// memory, so a turn does not wait it out at every telling.
     private func write(_ key: String) async -> Written {
         let steps = lock.withLock { entries[key]?.wanted.model?.steps }
-        var written = Written.held
-        if let helper = writer(staysHere: staysHere(key)), await ready(helper) {
-            written = await write(key, helper: helper).map(Written.told) ?? .nothing
-            if case .nothing = written, standIn != nil {
-                lock.withLock { asleep = (helper.identity, clock()) }
-            }
+        let filed = writer(staysHere: staysHere(key))
+        let deviceFirst = DeviceLead.leads(over: filed) && (filed == nil || deviceIsFree)
+        var written = deviceFirst ? await writeOnDevice(key) : .held
+        if let filed, !written.isTold {
+            written = written.or(await writeOnFiled(key, helper: filed))
         }
-        if case .told = written {} else {
-            let stood = await writeOnDevice(key)
-            if case .held = stood {} else { written = stood }
+        if !deviceFirst, !written.isTold {
+            written = written.or(await writeOnDevice(key))
         }
         if case .told(let gist) = written, let steps { shelve(gist, for: key, steps: steps) }
         return written
+    }
+
+    /// Whether the device's own model may write this moment without a wait, which it must where a
+    /// filed one is there to write instead.
+    private var deviceIsFree: Bool {
+        guard let device = standIn, device.mayTell else { return false }
+        let now = clock()
+        guard duty.wait(now, needsRest: device.needsRest) == nil else { return false }
+        guard device.needsRest, let until = lock.withLock({ deviceRestsUntil }) else { return true }
+        return until <= now
+    }
+
+    private func writeOnFiled(_ key: String, helper: ImageGenHelper) async -> Written {
+        guard await ready(helper) else { return .held }
+        if let gist = await write(key, helper: helper) { return .told(gist) }
+        if standIn != nil { lock.withLock { asleep = (helper.identity, clock()) } }
+        return .nothing
     }
 
     /// Says how an ask ended, for a client's diagnostics: who wrote, how much of the turn and in
@@ -806,10 +848,9 @@ public final class NeuralGistDesk: @unchecked Sendable {
         shelf.keep(gist, for: key, lastStep: steps[gist.stepCount - 1].id)
     }
 
-    /// The device's own model writes: no model of the person's is filed, theirs is not in memory
-    /// or it gave no answer. It writes only while the device lets it, and a device that rests does
-    /// so twice as long as its last telling took before it writes another, so it works at most a
-    /// third of the time.
+    /// The device's own model writes. It writes only while the device lets it, and a device that
+    /// rests does so twice as long as its last telling took before it writes another, so it works at
+    /// most a third of the time.
     private func writeOnDevice(_ key: String) async -> Written {
         guard let device = standIn else { return .held }
         if device.needsRest, let restsUntil = lock.withLock({ deviceRestsUntil }) {
@@ -836,10 +877,22 @@ public final class NeuralGistDesk: @unchecked Sendable {
             ?? .nothing
     }
 
+    /// Tailscode's own model works on the computer the person is using, so there it rests as the device's own does
+    /// after a telling that took a while, which on graphics none does.
+    private func restFiled(_ helper: ImageGenHelper, since started: Date) {
+        let now = clock()
+        let took = now.timeIntervalSince(started)
+        guard OwnModel.isHere(helper), took > OwnModel.shortWork else { return }
+        lock.withLock { filedRestsUntil = now.addingTimeInterval(NeuralGistDevicePolicy.rest(afterTaking: took)) }
+    }
+
     private func write(_ key: String, helper: ImageGenHelper) async -> NeuralGist? {
-        guard let ask = ask(for: key, budget: NeuralGistAsk.logBudget),
+        let budget = OwnModel.logBudget(for: helper)
+        guard let ask = ask(for: key, budget: budget, helper: helper),
             let url = URL(string: helper.address + "/v1/chat/completions")
         else { return nil }
+        let started = clock()
+        defer { restFiled(helper, since: started) }
         let teller = Teller.yours(helper)
         lock.withLock {
             sent += 1
@@ -847,7 +900,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
             entries[key]?.asked = (teller.name, teller.place)
         }
         StoreNotice.post(Self.didChange, object: Change(key))
-        guard let (answered, data) = await send(ask, key: key, to: url, helper: helper) else { return nil }
+        guard let (answered, data) = await send(ask, key: key, budget: budget, to: url, helper: helper) else { return nil }
         return answered.read(completion: data, writer: teller.name, place: teller.place, at: clock())
     }
 
@@ -856,16 +909,16 @@ public final class NeuralGistDesk: @unchecked Sendable {
     /// shared with other clients is full only for a while, and a server refuses an ask that does
     /// not fit before it spends anything on it. Gives back the ask that was answered with its answer.
     private func send(
-        _ first: NeuralGistAsk, key: String, to url: URL, helper: ImageGenHelper
+        _ first: NeuralGistAsk, key: String, budget: Int, to url: URL, helper: ImageGenHelper
     ) async -> (NeuralGistAsk, Data)? {
         var ask = first
-        var budget = NeuralGistAsk.logBudget
+        var budget = budget
         while true {
             do {
                 return (ask, try await transport.post(url, body: ask.body(model: helper.model)))
             } catch is NeuralGistTooLong {
                 budget /= 2
-                guard budget >= NeuralGistAsk.smallestBudget, let shorter = self.ask(for: key, budget: budget)
+                guard budget >= NeuralGistAsk.smallestBudget, let shorter = self.ask(for: key, budget: budget, helper: helper)
                 else { return nil }
                 lock.withLock { sent += 1 }
                 ask = shorter
@@ -875,10 +928,16 @@ public final class NeuralGistDesk: @unchecked Sendable {
         }
     }
 
+    /// What a filed model is asked: the log in parts where it is small, unless the turn has no parts to name.
+    private func ask(for key: String, budget: Int, helper: ImageGenHelper) -> NeuralGistAsk? {
+        (SmallModel.isGivenParts(helper) ? ask(for: key, budget: budget, parted: true) : nil)
+            ?? ask(for: key, budget: budget, parted: false)
+    }
+
     /// What the model is asked for a turn as it was last shown. The turn's model is read here and
     /// let go of before the request is out, so nothing of the transcript is held while a slow
     /// model writes.
-    private func ask(for key: String, budget: Int, parted: Bool = false) -> NeuralGistAsk? {
+    private func ask(for key: String, budget: Int, parted: Bool) -> NeuralGistAsk? {
         let held = lock.withLock { () -> (wanted: Wanted, told: NeuralGist?)? in
             entries[key].map { ($0.wanted, $0.story ?? $0.gist) }
         }

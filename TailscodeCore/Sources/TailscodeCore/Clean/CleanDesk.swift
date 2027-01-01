@@ -67,9 +67,10 @@ public struct CleanResult: Sendable, Equatable, Codable {
 
 /// Tidies replies. The rules answer at once, on the thread that asks, and are kept; a model's
 /// version is asked for only for replies a client marks as worth it, one at a time, the newest
-/// first, and lands later with a change notice. The person's own model is asked only at an address
-/// on their own network and only while its server holds it in memory; the device's own only while
-/// the app is in front, cool and not saving power, resting twice as long as its last tidying took. A
+/// first, and lands later with a change notice. The device's own model is asked first unless another was
+/// picked by hand (`DeviceLead`), only while the app is in front, cool and not saving power, resting
+/// twice as long as its last tidying took; the filed one only at an address on the person's own network
+/// and only while its server holds it in memory. A
 /// reply of a chat this computer only watches (``LocalChats``) is sent to no model on another machine.
 /// An accepted model version is written to `CleanCache` beside the app's other durable state so a
 /// later launch draws it at once without asking again; rejected answers are never kept.
@@ -193,14 +194,24 @@ public final class CleanDesk: @unchecked Sendable {
         if changed { CleanState.bump() }
     }
 
-    /// Who would tidy now with a model: the person's own when one is filed on their network, the
-    /// device's when it has one, nobody when the person chose the rules alone. Of the person's own only
-    /// one that runs here reads a chat that stays on this computer (`staysHere`).
+    /// Who would tidy now with a model: the device's own where it has one, unless another was picked
+    /// by hand (`DeviceLead`), then the one filed on the person's network, and nobody when the person
+    /// chose the rules alone. Of the filed ones only one that runs here reads a chat that stays on this
+    /// computer (`staysHere`).
     public func teller(for recipe: CleanRecipe, staysHere: Bool = false) -> Teller? {
         guard !isMuted, recipe.modelTidies else { return nil }
-        if let helper = helper(), YourModelStore.mayRead(helper, staysHere: staysHere) { return .yours(helper) }
-        if let device = lock.withLock({ device }), device.isAvailable { return .device(device) }
-        return nil
+        let filed = filed(staysHere: staysHere)
+        if let device = readyDevice, DeviceLead.leads(over: filed) { return .device(device) }
+        return filed.map(Teller.yours)
+    }
+
+    /// The filed model, where it may read a reply of such a chat.
+    private func filed(staysHere: Bool) -> ImageGenHelper? {
+        helper().flatMap { YourModelStore.mayRead($0, staysHere: staysHere) ? $0 : nil }
+    }
+
+    private var readyDevice: (any CleanDeviceModel)? {
+        lock.withLock { device }.flatMap { $0.isAvailable ? $0 : nil }
     }
 
     /// The reply at a stop. Answers from what is held, the cache or the rules, never waiting; when
@@ -323,23 +334,14 @@ public final class CleanDesk: @unchecked Sendable {
     private func modelState(for recipe: CleanRecipe, staysHere: Bool) -> ModelState {
         guard !isMuted, recipe.modelTidies else { return ModelState(keys: [], preferred: nil, available: false) }
         var keys: Set<String> = []
-        var preferred: String?
-        var available = false
-        if let helper = helper(), YourModelStore.isPrivate(helper) {
-            let key = Self.yoursKey(helper)
-            keys.insert(key)
-            if YourModelStore.mayRead(helper, staysHere: staysHere) {
-                preferred = key
-                available = true
-            }
+        if let helper = helper(), YourModelStore.isPrivate(helper) { keys.insert(Self.yoursKey(helper)) }
+        let device = lock.withLock { device }
+        if let device { keys.insert(Self.deviceKey(device)) }
+        switch teller(for: recipe, staysHere: staysHere) {
+        case .yours(let helper)?: return ModelState(keys: keys, preferred: Self.yoursKey(helper), available: true)
+        case .device(let model)?: return ModelState(keys: keys, preferred: Self.deviceKey(model), available: true)
+        case nil: return ModelState(keys: keys, preferred: device.map(Self.deviceKey), available: false)
         }
-        if let device = lock.withLock({ device }) {
-            let key = Self.deviceKey(device)
-            keys.insert(key)
-            if preferred == nil { preferred = key }
-            if preferred == key { available = device.isAvailable }
-        }
-        return ModelState(keys: keys, preferred: preferred, available: available)
     }
 
     static func id(key: String, text: String, level: CleanLevel, recipe: CleanRecipe) -> String {
@@ -412,8 +414,8 @@ public final class CleanDesk: @unchecked Sendable {
         }
     }
 
-    /// Starts the newest reply still owed a model's version when nothing else is out. One the device's own
-    /// model would write waits for it to rest without holding up another. An ask that
+    /// Starts the newest reply still owed a model's version when nothing else is out. One only the device's own
+    /// model may write waits for it to rest without holding up another. An ask that
     /// ended unavailable is owed again once its rest has passed and it has attempts left; one that
     /// ended failed is not owed at all.
     private func consider() {
@@ -424,6 +426,7 @@ public final class CleanDesk: @unchecked Sendable {
         guard anywhere.available || here.available else { return }
         let now = clock()
         let rest = duty.restsUntil?.timeIntervalSince(now) ?? 0
+        let (standsIn, standsInHere) = (filed(staysHere: false) != nil, filed(staysHere: true) != nil)
         let next = lock.withLock { () -> (String, Entry, String)? in
             guard !busy else { return nil }
             let resting = rest > 0 ? device.map(Self.deviceKey) : nil
@@ -437,8 +440,9 @@ public final class CleanDesk: @unchecked Sendable {
                 else { return nil }
                 return (key, entry, preferred)
             }
-            let free = owed.filter { $0.writer != resting }
-            guard let pick = free.max(by: { $0.entry.wanted < $1.entry.wanted }) else {
+            let free = owed.filter { $0.writer != resting || ($0.entry.staysHere ? standsInHere : standsIn) }
+            let first = free.max { $0.entry.wanted < $1.entry.wanted }
+            guard let pick = first else {
                 if !owed.isEmpty { lookAgain(after: rest) }
                 return nil
             }
@@ -503,35 +507,50 @@ public final class CleanDesk: @unchecked Sendable {
         guard let ask = CleanAsk.make(blocks: base, level: entry.level, rules: entry.recipe.ruleLine),
             let teller = teller(for: entry.recipe, staysHere: entry.staysHere)
         else { return .failed("nothing for a model") }
-        let started = clock()
-        let answer: CleanAnswer?
-        let writer: String
-        let place: String
-        let modelKey: String
+        let filed = filed(staysHere: entry.staysHere)
+        func onDevice() async -> Outcome {
+            await device(ask, entry: entry, base: base, prose: prose, decisions: decisions, before: before)
+        }
+        func onFiled(_ helper: ImageGenHelper) async -> Outcome {
+            await yours(
+                ask, helper: helper, entry: entry, base: base, prose: prose, decisions: decisions, before: before)
+        }
         switch teller {
         case .yours(let helper):
-            guard await ready(helper), let url = URL(string: helper.address + "/v1/chat/completions") else {
-                return await device(
-                    ask, entry: entry, base: base, prose: prose, decisions: decisions, before: before)
-            }
-            lock.withLock { spent.asks += 1 }
-            answer = (try? await transport.post(url, body: ask.body(model: helper.model))).flatMap {
-                ask.read(completion: $0)
-            }
-            if answer == nil, lock.withLock({ device })?.isAvailable == true {
-                lock.withLock { readiness = (helper.identity, false, clock()) }
-                return await device(
-                    ask, entry: entry, base: base, prose: prose, decisions: decisions, before: before)
-            }
-            writer = helper.label ?? helper.model
-            place = YourModelWords.inSentence(YourModelWords.machine(of: helper))
-            modelKey = Self.yoursKey(helper)
-        case .device:
-            return await device(ask, entry: entry, base: base, prose: prose, decisions: decisions, before: before)
+            let outcome = await onFiled(helper)
+            guard case .unavailable = outcome, readyDevice != nil else { return outcome }
+            return await onDevice()
+        case .device(let model):
+            let mayNow = model.mayTell && (duty.restsUntil ?? .distantPast) <= clock()
+            let outcome = mayNow || filed == nil ? await onDevice() : .unavailable("the device rests")
+            guard case .unavailable = outcome, let filed else { return outcome }
+            return await onFiled(filed)
+        }
+    }
+
+    /// The filed model's version, where its server holds it in memory. One that gave no answer is left
+    /// alone for a while where the device has a model to ask instead.
+    private func yours(
+        _ ask: CleanAsk, helper: ImageGenHelper, entry: Entry, base: [CleanBlock], prose: [CleanBlock],
+        decisions: [CleanDecision], before: Int
+    ) async -> Outcome {
+        guard await ready(helper), let url = URL(string: helper.address + "/v1/chat/completions") else {
+            return .unavailable("no model may tell")
+        }
+        let started = clock()
+        lock.withLock { spent.asks += 1 }
+        let answer = (try? await transport.post(url, body: ask.body(model: helper.model))).flatMap {
+            ask.read(completion: $0)
+        }
+        if answer == nil, readyDevice != nil {
+            lock.withLock { readiness = (helper.identity, false, clock()) }
+            return .unavailable("no answer")
         }
         return land(
             answer, ask: ask, entry: entry, base: base, prose: prose, decisions: decisions, before: before,
-            writer: writer, place: place, took: clock().timeIntervalSince(started), modelKey: modelKey)
+            writer: helper.label ?? helper.model,
+            place: YourModelWords.inSentence(YourModelWords.machine(of: helper)),
+            took: clock().timeIntervalSince(started), modelKey: Self.yoursKey(helper))
     }
 
     private func device(

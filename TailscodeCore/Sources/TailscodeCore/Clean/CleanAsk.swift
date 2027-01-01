@@ -12,6 +12,14 @@ public struct CleanAsk: Sendable, Equatable {
         /// The sentences a model may drop, numbered from one in the order they are listed.
         case drop(sentences: [String])
         case rewrite(ceiling: Int)
+
+        /// What an answer of this shape holds.
+        fileprivate var answer: [String: Any] {
+            switch self {
+            case .drop: ["drop": ["type": "array", "items": ["type": "integer"]] as [String: Any]]
+            case .rewrite: ["text": ["type": "string"]]
+            }
+        }
     }
 
     public let level: CleanLevel
@@ -86,11 +94,11 @@ public struct CleanAsk: Sendable, Equatable {
         }
     }
 
-    /// The JSON body of the chat completion: no thinking (`QuietAsk`), JSON out.
+    /// The JSON body of the chat completion: no thinking (`QuietAsk`), the answer held to its shape.
     public func body(model: String) -> Data {
         let body: [String: Any] = [
             "model": model, "stream": false, "temperature": 0.2, "max_tokens": answerTokens,
-            "response_format": ["type": "json_object"],
+            "response_format": QuietAsk.held(to: shape.answer),
             "messages": [
                 ["role": "system", "content": system],
                 ["role": "user", "content": user],
