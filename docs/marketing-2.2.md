@@ -79,10 +79,10 @@ The rename gives up the searches the old name was found by (`claude code remote`
 
 | Per day (App Store Connect Analytics) | 12-22 to 12-28 | 12-29 | 12-30 | 12-31 |
 |---|---:|---:|---:|---:|
-| Impressions, all devices | 6,318 | 5,797 | 1,286 | not out yet |
+| Impressions, all devices | 6,481 | 5,797 | 1,286 | not out yet |
 | First downloads | 7.9 | 10 | 2 | 0 |
 
-Every other app of mine kept its downloads on 12-31, so this is not the holiday and not a late report.
+My other apps together went from 25 to 50 first downloads between 12-30 and 12-31, so this is not the holiday and not a late report.
 
 **Why.** The name won a phrase nobody types. On 2027-01-01 it is first on the Mac for `ai terminal` in the US, the UK, Germany, France and Japan, and the store suggests `ai terminal` in the US only once all 11 letters are typed, and never in the UK, Germany or France. §2 read 6 letters for it a week earlier. §2 also set `ai agent` aside from the iPhone's first page, where the largest AI apps stand; on the Mac, which brings 57 % of the downloads, that page is held by apps with 0 to 10 ratings in most countries.
 
