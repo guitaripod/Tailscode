@@ -6,7 +6,8 @@ import UIKit
 /// there is one way to build and draw a transcript and the sheet cannot fall behind it.
 extension ChatViewController {
     /// The rows of one turn's messages as this chat would draw them, without the turn's brain and
-    /// without cards that belong to other turns.
+    /// without cards that belong to other turns. Nothing is tidied: Clean folds away what the agent
+    /// said along the way, which is what this page is opened to read.
     func feedRows(of messages: [ChatMessage]) -> [ChatRow] {
         let all = pictureSource?.messages ?? viewModel.state.messages
         let placed = subagentPlacement(for: all)
@@ -21,7 +22,7 @@ extension ChatViewController {
             modelName: { [contextID = viewModel.contextID] selection in
                 ModelCatalog.cached(for: contextID).first { $0.selection == selection }?.name
             },
-            clean: cleanContext)
+            clean: CleanContext(chat: nil, surface: .regular, isOn: false, staysHere: cleanContext.staysHere))
     }
 
     /// The cell the chat draws a row with, for the sheet's list. A link rail is the one row whose
@@ -42,6 +43,11 @@ extension ChatViewController {
             return cell
         }
         return rowCell(list, indexPath, id, row: row)
+    }
+
+    /// Puts the sheet away with the cursor in the message box.
+    func writeFromFeed() {
+        dismiss(animated: true) { [weak self] in self?.composer.focus() }
     }
 
     /// A quote of the sheet's words goes to the composer once the sheet is away; nothing is sent.
