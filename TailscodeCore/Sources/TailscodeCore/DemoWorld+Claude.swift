@@ -153,7 +153,7 @@ extension DemoWorld {
                 FileNode(path: "/Users/demo/dev/pulse-ios/project.yml", name: "project.yml", isDirectory: false),
             ],
         ].merging(demoPulseServerTree) { listed, _ in listed },
-        fileContents: demoDesignFiles,
+        fileContents: demoDesignFiles.merging(DemoDocuments.studio) { designed, _ in designed },
         subagentsBySession: [
             "demo-c2": [
                 SubagentSummary(

@@ -237,6 +237,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case controller
     case fileBrowser
     case fileDownloads
+    case documentReader
     case gitState
     case terminalPane
     case splitFromTerminal

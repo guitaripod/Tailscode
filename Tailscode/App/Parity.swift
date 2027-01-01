@@ -240,6 +240,7 @@ enum ParityManifest {
         case .controller: return .implemented("PadDriver")
         case .fileBrowser: return .implemented("FileBrowserViewController")
         case .fileDownloads: return .implemented("DownloadCenter")
+        case .documentReader: return .implemented("DocumentReaderViewController")
         case .gitState: return .implemented("GitStatusViewController")
         case .terminalPane: return .implemented("TerminalViewController")
         case .splitFromTerminal: return .notApplicable("iOS has no tiling to split")

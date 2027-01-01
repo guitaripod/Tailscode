@@ -39,7 +39,7 @@ enum ChatRowBuilder {
         let scans = memo?.scans ?? TranscriptScans()
         let (board, boardCallID) = scans.board(in: messages)
         let messages =
-            clean.staysHere ? messages : MediaMentions.expanded(messages, turnOpen: turnOpen, scans: scans)
+            clean.staysHere ? messages : MediaMentions.expanded(messages, turnOpen: turnOpen, scans: scans, documents: true)
         let reading =
             clean.isOn
             ? CleanReading.of(

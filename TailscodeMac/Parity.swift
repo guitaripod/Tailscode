@@ -264,6 +264,9 @@ enum ParityManifest {
         case .fileDownloads:
             return .gap(
                 "a file named in a chat is saved to Downloads or shared from its menu in one go, with no size said first, no progress and nothing to pause; the rules, the pieces and the words are Core's and wait for a desk to carry them")
+        case .documentReader:
+            return .gap(
+                "a document an agent names stays its path, which opens nothing here; Core reads Markdown and says what a page may have, and waits for a desk to draw them")
         case .fileBrowser:
             return .notApplicable(
                 "the inspector is gone: a tree of the server's files beside a conversation is a second way to say something the composer already says better with @, and nobody reached for it on either desk")

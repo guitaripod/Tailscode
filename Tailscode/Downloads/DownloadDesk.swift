@@ -22,7 +22,7 @@ struct DownloadSubject {
     var landings: [DownloadLanding] {
         switch kind {
         case .video, .picture: return [.photos, .files, .share]
-        case .audio, .model, nil: return [.files, .share]
+        case .audio, .model, .document, nil: return [.files, .share]
         }
     }
 

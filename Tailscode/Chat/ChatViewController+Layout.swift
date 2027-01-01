@@ -23,6 +23,7 @@ extension ChatViewController {
             ImageBubbleCell.self, forCellWithReuseIdentifier: ImageBubbleCell.reuseID)
         list.register(VideoTileCell.self, forCellWithReuseIdentifier: VideoTileCell.reuseID)
         list.register(VideoStripCell.self, forCellWithReuseIdentifier: VideoStripCell.reuseID)
+        list.register(DocumentCardCell.self, forCellWithReuseIdentifier: DocumentCardCell.reuseID)
         list.register(Model3DCell.self, forCellWithReuseIdentifier: Model3DCell.reuseID)
         list.register(AudioLineCell.self, forCellWithReuseIdentifier: AudioLineCell.reuseID)
         list.register(PermissionCell.self, forCellWithReuseIdentifier: PermissionCell.reuseID)

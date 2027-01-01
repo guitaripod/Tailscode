@@ -158,6 +158,7 @@ public enum DownloadWords {
         case .picture: return "photo"
         case .video: return "film"
         case .model: return "cube"
+        case .document: return "doc.text"
         case .audio: return "waveform"
         case nil: return "doc"
         }

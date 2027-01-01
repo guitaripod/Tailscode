@@ -8,6 +8,8 @@ public enum MediaKind: String, Sendable, CaseIterable {
     case audio
     /// A 3D model, which a client shows as something to turn (`Model3DReading`).
     case model
+    /// Words or a page to read (`DocumentKind`), which a client that has a reader shows as a card.
+    case document
 
     /// Whether a player opens it, rather than an eye or a hand.
     public var isPlayed: Bool { self == .video || self == .audio }
@@ -60,6 +62,8 @@ public enum MediaKind: String, Sendable, CaseIterable {
         "usdc": (.model, "model/vnd.usd"), "glb": (.model, "model/gltf-binary"),
         "gltf": (.model, "model/gltf+json"), "fbx": (.model, "model/x-fbx"),
         "obj": (.model, "model/obj"), "stl": (.model, "model/stl"), "ply": (.model, "model/x-ply"),
+        "md": (.document, "text/markdown"), "markdown": (.document, "text/markdown"),
+        "html": (.document, "text/html"), "htm": (.document, "text/html"),
     ]
 }
 
@@ -108,9 +112,13 @@ public enum MediaMentions {
 
     /// The messages with each settled reply's named media added after the text that names it, or
     /// `messages` itself when no reply names any. `turnOpen` says the newest message is still
-    /// being written, and `scans` is what the chat found in these messages last time.
+    /// being written, and `scans` is what the chat found in these messages last time. `documents` is
+    /// for a client that draws a document it is handed: any other keeps the words that name one.
+    ///
+    /// A document is also found by a shorter name when a call of the turn wrote it, because an agent
+    /// that has just written `docs/plan.md` says so, and never where the project is.
     public static func expanded(
-        _ messages: [ChatMessage], turnOpen: Bool = false, scans: TranscriptScans? = nil
+        _ messages: [ChatMessage], turnOpen: Bool = false, scans: TranscriptScans? = nil, documents: Bool = false
     ) -> [ChatMessage] {
         let scans = scans ?? TranscriptScans()
         let writing = turnOpen ? messages.indices.last : nil
@@ -122,8 +130,12 @@ public enum MediaMentions {
         var madeAt: [String: Int] = [:]
         var lastSaid: (message: Int, part: Int)?
         var lastPart: (message: Int, part: Int)?
+        var written: [String] = []
+        var shortNames: [(message: Int, part: Int, name: String)] = []
         func closeTurn(before end: Int) {
             defer {
+                written.removeAll(keepingCapacity: true)
+                shortNames.removeAll(keepingCapacity: true)
                 made.removeAll(keepingCapacity: true)
                 madeAt.removeAll(keepingCapacity: true)
                 lastSaid = nil
@@ -136,6 +148,18 @@ public enum MediaMentions {
                         message: anchor.message, part: anchor.part, path: file.path,
                         kind: file.kind, mime: file.mime, revision: file.revision, isMade: true)
                 }
+            }
+            for short in shortNames {
+                guard let path = written.last(where: { $0.hasSuffix("/" + short.name) }),
+                    let media = MediaKind.of(path: path)
+                else { continue }
+                if let held = turnPlacements[path] {
+                    guard (held.message, held.part) < (short.message, short.part) else { continue }
+                } else {
+                    order.append(path)
+                }
+                turnPlacements[path] = Placement(
+                    message: short.message, part: short.part, path: path, kind: media.kind, mime: media.mime)
             }
             guard !turnPlacements.isEmpty else { return }
             var handed = Set<String>()
@@ -179,7 +203,11 @@ public enum MediaMentions {
                     made.append((file.path, file.mime, file.kind, file.call))
                 }
             }
-            for named in found.named {
+            if documents {
+                written += found.written
+                shortNames += found.shortNames.map { (messageIndex, $0.part, $0.name) }
+            }
+            for named in found.named where documents || named.kind != .document {
                 if turnPlacements[named.path] == nil { order.append(named.path) }
                 turnPlacements[named.path] = Placement(
                     message: messageIndex, part: named.part, path: named.path, kind: named.kind,
@@ -249,12 +277,17 @@ public enum MediaMentions {
         var named: [(part: Int, path: String, mime: String, kind: MediaKind)] = []
         var lastSaid: Int?
         var lastPart: Int?
+        /// The documents its calls wrote, by their whole path.
+        var written: [String] = []
+        /// The documents its words name by less than a whole path.
+        var shortNames: [(part: Int, name: String)] = []
 
         init(_ message: ChatMessage) {
             lastPart = message.parts.indices.last
             for (index, part) in message.parts.enumerated() {
                 switch part.kind {
                 case .tool(let call):
+                    if let path = MediaMentions.writtenDocument(call) { written.append(path) }
                     for file in call.made ?? [] {
                         guard let path = file.path, let media = MediaKind.of(path: path) else { continue }
                         made.append((path, file.mime ?? media.mime, media.kind, call.id))
@@ -262,7 +295,9 @@ public enum MediaMentions {
                 case .text(let text):
                     guard !text.isEmpty else { continue }
                     lastSaid = index
-                    for path in ledger.paths(message: message.id, part: part.id, text: text) {
+                    let names = ledger.names(message: message.id, part: part.id, text: text)
+                    shortNames += names.documents.map { (index, $0) }
+                    for path in names.paths {
                         guard let media = MediaKind.of(path: path) else { continue }
                         named.append((index, path, media.mime, media.kind))
                     }
@@ -271,6 +306,33 @@ public enum MediaMentions {
                 }
             }
         }
+    }
+
+    /// The document a call wrote or changed, by the absolute path it was given.
+    private static func writtenDocument(_ call: ToolCall) -> String? {
+        switch call.summaryKind {
+        case .fileWrite, .fileEdit: break
+        default: return nil
+        }
+        let named = ["file_path", "filePath", "path"].lazy.compactMap { call.input?[$0]?.stringValue }.first
+        guard let named, named.hasPrefix("/"), DocumentKind.of(path: named) != nil else { return nil }
+        return named
+    }
+
+    /// The documents a text names by less than a whole path: `plan.md`, `docs/plan.md`.
+    static func shortDocumentNames(in text: String) -> [String] {
+        guard text.contains(".md") || text.contains(".htm") || text.contains(".markdown") else { return [] }
+        var found: [String] = []
+        for word in text.split(whereSeparator: { $0.isWhitespace || $0 == "`" || $0 == "(" || $0 == ")" }) {
+            var name = trimmed(word)
+            if name.hasPrefix("./") { name = name.dropFirst(2) }
+            guard !name.isEmpty, name.count <= 400, !startsAPath(name), !name.contains("://"), !name.contains(".."),
+                !name.contains(where: refused.contains), DocumentKind.of(path: String(name)) != nil,
+                !found.contains(String(name))
+            else { continue }
+            found.append(String(name))
+        }
+        return found
     }
 
     /// The parts of the replies that show media, with the media among them, kept while the reply,
@@ -586,7 +648,7 @@ public enum MediaMentions {
             let part: String
         }
 
-        private var entries: [Key: (text: String, paths: [String])] = [:]
+        private var entries: [Key: (text: String, paths: [String], documents: [String])] = [:]
         private var stripped: [Key: (text: String, shown: Set<String>, rest: String)] = [:]
 
         func shownText(message: String, part: String, text: String, shown: Set<String>) -> String {
@@ -606,20 +668,22 @@ public enum MediaMentions {
         }
         private static let capacity = 8192
 
-        func paths(message: String, part: String, text: String) -> [String] {
+        /// The paths a text names, and the documents it names by less than one.
+        func names(message: String, part: String, text: String) -> (paths: [String], documents: [String]) {
             let key = Key(message: message, part: part)
             lock.lock()
             if let entry = entries[key], entry.text == text {
                 lock.unlock()
-                return entry.paths
+                return (entry.paths, entry.documents)
             }
             lock.unlock()
             let paths = MediaMentions.paths(in: text)
+            let documents = MediaMentions.shortDocumentNames(in: text)
             lock.lock()
             if entries.count >= Self.capacity, entries[key] == nil { entries.removeAll() }
-            entries[key] = (text, paths)
+            entries[key] = (text, paths, documents)
             lock.unlock()
-            return paths
+            return (paths, documents)
         }
     }
 }

@@ -99,6 +99,7 @@ extension DemoWorld {
                 FileNode(path: "/home/demo/dev/acme-api/README.md", name: "README.md", isDirectory: false),
             ],
         ],
+        fileContents: DemoDocuments.homelab,
         diffs: [
             FileDiff(path: "internal/auth/session.go", additions: 122, deletions: 47),
             FileDiff(path: "internal/auth/token.go", additions: 18, deletions: 9),
@@ -253,6 +254,13 @@ extension DemoWorld {
                 MessagePart(id: "t", kind: .text(
                     "## v2.3 — Faster feeds, calmer nights\n\n**Highlights**\n\n- Feed loads 2.1× faster on cold start (query batching, #482)\n- Push notifications respect quiet hours across time zones (#476)\n- CSV export for workspace admins (#469)\n\n**Fixes**\n\n- Avatar cache no longer grows unbounded (#488)\n- Deep links open the right tab after cold launch (#471)\n\nMatched the attached style guide — verbs first, no internal ticket ids, user-visible wins only.")),
             ], cost: 1.20, tokens: 26_700)),
+            step(user("o4u2", .openCode, "Save them as a file, with how to roll back.", at: ago(266_300))),
+            step(assistant("o4a2", .openCode, at: ago(266_200), model: "gemini-3-pro", parts: [
+                MessagePart(id: "w", kind: .tool(ToolCall(
+                    id: "o4w1", name: "Write", status: .completed,
+                    input: .object(["file_path": .string(DemoDocuments.notesPath)]), title: "Write v2.3.md"))),
+                MessagePart(id: "t", kind: .text("Saved as `docs/releases/v2.3.md`, with the rollback steps at the end.")),
+            ], cost: 0.31, tokens: 28_100)),
             step(.status(.idle)),
         ]
     }

@@ -218,6 +218,7 @@ extension ChatViewController: TextBubbleCellDelegate {
             return
         }
         if let path = TextBubbleCell.path(fromActionURL: url) {
+            if DocumentKind.of(path: path) != nil { return openDocument(path) }
             presentPathActions(path, from: cell)
             return
         }

@@ -302,10 +302,28 @@ extension FileBrowserViewController: UICollectionViewDelegate {
                     backend: backend, profileID: profileID, path: node.path)
                 vc.onSelect = onSelect
                 navigationController?.pushViewController(vc, animated: true)
+            } else if DocumentKind.of(path: node.path) != nil {
+                read(node)
             } else {
                 collectionView.cellForItem(at: indexPath)?.firstPill?.performPrimaryAction()
             }
         }
+    }
+}
+
+extension FileBrowserViewController {
+    private func read(_ node: FileNode) {
+        Theme.Haptics.tap()
+        let reader = DocumentReaderViewController(DocumentPlace(path: node.path, profileID: profileID, backend: backend))
+        if let onSelect {
+            reader.onName = { [weak self] path in self?.dismissReader { onSelect(path) } }
+        }
+        navigationController?.pushViewController(reader, animated: true)
+    }
+
+    private func dismissReader(_ then: @escaping () -> Void) {
+        navigationController?.popToViewController(self, animated: false)
+        then()
     }
 }
 

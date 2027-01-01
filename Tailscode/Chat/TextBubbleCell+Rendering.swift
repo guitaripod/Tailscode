@@ -524,7 +524,7 @@ extension TextBubbleCell {
             .queryItems?.first(where: { $0.name == "p" })?.value
     }
 
-    private static func linkFilePaths(in text: NSMutableAttributedString) {
+    static func linkFilePaths(in text: NSMutableAttributedString) {
         guard let regex = filePathRegex, text.length <= 12_000, text.string.contains("/")
         else { return }
         let matches = regex.matches(

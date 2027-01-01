@@ -35,6 +35,7 @@ public enum MediaTileReading {
         case .video: return Localized.text("Video")
         case .audio: return Localized.text("Audio")
         case .model: return Localized.text("3D model")
+        case .document: return Localized.text("Document")
         }
     }
 

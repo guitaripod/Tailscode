@@ -11,6 +11,7 @@ extension ChatViewController {
         case .video?: return VideoTileCell.reuseID
         case .audio?: return AudioLineCell.reuseID
         case .model?: return Model3DCell.reuseID
+        case .document?: return DocumentCardCell.reuseID
         default: return nil
         }
     }
@@ -59,6 +60,8 @@ extension ChatViewController {
                 playForHarness(file, kind: .audio)
             #endif
             return cell
+        case .document?:
+            return documentCell(collectionView, indexPath, file, row: row)
         case .model?:
             return modelCell(collectionView, indexPath, file, row: row)
         default:

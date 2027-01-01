@@ -193,6 +193,7 @@ final class AppCoordinator: NSObject {
                 openShippedForDebug(state: state)
             }
             JournalViewController.openForDebug { [weak self] in self?.home }
+            DocumentReaderViewController.openForDebug(in: window)
             if ProcessInfo.processInfo.environment["TAILSCODE_GIT_STRATA"] != nil {
                 openGitStrataForDebug()
             }

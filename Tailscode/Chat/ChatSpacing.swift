@@ -30,6 +30,8 @@ enum ChatSpacing {
             return .prompt
         case .file(let file) where MediaKind.of(file) == .model:
             return .picture
+        case .file(let file) where MediaKind.of(file) == .document && row.role == .assistant:
+            return .code
         case .file:
             return row.role == .user ? .prompt : .furniture
         case .code, .table, .tableDraft, .subagent, .workflow, .taskBoard, .designBoard, .failed,
