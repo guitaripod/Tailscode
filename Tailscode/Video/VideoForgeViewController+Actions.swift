@@ -78,7 +78,7 @@ extension VideoForgeViewController {
     func escape() {
         if let enhanceOverlay { return enhanceOverlay.requestDismiss() }
         guard promptView.isFirstResponder else {
-            return rack.isOpen ? rack.setOpen(false) : dismiss(animated: true)
+            return rack.isOpen ? rack.setOpen(false) : leave()
         }
         promptView.resignFirstResponder()
         holdFocus()

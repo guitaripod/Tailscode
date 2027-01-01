@@ -487,7 +487,9 @@ extension HomeViewController {
             host.dismiss(animated: true) { [weak self] in self?.presentStudio(lane, then: then) }
             return
         }
-        host.present(StudioNavigationController(lane: lane), animated: true, completion: then)
+        if studioReveal.open(lane, then: then) { return }
+        guard let window = view.window ?? host.view.window else { return }
+        host.present(studioReveal.risen(on: lane, in: window), animated: true, completion: then)
     }
 
     func presentVideo() { presentStudio(.video) }

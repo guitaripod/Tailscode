@@ -126,7 +126,7 @@ final class PresenceOrbView: UIView {
 
     /// What can cover Home while it stays in the window: Settings and the Colosseum, each a place
     /// a person sits in.
-    enum Hold: Hashable { case settings, board }
+    enum Hold: Hashable { case settings, board, studio }
 
     /// Under a sheet that hides it the bead stops drawing, and picks up where its field says it is
     /// the moment it is seen again: the field reads absolute time, so no frame is owed. Each sheet

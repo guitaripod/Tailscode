@@ -1,9 +1,9 @@
 import MidgarCore
 import UIKit
 
-extension ChatViewController {
+extension HomeViewController {
     #if DEBUG
-        /// `TAILSCODE_STUDIO_REVEAL` drives the Studio's edge slide without a finger:
+        /// `TAILSCODE_STUDIO_REVEAL` drives Home's edge slide without a finger:
         /// `0.5` holds it paused at that share, and `open@0.5` / `cancel@0.5` carries it to an
         /// end. `TAILSCODE_STUDIO_CONCEAL` does the same for the way back once the Studio stands.
         func stageStudioIfAsked() {
@@ -18,7 +18,7 @@ extension ChatViewController {
                     let share = CGFloat(Double(pieces.count == 2 ? pieces[1] : pieces[0]) ?? 0.5)
                     self.studioReveal.stageOpen(at: share, ending: action.isEmpty ? nil : action)
                     MidgarLog.info(
-                        "studio reveal staged at \(share) action=\(action.isEmpty ? "hold" : action)",
+                        "home studio reveal staged at \(share) action=\(action.isEmpty ? "hold" : action)",
                         category: .ui)
                     guard action == "open" else { return }
                 }

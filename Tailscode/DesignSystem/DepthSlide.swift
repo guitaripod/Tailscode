@@ -1,30 +1,36 @@
 import MidgarCore
+import MidgarMediaUI
 import TailscodeCore
 import UIKit
 
-/// What a `DepthSlide` asks of the two screens it moves between, and of the push or presentation
-/// it rides on.
+/// What a `DepthSlide` asks of the two screens it moves between.
+///
+/// UIKit is never in the middle of a transition while a slide is under way: the route puts the screens
+/// where the slide is going before it moves, and back if it returns, both at once and unanimated, and the
+/// slide draws the way between.
 @MainActor
 protocol DepthSlideRoute: AnyObject {
     /// A short name for the log.
     var slideName: String { get }
     /// Whether a finger at the trailing edge may bring the page in now.
     func slideMayCover(_ slide: DepthSlide) -> Bool
-    /// Starts the push or the presentation the page comes in on, with the slide standing as its
-    /// transition; false when it did not start, such as when a gate turned it away.
-    func slideCover(_ slide: DepthSlide, byFinger: Bool) -> Bool
+    /// A finger came down at the edge, a moment before it is known to be a slide: the page may be
+    /// made ready in it.
+    func slideMayBegin(_ slide: DepthSlide)
+    /// Puts the page on screen and hands both screens over, now or as soon as UIKit has it there;
+    /// nothing when it did not come, such as when a gate turned it away.
+    func slideCover(_ slide: DepthSlide, byFinger: Bool, stands: @escaping (DepthSlideScene?) -> Void)
     /// Whether a finger on the page may take it back off now.
     func slideMayUncover(_ slide: DepthSlide) -> Bool
-    /// Starts the pop or the dismissal the page goes back off on.
-    func slideUncover(_ slide: DepthSlide)
-    /// The screen the page covers, as it stands on screen, which is pictured falling back.
-    func slideGround(_ slide: DepthSlide) -> UIView?
-    /// The colour of the page's trailing edge, laid behind it in case a throw carries it past.
-    func slidePageColor(_ slide: DepthSlide) -> UIColor
-    /// The page is about to be drawn for the first time, at its place, before it moves.
-    func slide(_ slide: DepthSlide, willShow page: UIViewController)
-    /// The slide came to rest: on the page, or back on the screen under it.
-    func slide(_ slide: DepthSlide, restedOnPage onPage: Bool)
+    /// Gets the page ready to leave.
+    func slideUncover(_ slide: DepthSlide, stands: @escaping (DepthSlideScene?) -> Void)
+    /// The slide was let go of and is on its way: to the page, or to the screen under it. It may still
+    /// be caught. The render server has the motion by then, so what takes the main thread a moment is not
+    /// seen here.
+    func slide(_ slide: DepthSlide, headsForPage toPage: Bool)
+    /// The slide came to rest, on the page or on the screen under it, which has to be the one on screen
+    /// when this returns.
+    func slide(_ slide: DepthSlide, _ way: DepthSlide.Way, restedOnPage onPage: Bool)
     /// Whether a touch at the edge, on `view`, belongs to the screen rather than to the slide.
     func slide(_ slide: DepthSlide, keepsEdgeTouchOn view: UIView) -> Bool
     /// Whether a recognizer outside the page waits for the swipe back, as the system's back swipes
@@ -33,55 +39,53 @@ protocol DepthSlideRoute: AnyObject {
 }
 
 extension DepthSlideRoute {
-    func slide(_ slide: DepthSlide, willShow page: UIViewController) {}
+    func slideMayBegin(_ slide: DepthSlide) {}
+    func slide(_ slide: DepthSlide, headsForPage toPage: Bool) {}
     func slide(_ slide: DepthSlide, keepsEdgeTouchOn view: UIView) -> Bool { false }
     func slide(_ slide: DepthSlide, outranks other: UIGestureRecognizer) -> Bool { false }
 }
 
 /// How one screen comes over another in this app when a finger brings it in from the trailing
-/// screen edge, and how it goes again. The page slides in under the finger, point for point, its
-/// leading corners rounded and its shadow on the screen it covers, which falls back out of focus
-/// (smaller, blurred, shaded and drawn a little toward the leading edge, its corners rounding like a
-/// card's). The drag drives a paused property animator, so it can be reversed before it lands, and
-/// is felt nowhere along the way; letting go hands the page to a spring that starts at the finger's
-/// own speed and gives a little as it lands. Only the end is felt: one soft thud as the page snaps
-/// into place, a lighter one as it leaves (`DepthSlideMotion.coverFeel`, `uncoverFeel`). A swipe the other way anywhere on the page, or a
-/// button, plays the same frames backwards.
+/// screen edge, and how it goes again. The page slides in under the finger, point for point, cut to
+/// the display's own corners, a line of light along its leading edge and its shadow on the screen it
+/// covers, which falls back out of focus (`DepthSlideStage`). Letting go hands the page to a spring
+/// that starts at the finger's own speed and gives a little as it lands. Only the end is felt: one soft
+/// thud as the page snaps into place, a lighter one as it leaves (`DepthSlideMotion.coverFeel`,
+/// `uncoverFeel`). A swipe the other way anywhere on the page, or a button, plays the same frames
+/// backwards.
+///
+/// It is never waited for. A finger that comes down while the page is still on its way takes hold of it
+/// where it is, and carries it on or back.
 ///
 /// It owns the gestures, the frames and the feel; a `DepthSlideRoute` says when a slide may start
-/// and performs the push or presentation it rides on: the Studio from the trailing edge
-/// (StudioReveal) and, from the menu, a chat terminal (TerminalReveal).
+/// and puts the screens in their places: a chat's terminal (`TerminalReveal`) and Home's Studio
+/// (`StudioReveal`).
 @MainActor
 final class DepthSlide: NSObject {
     enum Way { case cover, uncover }
 
+    private enum Phase { case rest, waiting, dragging, settling }
+
     private(set) weak var route: (any DepthSlideRoute)?
     private let entryPan = UIPanGestureRecognizer()
     private let exitPan = UIPanGestureRecognizer()
+    private lazy var catcher = DepthSlideCatch(target: self, action: #selector(handleCatch(_:)))
     private(set) var way = Way.cover
+    private var phase = Phase.rest
     private var motion = DepthSlideMotion(width: 390)
-    private var edgeStart: CGPoint?
-    private var drivesInteractively = false
-    private var isDragging = false
-    private var isEnding = false
-    private var progress: CGFloat = 0
-    private var pendingProgress: CGFloat?
-    private var pendingRelease: (velocity: CGFloat, forcedCancel: Bool)?
-    private var transitionContext: (any UIViewControllerContextTransitioning)?
-    private var animator: UIViewPropertyAnimator?
-    private var settledFinished: Bool?
+    private var byFinger = false
+    private var lands = false
+    private var progress = 0.0
+    private var grip = 0.0
+    private var catches = 0
     private var stage: DepthSlideStage?
-    private var didCompose = false
+    private var ending: Task<Void, Never>?
     private var landing: Task<Void, Never>?
-    private var startWatch: Task<Void, Never>?
+    private var asked: CFTimeInterval = 0
+    private var readying: Double = 0
+    private var letGo: (velocity: Double, isCut: Bool)?
 
-    private static let coverDuration: TimeInterval = 0.5
-    private static let restDuration: TimeInterval = 0.42
-    /// How springy a page is as it lands on its place; everything else comes to rest without a bounce.
-    private static let landingDamping: CGFloat = 0.84
-    /// When a page sent by a button is felt to arrive, a little before its spring settles.
-    private static let buttonArrival: TimeInterval = 0.26
-    private static let edgeWidth: CGFloat = 24
+    private static let edgeWidth: CGFloat = 28
 
     init(route: any DepthSlideRoute) {
         self.route = route
@@ -97,155 +101,230 @@ final class DepthSlide: NSObject {
     required init?(coder: NSCoder) { fatalError() }
 
     /// Whether a slide is being dragged, is landing, or has a transition under way.
-    var isBusy: Bool { isDragging || isEnding || transitionContext != nil }
+    var isBusy: Bool { phase != .rest }
 
-    /// Listens for a finger at the trailing edge of `view`, the screen the page comes over.
-    func installEntry(on view: UIView) {
-        guard entryPan.view !== view else { return }
-        entryPan.view?.removeGestureRecognizer(entryPan)
-        view.addGestureRecognizer(entryPan)
+    /// Listens for a finger at the trailing edge of `view`, which has to stay on screen for as long as
+    /// the slide lasts, whichever screen is on it.
+    func listenForEntry(on view: UIView) { Self.move(entryPan, to: view) }
+
+    /// Listens for a sideways drag anywhere on `view` toward the trailing edge, which takes the page back
+    /// off, under the same rule.
+    func listenForExit(on view: UIView) { Self.move(exitPan, to: view) }
+
+    func stopListening() {
+        Self.move(entryPan, to: nil)
+        Self.move(exitPan, to: nil)
     }
 
-    func removeEntry() {
-        entryPan.view?.removeGestureRecognizer(entryPan)
+    private static func move(_ pan: UIPanGestureRecognizer, to view: UIView?) {
+        guard pan.view !== view else { return }
+        pan.view?.removeGestureRecognizer(pan)
+        view?.addGestureRecognizer(pan)
     }
 
-    /// The page stands on screen: a sideways drag on it toward the trailing edge takes it back off.
-    func pageAppeared(_ view: UIView) {
-        guard exitPan.view !== view else { return }
-        exitPan.view?.removeGestureRecognizer(exitPan)
-        view.addGestureRecognizer(exitPan)
+    /// Plays the slide by its spring alone, for a button or a key; false when the route would not have it.
+    @discardableResult
+    func play(_ way: Way) -> Bool {
+        guard phase == .rest else { return false }
+        begin(way, byFinger: false)
+        return phase != .rest
     }
 
-    /// The animator for a push or presentation of the page, or a pop or dismissal of it, asked by
-    /// the navigation or transitioning delegate the route stands in. A finger's slide answers only
-    /// for its own way; anything else (a button, a key, the back button) gets a fresh slide played by
-    /// its spring alone, unless another slide is still moving.
-    func animation(for way: Way) -> (any UIViewControllerAnimatedTransitioning)? {
-        if drivesInteractively { return way == self.way && transitionContext == nil ? self : nil }
-        guard !isBusy else { return nil }
-        prepare(way, interactive: false, width: motion.travel)
-        return self
-    }
-
-    func interaction(
-        for animator: any UIViewControllerAnimatedTransitioning
-    ) -> (any UIViewControllerInteractiveTransitioning)? {
-        animator === self && drivesInteractively ? self : nil
-    }
-
-    private func prepare(_ way: Way, interactive: Bool, width: Double) {
-        self.way = way
-        motion = DepthSlideMotion(width: width)
-        drivesInteractively = interactive
-        isDragging = interactive
-        isEnding = false
+    /// Back to rest, with nothing dragged, landing or under way.
+    private func clear() {
+        ending?.cancel()
+        ending = nil
+        catcher.view?.removeGestureRecognizer(catcher)
+        stage = nil
+        letGo = nil
         progress = 0
-        pendingProgress = nil
-        pendingRelease = nil
-        settledFinished = nil
+        phase = .rest
+    }
+
+    /// +1 when a finger moving right travels from the trailing edge toward the leading one.
+    private static func trailingToLeading(for view: UIView) -> CGFloat {
+        view.effectiveUserInterfaceLayoutDirection == .rightToLeft ? 1 : -1
+    }
+
+    /// How far a point is from the edge the page comes in from.
+    private static func fromTrailingEdge(_ point: CGPoint, in view: UIView) -> CGFloat {
+        view.effectiveUserInterfaceLayoutDirection == .rightToLeft ? point.x : view.bounds.width - point.x
+    }
+
+    #if DEBUG
+        /// Drives a slide without a finger so a staged launch can photograph and check it: held
+        /// at `share`, then carried to an end when `ending` names one (`land` or `open`,
+        /// `return` or `cancel`, anything else as a cancelled touch).
+        func stage(_ way: Way, at share: CGFloat, ending: String?) {
+            guard let route, !isBusy, way == .cover ? route.slideMayCover(self) : route.slideMayUncover(self)
+            else { return }
+            begin(way, byFinger: true)
+            follow(Double(share) * motion.travel)
+            guard let ending else { return }
+            switch ending {
+            case "land", "open": release(velocity: DepthSlideMotion.flick, isCut: false)
+            case "return", "cancel": release(velocity: -DepthSlideMotion.flick, isCut: false)
+            default: release(velocity: 0, isCut: true)
+            }
+        }
+
+        /// Takes hold of a slide on its way without a finger, and lets it go the other way.
+        func stageTurn() {
+            guard phase == .settling else { return }
+            let back = lands ? -1.0 : 1.0
+            takeHold()
+            release(velocity: back * DepthSlideMotion.flick, isCut: false)
+        }
+    #endif
+}
+
+/// Following a finger, and letting go of it.
+extension DepthSlide {
+    /// Has the route put the screens in their places. What a finger does until they stand is kept, and
+    /// done then.
+    private func begin(_ way: Way, byFinger: Bool) {
+        guard let route else { return }
+        self.way = way
+        self.byFinger = byFinger
+        lands = false
+        progress = 0
+        grip = 0
+        catches = 0
+        letGo = nil
         landing?.cancel()
-        if interactive { HapticEngine.shared.prepare() }
+        phase = .waiting
+        asked = CACurrentMediaTime()
+        HapticEngine.shared.prepare()
+        watchForStart()
+        let stands: (DepthSlideScene?) -> Void = { [weak self] scene in self?.start(scene) }
+        switch way {
+        case .cover: route.slideCover(self, byFinger: byFinger, stands: stands)
+        case .uncover: route.slideUncover(self, stands: stands)
+        }
+    }
+
+    /// A page that was asked for and never stood would leave the slide waiting on nothing, every later
+    /// swipe refused; it lets go after a moment.
+    private func watchForStart() {
+        ending = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard let self, !Task.isCancelled, self.phase == .waiting else { return }
+            MidgarLog.error("slide \(self.route?.slideName ?? "?") never started", category: .ui)
+            let way = self.way
+            self.clear()
+            self.route?.slide(self, way, restedOnPage: way == .uncover)
+        }
+    }
+
+    private func start(_ scene: DepthSlideScene?) {
+        guard phase == .waiting else { return }
+        ending?.cancel()
+        guard let scene, let stage = DepthSlideStage(scene) else { return clear() }
+        self.stage = stage
+        motion = DepthSlideMotion(width: Double(stage.width))
+        stage.place(share)
+        phase = .dragging
+        stage.window?.addGestureRecognizer(catcher)
+        readying = CACurrentMediaTime() - asked
+        if !byFinger { return settle(velocity: 0, landing: true) }
+        guard let letGo else { return }
+        self.letGo = nil
+        release(velocity: letGo.velocity, isCut: letGo.isCut)
     }
 
     @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
         guard let host = gesture.view else { return }
-        let toward = gesture === entryPan ? Self.trailingToLeading(for: host) : -Self.trailingToLeading(for: host)
-        let distance = gesture.translation(in: host).x * toward
-        let velocity = gesture.velocity(in: host).x * toward
-        switch gesture.state {
-        case .began:
-            guard startDrag(with: gesture) else { return }
+        let way: Way = gesture === entryPan ? .cover : .uncover
+        let frame = host.window ?? host
+        let toward = Self.trailingToLeading(for: host) * (way == .cover ? 1 : -1)
+        let distance = Double(gesture.translation(in: frame).x * toward)
+        let velocity = Double(gesture.velocity(in: frame).x * toward)
+        if gesture.state == .began {
+            guard phase == .rest else { return }
+            begin(way, byFinger: true)
             follow(distance)
-        case .changed:
-            guard isDragging else { return }
-            follow(distance)
-        case .ended:
-            guard isDragging else { return }
-            release(velocity: velocity, forcedCancel: false)
-        case .cancelled, .failed:
-            guard isDragging else { return }
-            release(velocity: 0, forcedCancel: true)
-        default:
-            break
-        }
-    }
-
-    private func startDrag(with gesture: UIPanGestureRecognizer) -> Bool {
-        guard let route, !isBusy, let host = gesture.view else { return false }
-        let width = Double(host.window?.bounds.width ?? host.bounds.width)
-        if gesture === entryPan {
-            guard route.slideMayCover(self) else { return false }
-            prepare(.cover, interactive: true, width: width)
-            guard route.slideCover(self, byFinger: true) else {
-                clear()
-                return false
-            }
-        } else {
-            guard route.slideMayUncover(self) else { return false }
-            prepare(.uncover, interactive: true, width: width)
-            route.slideUncover(self)
-        }
-        watchForStart()
-        return true
-    }
-
-    /// A route that said it started but whose transition never came would leave the slide waiting
-    /// on nothing, every later swipe refused; it lets go after a moment.
-    private func watchForStart() {
-        startWatch?.cancel()
-        startWatch = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1))
-            guard let self, !Task.isCancelled, self.transitionContext == nil, self.drivesInteractively else { return }
-            MidgarLog.error("slide \(self.route?.slideName ?? "?") never started", category: .ui)
-            self.clear()
-        }
-    }
-
-    private func follow(_ distance: CGFloat) {
-        apply(CGFloat(motion.progress(translation: Double(distance))))
-    }
-
-    private func apply(_ next: CGFloat) {
-        progress = next
-        guard let context = transitionContext, let animator else {
-            pendingProgress = next
             return
         }
-        animator.fractionComplete = next
-        context.updateInteractiveTransition(next)
+        guard byFinger, way == self.way else { return }
+        hand(gesture.state, distance: distance, velocity: velocity)
     }
+
+    /// A finger on a page that is still on its way, which it stops at once and moves from there.
+    @objc private func handleCatch(_ gesture: DepthSlideCatch) {
+        guard let host = gesture.view else { return }
+        let toward = Self.trailingToLeading(for: host) * (way == .cover ? 1 : -1)
+        if gesture.state == .began {
+            guard phase == .settling else { return }
+            takeHold()
+            return
+        }
+        hand(gesture.state, distance: Double(gesture.travelled * toward), velocity: Double(gesture.speed * toward))
+    }
+
+    private func hand(_ state: UIGestureRecognizer.State, distance: Double, velocity: Double) {
+        guard phase == .dragging || phase == .waiting, letGo == nil else { return }
+        switch state {
+        case .changed: follow(distance)
+        case .ended: release(velocity: velocity, isCut: false)
+        case .cancelled, .failed: release(velocity: 0, isCut: catches == 0)
+        default: break
+        }
+    }
+
+    private func takeHold() {
+        guard let stage else { return }
+        ending?.cancel()
+        landing?.cancel()
+        let share = stage.share
+        stage.place(share)
+        progress = way == .cover ? Double(share) : 1 - Double(share)
+        grip = progress
+        catches += 1
+        phase = .dragging
+    }
+
+    private func follow(_ distance: Double) {
+        guard phase == .dragging || phase == .waiting else { return }
+        progress = motion.progress(translation: distance, from: grip)
+        stage?.place(share)
+    }
+
+    /// Shows `picture` as the screen under the page from now on.
+    func refreshGround(_ picture: UIView) { stage?.refreshGround(picture) }
+
+    /// How much of the window the page covers.
+    private var share: CGFloat { CGFloat(way == .cover ? progress : 1 - progress) }
 
     /// Lets go: lands the slide or sends it back on a spring that starts at the finger's speed, a
     /// little springy only for a page landing on its place.
-    private func release(velocity: CGFloat, forcedCancel: Bool) {
-        guard let context = transitionContext, let animator else {
-            pendingRelease = (velocity, forcedCancel)
+    private func release(velocity: Double, isCut: Bool) {
+        guard phase == .dragging else {
+            letGo = (velocity, isCut)
             return
         }
-        isDragging = false
-        isEnding = true
-        let lands = !forcedCancel && motion.lands(progress: Double(progress), velocity: Double(velocity))
-        settledFinished = lands
-        if lands {
-            context.finishInteractiveTransition()
-        } else {
-            context.cancelInteractiveTransition()
-        }
-        animator.pauseAnimation()
-        animator.isReversed = !lands
-        let target: Double = lands ? 1 : 0
-        let start = motion.springStart(from: Double(progress), to: target, velocity: Double(velocity))
-        let landsOnPage = lands && way == .cover
-        let springy = landsOnPage && !UIAccessibility.isReduceMotionEnabled
-        let spring = UISpringTimingParameters(
-            dampingRatio: springy ? Self.landingDamping : 1, initialVelocity: CGVector(dx: start, dy: 0))
-        let left = Double(lands ? 1 - progress : progress)
-        let seconds = (landsOnPage ? Self.coverDuration : Self.restDuration) * (0.45 + 0.55 * left)
-        animator.continueAnimation(
-            withTimingParameters: spring, durationFactor: CGFloat(seconds / max(animator.duration, 0.01)))
-        if lands {
-            feelLanding(after: motion.arrival(from: Double(progress), to: 1, velocity: Double(velocity)))
+        settle(velocity: velocity, landing: !isCut && motion.lands(progress: progress, velocity: velocity))
+    }
+
+    private func settle(velocity: Double, landing: Bool) {
+        guard let stage else { return }
+        phase = .settling
+        lands = landing
+        let target = landing ? 1.0 : 0
+        let toPage = (way == .cover) == landing
+        let spring = toPage && way == .cover ? DepthSlideMotion.arriving : DepthSlideMotion.leaving
+        let flight = motion.flight(from: progress, to: target, velocity: velocity, on: spring)
+        stage.settle(
+            from: share, to: toPage ? 1 : 0,
+            start: motion.springStart(from: progress, to: target, velocity: velocity), spring: spring,
+            seconds: flight.rest)
+        if landing { feelLanding(after: flight.arrival) }
+        CATransaction.flush()
+        route?.slide(self, headsForPage: toPage)
+        ending?.cancel()
+        ending = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(flight.rest), tolerance: .zero)
+            guard !Task.isCancelled else { return }
+            self?.finish()
         }
     }
 
@@ -255,188 +334,26 @@ final class DepthSlide: NSObject {
         landing?.cancel()
         let strength = way == .cover ? DepthSlideMotion.coverFeel : DepthSlideMotion.uncoverFeel
         landing = Task {
-            try? await Task.sleep(for: .seconds(delay))
+            try? await Task.sleep(for: .seconds(delay), tolerance: .zero)
             guard !Task.isCancelled else { return }
             Theme.Haptics.land(strength: strength)
         }
     }
 
-    private func compose(_ context: any UIViewControllerContextTransitioning) {
-        guard !didCompose else { return }
-        didCompose = true
-        transitionContext = context
-        startWatch?.cancel()
-        let container = context.containerView
-        motion = DepthSlideMotion(width: Double(container.bounds.width))
-        let pageKey: UITransitionContextViewControllerKey = way == .cover ? .to : .from
-        guard let pageController = context.viewController(forKey: pageKey) else { return }
-        let page = context.view(forKey: way == .cover ? .to : .from) ?? pageController.view!
-        let placed = way == .cover ? context.finalFrame(for: pageController) : context.initialFrame(for: pageController)
-        let pageFrame = placed.isEmpty ? container.bounds : placed
-        let ground = groundView(in: context)
-        let picture = ground.flatMap { DepthSlideStage.picture(of: $0.view, drawnAlready: $0.drawnAlready) }
-        let pictureFrame = ground.map { $0.view.convert($0.view.bounds, to: container) } ?? container.bounds
-        if way == .cover { route?.slide(self, willShow: pageController) }
-        let stage = DepthSlideStage(
-            container: container, page: page, pageFrame: pageFrame, picture: picture, pictureFrame: pictureFrame,
-            color: route?.slidePageColor(self) ?? .black)
-        page.layoutIfNeeded()
-        stage.pose(for: way, reduceMotion: UIAccessibility.isReduceMotionEnabled)
-        self.stage = stage
-    }
-
-    /// The screen the page covers, to be pictured. On the way back from a push it is the screen the
-    /// pop returns to, put back into the container under everything before it is pictured; a screen
-    /// a presentation left in its window is pictured where it stands.
-    private func groundView(
-        in context: any UIViewControllerContextTransitioning
-    ) -> (view: UIView, drawnAlready: Bool)? {
-        if way == .uncover, let back = context.view(forKey: .to), back.window == nil,
-            let backController = context.viewController(forKey: .to)
-        {
-            let placed = context.finalFrame(for: backController)
-            back.frame = placed.isEmpty ? context.containerView.bounds : placed
-            context.containerView.insertSubview(back, at: 0)
-            back.layoutIfNeeded()
-            return (back, false)
-        }
-        return route?.slideGround(self).map { ($0, true) }
-    }
-
-    private func animationCompleted() {
-        guard let context = transitionContext else { return }
-        let finished = settledFinished ?? !context.transitionWasCancelled
-        let reached = progress
-        let way = self.way
-        let byFinger = settledFinished != nil
-        stage?.takeDown(into: context.containerView)
-        stage = nil
-        context.completeTransition(finished)
-        clear()
+    /// The route's screens and the slide change over in one turn of the run loop, so nothing between
+    /// them is ever drawn.
+    private func finish() {
+        guard phase == .settling, let stage else { return }
+        let onPage = (way == .cover) == lands
+        let how = byFinger || catches > 0 ? String(format: " let go at %.2f", progress) : " by button"
         MidgarLog.info(
-            "slide \(route?.slideName ?? "?") \(way == .cover ? "cover" : "uncover") \(finished ? "landed" : "returned")"
-                + (byFinger ? " let go at \(String(format: "%.2f", reached))" : " by button"),
+            "slide \(route?.slideName ?? "?") \(way == .cover ? "cover" : "uncover") \(lands ? "landed" : "returned")"
+                + how + (catches > 0 ? " caught=\(catches)" : "") + String(format: " ready=%.0fms", readying * 1000),
             category: .ui)
-        route?.slide(self, restedOnPage: (way == .cover) == finished)
-    }
-
-    /// Back to rest, with nothing dragged, landing or under way.
-    private func clear() {
-        startWatch?.cancel()
-        startWatch = nil
-        animator = nil
-        transitionContext = nil
-        stage = nil
-        didCompose = false
-        isDragging = false
-        isEnding = false
-        drivesInteractively = false
-        settledFinished = nil
-        pendingProgress = nil
-        pendingRelease = nil
-        progress = 0
-    }
-
-    /// +1 when a finger moving right travels from the trailing edge toward the leading one.
-    private static func trailingToLeading(for view: UIView) -> CGFloat {
-        view.effectiveUserInterfaceLayoutDirection == .rightToLeft ? 1 : -1
-    }
-
-    private static func isTrailingEdge(_ point: CGPoint, in view: UIView) -> Bool {
-        if view.effectiveUserInterfaceLayoutDirection == .rightToLeft {
-            return point.x <= edgeWidth
-        }
-        return point.x >= view.bounds.width - edgeWidth
-    }
-
-    #if DEBUG
-        /// Drives a slide without a finger so a staged launch can photograph and check it: held
-        /// paused at `share`, then carried to an end when `ending` names one (`land` or `open`,
-        /// `return` or `cancel`, anything else as a cancelled touch).
-        func stage(_ way: Way, at share: CGFloat, ending: String?) {
-            guard let route, !isBusy, way == .cover ? route.slideMayCover(self) : route.slideMayUncover(self)
-            else { return }
-            prepare(way, interactive: true, width: Double(route.slideGround(self)?.window?.bounds.width ?? 390))
-            switch way {
-            case .cover:
-                guard route.slideCover(self, byFinger: false) else {
-                    clear()
-                    return
-                }
-            case .uncover:
-                route.slideUncover(self)
-            }
-            watchForStart()
-            apply(min(max(share, 0), 1))
-            guard let ending else { return }
-            switch ending {
-            case "land", "open": release(velocity: CGFloat(DepthSlideMotion.flick), forcedCancel: false)
-            case "return", "cancel": release(velocity: -CGFloat(DepthSlideMotion.flick), forcedCancel: false)
-            default: release(velocity: 0, forcedCancel: true)
-            }
-        }
-    #endif
-}
-
-extension DepthSlide: UIViewControllerAnimatedTransitioning, UIViewControllerInteractiveTransitioning {
-    func transitionDuration(using transitionContext: (any UIViewControllerContextTransitioning)?) -> TimeInterval {
-        way == .cover ? Self.coverDuration : Self.restDuration
-    }
-
-    func animateTransition(using transitionContext: any UIViewControllerContextTransitioning) {
-        guard !transitionContext.isInteractive else { return }
-        compose(transitionContext)
-        guard let property = interruptibleAnimator(using: transitionContext) as? UIViewPropertyAnimator else {
-            transitionContext.completeTransition(!transitionContext.transitionWasCancelled)
-            clear()
-            return
-        }
-        property.startAnimation()
-        feelLanding(after: Self.buttonArrival)
-    }
-
-    func interruptibleAnimator(
-        using transitionContext: any UIViewControllerContextTransitioning
-    ) -> any UIViewImplicitlyAnimating {
-        if let animator { return animator }
-        compose(transitionContext)
-        let reduceMotion = UIAccessibility.isReduceMotionEnabled
-        let interactive = transitionContext.isInteractive
-        let timing: UITimingCurveProvider =
-            interactive
-            ? UICubicTimingParameters(animationCurve: .linear)
-            : UISpringTimingParameters(dampingRatio: way == .cover && !reduceMotion ? Self.landingDamping : 1)
-        let property = UIViewPropertyAnimator(
-            duration: transitionDuration(using: transitionContext), timingParameters: timing)
-        property.scrubsLinearly = true
-        let way = self.way
-        property.addAnimations { [weak self] in self?.stage?.frames(for: way, reduceMotion: reduceMotion) }
-        property.addAnimations { [weak self] in self?.stage?.focus(for: way) }
-        property.addCompletion { [weak self] _ in self?.animationCompleted() }
-        animator = property
-        return property
-    }
-
-    func startInteractiveTransition(_ transitionContext: any UIViewControllerContextTransitioning) {
-        self.transitionContext = transitionContext
-        guard let property = interruptibleAnimator(using: transitionContext) as? UIViewPropertyAnimator else {
-            transitionContext.cancelInteractiveTransition()
-            transitionContext.completeTransition(false)
-            clear()
-            return
-        }
-        property.pauseAnimation()
-        if let pendingProgress {
-            self.pendingProgress = nil
-            property.fractionComplete = pendingProgress
-            transitionContext.updateInteractiveTransition(pendingProgress)
-        }
-        if let release = pendingRelease {
-            pendingRelease = nil
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.isDragging else { return }
-                self.release(velocity: release.velocity, forcedCancel: release.forcedCancel)
-            }
+        clear()
+        UIView.performWithoutAnimation {
+            route?.slide(self, way, restedOnPage: onPage)
+            stage.takeDown(onPage: onPage)
         }
     }
 }
@@ -444,15 +361,16 @@ extension DepthSlide: UIViewControllerAnimatedTransitioning, UIViewControllerInt
 extension DepthSlide: UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         guard let host = gestureRecognizer.view, let route, !isBusy else { return false }
+        let point = touch.location(in: host)
         if gestureRecognizer === entryPan {
-            let point = touch.location(in: host)
-            guard Self.isTrailingEdge(point, in: host), route.slideMayCover(self) else { return false }
+            guard Self.fromTrailingEdge(point, in: host) <= Self.edgeWidth, route.slideMayCover(self) else { return false }
             if let touched = touch.view, route.slide(self, keepsEdgeTouchOn: touched) { return false }
-            edgeStart = point
+            route.slideMayBegin(self)
             return true
         }
-        guard gestureRecognizer === exitPan else { return false }
-        guard let touched = touch.view else { return true }
+        guard gestureRecognizer === exitPan, route.slideMayUncover(self) else { return false }
+        let fromLeadingEdge = host.bounds.width - Self.fromTrailingEdge(point, in: host)
+        guard fromLeadingEdge > Self.edgeWidth, let touched = touch.view else { return true }
         return !Self.keepsSwipeBack(touched, on: host)
     }
 
@@ -462,13 +380,8 @@ extension DepthSlide: UIGestureRecognizerDelegate {
         let heading = Self.heading(of: pan, in: host)
         guard abs(heading.x) > abs(heading.y) * 1.2 else { return false }
         let toward = Self.trailingToLeading(for: host)
-        if pan === entryPan {
-            guard let start = edgeStart, Self.isTrailingEdge(start, in: host), route.slideMayCover(self)
-            else { return false }
-            return heading.x * toward > 0
-        }
-        guard pan === exitPan, route.slideMayUncover(self) else { return false }
-        return heading.x * toward < 0
+        if pan === entryPan { return heading.x * toward > 0 && route.slideMayCover(self) }
+        return pan === exitPan && heading.x * toward < 0 && route.slideMayUncover(self)
     }
 
     /// The edge and the swipe back are the slide's: a drag inside the screen it listens on (a list's
@@ -492,13 +405,15 @@ extension DepthSlide: UIGestureRecognizerDelegate {
     }
 
     /// Whether something under the finger on the page keeps a sideways drag for itself: a slider, a
-    /// switch, a 3D model, or a strip that scrolls sideways and still has room to scroll the way the swipe back
-    /// goes.
+    /// switch, a 3D model, a stage with a picture before the one it shows, or a strip that scrolls
+    /// sideways and still has room to scroll the way the swipe back goes. A finger that starts at the
+    /// very edge of the screen is never theirs.
     private static func keepsSwipeBack(_ view: UIView, on surface: UIView) -> Bool {
         let backward = -trailingToLeading(for: surface)
         var current: UIView? = view
         while let candidate = current, candidate !== surface {
             if candidate is UISlider || candidate is UISwitch || candidate is Model3DFrameView { return true }
+            if let shown = candidate as? MediaStageView, shown.canStep?(-1) == true { return true }
             if let strip = candidate as? UIScrollView, strip.isScrollEnabled {
                 let inset = strip.adjustedContentInset
                 let across = strip.contentSize.width + inset.left + inset.right > strip.bounds.width + 0.5

@@ -40,6 +40,9 @@ final class TerminalViewController: UIViewController {
         title = String(localized: "Terminal")
         explain(.terminal)
         navigationItem.largeTitleDisplayMode = .never
+        if reveal != nil {
+            navigationItem.backAction = UIAction { [weak self] _ in self?.reveal?.close() }
+        }
         caption.font = Theme.Ramp.font(.panelFootnote)
         caption.adjustsFontForContentSizeCategory = true
         caption.textColor = Theme.Color.secondaryLabel
@@ -96,9 +99,19 @@ final class TerminalViewController: UIViewController {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("terminal", feature: true)
         if let navigationController { terminal.yield(to: navigationController.backSwipes) }
-        reveal?.terminalAppeared(self)
-        terminal.becomeFirstResponder()
+        if reveal?.isMoving != true { takeFocus() }
         terminal.requestFrame()
+    }
+
+    /// The shell takes the keys and brings the keyboard up, once the screen has come to rest.
+    func takeFocus() { terminal.becomeFirstResponder() }
+
+    /// Whether it is being typed into.
+    var hasFocus: Bool { terminal.isFirstResponder }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        reveal?.terminalLeft(self)
     }
 
     override func viewWillDisappear(_ animated: Bool) {

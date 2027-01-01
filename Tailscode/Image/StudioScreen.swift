@@ -148,7 +148,7 @@ class StudioScreen: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             title: ImageGenSurface.dismissTitle,
-            primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+            primaryAction: UIAction { [weak self] _ in self?.leave() })
         lanes.stand(on: lane)
         lanes.onPick = { [weak self] lane in self?.house?.show(lane) }
         navigationItem.titleView = lanes
@@ -156,6 +156,10 @@ class StudioScreen: UIViewController {
         if #available(iOS 26.0, *) { pillItem.hidesSharedBackground = true }
         arrangeBar()
         registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (screen: Self, _) in screen.arrangeBar() }
+    }
+
+    func leave() {
+        if let house { house.leave() } else { dismiss(animated: true) }
     }
 
     private func arrangeBar() {

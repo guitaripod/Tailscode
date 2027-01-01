@@ -29,7 +29,7 @@ extension ImageStudioViewController {
     func escape() {
         if rewriting != nil { return giveBackTyped() }
         guard promptView.isFirstResponder else {
-            return shelf.rack.isOpen ? shelf.rack.setOpen(false) : dismiss(animated: true)
+            return shelf.rack.isOpen ? shelf.rack.setOpen(false) : leave()
         }
         putKeyboardAway()
         setNeedsFocusUpdate()

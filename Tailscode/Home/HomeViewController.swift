@@ -120,7 +120,9 @@ final class HomeViewController: UIViewController {
     /// Whether the Colosseum stands over it, which hides it whole but lives off its listing.
     var isUnderColosseum = false
     /// Whether nobody can see it for something that stands over it.
-    var isCovered: Bool { isUnderSettings || isUnderColosseum }
+    var isCovered: Bool { isUnderSettings || isUnderColosseum || isUnderStudio }
+    /// Whether the Studio lies over it.
+    var isUnderStudio = false
 
     /// Home alone in front: the root of a window that holds one stack, nothing over it or on its
     /// way, and the sidebar shut. Only then is the trailing edge the Studio's.
@@ -133,7 +135,7 @@ final class HomeViewController: UIViewController {
         return true
     }
     /// The Studio's way in from Home's trailing edge, while the window holds one stack.
-    lazy var studioReveal = StudioReveal(presenter: self) { [weak self] in self?.isHomeAtRest ?? false }
+    lazy var studioReveal = StudioReveal(home: self)
     /// What says the Studio lies past that edge, until somebody has swiped it in.
     lazy var studioGlint = StudioEdgeGlint(host: view) { [weak self] in
         guard let self else { return false }
@@ -247,7 +249,7 @@ final class HomeViewController: UIViewController {
         configureCollectionView()
         configureDataSource()
         configureComposer()
-        studioReveal.install(in: view)
+        studioReveal.install()
         bind()
         seedCachedQuotas()
         applySnapshot()
@@ -255,6 +257,7 @@ final class HomeViewController: UIViewController {
         Task { await load() }
         #if DEBUG
             openMachineScreensForVerification()
+            stageStudioIfAsked()
             openMasterScreensForVerification()
             if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_CHATS"] != nil {
                 Task { [weak self] in

@@ -524,7 +524,7 @@ extension HomeViewController {
         from previous: NSDiffableDataSourceSnapshot<HomeSection, HomeItem>,
         to next: NSDiffableDataSourceSnapshot<HomeSection, HomeItem>
     ) -> Bool {
-        guard view.window != nil, !previous.itemIdentifiers.isEmpty, !isUnderFinger else { return false }
+        guard view.window != nil, !previous.itemIdentifiers.isEmpty, !isUnderFinger, !studioReveal.isMoving else { return false }
         return previous.sectionIdentifiers != next.sectionIdentifiers
             || Set(previous.itemIdentifiers) != Set(next.itemIdentifiers)
     }

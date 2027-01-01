@@ -56,7 +56,7 @@ extension ChatViewController {
     /// terminal's reveal always, the call and the sound when another chat covers it, and the
     /// conversation itself when the reader has gone back out of it.
     func letGoOfWhatWasLeft() {
-        studioReveal.uninstall()
+        terminalReveal.uninstall()
         if isCoveredByAnotherChat {
             callController.chatLeft()
             NamedMediaStore.shared.stop()

@@ -229,6 +229,13 @@ final class KeyboardTopGuide: UILayoutGuide {
         return picture
     }
 
+    /// Stands at the foot of a host that comes back on screen from under one whose keyboard was put away with it.
+    /// The system goes on counting that keyboard row for a moment, and would hold the content off the foot.
+    func standAtFoot() {
+        guard let host = owningView else { return }
+        rest(host)
+    }
+
     /// Stands at the foot of a `host` whose keyboard is gone, until the next one says it is coming.
     private func rest(_ host: UIView) {
         isHeld = false

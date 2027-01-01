@@ -12,7 +12,7 @@ import UIKit
 @MainActor
 final class ColosseumGlimpseView: UIView {
     /// What can cover it while it stays in its window.
-    enum Hold: Hashable { case settings, board, sidebar, shut, press }
+    enum Hold: Hashable { case settings, board, studio, sidebar, shut, press }
 
     /// How long it has to be seen before anybody is asked anything, so passing by costs nothing.
     private static let dwell = Duration.milliseconds(700)

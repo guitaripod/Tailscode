@@ -56,19 +56,9 @@ final class TerminalRenderer {
     private(set) var lastQuadCount = 0
 
     init?(device: MTLDevice, pixelFormat: MTLPixelFormat, font: CTFont) {
-        guard let atlas = TerminalGlyphAtlas(device: device, font: font),
-            let library = TerminalShaders.library(for: device)
+        guard let pipeline = TerminalPipeline.state(on: device, drawing: pixelFormat),
+            let atlas = TerminalGlyphAtlas(device: device, font: font)
         else { return nil }
-        let descriptor = MTLRenderPipelineDescriptor()
-        descriptor.vertexFunction = library.makeFunction(name: "terminal_vertex")
-        descriptor.fragmentFunction = library.makeFunction(name: "terminal_fragment")
-        descriptor.colorAttachments[0].pixelFormat = pixelFormat
-        descriptor.colorAttachments[0].isBlendingEnabled = true
-        descriptor.colorAttachments[0].sourceRGBBlendFactor = .one
-        descriptor.colorAttachments[0].sourceAlphaBlendFactor = .one
-        descriptor.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
-        descriptor.colorAttachments[0].destinationAlphaBlendFactor = .oneMinusSourceAlpha
-        guard let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
         self.device = device
         self.atlas = atlas
         self.pipeline = pipeline

@@ -15,6 +15,8 @@ import UIKit
 @MainActor
 final class StudioNavigationController: UINavigationController {
     private(set) var lane: StudioLaneKind
+    /// The slide that lies between it and Home, where it stands over Home.
+    weak var reveal: StudioReveal?
     private var screens: [StudioLaneKind: StudioScreen] = [:]
 
     private static let crossing: TimeInterval = 0.22
@@ -50,6 +52,21 @@ final class StudioNavigationController: UINavigationController {
         let studio = StudioNavigationController(lane: lane)
         presenter.frontmostPresented.present(studio, animated: true)
         return studio
+    }
+
+    /// Closes the Studio, the way it came where it slid in.
+    func leave() {
+        if reveal?.close(self) != true { dismiss(animated: true) }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        reveal?.studioStands(self)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if isBeingDismissed { reveal?.studioLeaves(self) }
     }
 
     /// Puts away what stands over the Studio and shows a lane of it.

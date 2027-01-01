@@ -169,7 +169,7 @@ extension HomeViewController {
 
     func startLiveRefresh() {
         startClockTick()
-        guard liveRefreshTask == nil, viewIfLoaded?.window != nil, isSceneForeground, !isUnderSettings
+        guard liveRefreshTask == nil, viewIfLoaded?.window != nil, isSceneForeground, !isUnderSettings, !isUnderStudio
         else { return }
         liveRefreshTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
@@ -416,6 +416,26 @@ extension HomeViewController {
         guard viewIfLoaded?.window != nil else { return }
         if deferredSnapshot { renderSnapshotAway() }
         startClockTick()
+    }
+
+    /// The Studio hides all of Home, which stays in the window under it so that a swipe can bring it
+    /// straight back, and holds still there the way it does off screen.
+    func setUnderStudio(_ covered: Bool) {
+        guard covered != isUnderStudio else { return }
+        isUnderStudio = covered
+        agentsOrb.setHeld(covered, by: .studio)
+        barWindow.glimpse.setHeld(covered, by: .studio)
+        guard !covered else {
+            composerFollowsKeyboard(false)
+            hideCommandPalette()
+            return stopLiveRefresh()
+        }
+        composerFollowsKeyboard(composerBar.isEditing)
+        forgetStoreReadings()
+        guard viewIfLoaded?.window != nil else { return }
+        if deferredSnapshot { renderSnapshotAway() }
+        Task { await load() }
+        startLiveRefresh()
     }
 
     func releaseDeferredSnapshotIfNeeded() {

@@ -21,10 +21,6 @@ final class ChatViewController: UIViewController {
     var effortRail: EffortRailPresenter?
     let commandPalette = ChatSpares.takePalette()
     lazy var terminalReveal = TerminalReveal(chat: self)
-    lazy var studioReveal = StudioReveal(presenter: self) { [weak self] in
-        guard let self else { return false }
-        return navigationController?.topViewController === self
-    }
     /// Whether the list over the box is meant to be up, whatever its fade is doing.
     var paletteWanted = false
     /// What the conversation recedes behind while the box is lifted over it. A press on it lets
@@ -382,7 +378,6 @@ final class ChatViewController: UIViewController {
         view.backgroundColor = Theme.Color.background
         configureLayout()
         refreshAskedBy()
-        studioReveal.install(in: view)
         viewModel.onActivityLimitChange = { [weak self] in self?.updateNotices() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(proAccessChanged), name: ProAccess.didChange, object: nil)
@@ -505,9 +500,6 @@ final class ChatViewController: UIViewController {
                 }
             }
             stageTerminalIfAsked()
-        #if DEBUG
-            stageStudioIfAsked()
-        #endif
             pressAllowIfAsked()
             replayAsksIfAsked()
             if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_RANGE"] != nil {
@@ -702,7 +694,7 @@ final class ChatViewController: UIViewController {
         super.viewWillAppear(animated)
         exitTimeline = nil
         timeline.mark("will")
-        studioReveal.install(in: view)
+        terminalReveal.install()
         pushBegan()
         viewModel.isBound = true
         viewModel.startSubagentTracking()

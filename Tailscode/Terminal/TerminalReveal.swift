@@ -1,120 +1,127 @@
 import MidgarCore
 import TailscodeCore
+import TailscodeMetal
 import UIKit
 
-/// The way between a chat and its terminal from the menu: the same DepthSlide the Studio
-/// uses from the trailing edge, played by its spring alone, sliding the terminal over the
-/// chat, which falls back out of focus behind it, and back off on a swipe the other way
-/// or its back button. The edge itself belongs to the Studio (StudioReveal); this is
-/// where the slide rides on the chat navigation stack.
+/// The way between a chat and its terminal: a finger in from the trailing screen edge (the right
+/// edge in a left-to-right language) slides the terminal over the chat, which falls back out of
+/// focus behind it, and a swipe the other way on the terminal, or its back button, slides it back
+/// off. The motion and the feel are `DepthSlide`'s; this puts the two screens on the chat's
+/// navigation stack.
 ///
-/// The navigation controller's delegate is borrowed only while the terminal this pushed is on top
-/// or one of its transitions runs (`TerminalRevealRelay`), and handed back the moment any other
-/// screen shows: a navigation delegate that offers custom transitions turns off the system's back
-/// swipes, so it never stands in front of any other screen.
+/// The push and the pop are the stack's own and unanimated, made while a picture of the whole stack
+/// stands over it, so each screen travels with its own bar. The stack's delegate is left alone: one
+/// that offers custom transitions turns off the system's back swipes for every screen of the stack.
 @MainActor
 final class TerminalReveal: NSObject {
     private weak var chat: ChatViewController?
-    private weak var terminal: TerminalViewController?
-    private weak var borrowed: UINavigationController?
-    private let relay = TerminalRevealRelay()
+    private var terminal: TerminalViewController?
+    /// Whether the terminal was being typed into when it began to leave, and is again if it stays.
+    private var hadKeyboard = false
+    private var kept: Kept?
     private lazy var slide = DepthSlide(route: self)
+
+    /// The chat as it was when the terminal came over it, for the first moments of the way back.
+    private struct Kept {
+        let picture: UIView
+        let size: CGSize
+        let style: UIUserInterfaceStyle
+    }
 
     init(chat: ChatViewController) {
         self.chat = chat
         super.init()
-        relay.reveal = self
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(dropKept), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(dropKept), name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
+    }
+
+    /// A picture the system may have emptied is not one to show.
+    @objc private func dropKept() {
+        if !slide.isBusy { kept = nil }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// The terminal this pushed has come on screen: its swipe back and its back button slide it
-    /// off from here.
-    func terminalAppeared(_ screen: TerminalViewController) {
-        guard screen === terminal,
-            let navigation = screen.navigationController, navigation.topViewController === screen
-        else { return }
-        slide.pageAppeared(screen.view)
-        borrow(navigation)
+    /// Whether the terminal is between two places, when it takes no focus and brings up no keyboard.
+    var isMoving: Bool { slide.isBusy }
+
+    /// The chat is on screen, or about to be: its stack listens at the trailing edge.
+    func install() {
+        guard let stack = chat?.navigationController?.view else { return }
+        slide.listenForEntry(on: stack)
+        warm()
+    }
+
+    /// Gets what the first terminal of a launch has to build built, once the chat has settled.
+    private func warm() {
+        guard !Self.isWarm, chat?.offersTerminal == true else { return }
+        Self.isWarm = true
+        Task(priority: .utility) {
+            try? await Task.sleep(for: .milliseconds(600))
+            await TerminalPipeline.warm()
+        }
+    }
+
+    private static var isWarm = false
+
+    func uninstall() {
+        guard !slide.isBusy, terminal == nil else { return }
+        slide.stopListening()
     }
 
     /// Opens the terminal the way the menu asks: the same slide, played by its spring alone.
     func open() {
-        guard let chat, let navigation = chat.navigationController else { return }
-        guard canReveal(in: navigation), slideCover(slide, byFinger: false) else {
-            navigation.pushViewController(chat.terminalScreen(), animated: true)
+        guard let chat, !slide.isBusy else { return }
+        guard mayCover, slide.play(.cover) else {
+            chat.navigationController?.pushViewController(chat.terminalScreen(), animated: true)
             return
         }
     }
 
-    private func canReveal(in navigation: UINavigationController) -> Bool {
-        guard let chat else { return false }
-        return chat.offersTerminal
-            && navigation.topViewController === chat
-            && navigation.transitionCoordinator == nil
-            && navigation.view.window != nil && chat.presentedViewController == nil
-            && chat.view.window != nil && !slide.isBusy
-    }
-
-    private func canConceal(in navigation: UINavigationController) -> Bool {
-        guard let chat, let terminal else { return false }
-        let stack = navigation.viewControllers
-        return stack.last === terminal && stack.dropLast().last === chat
-            && navigation.transitionCoordinator == nil
-            && terminal.presentedViewController == nil && terminal.view.window != nil
-            && !slide.isBusy
-    }
-
-    private func borrow(_ navigation: UINavigationController) {
-        if let borrowed, borrowed !== navigation { handBack() }
-        guard navigation.delegate !== relay else { return }
-        relay.previous = navigation.delegate
-        navigation.delegate = relay
-        borrowed = navigation
-    }
-
-    private func handBack() {
-        guard let navigation = borrowed else { return }
-        borrowed = nil
-        if navigation.delegate === relay { navigation.delegate = relay.previous }
-        relay.previous = nil
-    }
-
-    fileprivate func navigationDidShow(_ screen: UIViewController) {
-        guard !slide.isBusy, screen !== terminal else { return }
-        handBack()
-    }
-
-    fileprivate func animationController(
-        for operation: UINavigationController.Operation, from: UIViewController, to: UIViewController,
-        in navigation: UINavigationController
-    ) -> (any UIViewControllerAnimatedTransitioning)? {
-        guard let chat, let terminal else { return nil }
-        if operation == .push, from === chat, to === terminal {
-            return slide.animation(for: .cover)
+    /// Goes back to the chat, from the terminal's own back button.
+    func close() {
+        guard !slide.isBusy else { return }
+        guard mayUncover, slide.play(.uncover) else {
+            terminal?.navigationController?.popViewController(animated: true)
+            return
         }
-        if operation == .pop, from === terminal, to === chat, !Self.systemPopIsDriving(navigation) {
-            return slide.animation(for: .uncover)
+    }
+
+    /// The terminal went some other way than a slide, such as with its whole stack.
+    func terminalLeft(_ screen: TerminalViewController) {
+        guard screen === terminal, !slide.isBusy, screen.navigationController == nil else { return }
+        terminal = nil
+        kept = nil
+        if chat?.viewIfLoaded?.window == nil { slide.stopListening() }
+    }
+
+    private var mayCover: Bool {
+        guard let chat, let stack = chat.navigationController else { return false }
+        return chat.offersTerminal && stack.topViewController === chat && stack.transitionCoordinator == nil
+            && stack.view.window != nil && chat.presentedViewController == nil && !slide.isBusy
+    }
+
+    private var mayUncover: Bool {
+        guard let chat, let terminal, let stack = terminal.navigationController else { return false }
+        return stack.viewControllers.last === terminal && stack.viewControllers.dropLast().last === chat
+            && stack.transitionCoordinator == nil && terminal.presentedViewController == nil
+            && stack.view.window != nil && !slide.isBusy
+    }
+
+    private static func swap(_ stack: UINavigationController, _ change: () -> Void) {
+        UIView.performWithoutAnimation {
+            change()
+            stack.view.setNeedsLayout()
+            stack.view.layoutIfNeeded()
         }
-        return nil
-    }
-
-    fileprivate func interactionController(
-        for animationController: any UIViewControllerAnimatedTransitioning
-    ) -> (any UIViewControllerInteractiveTransitioning)? {
-        slide.interaction(for: animationController)
-    }
-
-    private static func systemPopIsDriving(_ navigation: UINavigationController) -> Bool {
-        let driving: Set<UIGestureRecognizer.State> = [.began, .changed]
-        return navigation.backSwipes.contains { driving.contains($0.state) }
     }
 
     #if DEBUG
         /// Drives the slide without a finger so a staged launch can photograph and check it.
-        /// `progress` holds a paused interactive transition at that share; `open` or `cancel`
-        /// carries it to an end.
+        /// `progress` holds it at that share; `open` or `cancel` carries it to an end.
         func stageReveal(at progress: CGFloat, ending: String? = nil) {
             slide.stage(.cover, at: progress, ending: ending)
         }
@@ -129,108 +136,77 @@ final class TerminalReveal: NSObject {
 extension TerminalReveal: DepthSlideRoute {
     var slideName: String { "terminal" }
 
-    func slideMayCover(_ slide: DepthSlide) -> Bool {
-        guard let navigation = chat?.navigationController else { return false }
-        return canReveal(in: navigation)
-    }
+    func slideMayCover(_ slide: DepthSlide) -> Bool { mayCover }
 
     /// A finger's slide passes the steering gate first; the menu has passed it already.
-    func slideCover(_ slide: DepthSlide, byFinger: Bool) -> Bool {
-        guard let chat, let navigation = chat.navigationController else { return false }
-        if byFinger, !SteerGate.steer(from: chat, { [weak chat] in chat?.presentTerminal() }) { return false }
+    func slideCover(_ slide: DepthSlide, byFinger: Bool, stands: @escaping (DepthSlideScene?) -> Void) {
+        guard let chat, let stack = chat.navigationController else { return stands(nil) }
+        if byFinger, !SteerGate.steer(from: chat, { [weak chat] in chat?.presentTerminal() }) { return stands(nil) }
+        let ground = DepthSlideStage.picture(of: stack.view, drawnAlready: true)
+        chat.view.endEditing(true)
         let screen = chat.terminalScreen()
         terminal = screen
-        borrow(navigation)
-        navigation.pushViewController(screen, animated: true)
-        return true
+        kept = ground.map { Kept(picture: $0, size: stack.view.bounds.size, style: stack.traitCollection.userInterfaceStyle) }
+        Self.swap(stack) { stack.pushViewController(screen, animated: false) }
+        screen.showFirstFrame()
+        slide.listenForExit(on: stack.view)
+        stands(.live(stack.view, over: ground, color: screen.view.backgroundColor ?? .black))
     }
 
-    func slideMayUncover(_ slide: DepthSlide) -> Bool {
-        guard let navigation = terminal?.navigationController else { return false }
-        return canConceal(in: navigation)
-    }
+    func slideMayUncover(_ slide: DepthSlide) -> Bool { mayUncover }
 
-    func slideUncover(_ slide: DepthSlide) {
-        guard let navigation = terminal?.navigationController else { return }
-        terminal?.view.endEditing(true)
-        borrow(navigation)
-        navigation.popViewController(animated: true)
-    }
-
-    func slideGround(_ slide: DepthSlide) -> UIView? { chat?.view }
-
-    func slidePageColor(_ slide: DepthSlide) -> UIColor {
-        terminal?.view.backgroundColor ?? .black
-    }
-
-    func slide(_ slide: DepthSlide, willShow page: UIViewController) {
-        (page as? TerminalViewController)?.showFirstFrame()
-    }
-
-    /// Kept while the terminal stands on top; handed back as soon as the chat or anything else does.
-    func slide(_ slide: DepthSlide, restedOnPage onPage: Bool) {
-        if onPage, let terminal {
-            terminalAppeared(terminal)
-            return
+    /// What slides off is a picture of the terminal, over the picture of the chat that was kept as the
+    /// terminal came: nothing is waited for, and the chat is put back once the finger has let go. The
+    /// keyboard drops away on its own as the page leaves, since no app can carry its keys sideways.
+    func slideUncover(_ slide: DepthSlide, stands: @escaping (DepthSlideScene?) -> Void) {
+        guard let terminal, let stack = terminal.navigationController,
+            let page = DepthSlideStage.picture(of: stack.view, drawnAlready: true)
+        else { return stands(nil) }
+        hadKeyboard = terminal.hasFocus
+        let color = terminal.view.backgroundColor ?? .black
+        if let kept, kept.size == stack.view.bounds.size, kept.style == stack.traitCollection.userInterfaceStyle {
+            stands(.pictured(page, over: kept.picture, on: stack.view, color: color))
+            CATransaction.flush()
+            terminal.view.endEditing(true)
+        } else {
+            terminal.view.endEditing(true)
+            stands(.pictured(page, over: chatPutBack(on: stack), on: stack.view, color: color))
         }
-        handBack()
-        if let terminal, terminal.navigationController == nil { self.terminal = nil }
-        chat?.applyBarItems()
+    }
+
+    /// Puts the chat back on the stack and gives a picture of it as it is now.
+    private func chatPutBack(on stack: UINavigationController) -> UIView? {
+        Self.swap(stack) {
+            stack.popViewController(animated: false)
+            chat?.view.keyboardTopGuide.standAtFoot()
+        }
+        return DepthSlideStage.picture(of: stack.view, drawnAlready: false)
+    }
+
+    /// The chat comes back while the page is on its way off it, which the render server draws by itself,
+    /// and the picture kept of it makes way for one with everything said since.
+    func slide(_ slide: DepthSlide, headsForPage toPage: Bool) {
+        guard slide.way == .uncover, !toPage, let terminal, let stack = terminal.navigationController,
+            stack.topViewController === terminal
+        else { return }
+        if let picture = chatPutBack(on: stack) { slide.refreshGround(picture) }
+    }
+
+    func slide(_ slide: DepthSlide, _ way: DepthSlide.Way, restedOnPage onPage: Bool) {
+        guard let chat, let terminal, let stack = chat.navigationController else { return }
+        let isUp = stack.topViewController === terminal
+        if onPage, !isUp { Self.swap(stack) { stack.pushViewController(terminal, animated: false) } }
+        if !onPage, isUp { Self.swap(stack) { stack.popViewController(animated: false) } }
+        if onPage {
+            if way == .cover || hadKeyboard { terminal.takeFocus() }
+        } else {
+            self.terminal = nil
+            kept = nil
+            chat.applyBarItems()
+        }
     }
 
     func slide(_ slide: DepthSlide, outranks other: UIGestureRecognizer) -> Bool {
-        terminal?.navigationController?.backSwipes.contains { $0 === other } ?? false
-    }
-}
-
-/// Stands in as a navigation controller's delegate while a `TerminalReveal` needs it, passing
-/// everything it does not answer itself to the delegate it replaced.
-@MainActor
-final class TerminalRevealRelay: NSObject, UINavigationControllerDelegate {
-    weak var reveal: TerminalReveal?
-    nonisolated(unsafe) weak var previous: (any UINavigationControllerDelegate)?
-
-    nonisolated override func responds(to selector: Selector!) -> Bool {
-        super.responds(to: selector) || (previous?.responds(to: selector) ?? false)
-    }
-
-    nonisolated override func forwardingTarget(for selector: Selector!) -> Any? {
-        previous?.responds(to: selector) == true ? previous : nil
-    }
-
-    func navigationController(
-        _ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool
-    ) {
-        previous?.navigationController?(navigationController, willShow: viewController, animated: animated)
-    }
-
-    func navigationController(
-        _ navigationController: UINavigationController, didShow viewController: UIViewController, animated: Bool
-    ) {
-        let previous = previous
-        reveal?.navigationDidShow(viewController)
-        previous?.navigationController?(navigationController, didShow: viewController, animated: animated)
-    }
-
-    func navigationController(
-        _ navigationController: UINavigationController,
-        animationControllerFor operation: UINavigationController.Operation,
-        from fromVC: UIViewController, to toVC: UIViewController
-    ) -> (any UIViewControllerAnimatedTransitioning)? {
-        if let own = reveal?.animationController(for: operation, from: fromVC, to: toVC, in: navigationController) {
-            return own
-        }
-        return previous?.navigationController?(
-            navigationController, animationControllerFor: operation, from: fromVC, to: toVC)
-    }
-
-    func navigationController(
-        _ navigationController: UINavigationController,
-        interactionControllerFor animationController: any UIViewControllerAnimatedTransitioning
-    ) -> (any UIViewControllerInteractiveTransitioning)? {
-        if let own = reveal?.interactionController(for: animationController) {
-            return own
-        }
-        return previous?.navigationController?(navigationController, interactionControllerFor: animationController)
+        chat?.navigationController?.backSwipes.contains { $0 === other } ?? false
     }
 }
