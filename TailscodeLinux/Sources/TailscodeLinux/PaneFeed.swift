@@ -40,7 +40,7 @@ final class PaneFeed: @unchecked Sendable {
     private var lease: LiveLease?
     private var pump: SingleFlightPump<PaneBuildInput, PaneBuilt>?
     private var context = PaneBuildContext()
-    private let built = LatestWins<PaneBuilt>()
+    private var built = LatestWins<PaneBuilt>()
 
     struct PaneBuildInput: Sendable {
         let state: ConversationState
@@ -51,9 +51,10 @@ final class PaneFeed: @unchecked Sendable {
         ProcessInfo.processInfo.environment["TAILSCODE_DRIVE"] != nil && !Soak.isOn
 
     /// Connects a lease to a fresh pump that builds with `builder` and wakes `drain` when a build
-    /// lands. Whatever an earlier connection had built is dropped.
+    /// lands. Each connection delivers into a slot of its own, so a build an earlier one still had
+    /// running lands where nobody looks instead of over the new one's.
     func attach(lease: LiveLease, builder: TranscriptRowBuilder, drain: TileDrain) {
-        let built = self.built
+        let built = LatestWins<PaneBuilt>()
         let pump = SingleFlightPump<PaneBuildInput, PaneBuilt>(
             work: { input in Self.build(input, with: builder) },
             deliver: { [weak drain] result in
@@ -63,8 +64,8 @@ final class PaneFeed: @unchecked Sendable {
         self.lease = lease
         self.pump?.cancel()
         self.pump = pump
+        self.built = built
         lock.unlock()
-        _ = built.take()
     }
 
     /// Lets go of the lease and the pump; a build still running is never delivered.
@@ -73,30 +74,33 @@ final class PaneFeed: @unchecked Sendable {
         let pump = self.pump
         self.pump = nil
         lease = nil
+        built = LatestWins<PaneBuilt>()
         lock.unlock()
         pump?.cancel()
-        _ = built.take()
     }
 
-    /// The lease's dirty signal: the newest frame, offered to the pump. O(1) on any thread.
+    /// The lease's dirty signal: the newest frame, offered to the pump. O(1) on any thread. Taken
+    /// and offered in one step, so two threads pulling at once cannot offer in the other order.
     func pull() {
         lock.lock()
-        let lease = self.lease
-        let pump = self.pump
-        let context = self.context
-        lock.unlock()
+        defer { lock.unlock() }
         guard let pump, let frame = lease?.take() else { return }
         pump.offer(PaneBuildInput(state: frame.state, context: context))
     }
 
-    /// Builds a state the pane already has again — a theme, a wider window of history — through
-    /// the same pump, so a rebuild can never race the stream's own builds.
+    /// Builds what the pane shows again, for a theme or a wider window of history, through the
+    /// same pump, so a rebuild can never race the stream's own builds.
+    ///
+    /// The state is the newest the feed has had, which may be one the pane has not been shown
+    /// yet; `state`, the one the pane holds, stands in only where the feed has had none. Offering
+    /// the pane's own threw the newer one away: a new chat was told its transcript had loaded, asked
+    /// for a rebuild in the same moment, and went on holding its first message for a load that had
+    /// already come, until something else happened in the chat.
     func rebuild(_ state: ConversationState) {
         lock.lock()
-        let pump = self.pump
+        defer { lock.unlock() }
         let context = self.context
-        lock.unlock()
-        pump?.offer(PaneBuildInput(state: state, context: context))
+        pump?.again { PaneBuildInput(state: $0?.state ?? state, context: context) }
     }
 
     func update(_ change: (inout PaneBuildContext) -> Void) {
@@ -105,9 +109,15 @@ final class PaneFeed: @unchecked Sendable {
         lock.unlock()
     }
 
-    var hasBuilt: Bool { built.isDirty }
+    var hasBuilt: Bool { slot.isDirty }
 
-    func takeBuilt() -> PaneBuilt? { built.take() }
+    func takeBuilt() -> PaneBuilt? { slot.take() }
+
+    private var slot: LatestWins<PaneBuilt> {
+        lock.lock()
+        defer { lock.unlock() }
+        return built
+    }
 
     private static func build(_ input: PaneBuildInput, with builder: TranscriptRowBuilder)
         -> PaneBuilt

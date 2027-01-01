@@ -67,12 +67,17 @@ public final class BuildGate: @unchecked Sendable {
 /// delivers, then builds again from the newest input if one arrived. CPU is bounded by one build
 /// per pane, an intermediate state that was overtaken is never built, and the last state offered
 /// is always the last one delivered.
+///
+/// A consumer that wants what it has drawn again, in other colours or with more history, asks with
+/// `again` and never offers the input it holds: what it holds is the last *delivered*, and a newer
+/// one may be waiting here, which such an offer would throw away for good.
 public final class SingleFlightPump<Input: Sendable, Output: Sendable>: @unchecked Sendable {
     private let work: @Sendable (Input) -> Output
     private let deliver: @Sendable (Output) -> Void
     private let gate: BuildGate
     private let lock = NSLock()
     private var pending: Input?
+    private var newest: Input?
     private var running = false
     private var cancelled = false
 
@@ -87,11 +92,24 @@ public final class SingleFlightPump<Input: Sendable, Output: Sendable>: @uncheck
     }
 
     public func offer(_ input: Input) {
+        place { _ in input }
+    }
+
+    /// Builds the newest input there is once more, as `revise` would have it. It is handed the last
+    /// input ever offered, built or still waiting, and nil when there has been none. Called with
+    /// the pump's lock held, so it must be quick and must not call the pump.
+    public func again(_ revise: (Input?) -> Input) {
+        place(revise)
+    }
+
+    private func place(_ next: (Input?) -> Input) {
         lock.lock()
         guard !cancelled else {
             lock.unlock()
             return
         }
+        let input = next(newest)
+        newest = input
         pending = input
         guard !running else {
             lock.unlock()
@@ -108,6 +126,7 @@ public final class SingleFlightPump<Input: Sendable, Output: Sendable>: @uncheck
         lock.lock()
         cancelled = true
         pending = nil
+        newest = nil
         lock.unlock()
     }
 

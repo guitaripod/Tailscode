@@ -150,4 +150,44 @@ struct TilePrimitivesTests {
         #expect(delivered.all.isEmpty)
         #expect(started.all == [1])
     }
+
+    /// One state of a chat and what it is to be drawn with.
+    private struct Draft: Sendable, Equatable {
+        var state: Int
+        var theme: String
+    }
+
+    @Test("A rebuild asked for by whoever still holds an older input never replaces a newer one")
+    func pumpRebuildKeepsTheNewest() async {
+        let gate = BuildGate(limit: 1)
+        let release = DispatchSemaphore(value: 0)
+        let delivered = Tally<Draft>()
+        let pump = SingleFlightPump<Draft, Draft>(gate: gate, work: { $0 }, deliver: { delivered.add($0) })
+        pump.offer(Draft(state: 1, theme: "day"))
+        #expect(await eventually { delivered.count == 1 })
+        gate.run { release.wait() }
+        pump.offer(Draft(state: 2, theme: "day"))
+        let held = delivered.all[0]
+        pump.again { Draft(state: $0?.state ?? held.state, theme: "night") }
+        release.signal()
+        #expect(await eventually { pump.isIdle })
+        #expect(delivered.all.last == Draft(state: 2, theme: "night"))
+    }
+
+    @Test("A rebuild with nothing newer on the way builds what was last offered, and a first one what it is given")
+    func pumpRebuildsWhatItHas() async {
+        let delivered = Tally<Draft>()
+        let pump = SingleFlightPump<Draft, Draft>(
+            gate: BuildGate(limit: 1), work: { $0 }, deliver: { delivered.add($0) })
+        pump.again { Draft(state: $0?.state ?? 7, theme: "day") }
+        #expect(await eventually { delivered.all.last == Draft(state: 7, theme: "day") })
+        pump.offer(Draft(state: 8, theme: "day"))
+        #expect(await eventually { delivered.all.last == Draft(state: 8, theme: "day") })
+        pump.again { Draft(state: $0?.state ?? 7, theme: "night") }
+        #expect(await eventually { delivered.all.last == Draft(state: 8, theme: "night") })
+        pump.cancel()
+        pump.again { _ in Draft(state: 9, theme: "night") }
+        #expect(await eventually { pump.isIdle })
+        #expect(delivered.all.last == Draft(state: 8, theme: "night"))
+    }
 }
