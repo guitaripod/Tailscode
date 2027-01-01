@@ -273,8 +273,9 @@ enum Kit {
     /// gauges with no key carried by the app. 0.128.0 asks the same way for DeepSeek
     /// (`/usage/deepseek`) and carries the currency a balance's money is named in. 0.129.0 asks
     /// the same way for Ollama Cloud (`/usage/ollama-cloud`), the plan's session and weekly
-    /// windows.
-    static let version = Version(0, 129, 0)
+    /// windows. 0.130.0 asks for the three at the same time, so the gauges wait for the slowest
+    /// of them and no longer for their sum.
+    static let version = Version(0, 130, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
