@@ -274,8 +274,9 @@ enum Kit {
     /// (`/usage/deepseek`) and carries the currency a balance's money is named in. 0.129.0 asks
     /// the same way for Ollama Cloud (`/usage/ollama-cloud`), the plan's session and weekly
     /// windows. 0.130.0 asks for the three at the same time, so the gauges wait for the slowest
-    /// of them and no longer for their sum.
-    static let version = Version(0, 130, 0)
+    /// of them and no longer for their sum. 0.131.0 is a computer introducing itself to a waiting
+    /// phone (`PairingCall`).
+    static let version = Version(0, 131, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
