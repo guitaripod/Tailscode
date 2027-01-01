@@ -72,3 +72,34 @@ For the review notes of 2.2, both trains:
 ## 6. How it is judged
 
 The rename gives up the searches the old name was found by (`claude code remote` was iPhone #20 and `claude code` Mac #13 in November, when first downloads doubled, `docs/marketing-2.0.md` §1). Ranks to beat: not on the first page for `terminal`, `ai terminal` or `remote terminal` in any storefront read on 2026-12-24. Weekly from release: iPhone and Mac search impressions, tap-through and first downloads against 11-18 to 11-27. Expect fewer impressions; what has to hold is first downloads a day (iPhone 2.3, Mac 3.3), because the people who are left are looking for this and not for another company's app.
+
+## 7. What the name did, and the next one (2027-01-01)
+
+"AI Terminal Remote" went live with iPhone 2.3 on 2026-12-29 at 10:55 UTC and renamed the Mac listing with it.
+
+| Per day (App Store Connect Analytics) | 12-22 to 12-28 | 12-29 | 12-30 | 12-31 |
+|---|---:|---:|---:|---:|
+| Impressions, all devices | 6,318 | 5,797 | 1,286 | not out yet |
+| First downloads | 7.9 | 10 | 2 | 0 |
+
+Every other app of mine kept its downloads on 12-31, so this is not the holiday and not a late report.
+
+**Why.** The name won a phrase nobody types. On 2027-01-01 it is first on the Mac for `ai terminal` in the US, the UK, Germany, France and Japan, and the store suggests `ai terminal` in the US only once all 11 letters are typed, and never in the UK, Germany or France. §2 read 6 letters for it a week earlier. §2 also set `ai agent` aside from the iPhone's first page, where the largest AI apps stand; on the Mac, which brings 57 % of the downloads, that page is held by apps with 0 to 10 ratings in most countries.
+
+**The next name** holds what people type in each country (letters until the store suggests it), in `store/metadata/*/app-info`:
+
+| Where | Phrase | Letters | Name |
+|---|---|---:|---|
+| English | `ai agent` / `ai coding` / `ai coding agent` (US only) | 4 / 5 / 6 | Tailscode: AI Coding Agents, with "Remote AI agent terminal" under it |
+| German, Italian, Nordic | `ai agent` | 4 | Tailscode: AI Agent Terminal |
+| French | `agent ia` | 3 | Tailscode: Agent IA à distance |
+| Spanish, Portuguese | `agente ia` | 5 | Tailscode: Agente IA remoto |
+| Polish | `agent ai` | 3 | Tailscode: Zdalny agent AI |
+| Japanese, Korean | `aiエージェント`, `ai 에이전트` | 3 | Tailscode: AIエージェント遠隔操作, Tailscode: AI 에이전트 터미널 |
+| Chinese | `智能体`, `ai编程`; `ai agent` in Taiwan | 2, 3; 3 | Tailscode: AI编程智能体终端, Tailscode: AI Agent 終端機 |
+
+On the Mac the US page for `ai coding agent` is led by apps with 0 to 4 ratings, and Tailscode already stands 5th to 11th for it in Australia, Germany, France, Japan, Korea and Brazil with the words only in its subtitle.
+
+Other companies' names stay out, as §1 says. What they brought will not all come back; the iPhone's pages for `ai agent` stay closed, so the gain is on the Mac.
+
+**Judge it** seven full days after it is live: first downloads a day against 7.9, Mac impressions against 1,068, and the first page for the phrases above. Below 4 downloads a day, change it again.
