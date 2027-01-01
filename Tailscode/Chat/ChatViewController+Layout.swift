@@ -190,8 +190,6 @@ extension ChatViewController {
         ])
         view.addSubview(composerAccessories)
         factsRow.bleed(to: view)
-        NSLayoutConstraint.activate([
-        ])
 
         transcriptBottom = collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         NSLayoutConstraint.activate([

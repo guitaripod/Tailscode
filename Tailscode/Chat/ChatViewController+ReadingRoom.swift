@@ -3,8 +3,7 @@ import TailscodeCore
 import UIKit
 
 extension ChatViewController {
-    /// The views that leave together when the box steps aside: the box, the chips over it and the
-    /// fade the chips stand on.
+    /// The views that leave together when the box steps aside: the box and the chips over it.
     private var boxParts: [UIView] { [composer, composerAccessories] }
 
     func watchReadingRoom() {

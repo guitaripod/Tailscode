@@ -4,8 +4,8 @@ import UIKit
 
 extension ChatViewController: PictureGalleryCellDelegate {
     func pictureGalleryCell(_ cell: PictureGalleryCell, didTapPictureAt index: Int) {
-        let items = galleryImages(on: pictureShelf(of: cell))
         let shelf = pictureShelf(of: cell)
+        let items = galleryImages(on: shelf)
         guard !items.isEmpty, let rowID = rowID(of: cell, on: shelf) else { return }
         let start = items.firstIndex { $0.id == Self.pictureID(row: rowID, index: index) } ?? 0
         openViewer(items, at: start)
