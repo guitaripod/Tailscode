@@ -36,6 +36,8 @@ extension ChatViewController {
             share: { [weak self] id in self?.shareBrain(id) },
             revealAgent: { [weak self] turn, step in self?.revealAgent(turn: turn, step: step) },
             reply: { [weak self] quote in self?.replyFromBrain(quote) },
+            quote: { [weak self] words in self?.replyFromFeed(words) },
+            write: { [weak self] in self?.writeFromFeed() },
             goToAsk: { [weak self] _ in self?.revealPendingCard() },
             goToAnswer: { [weak self] id in self?.goToAnswer(ofTurn: id) },
             showInRows: { [weak self] turn, step in self?.showInRows(turn: turn, step: step) },

@@ -52,9 +52,9 @@ An error left in a stage is a count and a tick, never the stage's mark: the real
 | | Desk (Linux, Mac) and iPad, account beside the head | Desk, narrow account | Phone, and an iPad's narrow window |
 |---|---|---|---|
 | Where | In the story's place, beside the head | Leads the account: title and sentence, the story under it | Where the step rows were, laid out for its height |
-| Stages | Rows; arrows walk them, Enter opens | Not shown | Rows; a press opens the account sheet at that stage |
+| Stages | Rows; arrows walk them, Enter opens | Not shown | Rows; a press opens the turn's page with that stage open (§6j) |
 | Switch | Header: `✦ In short` / `Told 46`, and `i` | `i` | `Steps ›` in the title line, `‹ ✦ In short` above the steps |
-| Inside a stage | Rail with the stage lit, `‹ In short`, `[` `]`, Esc | — | The sheet's heading: the model's words and what the turn counts there |
+| Inside a stage | Rail with the stage lit, `‹ In short`, `[` `]`, Esc | — | Opened where it stands: what the agent said there and the work between |
 
 The switch (Tell each turn in short) is on the Your model page, on once a model is filed, with what the rules say of the demo's film turn beside what the model writes for it on Show me. The demo world carries a telling for its film turn (`NeuralGistDemo`), since no model answers there.
 
@@ -248,6 +248,28 @@ The iPad's log had the tellings (138 steps in 0.9 s, 757 in ten stages by Apple 
 - An iPad window under 600 pt keeps the phone's layout. The open stage lives with the turn (`BrainInteraction.gistScope`), so a window dragged narrow and wide again comes back to it.
 
 `BrainChecks.runDeskScreen` holds all of it on screen (`TAILSCODE_NEURAL_CHECK=1` on an iPad).
+
+## 6j. The page a phone opens (2027-01-01)
+
+Asked for, over a screenshot of the sheet on a running turn: "remake it and think about what it should have to make opening it worth it and pleasant to use on ios". The sheet was the account again with the chat behind it: a head, a filter bar and the same step rows, and the thumb had nothing.
+
+**The fault under it.** The bar said SAID 26 and the page showed none of them. The rows were drawn with the chat's Clean setting, and Clean hides an agent's notes while it works, which are the very thing the page is for. The page now draws with Clean off; the chat keeps it.
+
+**In short is what it opens on** (`BriefView`, from `NeuralBrief` in Core), in the order a person asks:
+
+1. What the turn is for and where it stands.
+2. What it needs (the ask, with its way there), or the step it is on with its last output and how long ago that was.
+3. The answer, once there is one.
+4. Files changed, checks, errors: three figures, each going to its part of the page. They are counted while the turn runs; the account's own result waits for the end.
+5. The plan, folded to its current step.
+6. The story: the stages with the time each took. One opens where it stands on what was said there and the work between; a running turn starts with its current stage open.
+7. Errors, each with the line that names it and what became of it, then files, then checks. An error still in the way stands before the story.
+
+A press on any of them goes to its step on **Every step**, the other side of the page, which has the filters and the search. The switch between the sides and the way to the message box are at the thumb. A long press quotes or copies.
+
+**Traps.** A stack view with margins of its own adds the safe area to them, so a list row near the bottom of the screen was measured 22 pt too tall (`insetsLayoutMarginsFromSafeArea`). An outline's stage is cut to a row's width, so the page reads the whole note back (`NeuralBrief.Stage.title`) and leaves it out of the opened stage, where it would be said twice.
+
+Walk verbs: `sheet`, `steps=<n>`, `brief`, `pagescroll=<pt>`, `pagestage=<n>`, `dismiss`.
 
 ## 7. What this leaves room for
 

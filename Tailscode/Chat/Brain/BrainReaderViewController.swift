@@ -1,49 +1,38 @@
 import TailscodeCore
 import UIKit
 
-/// The account of a turn on a phone: the agent's words, its plan, what it did and what came of it,
-/// in the sheet a person pulls up from the open Ironwit. The transcript underneath never holds a
-/// scroller of its own; reading at length is the sheet's, which is a page of its own that a swipe
-/// puts away, so a long account is never a box inside the page the person is scrolling.
+/// A turn's page on a phone, pulled up over the chat from its Ironwit. It opens on the turn in
+/// short (`BriefView`): what it is for, what is happening, what came of it and the story by
+/// stages. The turn step by step, drawn by the chat's own cells with the filters and the search,
+/// is the other side of the switch at its foot, where a thumb is, and every row of the first side
+/// is a way to its place in the second.
 ///
 /// It is a whole screen from the start, because a half one grew under the finger that meant to
-/// scroll it. The page of a whole turn carries the turn's filters and its search; the page of a
-/// stage carries the stage's words and the way to the stages beside it.
+/// scroll it, and the transcript underneath never holds a scroller of its own.
 @MainActor
 final class BrainReaderViewController: UIViewController {
-    /// What the sheet is of when it is a stage of the turn in short: the model's words for it and
-    /// what the turn counts there.
-    struct Heading {
-        var title: String
-        var detail: String
-        var hasPrevious = false
-        var hasNext = false
-    }
+    let brief = BriefView()
+    /// The filters and the search of the steps.
+    let bar = BrainListHeader()
+    let chips = BrainFilterBar()
+
+    private(set) var showsSteps = false
+    /// The stage the page opens at; nil for its top.
+    var startStage: Int?
+    private var awaitedStep: String?
 
     private let account: BrainAccountView
-    private let focus: String?
     private var lastWidth: CGFloat = 0
-    private var hasShownFocus = false
-    private let titleLabel = UILabel()
-    private let detailLabel = UILabel()
-    private let buttons = UIStackView()
-    private lazy var previous = button("chevron.up", Localized.text("Previous stage")) { [weak self] in self?.onStage?(-1) }
-    private lazy var following = button("chevron.down", Localized.text("Next stage")) { [weak self] in self?.onStage?(1) }
+    private let pill = BrainChipLabel()
+    private let vitals = UILabel()
+    private let sides = UISegmentedControl()
+    private let sidesGlass = Theme.Glass.view(interactive: true)
+    private let fade = BriefFootFade()
     private lazy var folds = button("rectangle.expand.vertical", NeuralFolds.openAllLabel) { [weak self] in
         self?.onFolds?()
     }
     private lazy var close = button("xmark", Localized.text("Close")) { [weak self] in self?.dismiss(animated: true) }
-
-    /// The turn's filters and search, on the page of a whole turn.
-    let bar: BrainListHeader?
-    let chips = BrainFilterBar()
-
-    /// Whether the step the sheet begins at was asked for by name, so its line and its card open.
-    var opensFocus = false
-
-    var heading: Heading? {
-        didSet { if isViewLoaded { showHeading() } }
-    }
+    private lazy var write = writeButton()
 
     /// Called when the sheet has gone, however it went.
     var onDismiss: (() -> Void)?
@@ -51,13 +40,13 @@ final class BrainReaderViewController: UIViewController {
     var onLayout: ((Double) -> Void)?
     /// Opens every work line, or folds them all.
     var onFolds: (() -> Void)?
-    /// Goes to the stage before or after this one.
-    var onStage: ((Int) -> Void)?
+    /// The page went to its other side.
+    var onMode: (() -> Void)?
+    /// The page is to go away for the message box.
+    var onWrite: (() -> Void)?
 
-    init(account: BrainAccountView, focus: String?, showsFilters: Bool) {
+    init(account: BrainAccountView) {
         self.account = account
-        self.focus = focus
-        bar = showsFilters ? BrainListHeader() : nil
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .pageSheet
     }
@@ -68,21 +57,27 @@ final class BrainReaderViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = Theme.Color.background
         view.accessibilityLabel = Localized.text("Ironwit")
-        view.addSubview(account)
-        if let bar {
-            bar.showsFailed = false
-            bar.opensAccount = false
-            bar.setLeading(chips)
-            view.addSubview(bar)
-        }
-        titleLabel.numberOfLines = 2
-        titleLabel.accessibilityTraits = .header
-        detailLabel.numberOfLines = 2
-        view.addSubview(titleLabel)
-        view.addSubview(detailLabel)
-        buttons.spacing = 8
-        view.addSubview(buttons)
-        showHeading()
+        account.showsHeader = false
+        bar.showsFailed = false
+        bar.opensAccount = false
+        bar.setLeading(chips)
+        vitals.adjustsFontForContentSizeCategory = true
+        vitals.lineBreakMode = .byTruncatingTail
+        sides.insertSegment(withTitle: NeuralGistWords.title, at: 0, animated: false)
+        sides.insertSegment(withTitle: Localized.text("Every step"), at: 1, animated: false)
+        sides.selectedSegmentIndex = showsSteps ? 1 : 0
+        sides.addAction(
+            UIAction { [weak self] _ in
+                guard let self else { return }
+                Theme.Haptics.selection()
+                self.turn(toSteps: self.sides.selectedSegmentIndex == 1)
+            }, for: .valueChanged)
+        sidesGlass.layer.cornerRadius = Self.footHeight / 2
+        sidesGlass.layer.cornerCurve = .continuous
+        sidesGlass.clipsToBounds = true
+        sidesGlass.contentView.addSubview(sides)
+        for part in [brief, account, bar, fade, sidesGlass, write, pill, vitals, folds, close] { view.addSubview(part) }
+        showSide()
         if let sheet = sheetPresentationController {
             sheet.detents = [.large()]
             sheet.prefersGrabberVisible = true
@@ -91,27 +86,78 @@ final class BrainReaderViewController: UIViewController {
         }
     }
 
-    /// Says what the page is of, and which buttons that gives it.
-    private func showHeading() {
-        titleLabel.isHidden = heading == nil
-        detailLabel.isHidden = heading == nil
-        if let heading {
-            titleLabel.attributedText = NSAttributedString(
-                string: heading.title, attributes: BrainType.attributes(traitCollection, .headline, color: Theme.Color.label))
-            detailLabel.attributedText = NSAttributedString(
-                string: heading.detail, attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel))
+    // MARK: Sides
+
+    /// Has the page open on the steps, at one of them when there is one.
+    func start(atStep step: String?) {
+        showsSteps = true
+        awaitedStep = step
+    }
+
+    /// Goes to a step in the turn step by step.
+    func showStep(_ step: String?) {
+        Theme.Haptics.selection()
+        awaitedStep = step
+        turn(toSteps: true)
+    }
+
+    /// Opens the search, which is the steps'.
+    func search() {
+        turn(toSteps: true)
+        bar.focusSearch()
+    }
+
+    func turn(toSteps: Bool) {
+        if toSteps != showsSteps {
+            showsSteps = toSteps
+            bar.endSearch()
+            if !UIAccessibility.isReduceMotionEnabled, view.window != nil {
+                UIView.transition(with: view, duration: 0.2, options: [.transitionCrossDissolve, .allowUserInteraction]) {
+                    self.showSide()
+                }
+            } else {
+                showSide()
+            }
+            onMode?()
+            view.layoutIfNeeded()
+            UIAccessibility.post(notification: .layoutChanged, argument: nil)
         }
-        let walks = heading.map { $0.hasPrevious || $0.hasNext } ?? false
-        previous.isEnabled = heading?.hasPrevious ?? false
-        following.isEnabled = heading?.hasNext ?? false
-        let wanted = (walks ? [previous, following] : []) + [folds, close]
-        if buttons.arrangedSubviews != wanted {
-            for view in buttons.arrangedSubviews { view.removeFromSuperview() }
-            for view in wanted { buttons.addArrangedSubview(view) }
-        }
-        account.showsHeader = heading == nil
-        account.pageButtons = heading == nil ? CGSize(width: buttonsWidth, height: Self.buttonSide) : .zero
+        visitAwaited()
+    }
+
+    private func showSide() {
+        sides.selectedSegmentIndex = showsSteps ? 1 : 0
+        brief.isHidden = showsSteps
+        account.isHidden = !showsSteps
+        bar.isHidden = !showsSteps
+        folds.isHidden = !showsSteps
         view.setNeedsLayout()
+    }
+
+    private func visitAwaited() {
+        guard showsSteps, let step = awaitedStep, account.frame.height > 0 else { return }
+        awaitedStep = nil
+        account.layoutIfNeeded()
+        account.visit(step)
+        account.reveal(step: step, animated: false)
+    }
+
+    // MARK: Head
+
+    /// Who is at it and how it stands: the verdict, the model, how long, and what it cost.
+    func showHead(_ header: NeuralAccount.Header, vitals now: NeuralAccount.Vitals) {
+        pill.set(
+            text: header.pillWord.uppercased(), tone: BrainCanvas.tone(header.tone, face: header.face),
+            symbol: BrainCanvas.symbol(for: header.verdict))
+        let named = header.family == nil ? nil : header.speaker
+        let words = [named, now.elapsedWords, header.costUSD.map(Money.approximate)].compactMap { $0 }
+            .joined(separator: " \u{00B7} ")
+        vitals.attributedText = NSAttributedString(
+            string: words, attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel))
+        pill.isAccessibilityElement = true
+        pill.accessibilityLabel = Localized.text("%1$@, %2$@", header.pillWord, words)
+        vitals.isAccessibilityElement = false
+        if isViewLoaded { view.setNeedsLayout() }
     }
 
     /// Says on the button what a press on it does now.
@@ -121,14 +167,10 @@ final class BrainReaderViewController: UIViewController {
     }
 
     private static let buttonSide: CGFloat = 36
+    private static let footHeight: CGFloat = 50
 
-    private var buttonsWidth: CGFloat {
-        let count = CGFloat(buttons.arrangedSubviews.count)
-        return count * Self.buttonSide + max(0, count - 1) * buttons.spacing
-    }
-
-    private static func symbol(_ name: String) -> UIImage? {
-        UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
+    private static func symbol(_ name: String, size: CGFloat = 13) -> UIImage? {
+        BrainCanvas.image(name, size: size)
     }
 
     private func button(_ symbol: String, _ label: String, action: @escaping () -> Void) -> UIButton {
@@ -140,52 +182,76 @@ final class BrainReaderViewController: UIViewController {
         configuration.baseBackgroundColor = Theme.Color.secondaryBackground
         let made = ReaderButton(configuration: configuration, primaryAction: UIAction { _ in action() })
         made.accessibilityLabel = label
-        made.widthAnchor.constraint(equalToConstant: Self.buttonSide).isActive = true
-        made.heightAnchor.constraint(equalToConstant: Self.buttonSide).isActive = true
+        return made
+    }
+
+    private func writeButton() -> UIButton {
+        var configuration = Theme.Glass.buttonConfiguration()
+        configuration.image = Self.symbol("square.and.pencil", size: 17)
+        configuration.cornerStyle = .capsule
+        configuration.baseForegroundColor = Theme.Color.label
+        let made = UIButton(
+            configuration: configuration, primaryAction: UIAction { [weak self] _ in
+                Theme.Haptics.tap()
+                self?.onWrite?()
+            })
+        made.accessibilityLabel = Localized.text("Write a message")
         return made
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        var top = view.safeAreaInsets.top + 20
         let width = view.bounds.width
-        buttons.frame = CGRect(x: width - 14 - buttonsWidth, y: top - 4, width: buttonsWidth, height: Self.buttonSide)
-        if heading != nil {
-            let beside = max(buttons.frame.minX - 18 - 12, 80)
-            let title = titleLabel.sizeThatFits(CGSize(width: beside, height: .greatestFiniteMagnitude))
-            titleLabel.frame = CGRect(x: 18, y: top, width: beside, height: ceil(title.height))
-            let under = max(titleLabel.frame.maxY + 4, titleLabel.frame.maxY)
-            let detail = detailLabel.sizeThatFits(CGSize(width: beside, height: .greatestFiniteMagnitude))
-            detailLabel.frame = CGRect(x: 18, y: under, width: beside, height: ceil(detail.height))
-            top = max(detailLabel.frame.maxY, buttons.frame.maxY) + 8
-        }
-        let foot = view.bounds.height
-        account.pageInset = view.safeAreaInsets.bottom
+        let bottom = view.bounds.height
+        let top = view.safeAreaInsets.top + 20
+        let side = Self.buttonSide
+        close.frame = CGRect(x: width - 16 - side, y: top, width: side, height: side)
+        folds.frame = close.frame.offsetBy(dx: -side - 8, dy: 0)
+        let chip = pill.intrinsicContentSize
+        pill.frame = CGRect(x: 20, y: top + (side - chip.height) / 2, width: chip.width, height: chip.height)
+        let edge = (folds.isHidden ? close : folds).frame.minX - 8
+        vitals.frame = CGRect(x: pill.frame.maxX + 10, y: top, width: max(0, edge - pill.frame.maxX - 10), height: side)
+
+        let foot = Self.footHeight
+        let footTop = bottom - max(view.safeAreaInsets.bottom, 12) - foot
+        write.frame = CGRect(x: width - 16 - foot, y: footTop, width: foot, height: foot)
+        sidesGlass.frame = CGRect(x: 16, y: footTop, width: min(write.frame.minX - 10 - 16, 420), height: foot)
+        sides.frame = sidesGlass.bounds.insetBy(dx: 4, dy: 4)
+        fade.frame = CGRect(x: 0, y: footTop - 28, width: width, height: bottom - footTop + 28)
+
+        let start = top + side + 10
+        let body = CGRect(x: 0, y: start, width: width, height: max(0, bottom - start))
+        let covered = bottom - footTop + 12
+        brief.frame = body
+        brief.bottomInset = covered
+        account.pageInset = covered
         account.pageBar = bar
-        account.frame = CGRect(x: 0, y: top, width: width, height: max(0, foot - top))
+        account.frame = body
         if abs(lastWidth - width) > 0.5 {
             lastWidth = width
             onLayout?(Double(width))
         }
-        view.bringSubviewToFront(buttons)
-        guard !hasShownFocus, account.frame.height > 0 else { return }
-        hasShownFocus = true
-        account.layoutIfNeeded()
-        guard let focus else { return }
-        if opensFocus { account.visit(focus) }
-        account.reveal(step: focus, animated: false)
+        for part in [fade, sidesGlass, write] { view.bringSubviewToFront(part) }
+        guard body.height > 0 else { return }
+        if let stage = startStage {
+            startStage = nil
+            brief.layoutIfNeeded()
+            brief.open(stage: stage)
+        }
+        visitAwaited()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         #if DEBUG
-            ScrollBench.startIfAsked(.sheet, on: account.scroller)
+            ScrollBench.startIfAsked(.sheet, on: showsSteps ? account.scroller : brief.list)
         #endif
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         guard isBeingDismissed || presentingViewController == nil else { return }
+        account.isHidden = false
         account.removeFromSuperview()
         onDismiss?()
     }
@@ -193,6 +259,39 @@ final class BrainReaderViewController: UIViewController {
     override func accessibilityPerformEscape() -> Bool {
         dismiss(animated: true)
         return true
+    }
+
+    #if DEBUG
+        /// Scrolls the side that is showing, for a debug walk.
+        func walk(to offset: CGFloat) {
+            (showsSteps ? account.scroller : brief.list).setContentOffset(CGPoint(x: 0, y: offset), animated: false)
+        }
+    #endif
+}
+
+/// The page going quiet behind the controls at its foot.
+private final class BriefFootFade: UIView {
+    override class var layerClass: AnyClass { CAGradientLayer.self }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) { (view: BriefFootFade, _) in
+            view.paint()
+        }
+        paint()
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        paint()
+    }
+
+    private func paint() {
+        let ground = Theme.Color.background.resolvedColor(with: traitCollection)
+        (layer as? CAGradientLayer)?.colors = [ground.withAlphaComponent(0).cgColor, ground.withAlphaComponent(0.92).cgColor]
     }
 }
 

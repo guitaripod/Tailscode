@@ -54,10 +54,6 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     private var lastCursor: String?
     /// A press inside the account is being answered: the cursor may move, the page may not.
     private var isPressing = false
-    /// The room a page keeps at the right end of its header for its own buttons.
-    var pageButtons = CGSize.zero {
-        didSet { if pageButtons != oldValue { header.accessorySize = pageButtons } }
-    }
     /// The filters of a page, which stand between who worked and the story.
     var pageBar: BrainListHeader? {
         didSet { if pageBar !== oldValue { setNeedsLayout() } }
@@ -66,8 +62,8 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     var pageInset: CGFloat = 0 {
         didSet { if pageInset != oldValue { setNeedsLayout() } }
     }
-    /// Whether who worked and what it came to stands above the story; a stage's page has a title
-    /// of its own there.
+    /// Whether who worked and what it came to stands above the story; a turn's page has a head of
+    /// its own there.
     var showsHeader = true {
         didSet { if showsHeader != oldValue { setNeedsLayout() } }
     }
@@ -718,7 +714,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         guard let telling, let whole, let shown = account else {
             gist.isHidden = true
             gistSwitch.isHidden = true
-            header.accessorySize = pageButtons
+            header.accessorySize = .zero
             return
         }
         let pane = telling.pane

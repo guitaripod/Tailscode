@@ -646,7 +646,7 @@ import MidgarCore
             let phone = collection.visibleCells.compactMap { $0 as? NeuralBrainCell }
                 .contains { $0.brainRow.openView?.metrics.isPhone == true }
             if phone {
-                walk("sheet", "")
+                walk("steps", "")
                 await wait(1.2)
             }
             walk("click", String(index + 1))
@@ -762,6 +762,10 @@ import MidgarCore
             await wait(0.3)
             open.walk(verb: "sheet", value: "")
             await wait(1.2)
+            check("the page opens on the turn in short", open.reader?.brief.window != nil && open.reader?.showsSteps == false)
+            check("the page in short says something", (open.reader?.brief.shownIDs.count ?? 0) > 2)
+            open.walk(verb: "steps", value: "")
+            await wait(0.6)
             check("the account opens in a sheet", open.builtAccount?.superview != nil && open.builtAccount?.window != nil)
             check("the row did not grow for the sheet", abs((cell()?.brainRow.bounds.height ?? 0) - before) < 2)
             open.walk(verb: "dismiss", value: "")

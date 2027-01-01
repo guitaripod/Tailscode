@@ -11,6 +11,10 @@ struct BrainActions {
     var share: (String) -> Void
     var revealAgent: (String, String) -> Void
     var reply: (String) -> Void
+    /// Words of a turn's page quoted in the message box, once the page is away.
+    var quote: (String) -> Void
+    /// The page is put away for the message box.
+    var write: () -> Void
     var goToAsk: (String) -> Void
     var goToAnswer: (String) -> Void
     var showInRows: (String, String) -> Void
@@ -100,6 +104,16 @@ final class BrainOpenView: UIView, BrainBrowsing {
     var legend: BrainLegendViewController?
     private var promptMemo: String?
     var reader: BrainReaderViewController?
+
+    /// What of the turn a brief was read from.
+    struct BriefStamp: Equatable {
+        let revision: Int
+        let steps: Int
+        let status: NeuralStatus?
+        let outcome: NeuralOutcome
+        let pane: NeuralGistPane?
+    }
+    var heldBrief: (stamp: BriefStamp, brief: NeuralBrief)?
     var reportingSlots = false
 
     /// What of the turn the parts were last brought to, so a row that takes this view back off
@@ -214,7 +228,7 @@ final class BrainOpenView: UIView, BrainBrowsing {
         gistView.onSteps = { [weak self] in self?.setGistTold(true) }
         gistView.onOpen = { [weak self] index in self?.openStage(index) }
         accordionHeader.host = self
-        accordionHeader.onCount = { [weak self] in self?.presentReader(focus: nil) }
+        accordionHeader.onCount = { [weak self] in self?.presentReader(.short(stage: nil)) }
         accordionHeader.showsFailed = false
         stage.perform = { [weak self] action in self?.stageAction(action) }
         stage.onChange = { [weak self] model, time in self?.footerRead(model: model, time: time) }

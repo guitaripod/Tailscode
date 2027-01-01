@@ -54,7 +54,11 @@ import UIKit
             case "less": setListExpanded(false)
             case "told": setGistTold(value != "0")
             case "stage": openStage((Int(value) ?? 1) - 1)
-            case "sheet": presentReader(focus: step(value))
+            case "sheet": presentReader(.short(stage: nil))
+            case "steps": if let reader { reader.showStep(step(value)) } else { presentReader(.steps(focus: step(value))) }
+            case "brief": reader?.turn(toSteps: false)
+            case "pagescroll": reader?.walk(to: CGFloat(Double(value) ?? 0))
+            case "pagestage": reader?.brief.open(stage: (Int(value) ?? 1) - 1)
             case "dismiss": dismissReader()
             case "dump":
                 func walk(_ view: UIView, _ depth: Int) {

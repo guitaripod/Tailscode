@@ -54,72 +54,115 @@ extension BrainOpenView {
         }
     }
 
-    /// Opens the account in a sheet over the transcript, at a step when there is one. The phone's
-    /// open Ironwit holds no scroller of its own: this is where a long account is read.
-    func presentReader(focus: String?, stage: NeuralGistPane.Row? = nil, of stages: Int = 0) {
+    /// What a turn's page opens on: the turn in short, at a stage when one was pressed, or the
+    /// turn step by step, at a step when one was.
+    enum PageStart {
+        case short(stage: Int?)
+        case steps(focus: String?)
+    }
+
+    /// Opens the turn's page over the transcript. The phone's open Ironwit holds no scroller of its
+    /// own: this is where a turn is read.
+    func presentReader(_ start: PageStart) {
         guard metrics.isPhone, reader == nil, let controller = nearestViewController(),
             controller.presentedViewController == nil
         else { return }
-        account.scope = stage?.numbers
-        account.feed = actions?.feed(turnID)
-        if stage == nil { store?.mutate(turnID) { _ = $0.openWhole() } }
-        let sheet = BrainReaderViewController(
-            account: account, focus: focus ?? browseModel?.pinnedStep, showsFilters: stage == nil)
-        sheet.opensFocus = focus != nil
-        sheet.heading = stage.map { heading(of: $0, of: stages) }
-        sheet.bar?.host = self
+        account.scope = nil
+        store?.mutate(turnID) { _ = $0.openWhole() }
+        let sheet = BrainReaderViewController(account: account)
+        sheet.bar.host = self
         sheet.chips.onZone = { [weak self] zone, solo in self?.browse(.zoneChip(zone, solo: solo)) }
         sheet.chips.onFailed = { [weak self] in self?.browse(.failedToggle) }
-        sheet.onLayout = { [weak self] width in self?.configureReader(width: width) }
+        sheet.onLayout = { [weak self] _ in self?.configureReader() }
         sheet.onDismiss = { [weak self] in self?.readerDismissed() }
         sheet.onFolds = { [weak self] in
             guard let self else { return }
             self.setAllLines(open: !self.hasOpenLines)
         }
-        sheet.onStage = { [weak self] step in self?.walkStage(by: step) }
+        sheet.onMode = { [weak self] in self?.readerTurned() }
+        sheet.onWrite = { [weak self] in self?.actions?.write() }
+        wire(sheet.brief)
         reader = sheet
         account.onFolds = { [weak self] in
             guard let self else { return }
             self.reader?.showFolds(anyOpen: self.hasOpenLines)
         }
-        if stage == nil { refreshAll(fromBrowse: true) }
+        switch start {
+        case .short(let stage): sheet.startStage = stage
+        case .steps(let focus): sheet.start(atStep: focus)
+        }
+        refreshAll(fromBrowse: true)
         controller.present(sheet, animated: true)
     }
 
-    private func heading(of stage: NeuralGistPane.Row, of stages: Int) -> BrainReaderViewController.Heading {
-        BrainReaderViewController.Heading(
-            title: gistPane?.isModelWritten == false ? stage.says : "\(NeuralGistWords.mark) \(stage.says)",
-            detail: stage.facts(of: stages), hasPrevious: stage.index > 0, hasNext: stage.index + 1 < stages)
+    private func wire(_ brief: BriefView) {
+        brief.onStep = { [weak self] id in self?.reader?.showStep(id) }
+        brief.onAsk = { [weak self] in
+            guard let self, let reader = self.reader else { return }
+            let id = self.turnID
+            let actions = self.actions
+            reader.dismiss(animated: true) { actions?.goToAsk(id) }
+        }
+        brief.onAnswer = { [weak self] in
+            guard let self, let reader = self.reader else { return }
+            let id = self.turnID
+            let actions = self.actions
+            reader.dismiss(animated: true) { actions?.goToAnswer(id) }
+        }
+        brief.onCopy = { [weak self] words in self?.copy(words) }
+        brief.onReply = { [weak self] words in self?.actions?.quote(words) }
     }
 
-    /// The page of the stage before or after the one that is open, from its beginning.
-    private func walkStage(by step: Int) {
-        guard let reader, let pane = gistPane, let scope = account.scope,
-            let open = pane.row(containing: scope.lowerBound), pane.rows.indices.contains(open.index + step)
-        else { return }
-        let row = pane.rows[open.index + step]
-        Theme.Haptics.selection()
-        account.scope = row.numbers
-        reader.heading = heading(of: row, of: pane.rows.count)
-        lastFilterKey = ""
+    /// The page went from the turn in short to its steps or back: the steps are drawn by the
+    /// chat's own cells, made the first time they are asked for.
+    private func readerTurned() {
+        guard let reader else { return }
+        if reader.showsSteps {
+            if account.feed == nil { account.feed = actions?.feed(turnID) }
+            configureReader()
+        }
         refreshAll(fromBrowse: true)
-        account.scrollToStart(animated: false)
-        UIAccessibility.post(notification: .layoutChanged, argument: nil)
     }
 
-    /// Brings the page's own filters and count to the list as it stands.
-    func refreshReader(list: NeuralStepList, searchOpen: Bool) {
-        guard let reader, let bar = reader.bar else { return }
-        reader.chips.configure(list: list, showsFailed: true)
-        bar.configure(list: list, searchOpen: searchOpen)
+    /// Brings the page to the turn as it stands: its head, and whichever side of it is showing.
+    func refreshReader(model: NeuralBrainModel) {
+        guard let reader, let store else { return }
+        let list = model.stepList
+        let answer = store.answerText(for: turnID)
+        let account = model.account(
+            answer: answer.isEmpty ? nil : answer, prompt: store.promptText(for: turnID))
+        let vitals = account.vitals(now: env.now, lastActivity: env.lastActivity)
+        reader.showHead(account.header, vitals: vitals)
+        if reader.showsSteps {
+            reader.chips.configure(list: list, showsFailed: true)
+            reader.bar.configure(list: list, searchOpen: model.browseState.searchOpen)
+            return
+        }
+        reader.brief.show(
+            BriefView.Content(
+                account: account, vitals: vitals, pane: gistPane, brief: brief(of: model),
+                ask: account.askItem.flatMap { model.step(id: $0.stepID) }))
+    }
+
+    /// The turn's brief, read again only when the turn or its telling has moved: the page's clock
+    /// asks once a second, and a long turn is a walk over every step.
+    private func brief(of model: NeuralBrainModel) -> NeuralBrief {
+        let stamp = BriefStamp(
+            revision: model.revision, steps: model.steps.count, status: model.steps.last?.status,
+            outcome: model.turn.outcome, pane: gistPane)
+        if let held = heldBrief, held.stamp == stamp { return held.brief }
+        let made = NeuralBrief.make(model: model, pane: gistPane)
+        heldBrief = (stamp, made)
+        return made
     }
 
     /// The account is set for the sheet's own width, which is its page rather than the row's.
-    private func configureReader(width: Double) {
-        guard let store else { return }
+    private func configureReader() {
+        guard let store, let reader, reader.showsSteps, reader.viewIfLoaded.map({ $0.bounds.width > 0 }) == true
+        else { return }
         let sheetMetrics = NeuralStageMetrics.make(
-            width: min(width, NeuralStageMetrics.splitBreakpoint - 1), density: metrics.density,
-            input: .touch)
+            width: min(Double(reader.view.bounds.width), NeuralStageMetrics.splitBreakpoint - 1),
+            density: metrics.density, input: .touch)
         account.configure(metrics: sheetMetrics)
         lastFilterKey = ""
         account.refresh(prompt: store.promptText(for: turnID), answer: store.answerText(for: turnID))
@@ -137,6 +180,8 @@ extension BrainOpenView {
         madeAccount?.feed = nil
         madeAccount?.onFolds = nil
         madeAccount?.pageBar = nil
+        madeAccount?.showsHeader = true
+        heldBrief = nil
         madeAccount?.removeFromSuperview()
         store?.mutate(turnID) { $0.closeWhole() }
     }

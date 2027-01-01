@@ -97,17 +97,17 @@ extension BrainOpenView {
                 if let step = model.step(id: id) { copy(NeuralBrowse.markdown(of: step)) }
             case .focusReadout:
                 if metrics.isPhone {
-                    presentReader(focus: model.pinnedStep)
+                    presentReader(.steps(focus: model.pinnedStep))
                 } else if let id = model.pinnedStep {
                     account.reveal(step: id)
                 }
             case .focusList:
                 madeList?.endSearch()
                 accordionHeader.endSearch()
-                reader?.bar?.endSearch()
+                reader?.bar.endSearch()
                 _ = becomeFirstResponder()
             case .focusSearch:
-                if let bar = reader?.bar { bar.focusSearch() } else if metrics.arrangement == .split { list.focusSearch() } else { accordionHeader.focusSearch() }
+                if let reader { reader.search() } else if metrics.arrangement == .split { list.focusSearch() } else { accordionHeader.focusSearch() }
             case .expandOutputToggle:
                 if env.isPage {
                     toggleWholeOutputAtCursor()
@@ -162,7 +162,7 @@ extension BrainOpenView {
         } else {
             accordionHeader.configure(list: list, searchOpen: model.browseState.searchOpen)
             if metrics.isPhone { refreshCompactList(model: model, list: list) }
-            refreshReader(list: list, searchOpen: model.browseState.searchOpen)
+            refreshReader(model: model)
         }
         stage.refresh()
         stage.setRing(currentRing(model))
@@ -188,8 +188,8 @@ extension BrainOpenView {
     }
 
     /// Whether the account is on screen to be kept current: always beside the head of a wide
-    /// layout and in a phone's sheet, never on a phone with the sheet shut.
-    private var accountIsHosted: Bool { !metrics.isPhone || reader != nil }
+    /// layout and on a phone while its page shows the steps, never on a phone otherwise.
+    private var accountIsHosted: Bool { !metrics.isPhone || reader?.showsSteps == true }
 
     /// The rows the phone's list draws for this model, and the row made again when their number
     /// is not the one it was laid out for.
@@ -259,17 +259,15 @@ extension BrainOpenView {
         refreshAll(fromBrowse: true)
     }
 
-    /// A stage was pressed: the account's part of it, in a phone's sheet or where a tablet's
-    /// telling stands.
+    /// A stage was pressed: a phone's page opens with that stage open, and a tablet's account shows
+    /// its part where the telling stands.
     func openStage(_ index: Int) {
         guard metrics.isPhone else {
             deskOpenStage(index)
             return
         }
         guard let pane = gistPane, pane.rows.indices.contains(index) else { return }
-        let row = pane.rows[index]
-        presentReader(
-            focus: browseModel?.firstVisibleStep(in: row.numbers) ?? row.firstStepID, stage: row, of: pane.rows.count)
+        presentReader(.short(stage: index))
     }
 
     /// The counts a telling stands on while it is being written; nothing otherwise, so a row laid
@@ -327,14 +325,14 @@ extension BrainOpenView {
     }
 
     /// A step chosen while the turn in short stands where the steps would (a node of the head is
-    /// the way there) opens the sheet of the stage that holds it, at that step. The telling lists
+    /// the way there) opens the turn's page at that step. The telling lists
     /// no step, so a choice made behind it showed nothing at all.
     private func gistFollow(from before: String?) {
         guard metrics.isPhone, showsShort, let model = browseModel, let chosen = model.pinnedStep,
             chosen != before, let pane = gistPane, !pane.isWriting,
-            let row = pane.row(holding: chosen, in: model.stepList)
+            pane.row(holding: chosen, in: model.stepList) != nil
         else { return }
-        presentReader(focus: chosen, stage: row, of: pane.rows.count)
+        presentReader(.steps(focus: chosen))
     }
 
     /// "N more steps": a short list opens where it stands, a long one in the sheet.
@@ -343,14 +341,14 @@ extension BrainOpenView {
         if NeuralStageMetrics.phoneExpandsInPlace(visibleCount: model.stepList.visibleCount) {
             setListExpanded(true)
         } else {
-            presentReader(focus: model.pinnedStep)
+            presentReader(.steps(focus: model.pinnedStep))
         }
     }
 
     /// A press on a step selects it; a press on the one selected opens the account at it.
     func selectFromCompactList(_ id: String) {
         if browseModel?.pinnedStep == id {
-            presentReader(focus: id)
+            presentReader(.steps(focus: id))
         } else {
             browse(.click(id, double: false))
         }
