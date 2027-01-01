@@ -21,6 +21,8 @@ What stays, and why: the icon (a prompt under northern lights, mine since 1.0), 
 
 ## 2. The words the store is searched by
 
+The name chosen here lasted from 2026-12-29 to the next review: §7 says what it did and which name replaced it. The measurements below are an iPhone's only.
+
 Measured on 2026-12-24 with `tools/store/search_demand.py` and `search_probe.py` in the Midgar repository: the letters after which the store suggests a phrase (fewer means more searches), and who stands on its first page.
 
 - **The old name brought nobody by its own words.** "Tailscode: Claude Code Remote" is on the first page of neither `claude code` nor `claude code remote` in the US; the pages belong to the companies' own apps. What it is found by there is its own name, and `tailscale` at 11.
@@ -114,6 +116,6 @@ My other apps together went from 25 to 50 first downloads between 12-30 and 12-3
 - The phrase stays whole, and the brand may stand before it. Over 25 phrases on the US Mac, apps with fewer than 20 ratings are on the first page in 25 % of the cases when the name is the phrase, 14 % when it opens with it, 13 % when it comes later, 8 % when only its words are there, and 3 % when they are not. For `ai agent`: 6 of 20 with the phrase, none of 11 with the words apart.
 - On an iPhone the page for `ai agent` stays closed, so the gain is expected on the Mac.
 
-**How it goes out.** The name belongs to the app and not to a version: the first version approved puts it on both stores. Mac 2.4 was already waiting for review (sent 2026-12-30) and took the new names, subtitles and keywords without losing its place. iPhone 2.4.1 (build 382, branch `release-2.4.1`) carries the same name: it is the live 2.4 with two crash fixes and nothing else from master.
+**How it goes out.** The name belongs to the app and not to a version: the first version approved puts it on both stores. Mac 2.4 was already waiting for review (sent 2026-12-30) and took the new names, subtitles and keywords without losing its place. iPhone 2.4.1 (build 382, tag `ios-2.4.1-382`) carries the same name: it is the live 2.4 with two crash fixes and nothing else from master.
 
 **Judge it** seven full days after it is live (P6.162 and D98 in the Midgar repository): first downloads a day against 11.8 and 7.9, Mac impressions against 5,628 and 1,068, and the Mac's first page for `ai agent` and, in the US, `ai coding agent`. Below 4 downloads a day, change it again.
