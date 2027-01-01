@@ -44,17 +44,42 @@ struct PeerNestingTests {
         #expect(nesting.orphanLines["astra"] == "for Mushroom game on studio")
     }
 
-    @Test("A fold opens by itself while a peer works, and the person's toggle wins after")
-    func foldsOpenWhileWorking() {
-        let working = F.row(F.entry("astra", active: true))
-        let idle = F.row(F.entry("qwen"))
+    private let working = F.row(F.entry("astra", active: true))
+    private let idle = F.row(F.entry("qwen"))
+
+    @Test("Live peers stand open and counted by themselves, and what is over is neither drawn nor counted")
+    func foldsHoldTheLiveOnes() {
+        let folds = PeerFolds()
+        #expect(folds.fold("lead", peers: [working, idle]) == PeerFold(shown: [working], count: 1, open: true))
+        #expect(folds.fold("lead", peers: [idle, idle]) == nil)
+        #expect(folds.fold("lead", peers: [idle], narrowed: true) == PeerFold(shown: [idle], count: 1, open: true))
+    }
+
+    @Test("A press shuts the line and opens it again")
+    func pressingTheLine() {
         var folds = PeerFolds()
-        #expect(folds.isOpen("lead", peers: [working, idle]))
-        #expect(!folds.isOpen("lead", peers: [idle]))
-        folds.toggle("lead", peers: [working])
-        #expect(!folds.isOpen("lead", peers: [working]))
-        folds.toggle("lead", peers: [working])
-        #expect(folds.isOpen("lead", peers: [idle]))
+        folds.toggle("lead", peers: [working, idle])
+        #expect(folds.fold("lead", peers: [working, idle]) == PeerFold(shown: [], count: 1, open: false))
+        #expect(folds.fold("lead", peers: [idle]) == nil)
+        folds.toggle("lead", peers: [working, idle])
+        #expect(folds.fold("lead", peers: [working, idle])?.shown == [working])
+    }
+
+    @Test("The lead's menu brings back every peer and puts them away")
+    func menuShowsAll() {
+        var folds = PeerFolds()
+        #expect(folds.offer("lead", peers: [idle]) == "Show 1 peer")
+        #expect(folds.offer("lead", peers: [working, idle]) == "Show 2 peers")
+        #expect(folds.offer("lead", peers: [working]) == nil && folds.offer("lead", peers: []) == nil)
+        folds.toggleAll("lead")
+        #expect(folds.fold("lead", peers: [working, idle])?.count == 2)
+        #expect(folds.offer("lead", peers: [working, idle]) == "Hide peers")
+        folds.toggleAll("lead")
+        #expect(folds.fold("lead", peers: [idle]) == nil)
+        folds.toggleAll("lead")
+        folds.toggle("lead", peers: [idle])
+        #expect(folds.fold("lead", peers: [idle]) == nil)
+        #expect(folds.fold("lead", peers: [working])?.open == true)
     }
 
     @Test("A peer chat is archived while its lead is, and back when the lead is")

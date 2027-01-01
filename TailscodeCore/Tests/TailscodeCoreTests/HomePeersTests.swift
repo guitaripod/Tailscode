@@ -76,9 +76,9 @@ struct HomePeersTests {
             + [peer("ask", .awaitingApproval)]
         let lines = try #require(PeerLines(peers))
         #expect(ids(lines.shown) == ["ask", "work-1", "work-2"])
-        #expect(lines.foot?.counts == [.working: 2, .done: 2])
-        #expect(lines.foot?.title == "2 working · 2 done")
-        #expect(lines.foot?.spoken == "4 peers, 2 working, 2 done")
+        #expect(lines.foot?.counts == [.working: 2])
+        #expect(lines.foot?.title == "2 working")
+        #expect(lines.foot?.spoken == "2 peers, 2 working")
     }
 
     @Test("However many wait for the person, every one has its line")
@@ -95,50 +95,42 @@ struct HomePeersTests {
         }
     }
 
-    @Test("Peers that are over fold to one count, and a single one is its own line")
-    func settledFolds() throws {
-        let over = try #require(PeerLines([peer("a"), peer("b"), peer("c")]))
-        #expect(over.shown.isEmpty)
-        #expect(over.foot?.title == "3 peers · Done")
-        let one = try #require(PeerLines([peer("a")]))
+    @Test("Peers that are over take no room, however many, until the person opens them")
+    func settledTakesNoRoom() throws {
+        #expect(PeerLines([peer("a")]) == nil)
+        #expect(PeerLines([peer("a"), peer("b"), peer("c", away: true)]) == nil)
+        #expect(PeerLines([SessionRowModel]()) == nil && PeerLines([SessionRowModel](), open: true) == nil)
+        let mixed = try #require(PeerLines([peer("a"), peer("b"), peer("w", .running(nil))]))
+        #expect(ids(mixed.shown) == ["w"])
+        #expect(mixed.foot == nil)
+        let one = try #require(PeerLines([peer("a")], open: true))
         #expect(ids(one.shown) == ["a"])
-        #expect(one.foot == nil)
-        let mixed = try #require(PeerLines([peer("a"), peer("b", away: true)]))
-        #expect(mixed.foot?.title == "2 peers · 1 done · 1 offline")
-        #expect(PeerLines([SessionRowModel]()) == nil)
+        #expect(one.foot?.title == "Show fewer")
     }
 
-    @Test("A failure is a line until it is read, and is counted after")
+    @Test("A failure is a line until it is read, and takes no room after")
     func failureIsNewsOnce() throws {
         let rest = [peer("a"), peer("b")]
         let news = try #require(PeerLines(rest + [peer("bad", .failed, unread: true)]))
         #expect(ids(news.shown) == ["bad"])
-        #expect(news.foot?.title == "2 done")
-        let read = try #require(PeerLines(rest + [peer("bad", .failed)]))
-        #expect(read.shown.isEmpty)
-        #expect(read.foot?.title == "3 peers · 1 failed · 2 done")
+        #expect(news.foot == nil)
+        #expect(PeerLines(rest + [peer("bad", .failed)]) == nil)
     }
 
-    @Test("A peer keeps its stars whatever its state does to the order, and the eighth begins again at one")
-    func starsHold() throws {
-        func stars(_ working: Int) throws -> [String: Int] {
-            let peers = (0..<9).map { peer("p\($0)", $0 == working ? .running(nil) : .unobserved, ago: Double(900 - $0)) }
-            let lines = try #require(PeerLines(peers, open: true))
-            #expect(lines.shown.count == lines.orbs.count)
-            #expect(lines.orbs.first?.standing == .working)
-            return Dictionary(uniqueKeysWithValues: zip(ids(lines.shown), lines.orbs.map(\.star)))
-        }
-        let first = try stars(0)
-        #expect(first == (try stars(8)))
-        #expect(first["p0"] == 1 && first["p6"] == 7 && first["p7"] == 1 && first["p8"] == 2)
-    }
-
-    @Test("Pressed, the foot draws them all and offers the way back")
+    @Test("Opened, every peer is drawn, what is live first and the oldest first, with the way back")
     func opened() throws {
         let peers = [peer("a", ago: 900), peer("b", ago: 800), peer("w", .running(nil))]
         let lines = try #require(PeerLines(peers, open: true))
         #expect(ids(lines.shown) == ["w", "a", "b"])
         #expect(lines.foot?.title == "Show fewer")
+        let live = try #require(PeerLines([peer("w", .running(nil))], open: true))
+        #expect(live.foot == nil)
+    }
+
+    @Test("A peer wears the avatar its own chat wears")
+    func wearsItsOwnFace() {
+        let astra = peer("astra", .running(nil))
+        #expect(PeerFace(astra) == PeerFace(crest: AgentCrest.read(astra.entry), standing: .working))
     }
 
     @Test("A line says its state in a word, and its machine only when that is not its lead's")
@@ -146,7 +138,7 @@ struct HomePeersTests {
         let lead = entry("lead")
         func facts(_ row: SessionRowModel) -> HomePeerLine {
             HomePeerLine(
-                peer: row, orb: PeerOrb(star: 1, standing: PeerStanding(row.state)), title: row.title, lead: lead, leadTitle: "Mushroom game")
+                peer: row, title: row.title, lead: lead, leadTitle: "Mushroom game")
         }
         #expect(facts(peer("a", .running(nil))).machine == nil)
         #expect(facts(peer("a", .running(nil), on: "arch")).machine == "arch")

@@ -175,6 +175,13 @@ public enum PeerReading {
         count == 1 ? Localized.text("1 peer") : Localized.text("%d peers", count)
     }
 
+    /// What a lead's menu says to bring back the peers that are over, and to put them away.
+    public static func showPeers(_ count: Int) -> String {
+        count == 1 ? Localized.text("Show 1 peer") : Localized.text("Show %d peers", count)
+    }
+
+    public static var hidePeers: String { Localized.text("Hide peers") }
+
     /// "2 chats", what a row over several questions counts.
     static func chats(_ count: Int) -> String {
         count == 1 ? Localized.text("1 chat") : Localized.text("%d chats", count)

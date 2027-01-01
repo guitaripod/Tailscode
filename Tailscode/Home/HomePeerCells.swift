@@ -8,15 +8,19 @@ final class HomePeerCard: Hashable, Sendable {
     let row: SessionRowModel
     let facts: HomePeerLine
     let band: SessionSection
+    /// Whether nothing stands under it in its lead's group, so it keeps the card's edge at a distance.
+    let closes: Bool
     let signature: Int
 
-    init(row: SessionRowModel, facts: HomePeerLine, band: SessionSection) {
+    init(row: SessionRowModel, facts: HomePeerLine, band: SessionSection, closes: Bool) {
         self.row = row
         self.facts = facts
         self.band = band
+        self.closes = closes
         var drawn = Hasher()
         drawn.combine(facts)
         drawn.combine(band)
+        drawn.combine(closes)
         signature = drawn.finalize()
     }
 
@@ -42,10 +46,12 @@ struct HomePeerFootCard: Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(lead) }
 }
 
-/// What stands under one lead's card: its lines, and the foot that counts the rest.
+/// What stands under one lead's card: its lines, the foot that counts the live ones there is no room
+/// for, and what the card's menu offers about the peers that are not drawn.
 struct HomePeerGroup: Sendable {
     let lines: [HomePeerCard]
     let foot: HomePeerFootCard?
+    let offer: String?
 
     var items: [HomeItem] { lines.map(HomeItem.peer) + (foot.map { [.peerFoot($0)] } ?? []) }
 }
@@ -53,11 +59,18 @@ struct HomePeerGroup: Sendable {
 /// What a line under a lead draws, a peer's or the foot's.
 struct HomePeerLineConfiguration: UIContentConfiguration, Equatable {
     enum Line: Equatable {
-        case peer(HomePeerLine)
+        case peer(HomePeerLine, closes: Bool)
         case foot(PeerFoot)
     }
 
     let line: Line
+
+    var closes: Bool {
+        switch line {
+        case .peer(_, let closes): return closes
+        case .foot: return true
+        }
+    }
 
     func makeContentView() -> any UIView & UIContentView { HomePeerLineView(configuration: self) }
 
@@ -68,14 +81,14 @@ extension HomeItem {
     /// What it draws as a line under a lead, nil for a card.
     var peerLine: HomePeerLineConfiguration.Line? {
         switch self {
-        case .peer(let card): return .peer(card.facts)
+        case .peer(let card): return .peer(card.facts, closes: card.closes)
         case .peerFoot(let card): return .foot(card.foot)
         default: return nil
         }
     }
 }
 
-/// A line under a lead's card: the peer's orb where the lead's words begin, its title, and at the end
+/// A line under a lead's card: the peer's avatar where the lead's words begin, its title, and at the end
 /// its state in a word, with its machine before it while the title has room to be whole. It is as
 /// short as its words and its least height allow, and one line at every size but the accessibility
 /// ones, where the end moves under the title and both wrap.
@@ -85,7 +98,7 @@ final class HomePeerLineView: UIView, UIContentView {
         didSet { apply() }
     }
 
-    private let orbs = PeerOrbsView()
+    private let faces = PeerFacesView()
     private let titleLabel = UILabel()
     private let machineLabel = UILabel()
     private let stateLabel = UILabel()
@@ -93,16 +106,20 @@ final class HomePeerLineView: UIView, UIContentView {
     private let words = UIStackView()
     private let chevron = UIImageView()
     private var applied: HomePeerLineConfiguration.Line?
-    private var orbSide = HomePeerLineView.side
+    private var faceSide = HomePeerLineView.side
     private var leastHeight: NSLayoutConstraint?
+    private var middle: NSLayoutConstraint?
     private var lead: NSLayoutConstraint?
+    private var bottomRoom: NSLayoutConstraint?
     private var wordsEnd: NSLayoutConstraint?
     private var wordsTop: NSLayoutConstraint?
-    private var orbsWidth: NSLayoutConstraint?
-    private var orbsCenter: NSLayoutConstraint?
+    private var facesWidth: NSLayoutConstraint?
+    private var facesCenter: NSLayoutConstraint?
 
     private static let least: CGFloat = 28
-    private static let side: CGFloat = 17
+    /// The room under a group's last line, before the card ends or the next chat begins.
+    private static let closing: CGFloat = 8
+    private static let side: CGFloat = 22
     private static let chevronWidth: CGFloat = 16
 
     init(configuration: HomePeerLineConfiguration) {
@@ -138,43 +155,46 @@ final class HomePeerLineView: UIView, UIContentView {
         chevron.tintColor = Theme.Color.tertiaryLabel
         chevron.contentMode = .center
         [titleLabel, ending].forEach(words.addArrangedSubview)
-        [orbs, words, chevron].forEach {
+        [faces, words, chevron].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
             addSubview($0)
         }
 
-        let lead = orbs.leadingAnchor.constraint(equalTo: leadingAnchor)
+        let lead = faces.leadingAnchor.constraint(equalTo: leadingAnchor)
+        let middle = words.centerYAnchor.constraint(equalTo: centerYAnchor)
+        self.middle = middle
         let least = heightAnchor.constraint(greaterThanOrEqualToConstant: Self.least)
+        let bottomRoom = words.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor)
         let wordsEnd = words.trailingAnchor.constraint(equalTo: trailingAnchor)
         let wordsTop = words.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: Theme.Spacing.xs)
-        let orbsWidth = orbs.widthAnchor.constraint(equalToConstant: Self.side)
-        let orbsCenter = orbs.centerYAnchor.constraint(equalTo: titleLabel.firstBaselineAnchor)
+        let facesWidth = faces.widthAnchor.constraint(equalToConstant: Self.side)
+        let facesCenter = faces.centerYAnchor.constraint(equalTo: titleLabel.firstBaselineAnchor)
         self.lead = lead
         self.wordsEnd = wordsEnd
         self.wordsTop = wordsTop
-        self.orbsWidth = orbsWidth
-        self.orbsCenter = orbsCenter
+        self.facesWidth = facesWidth
+        self.facesCenter = facesCenter
         leastHeight = least
+        self.bottomRoom = bottomRoom
         NSLayoutConstraint.activate([
-            lead, least, wordsEnd, wordsTop, orbsWidth, orbsCenter,
+            lead, least, bottomRoom, wordsEnd, wordsTop, facesWidth, facesCenter,
             heightAnchor.constraint(equalToConstant: 0).withPriority(.defaultLow),
-            words.leadingAnchor.constraint(equalTo: orbs.trailingAnchor, constant: Theme.Spacing.s),
-            words.centerYAnchor.constraint(equalTo: centerYAnchor),
+            words.leadingAnchor.constraint(equalTo: faces.trailingAnchor, constant: Theme.Spacing.s),
+            middle,
             chevron.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.m),
-            chevron.centerYAnchor.constraint(equalTo: centerYAnchor),
+            chevron.centerYAnchor.constraint(equalTo: words.centerYAnchor),
         ])
     }
 
-    /// The type size moved: the orb stands where the lead's own words begin at that size, the line
+    /// The type size moved: the avatar stands where the lead's own words begin at that size, the line
     /// grows with its words, and at the accessibility sizes the end takes a line of its own and the
-    /// first line stands low enough for the flame over it.
+    /// first line stands low enough for the avatar beside it.
     private func fitType() {
         let large = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         let metrics = UIFontMetrics(forTextStyle: .footnote)
         lead?.constant = ChatRowContentView.textInset(for: traitCollection)
-        leastHeight?.constant = metrics.scaledValue(for: Self.least, compatibleWith: traitCollection)
-        orbSide = metrics.scaledValue(for: Self.side, compatibleWith: traitCollection).rounded()
-        wordsTop?.constant = large ? orbSide * 0.4 : Theme.Spacing.xs
+        faceSide = metrics.scaledValue(for: Self.side, compatibleWith: traitCollection).rounded()
+        wordsTop?.constant = large ? faceSide * 0.4 : Theme.Spacing.xs
         words.axis = large ? .vertical : .horizontal
         words.alignment = large ? .leading : .firstBaseline
         words.spacing = large ? 0 : Theme.Spacing.s
@@ -184,13 +204,18 @@ final class HomePeerLineView: UIView, UIContentView {
     }
 
     private func apply() {
-        guard let line = (configuration as? HomePeerLineConfiguration)?.line, line != applied else { return }
-        applied = line
-        switch line {
-        case .peer(let facts): draw(facts)
+        guard let shown = configuration as? HomePeerLineConfiguration, shown.line != applied else { return }
+        applied = shown.line
+        let room = shown.closes ? Self.closing : 0
+        let least = UIFontMetrics(forTextStyle: .footnote).scaledValue(for: Self.least, compatibleWith: traitCollection)
+        leastHeight?.constant = least + room
+        middle?.constant = -room / 2
+        bottomRoom?.constant = -room
+        switch shown.line {
+        case .peer(let facts, _): draw(facts)
         case .foot(let foot): draw(foot)
         }
-        orbsCenter?.constant = -titleLabel.font.capHeight / 2
+        facesCenter?.constant = -titleLabel.font.capHeight / 2
         setNeedsLayout()
     }
 
@@ -210,10 +235,10 @@ final class HomePeerLineView: UIView, UIContentView {
     }
 
     private func draw(_ facts: HomePeerLine) {
-        let standing = facts.orb.standing
+        let standing = facts.face.standing
         let isOver = standing == .done || standing == .offline
-        orbs.show([facts.orb], side: orbSide)
-        orbsWidth?.constant = orbSide
+        faces.show([facts.face], side: faceSide)
+        facesWidth?.constant = faceSide
         titleLabel.font = Theme.Ramp.font(.panelDetail)
         titleLabel.textColor = isOver ? Theme.Color.secondaryLabel : Theme.Color.label
         titleLabel.text = facts.title
@@ -228,9 +253,9 @@ final class HomePeerLineView: UIView, UIContentView {
     }
 
     private func draw(_ foot: PeerFoot) {
-        let stand = foot.open ? [] : foot.orbs
-        orbs.show(stand, side: orbSide)
-        orbsWidth?.constant = PeerOrbsView.width(of: stand.count, side: orbSide)
+        let stand = foot.faces
+        faces.show(stand, side: faceSide)
+        facesWidth?.constant = PeerFacesView.width(of: stand.count, side: faceSide)
         titleLabel.font = Theme.Ramp.font(.panelFootnote)
         titleLabel.textColor = Theme.Color.secondaryLabel
         titleLabel.text = foot.title.replacingOccurrences(of: " · ", with: "\u{00A0}· ")

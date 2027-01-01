@@ -453,7 +453,7 @@ extension HomeViewController {
             cell, _, card in Self.dress(cell, foot: card.foot)
         }
         let peerCell = UICollectionView.CellRegistration<ChatRowCell, HomePeerCard> {
-            cell, _, card in Self.dress(cell, line: .peer(card.facts), attention: card.band == .needsYou)
+            cell, _, card in Self.dress(cell, line: .peer(card.facts, closes: card.closes), attention: card.band == .needsYou)
         }
         let peerFootCell = UICollectionView.CellRegistration<ChatRowCell, HomePeerFootCard> {
             cell, _, card in Self.dress(cell, line: .foot(card.foot), attention: card.band == .needsYou)

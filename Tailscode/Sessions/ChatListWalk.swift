@@ -105,7 +105,8 @@ struct ChatListWalk: Sendable {
                 nesting.sections, cache: cache,
                 rebuilt: rebuilt, boards: input.boards, digest: digest(input, pins: pins), readAll: readAll(input),
                 candidates: narrowed.candidates, outsideNeedsYou: narrowed.outsideNeedsYou,
-                counts: narrowed.counts, listed: rows, peers: nesting.peers, folds: input.folds)
+                counts: narrowed.counts, listed: rows, peers: nesting.peers, folds: input.folds,
+                narrowed: input.filter.isActive)
             walk.peerLines = nesting.orphanLines
             return walk
         }
@@ -125,7 +126,8 @@ struct ChatListWalk: Sendable {
         rebuilt: Set<String>? = nil, boards previous: [String: SessionSection], digest: ChatListDigest,
         readAll: Bool, candidates: Int? = nil, outsideNeedsYou: Int = 0, tally: ChatCalendarTally? = nil,
         calendarRows: [SessionRowModel] = [], counts: ChatListFacetCounts = ChatListFacetCounts(),
-        listed: [SessionRowModel] = [], peers: [String: [SessionRowModel]] = [:], folds: PeerFolds = PeerFolds()
+        listed: [SessionRowModel] = [], peers: [String: [SessionRowModel]] = [:], folds: PeerFolds = PeerFolds(),
+        narrowed: Bool = false
     ) -> ChatListWalk {
         var peerFolds: [String: PeerFoldRow] = [:]
         var rowModels: [String: SessionRowModel] = [:]
@@ -145,12 +147,13 @@ struct ChatListWalk: Sendable {
                 if let board = section.board { boards[key] = board }
                 visible.append(row.entry)
                 let lead = row.entry.session.id
-                guard let under = peers[lead] else { continue }
-                let fold = PeerFoldRow(lead: lead, count: under.count, open: folds.isOpen(lead, peers: under))
+                guard let under = peers[lead], let stands = folds.fold(lead, peers: under, narrowed: narrowed)
+                else { continue }
+                let fold = PeerFoldRow(lead: lead, count: stands.count, open: stands.open)
                 let foldKey = PeerFoldRow.key(lead: key)
                 peerFolds[foldKey] = fold
                 sectionKeys.append(foldKey)
-                for peer in under where fold.open {
+                for peer in stands.shown {
                     let peerKey = ChatSelection.key(peer.entry)
                     sectionKeys.append(peerKey)
                     if rowModels[peerKey] == nil { rowModels[peerKey] = peer }

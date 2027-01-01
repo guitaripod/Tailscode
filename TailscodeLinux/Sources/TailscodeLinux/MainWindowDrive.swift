@@ -107,6 +107,14 @@ extension MainWindow {
             } else {
                 FileHandle.standardOutput.write(Data("STOPWORK no chat is open\n".utf8))
             }
+        case "peers":
+            for lead in self.sidebarPeers.keys.sorted() {
+                let peers = self.sidebarPeers[lead] ?? []
+                let offer = self.peerFolds.offer(lead, peers: peers) ?? "-"
+                self.toggleAllPeers(of: lead)
+                let drawn = self.peerFold(lead)?.shown.count ?? 0
+                FileHandle.standardOutput.write(Data("PEERS \(lead) offer=\(offer) drawn=\(drawn) of=\(peers.count)\n".utf8))
+            }
         case "calendar":
             self.driveCalendar(argument)
         case "chatlist":

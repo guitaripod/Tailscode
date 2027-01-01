@@ -180,20 +180,25 @@ struct HomeBoardWalk: Sendable {
         _ peers: [HomeRowSeed], under lead: SessionEntry, band: SessionSection, dress: Dress
     ) -> HomePeerGroup? {
         let leadKey = key(lead)
-        guard let lines = PeerLines(peers, open: dress.openPeers.contains(leadKey)) else { return nil }
+        guard !peers.isEmpty else { return nil }
+        let open = dress.openPeers.contains(leadKey)
+        let lines = PeerLines(peers, open: open)
         let now = Date()
         let leadTitle = SessionListViewController.displayTitle(lead.session.title)
         return HomePeerGroup(
-            lines: zip(lines.shown, lines.orbs).map { seed, orb in
+            lines: (lines?.shown ?? []).enumerated().map { place, seed in
                 let row = SessionRowModel(seed: seed, observedAt: dress.observedAt[seed.entry.profileID], now: now)
                 return HomePeerCard(
                     row: row,
                     facts: HomePeerLine(
-                        peer: seed, orb: orb, title: SessionListViewController.displayTitle(row.title), lead: lead,
+                        peer: seed, title: SessionListViewController.displayTitle(row.title), lead: lead,
                         leadTitle: leadTitle),
-                    band: band)
+                    band: band, closes: lines?.foot == nil && place + 1 == lines?.shown.count)
             },
-            foot: lines.foot.map { HomePeerFootCard(lead: leadKey, foot: $0, band: band) })
+            foot: lines?.foot.map { HomePeerFootCard(lead: leadKey, foot: $0, band: band) },
+            offer: lines?.foot?.open == true
+                ? PeerReading.hidePeers
+                : (lines?.shown.count ?? 0) < peers.count ? PeerReading.showPeers(peers.count) : nil)
     }
 
     private static func walkFleet(_ input: Input, key fleet: Key) -> Base {

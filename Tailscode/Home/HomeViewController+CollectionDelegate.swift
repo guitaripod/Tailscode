@@ -96,6 +96,7 @@ extension HomeViewController: UICollectionViewDelegate {
                 ) { _ in
                     self?.openSaved(chat)
                 },
+                self?.peersAction(profileID: chat.profileID, sessionID: chat.sessionID),
                 UIAction(
                     title: String(localized: "Remove from Saved"),
                     image: UIImage(systemName: "bookmark.slash"),
@@ -104,7 +105,7 @@ extension HomeViewController: UICollectionViewDelegate {
                     Theme.Haptics.tap()
                     SavedChatStore.remove(profileID: chat.profileID, sessionID: chat.sessionID)
                 },
-            ])
+            ].compactMap { $0 })
         }
     }
 
@@ -123,6 +124,9 @@ extension HomeViewController: UICollectionViewDelegate {
                 }
             ]
             if let pull = UIAction.openPullRequest(of: entry.session, from: self) { actions.append(pull) }
+            if let peers = self.peersAction(profileID: entry.profileID, sessionID: entry.session.id) {
+                actions.append(peers)
+            }
             actions += self.viewModel.pendingActions(for: entry, in: state)
             if state.hasOpenTurn, self.viewModel.supportsStopTurn(entry) {
                 actions.append(

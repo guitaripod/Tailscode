@@ -224,6 +224,7 @@ extension HomeViewController {
             snapshot.appendItems([.proInvitation(card)], toSection: .proInvitation)
         }
 
+        peerOffers = walk.peers.compactMapValues(\.offer)
         func led(_ item: HomeItem, by key: String) -> [HomeItem] { [item] + (walk.peers[key]?.items ?? []) }
         func cards(_ section: SessionSection) -> [HomeItem] {
             (walk.cards[section] ?? []).flatMap { led(.chat($0), by: HomeBoardWalk.key($0.entry)) }
@@ -477,7 +478,7 @@ extension HomeViewController {
         case .more(let card):
             (cell as? ChatRowCell).map { Self.dress($0, foot: card.foot) }
         case .peer(let card):
-            (cell as? ChatRowCell).map { Self.dress($0, line: .peer(card.facts), attention: card.band == .needsYou) }
+            (cell as? ChatRowCell).map { Self.dress($0, line: .peer(card.facts, closes: card.closes), attention: card.band == .needsYou) }
         case .peerFoot(let card):
             (cell as? ChatRowCell).map { Self.dress($0, line: .foot(card.foot), attention: card.band == .needsYou) }
         case .schedule, .machineNews, .masters, .alert, .demoNudge, .proInvitation, .ask, .placeholder:

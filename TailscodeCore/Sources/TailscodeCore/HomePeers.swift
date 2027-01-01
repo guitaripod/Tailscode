@@ -45,7 +45,7 @@ public enum PeerStanding: Int, CaseIterable, Comparable, Hashable, Sendable {
         }
     }
 
-    /// How the light round its orb moves: it knocks while the person is waited for and breathes
+    /// How the dot on its avatar moves: it knocks while the person is waited for and breathes
     /// while there is work.
     public var motion: ActivityMotion {
         switch self {
@@ -145,147 +145,123 @@ public enum PeerLineLimit {
     public static let lines = 3
 }
 
-/// A peer's mark on Home: an orb with one to seven stars, its number among its lead's peers in the
-/// order they began, so a peer keeps its orb whatever its state does to the order of the lines. The
-/// state is the orb itself: alight while there is work or a question, cracked by a failure, turned
-/// to stone once it is over, and a bare ring before it begins or while its machine is away.
-public struct PeerOrb: Hashable, Sendable {
-    public static let most = 7
-
-    public let star: Int
-    public let standing: PeerStanding
-
-    public init(star: Int, standing: PeerStanding) {
-        self.star = star
-        self.standing = standing
-    }
-
-    /// - Parameter place: the peer's place among its lead's, from nought. The eighth is a one again.
-    init(place: Int, standing: PeerStanding) {
-        self.init(star: place % Self.most + 1, standing: standing)
-    }
-}
-
-/// One lead's peers as Home draws them: a line each for the ones worth a glance, and a foot that
-/// counts the rest.
-///
-/// A line goes to every peer that waits for the person, whatever their number, and then, up to
-/// ``PeerLineLimit/lines`` in all, to a failure nobody has read and to what is at work, the one that
-/// began first leading so a line does not move while its peer works. Everything over is only
-/// counted, a failure once it has been read among it. A foot never stands for a single peer: the
-/// line it would hide is no taller than it.
-public struct PeerLines<Row: HomeRow>: Equatable, Sendable {
-    public let shown: [Row]
-    /// The orb each line in ``shown`` wears, in the same order.
-    public let orbs: [PeerOrb]
-    public let foot: PeerFoot?
-
-    public init?(_ peers: [Row], open: Bool = false) {
-        guard !peers.isEmpty else { return nil }
-        let begun = peers.sorted { lhs, rhs in
-            let left = lhs.entry.session, right = rhs.entry.session
-            return left.createdAt == right.createdAt ? left.id < right.id : left.createdAt < right.createdAt
-        }
-        let marked = begun.enumerated().map { place, row in
-            (place: place, row: row, orb: PeerOrb(place: place, standing: PeerStanding(row.state)))
-        }
-        let ranked = marked.sorted {
-            $0.orb.standing == $1.orb.standing ? $0.place < $1.place : $0.orb.standing < $1.orb.standing
-        }
-        var lines: [(row: Row, orb: PeerOrb)] = []
-        var rest: [PeerOrb] = []
-        for peer in ranked {
-            if Self.earnsLine(peer.row, peer.orb.standing, after: lines.count) {
-                lines.append((peer.row, peer.orb))
-            } else {
-                rest.append(peer.orb)
-            }
-        }
-        guard rest.count > 1 else {
-            shown = ranked.map(\.row)
-            orbs = ranked.map(\.orb)
-            foot = nil
-            return
-        }
-        shown = open ? ranked.map(\.row) : lines.map(\.row)
-        orbs = open ? ranked.map(\.orb) : lines.map(\.orb)
-        foot = PeerFoot(orbs: rest, alone: lines.isEmpty, open: open)
-    }
-
-    private static func earnsLine(_ row: Row, _ standing: PeerStanding, after drawn: Int) -> Bool {
-        switch standing {
-        case .waiting: return true
-        case .failed: return row.unread && drawn < PeerLineLimit.lines
-        case .working, .pending: return drawn < PeerLineLimit.lines
+extension HomeRow {
+    /// Whether a peer chat is worth a line under its lead: it waits for the person, works, is about
+    /// to, or failed and nobody has read it. One that is over takes no room until it is asked for.
+    public var earnsPeerLine: Bool {
+        switch PeerStanding(state) {
+        case .waiting, .working, .pending: return true
+        case .failed: return unread
         case .done, .offline: return false
         }
     }
 }
 
-/// The foot under a lead's lines: the orbs of the peers it stands for, and what they come to in
-/// words, "2 working · 5 done", or "3 peers · Done" where no line stands above it. Pressed, it draws
-/// them all, and pressed again it counts them.
+/// A peer's mark on Home: the avatar its chat wears everywhere else, and how it stands.
+public struct PeerFace: Hashable, Sendable {
+    public let crest: AgentCrest
+    public let standing: PeerStanding
+
+    public init(crest: AgentCrest, standing: PeerStanding) {
+        self.crest = crest
+        self.standing = standing
+    }
+
+    public init(_ peer: some HomeRow) {
+        self.init(crest: AgentCrest.read(peer.entry), standing: PeerStanding(peer.state))
+    }
+}
+
+/// One lead's peers as Home draws them: a line each for the ones worth a glance, and a foot that
+/// counts the live ones there was no room for. Nil when none of them is worth either.
+///
+/// A line goes to every peer that waits for the person, whatever their number, and then, up to
+/// ``PeerLineLimit/lines`` in all, to a failure nobody has read and to what is at work, the one that
+/// began first leading so a line does not move while its peer works. What is over is neither drawn
+/// nor counted until the person opens the lead's peers, which draws them all. A foot never stands
+/// for a single peer: the line it would hide is no taller than it.
+public struct PeerLines<Row: HomeRow>: Equatable, Sendable {
+    public let shown: [Row]
+    public let foot: PeerFoot?
+
+    public init?(_ peers: [Row], open: Bool = false) {
+        let ranked = peers.map { (row: $0, standing: PeerStanding($0.state)) }.sorted { lhs, rhs in
+            if lhs.standing != rhs.standing { return lhs.standing < rhs.standing }
+            let left = lhs.row.entry.session, right = rhs.row.entry.session
+            return left.createdAt == right.createdAt ? left.id < right.id : left.createdAt < right.createdAt
+        }
+        let live = ranked.filter(\.row.earnsPeerLine)
+        let waiting = live.count { $0.standing == .waiting }
+        let room = max(waiting, PeerLineLimit.lines)
+        let drawn = live.count <= room + 1 ? live.count : room
+        if open, drawn < ranked.count {
+            shown = ranked.map(\.row)
+            foot = PeerFoot(faces: [], open: true)
+            return
+        }
+        guard !live.isEmpty else { return nil }
+        shown = live.prefix(drawn).map(\.row)
+        foot = drawn == live.count ? nil : PeerFoot(faces: live.dropFirst(drawn).map { PeerFace($0.row) }, open: false)
+    }
+}
+
+/// The foot under a lead's lines: the faces of the live peers it stands for, and what they come to in
+/// words, "2 working · 1 pending". Pressed, it draws every peer, and pressed again only the live ones.
 public struct PeerFoot: Hashable, Sendable {
-    public let orbs: [PeerOrb]
-    /// Whether no line stands above it, so it has to say what it counts.
-    public let alone: Bool
+    public let faces: [PeerFace]
     public let open: Bool
 
-    public var hidden: Int { orbs.count }
+    public var hidden: Int { faces.count }
 
     public var counts: [PeerStanding: Int] {
-        Dictionary(grouping: orbs, by: \.standing).mapValues(\.count)
+        Dictionary(grouping: faces, by: \.standing).mapValues(\.count)
+    }
+
+    private var counted: [String] {
+        counts.sorted { $0.key < $1.key }.map { $0.key.counted($0.value) }
     }
 
     public var title: String {
-        if open { return Localized.text("Show fewer") }
-        let kinds = counts.sorted { $0.key < $1.key }
-        let counted = kinds.map { $0.key.counted($0.value) }
-        if alone {
-            return ([PeerReading.peers(hidden)] + (kinds.count == 1 ? [kinds[0].key.word] : counted))
-                .joined(separator: " · ")
-        }
-        return counted.joined(separator: " · ")
+        open ? Localized.text("Show fewer") : counted.joined(separator: " · ")
     }
 
     /// What a screen reader is told: always of what, because it may not have heard the lines above.
     public var spoken: String {
-        let counted = counts.sorted { $0.key < $1.key }.map { $0.key.counted($0.value) }
-        return ([PeerReading.peers(hidden)] + counted).joined(separator: ", ")
+        open ? title : ([PeerReading.peers(hidden)] + counted).joined(separator: ", ")
     }
 }
 
-/// What one peer's line says: its orb, its title, its state in a word, and its machine when that is
+/// What one peer's line says: its avatar, its title, its state in a word, and its machine when that is
 /// not its lead's.
 public struct HomePeerLine: Hashable, Sendable {
     public let title: String
-    public let orb: PeerOrb
+    public let face: PeerFace
     public let state: SessionRowState
     public let machine: String?
     public let lead: String
 
     /// - Parameter title: the title as the client draws it.
-    public init(peer: some HomeRow, orb: PeerOrb, title: String, lead: SessionEntry, leadTitle: String) {
+    public init(peer: some HomeRow, title: String, lead: SessionEntry, leadTitle: String) {
         self.title = title
         self.state = peer.state
-        self.orb = orb
+        self.face = PeerFace(peer)
         self.machine = peer.entry.profileID == lead.profileID ? nil : peer.entry.profileName
         self.lead = leadTitle
     }
 
     /// The state in a word, at the line's end.
-    public var note: String { orb.standing.note }
+    public var note: String { face.standing.note }
 
     public var spoken: String {
         [
-            title, state.activity?.spoken ?? orb.standing.word, machine.map { Localized.text("on %@", $0) },
+            title, state.activity?.spoken ?? face.standing.word, machine.map { Localized.text("on %@", $0) },
             Localized.text("Peer of %@", lead),
         ].compactMap { $0 }.joined(separator: ", ")
     }
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(title)
-        hasher.combine(orb)
+        hasher.combine(face)
         hasher.combine(machine)
         hasher.combine(lead)
     }

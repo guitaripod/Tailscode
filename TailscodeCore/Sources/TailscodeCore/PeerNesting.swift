@@ -42,32 +42,50 @@ public struct PeerNesting: Sendable {
     }
 }
 
-/// Which leads show their peer chats: a fold stands open by itself while any of its peers works or
-/// waits for the person, and stays however the person last set it once they have touched it.
+/// What stands under one lead in a chat list: the line that counts its peer chats and the ones drawn.
+public struct PeerFold: Equatable, Sendable {
+    public let shown: [SessionRowModel]
+    public let count: Int
+    public let open: Bool
+}
+
+/// Which leads show their peer chats. The live ones stand under their lead by themselves, in a fold
+/// the person can shut. What is over takes no room at all: no row and no line that counts it, until
+/// the person asks for all of a lead's peers from its menu or a filter or a search finds them.
 public struct PeerFolds: Equatable, Sendable {
     private var opened: Set<String> = []
     private var closed: Set<String> = []
 
     public init() {}
 
-    public func isOpen(_ lead: String, peers: [SessionRowModel]) -> Bool {
-        if closed.contains(lead) { return false }
-        if opened.contains(lead) { return true }
-        return peers.contains { Self.busy($0.state) }
+    /// - Parameter narrowed: whether a filter or a search chose these chats, so each of them was looked for.
+    public func fold(_ lead: String, peers: [SessionRowModel], narrowed: Bool = false) -> PeerFold? {
+        let counted = showsAll(lead) || narrowed ? peers : peers.filter(\.earnsPeerLine)
+        guard !counted.isEmpty else { return nil }
+        let open = !closed.contains(lead)
+        return PeerFold(shown: open ? counted : [], count: counted.count, open: open)
     }
 
+    /// Whether the person asked for every peer of a lead, the ones that are over among them.
+    public func showsAll(_ lead: String) -> Bool { opened.contains(lead) }
+
+    /// What a lead's menu offers about its peers, nil when the list already draws every one.
+    public func offer(_ lead: String, peers: [SessionRowModel]) -> String? {
+        if showsAll(lead) { return peers.isEmpty ? nil : PeerReading.hidePeers }
+        return (fold(lead, peers: peers)?.shown.count ?? 0) < peers.count ? PeerReading.showPeers(peers.count) : nil
+    }
+
+    /// A press on the line: shuts what stands open and opens what was shut. Where only peers that are
+    /// over stood open, the line goes with them and nothing is remembered as shut.
     public mutating func toggle(_ lead: String, peers: [SessionRowModel]) {
-        let open = isOpen(lead, peers: peers)
-        opened.remove(lead)
-        closed.remove(lead)
-        if open { closed.insert(lead) } else { opened.insert(lead) }
+        if opened.remove(lead) != nil, !peers.contains(where: \.earnsPeerLine) { return }
+        if closed.remove(lead) == nil { closed.insert(lead) }
     }
 
-    private static func busy(_ state: SessionRowState) -> Bool {
-        switch state {
-        case .awaitingApproval, .live, .background, .stalled, .pending: return true
-        case .idle, .offline, .failed: return false
-        }
+    /// The menu's press: every peer of a lead, or only the live ones again.
+    public mutating func toggleAll(_ lead: String) {
+        closed.remove(lead)
+        if opened.remove(lead) == nil { opened.insert(lead) }
     }
 }
 

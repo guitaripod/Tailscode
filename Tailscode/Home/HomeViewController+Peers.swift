@@ -22,6 +22,15 @@ extension HomeViewController {
             argument: opened ? String(localized: "Expanded") : String(localized: "Collapsed"))
     }
 
+    /// Brings back the peers of a lead that are over, which take no room on the board, or puts them away.
+    func peersAction(profileID: String, sessionID: String) -> UIAction? {
+        let lead = HomeBoardWalk.key(profileID, sessionID)
+        guard let offer = peerOffers[lead] else { return nil }
+        return UIAction(title: offer, image: UIImage(systemName: "person.2")) { [weak self] _ in
+            self?.pressPeers(of: lead)
+        }
+    }
+
     /// What this device watches of every chat, and under it what the leads' servers say of their
     /// peers' runs.
     func boardPresence() -> [String: SessionPresence] {

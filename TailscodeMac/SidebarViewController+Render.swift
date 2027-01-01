@@ -469,10 +469,11 @@ extension SidebarViewController {
                                     vocabulary: vocabulary, section: section.board, news: news,
                                     preset: preset, peerLine: nesting.orphanLines[model.entry.session.id])))
                         let lead = model.entry.session.id
-                        if let peers = nesting.peers[lead] {
-                            let open = peerFolds.isOpen(lead, peers: peers)
-                            next.append(.peerFold(lead, peers.count, open))
-                            for peer in peers where open {
+                        if let peers = nesting.peers[lead],
+                            let fold = peerFolds.fold(lead, peers: peers, narrowed: effectiveFilter.isActive)
+                        {
+                            next.append(.peerFold(lead, fold.count, fold.open))
+                            for peer in fold.shown {
                                 next.append(
                                     .session(
                                         peer, marked: selection.contains(peer.entry),

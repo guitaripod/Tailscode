@@ -72,6 +72,14 @@ extension SidebarViewController: NSMenuDelegate {
                 Localized.text("Open in a new split"),
                 subtitle: Localized.text("Beside the conversations already on screen"),
                 action: #selector(menuOpenInSplit)))
+        let lead = entry.session.id
+        if let offer = peerFolds.offer(lead, peers: nestedPeers[lead] ?? []) {
+            menu.addItem(
+                ClosureMenuItem(title: offer) { [weak self] in
+                    self?.peerFolds.toggleAll(lead)
+                    self?.render()
+                })
+        }
         let saved = SavedChatStore.contains(entry)
         menu.addItem(
             menuItem(

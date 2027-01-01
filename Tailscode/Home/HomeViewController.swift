@@ -180,6 +180,8 @@ final class HomeViewController: UIViewController {
     var recentReach = HomeReach()
     /// The leads whose every peer is drawn on this screen, by their key.
     var openPeers: Set<String> = []
+    /// What each drawn lead's menu offers about its peers, by its key.
+    var peerOffers: [String: String] = [:]
     /// What the leads' servers last said of the runs behind their peer chats.
     var peerRuns = PeerRunDesk()
     var peerRunsTask: Task<Void, Never>?

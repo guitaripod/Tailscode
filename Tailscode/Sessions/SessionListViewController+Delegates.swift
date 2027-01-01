@@ -108,6 +108,7 @@ extension SessionListViewController: UICollectionViewDelegate {
                     })
             }
             actions.append(self.showInCalendarAction(for: entry))
+            if let peers = self.peersAction(for: entry) { actions.append(peers) }
             if self.scope == nil {
                 let rowScope = ProjectScope(of: entry)
                 actions.append(
@@ -272,5 +273,16 @@ extension SessionListViewController {
         Theme.Haptics.tap()
         peerFolds.toggle(fold.lead, peers: nestedPeers[fold.lead] ?? [])
         applySnapshot()
+    }
+
+    /// Brings back the peers of a lead that are over, which take no room in the list, or puts them away.
+    private func peersAction(for entry: SessionEntry) -> UIAction? {
+        let lead = entry.session.id
+        guard let offer = peerFolds.offer(lead, peers: nestedPeers[lead] ?? []) else { return nil }
+        return UIAction(title: offer, image: UIImage(systemName: "person.2")) { [weak self] _ in
+            Theme.Haptics.tap()
+            self?.peerFolds.toggleAll(lead)
+            self?.applySnapshot()
+        }
     }
 }

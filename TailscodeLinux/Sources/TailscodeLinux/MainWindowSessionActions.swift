@@ -332,6 +332,11 @@ extension MainWindow {
                      self.activePane.open(entry)
                  }
              }))
+        if let offer = peerFolds.offer(entry.session.id, peers: sidebarPeers[entry.session.id] ?? []) {
+            rows.append(
+                (offer, nil,
+                 { [weak self] in Gtk.onMain { [weak self] in self?.toggleAllPeers(of: entry.session.id) } }))
+        }
         sections.append(rows)
         rows = []
         let saved = SavedChatStore.contains(entry)

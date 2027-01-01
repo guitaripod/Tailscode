@@ -5,9 +5,9 @@ import Foundation
 import TailscodeCore
 
 extension MainWindow {
-    /// Whether a lead's fold shows its peer chats right now (`PeerFolds`).
-    func peerFoldOpen(_ lead: String) -> Bool {
-        peerFolds.isOpen(lead, peers: sidebarPeers[lead] ?? [])
+    /// What stands under a lead right now (`PeerFolds`), nil when its peers are all over.
+    func peerFold(_ lead: String) -> PeerFold? {
+        peerFolds.fold(lead, peers: sidebarPeers[lead] ?? [], narrowed: effectiveFilter.isActive)
     }
 
     /// The fold's line: "▾ 4 peers" while open, "▸ 4 peers" while closed.
@@ -21,12 +21,11 @@ extension MainWindow {
         under lead: SessionRowModel, vocabulary: ChatListVocabulary, rowWidth: Double
     ) {
         let leadID = lead.entry.session.id
-        guard let peers = sidebarPeers[leadID], !peers.isEmpty else { return }
-        let open = peerFoldOpen(leadID)
+        guard let drawn = peerFold(leadID) else { return }
         let fold = gtk_button_new()!
         Gtk.addClass(fold, "flat")
         Gtk.addClass(fold, "peer-fold")
-        let words = Self.peerFoldLine(count: peers.count, open: open)
+        let words = Self.peerFoldLine(count: drawn.count, open: drawn.open)
         gtk_button_set_child(ptr(fold), Gtk.label(words, css: "row-detail", selectable: false))
         tailscode_set_accessible_label(fold, words)
         Gtk.connect(UnsafeMutableRawPointer(fold), "clicked") { [weak self] in
@@ -35,8 +34,7 @@ extension MainWindow {
         gtk_widget_set_halign(fold, GTK_ALIGN_START)
         Gtk.margins(fold, leading: 22)
         gtk_box_append(ptr(sidebarList), fold)
-        guard open else { return }
-        for peer in peers {
+        for peer in drawn.shown {
             let item = ChatListItem.chat(peer)
             let widget = makeSidebarItem(item, vocabulary: vocabulary)
             Gtk.addClass(widget, "peer-nested")
@@ -57,13 +55,21 @@ extension MainWindow {
         renderSidebar()
     }
 
+    /// The lead's menu shows every peer, the ones that are over among them, or puts them away again.
+    func toggleAllPeers(of lead: String) {
+        peerFolds.toggleAll(lead)
+        lastSidebar = nil
+        renderSidebar()
+    }
+
     /// What about the nested peer chats a redraw has to follow: which chats sit under which lead,
     /// whether each fold is open, and each peer chat's state and title. A peer row is not one of
     /// the rows patched in place, so any change here rebuilds the list.
     func peerDigest() -> String {
         sidebarPeers.keys.sorted().map { lead in
             let peers = (sidebarPeers[lead] ?? []).map { "\($0.entry.session.id)=\($0.state)=\($0.title)=\($0.unread)" }
-            return "\(lead)\(peerFoldOpen(lead) ? "+" : "-")[\(peers.joined(separator: ","))]"
+            let fold = peerFold(lead)
+            return "\(lead)\(fold.map { "\($0.open ? "+" : "-")\($0.count)" } ?? "")[\(peers.joined(separator: ","))]"
         }.joined(separator: ";") + "|" + sidebarPeerOrphans.keys.sorted().joined(separator: ",")
     }
 }
