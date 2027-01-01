@@ -527,4 +527,27 @@ struct HubTests {
         #expect(world.hub.shelved == 0)
         #expect(released.withLock { $0 } == afterDrop + 1)
     }
+
+    @Test("A lease taken while states are arriving is never left on an older one")
+    func leaseUnderFire() async {
+        let world = World()
+        let first = world.hub.lease(key, interest: .full) {}
+        #expect(await eventually { world.hub.latest(key)?.state.hasLoadedTranscript == true })
+        let conversation = world.opener.last
+        let sending = Task { for index in 0..<60 { try? await conversation?.send("\(index)") } }
+        var leases: [(lease: LiveLease, seen: UInt64)] = []
+        while leases.count < 400 {
+            let lease = world.hub.lease(key, interest: .glance) {}
+            leases.append((lease, lease.take()?.sequence ?? 0))
+            await Task.yield()
+        }
+        await sending.value
+        try? await Task.sleep(for: .milliseconds(100))
+        let newest = world.hub.latest(key)?.sequence ?? 0
+        for entry in leases {
+            #expect(max(entry.seen, entry.lease.take()?.sequence ?? 0) == newest)
+        }
+        first.cancel()
+        for entry in leases { entry.lease.cancel() }
+    }
 }

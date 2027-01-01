@@ -59,10 +59,11 @@ public struct LiveFrame: Sendable, Equatable {
 /// Every pane used to build its own `AgentConversation`, so two panes on one chat, or a pane and a
 /// background watch, ran two reducers, two refresh chains and two persist chains and could each
 /// send the queue's head. The hub owns the one conversation and its one `states()` subscription,
-/// posts every state into each lease's mailbox (firing the lease's `dirty` once per clean-to-dirty
-/// transition) and runs the edge services once. When nothing needs the stream any more it waits a
-/// grace period, so a rebalance of densities does not redial, and then cancels the subscription,
-/// which stops the Kit's run loop.
+/// posts every state into each lease's mailbox (with its lock held, so no lease is ever left on the
+/// older of two, and firing the lease's `dirty` once per clean-to-dirty transition) and runs the
+/// edge services once. When nothing needs the stream any more it waits a grace period, so a
+/// rebalance of densities does not redial, and then cancels the subscription, which stops the Kit's
+/// run loop.
 public final class ConversationHub: @unchecked Sendable {
     public typealias Scheduler = @Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void
 
@@ -182,8 +183,9 @@ public final class ConversationHub: @unchecked Sendable {
                 changedAt: entry.latestAt, lastAsked: entry.lastOpenRead, now: reading)
         let opening = askAgain ? entry.opening : nil
         if askAgain { entry.lastOpenRead = reading }
+        let landed = held.map(mailbox.post) ?? false
         lock.unlock()
-        if let held, mailbox.post(held) { dirty() }
+        if landed { dirty() }
         if let opening {
             Task { try? await opening.value?.refresh() }
         }
@@ -554,10 +556,9 @@ public final class ConversationHub: @unchecked Sendable {
         entry.latestAt = clock.now()
         let records = Array(entry.leases.values)
         let watchingOnly = !records.isEmpty && records.allSatisfy { $0.interest == .watching }
+        let woken = records.filter { $0.mailbox.post(frame) }
         lock.unlock()
-        for record in records where record.mailbox.post(frame) {
-            record.dirty()
-        }
+        for record in woken { record.dirty() }
         edges.observe(key, state)
         if watchingOnly { reconcile(key) }
     }
