@@ -175,7 +175,7 @@ struct HuntPainter {
         equip()
         guard let reels = scene.war.reels else { return }
         film.isSmall = isGlimpse || isFar
-        scene.war.tiger.play.most = isGlimpse ? 36 : 72
+        scene.war.tiger.play.most = isGlimpse ? 30 : 72
         let play = scene.war.tiger.play
         scene.showing = film.send(play.view(of: reels), of: reels, coming: play.coming(4, of: reels), into: &frame)
     }

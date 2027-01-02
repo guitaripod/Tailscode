@@ -57,6 +57,7 @@ What keeps that cheap:
 - A picture goes from its JPEG to the GPU as the JPEG has it: brightness and cover at full size, colours and the way the fur faces at half, where it goes next at a quarter (`tailscode_pixels_reel`). Nothing is blown up or turned into red, green and blue on the way, a square of one colour skips the transform, and the shader puts them together. Apple's own reader is no quicker at these.
 - The sheet holds about as many pictures as the gait it goes in has, so one that comes round again is still there and is not read a second time. Whichever was shown longest ago gives way (`ColosseumShelves`).
 - A tiger lower than about 130 pixels is drawn from the films of half the size, whatever window it is in.
+- The small window's sheet holds every picture of every film (263 of them at the thirty a second such a window shows, 29 MB), so each is read once and never again however long it stands there. While it held the gait alone, reading JPEGs was the dearest thing the window did on an iPhone XS, dearer than drawing it, because the tiger changes its gait every second or two (`HuntTests.readOnce`).
 - The quad is only as large as the two rectangles are, the sky is a quad without the wind of the grass in it, and the painting is made as large as the screen shows it and no larger (`HuntSight.painting`).
 
 ### The war

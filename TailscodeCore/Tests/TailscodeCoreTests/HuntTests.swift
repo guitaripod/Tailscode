@@ -158,7 +158,7 @@ struct HuntTests {
         #expect(["0", "2", "3"].allSatisfy { next[$0] == first[$0] } && Set(next.values).count == 4)
     }
 
-    @Test("a film is shown with no more pictures than are worth having, and what comes next is known round its end", arguments: [36.0, 72])
+    @Test("a film is shown with no more pictures than are worth having, and what comes next is known round its end", arguments: [30.0, 72])
     func fineness(most: Double) throws {
         let reels = try #require(TigerReels.shared)
         for clip in TigerClip.allCases {
@@ -180,7 +180,7 @@ struct HuntTests {
                 play.go(1 / most, rate: 1, of: reels)
             }
         }
-        #expect(reels[.gallop].step(most: 72) == 2 && reels[.gallop].step(most: 36) == 4 && reels[.stalk].step(most: 36) == 1)
+        #expect(reels[.gallop].step(most: 72) == 2 && reels[.gallop].step(most: 30) == 4 && reels[.stalk].step(most: 30) == 1)
         let shot = TigerShot(clip: .gallop, index: 4), whole = try #require(reels.pixels(of: shot, isSmall: false)), half = try #require(reels.pixels(of: shot, isSmall: true))
         #expect(half.width < whole.width && half.width * half.height * 3 < whole.width * whole.height && whole.skin.count == whole.pelt.count * 2 && whole.pelt.count == whole.ways.count * 4)
     }
@@ -215,6 +215,31 @@ struct HuntTests {
             try await Task.sleep(for: .milliseconds(2))
         }
         #expect(seen.count == 6 && pictures >= 12, "\(seen.count) of 6")
+    }
+
+    @Test("a small window reads every picture of the tiger once, and has no more to read however long it stands there")
+    func readOnce() throws {
+        let reels = try #require(TigerReels.shared), stage = TigerStage(isPatient: true)
+        stage.isSmall = true
+        let clips = TigerClip.allCases
+        var frame = ColosseumFrame(), rounds: [Int] = []
+        for stride in [1, 3, 7] {
+            var sent = 0
+            for turn in clips.indices {
+                let clip = clips[turn * stride % clips.count]
+                var play = TigerPlay()
+                play.most = 30
+                play.begin(clip, facing: 1, of: reels, cuts: true)
+                for _ in 0..<Int(reels[clip].length * 30) {
+                    frame.clear()
+                    #expect(stage.send(play.view(of: reels), of: reels, coming: play.coming(4, of: reels), into: &frame) != nil)
+                    sent += frame.pictures.count / 3
+                    play.go(1.0 / 30, rate: 1, of: reels)
+                }
+            }
+            rounds.append(sent)
+        }
+        #expect(rounds[0] > 200 && rounds[1] + rounds[2] < 12, "\(rounds)")
     }
 
     @Test("a call that came back is a blow at the tiger")
