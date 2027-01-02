@@ -114,7 +114,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
     }
 
     private let lock = NSLock()
-    private let transport: any NeuralGistTransport
+    let transport: any NeuralGistTransport
     private let clock: @Sendable () -> Date
     private let helper: @Sendable () -> ImageGenHelper?
     private let isOn: @Sendable () -> Bool
@@ -277,7 +277,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
 
     /// The same, for a turn whose chat stays on this computer: a model that runs on another machine is
     /// not shown it.
-    private func writer(staysHere: Bool) -> ImageGenHelper? {
+    func writer(staysHere: Bool) -> ImageGenHelper? {
         writer.flatMap { YourModelStore.mayRead($0, staysHere: staysHere) ? $0 : nil }
     }
 
@@ -585,12 +585,18 @@ public final class NeuralGistDesk: @unchecked Sendable {
 
     private func leave(staysHere: Bool) -> Leave {
         if let writer = writer(staysHere: staysHere), !isKnownAsleep(writer) {
-            let rest = lock.withLock { filedRestsUntil }?.timeIntervalSince(clock()) ?? 0
-            return rest > 0 && OwnModel.isHere(writer) ? .after(rest) : .now
+            let rest = filedRest(writer)
+            return rest > 0 ? .after(rest) : .now
         }
         guard let device = standIn, device.mayTell else { return .held }
         guard let wait = duty.wait(clock(), needsRest: device.needsRest) else { return .now }
         return .after(wait)
+    }
+
+    /// How long the filed model still rests, which only Tailscode's own on this computer does.
+    func filedRest(_ helper: ImageGenHelper) -> TimeInterval {
+        guard OwnModel.isHere(helper), let until = lock.withLock({ filedRestsUntil }) else { return 0 }
+        return max(0, until.timeIntervalSince(clock()))
     }
 
     /// The device's own model, where it writes for this launch: there is one that can answer, no
@@ -879,7 +885,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
 
     /// Tailscode's own model works on the computer the person is using, so there it rests as the device's own does
     /// after a telling that took a while, which on graphics none does.
-    private func restFiled(_ helper: ImageGenHelper, since started: Date) {
+    func restFiled(_ helper: ImageGenHelper, since started: Date) {
         let now = clock()
         let took = now.timeIntervalSince(started)
         guard OwnModel.isHere(helper), took > OwnModel.shortWork else { return }
@@ -957,7 +963,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
     /// Whether the model may be asked now. A model found out of memory is not looked for again for
     /// `readinessHolds`; one found in memory is looked for before every ask, because a model its
     /// server swapped out since would be loaded by the ask itself, stopping whatever took its place.
-    private func ready(_ helper: ImageGenHelper) async -> Bool {
+    func ready(_ helper: ImageGenHelper) async -> Bool {
         if isKnownAsleep(helper) { return false }
         let now = clock()
         let answer = await isReady(helper)
@@ -967,7 +973,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
 
     /// Whether the model was found out of memory, or without an answer, so lately that its server
     /// is not asked again.
-    private func isKnownAsleep(_ helper: ImageGenHelper) -> Bool {
+    func isKnownAsleep(_ helper: ImageGenHelper) -> Bool {
         let now = clock()
         return lock.withLock {
             guard let asleep, asleep.key == helper.identity else { return false }

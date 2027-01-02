@@ -8,6 +8,9 @@ import TailscodeCore
 /// said on the way, on a sheet over the conversation. A press on a tile opens the viewer out of it,
 /// standing on the feed, over the turn's pictures in the order they were made.
 ///
+/// It opens on the story of them (`PictureStoryPage`), where the turn has enough for one, and `s` turns to
+/// it from the plain squares of everything. The squares are not built before they are asked for.
+///
 /// Tiles are built near what is on screen and lifted out again when they leave it
 /// (`PictureFeedLayout`), so a turn of a thousand pictures is as light as the page in sight. A turn
 /// that is still running adds to the feed as it works; what the reader is looking at stays put.
@@ -18,14 +21,22 @@ final class PictureFeedSheet: @unchecked Sendable {
 
     typealias Fetch = @Sendable (FileReference, String) -> Void
 
+    /// What the model that names the story's scenes may read beside the pictures' own words: what the person
+    /// asked for, and whether the chat has to stay on this computer.
+    struct Reading {
+        var prompt: String?
+        var staysHere = false
+    }
+
     static func present(
-        feed: PictureFeed, fetch: @escaping Fetch, quietly: @escaping Fetch,
+        feed: PictureFeed, reading: Reading = Reading(), fetch: @escaping Fetch, quietly: @escaping Fetch,
         notice: @escaping @Sendable (String) -> Void
     ) {
         guard let stack = SheetStack.shared, feed.count > 0 else { return }
         if MediaViewer.current != nil { stack.viewerLayer.closeNow() }
         open?.layer.closeNow()
-        let sheet = PictureFeedSheet(stack: stack, feed: feed, fetch: fetch, quietly: quietly, notice: notice)
+        let sheet = PictureFeedSheet(
+            stack: stack, feed: feed, reading: reading, fetch: fetch, quietly: quietly, notice: notice)
         open = sheet
         sheet.layer.present()
     }
@@ -43,12 +54,20 @@ final class PictureFeedSheet: @unchecked Sendable {
     private var placed: [Grid] = []
     private var width = 0.0
     private var observer: Int?
+    private var stories: (any NSObjectProtocol)?
+    private let reading: Reading
+    /// The page is on its story rather than its squares.
+    private var isStory = true
     let tiles = PictureTiles()
+    private lazy var story = PictureStoryPage(tiles: tiles)
+    private let pages = gtk_stack_new()!
+    private var storyButton: UnsafeMutablePointer<GtkWidget>?
+    private lazy var beta = BetaBadge(feature: .pictureStory) { [weak self] in
+        self.flatMap { $0.story.story?.reportLines(pictures: $0.feed.count) } ?? []
+    }
 
     private let titleLabel = Gtk.label("", css: "viewer-title", selectable: false)
     private let subLabel = Gtk.label("", css: "viewer-sub", selectable: false)
-    /// Says that the story the feed opens on elsewhere is on its way here (`PictureStory`).
-    private let coming = Gtk.label(PictureStoryWords.comingToLinux, css: "viewer-sub", selectable: false)
     private let filters = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
     private var filterButtons: [(PictureFeed.Filter, UnsafeMutablePointer<GtkWidget>)] = []
     private let doneButton = Gtk.button(Localized.text("Done"), css: ["studio-done", "viewer-done"], onClick: {})
@@ -62,17 +81,23 @@ final class PictureFeedSheet: @unchecked Sendable {
     var isOpenTurn: Bool { feed.isOpen }
 
     private init(
-        stack: SheetStack, feed: PictureFeed, fetch: @escaping Fetch, quietly: @escaping Fetch,
+        stack: SheetStack, feed: PictureFeed, reading: Reading, fetch: @escaping Fetch, quietly: @escaping Fetch,
         notice: @escaping @Sendable (String) -> Void
     ) {
         layer = stack.feedLayer
         self.feed = feed
+        self.reading = reading
         self.fetch = fetch
         self.quietly = quietly
         self.notice = notice
         build()
         observer = PictureStore.shared.addObserver { [weak self] key, _ in
             Gtk.onMain { [weak self] in self?.landed(key) }
+        }
+        stories = NotificationCenter.default.addObserver(forName: PictureDirector.didChange, object: nil, queue: nil) {
+            [weak self] note in
+            guard let turn = self?.turn, PictureDirector.isAbout(turn, note) else { return }
+            Gtk.onMain { [weak self] in self?.tell() }
         }
     }
 
@@ -87,7 +112,7 @@ final class PictureFeedSheet: @unchecked Sendable {
         layer.onClosed = { [weak self] in self?.tearDown() }
         layer.focusInitial = { [weak self] in
             guard let self else { return }
-            gtk_widget_grab_focus(self.scroller)
+            gtk_widget_grab_focus(self.isStory ? self.story.widget : self.scroller)
         }
         gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
         gtk_widget_set_hexpand(scroller, 1)
@@ -100,8 +125,15 @@ final class PictureFeedSheet: @unchecked Sendable {
         Gtk.connect(UnsafeMutableRawPointer(adjustment), "value-changed") { [weak self] in
             self?.reveal()
         }
+        story.onPress = { [weak self] in self?.press($0) }
+        story.onWant = { [weak self] picture, leads in self?.ask(picture, leads: leads) }
+        story.onNear = { [weak self] in Gtk.onMain { [weak self] in self?.tell() } }
+        gtk_stack_add_child(op(pages), story.widget)
+        gtk_stack_add_child(op(pages), scroller)
+        gtk_stack_set_transition_type(op(pages), GTK_STACK_TRANSITION_TYPE_CROSSFADE)
+        gtk_stack_set_transition_duration(op(pages), 160)
         let host = gtk_overlay_new()!
-        gtk_overlay_set_child(op(host), scroller)
+        gtk_overlay_set_child(op(host), pages)
         let watch = Gtk.widthWatch()
         gtk_overlay_add_overlay(op(host), watch)
         Gtk.onAreaResize(watch) { [weak self] width, _ in self?.measured(Double(width)) }
@@ -114,6 +146,13 @@ final class PictureFeedSheet: @unchecked Sendable {
         Gtk.addClass(bar, "viewer-bar")
         gtk_widget_set_size_request(bar, -1, Int32(StudioSheetMetrics.toolbarHeight))
         gtk_widget_set_valign(filters, GTK_ALIGN_CENTER)
+        let storyButton = Gtk.button(PictureStoryWords.story, css: ["viewer-button"]) { [weak self] in
+            Gtk.onMain { [weak self] in self?.chooseStory() }
+        }
+        gtk_widget_set_focus_on_click(storyButton, 0)
+        storyButton.answers(to: "s")
+        gtk_box_append(ptr(filters), storyButton)
+        self.storyButton = storyButton
         for filter in PictureFeed.Filter.allCases {
             let button = Gtk.button(filter.title, css: ["viewer-button"]) { [weak self] in
                 Gtk.onMain { [weak self] in self?.choose(filter) }
@@ -124,7 +163,7 @@ final class PictureFeedSheet: @unchecked Sendable {
         }
         let start = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
         gtk_box_append(ptr(start), filters)
-        gtk_box_append(ptr(start), coming)
+        gtk_box_append(ptr(start), beta.widget)
         gtk_center_box_set_start_widget(op(bar), start)
         let middle = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
         gtk_widget_set_valign(middle, GTK_ALIGN_CENTER)
@@ -145,13 +184,31 @@ final class PictureFeedSheet: @unchecked Sendable {
     }
 
     private func choose(_ next: PictureFeed.Filter) {
-        guard next != filter else { return }
+        guard isStory || next != filter else { return }
+        isStory = false
         filter = next
         scrollToTop()
         fill()
     }
 
+    private func chooseStory() {
+        guard !isStory, PictureStory.isWorthTelling(feed) else { return }
+        isStory = true
+        filter = .all
+        fill()
+    }
+
+    /// Draws the story as far as it is told, and asks for what the reader has come near.
+    private func tell() {
+        guard isStory else { return }
+        story.open(feed)
+        let told = PictureDirector.shared.show(
+            feed, prompt: reading.prompt, staysHere: reading.staysHere, near: story.near)
+        told.map(story.show)
+    }
+
     private func scrollToTop() {
+        if isStory { return story.scrollToTop() }
         gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(op(scroller)), 0)
     }
 
@@ -159,6 +216,10 @@ final class PictureFeedSheet: @unchecked Sendable {
     /// top is moved down by exactly what was added and sees nothing move.
     func update(_ next: PictureFeed) {
         guard next != feed else { return }
+        guard !isStory else {
+            feed = next
+            return fill()
+        }
         let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller))!
         let value = gtk_adjustment_get_value(adjustment)
         let before = height
@@ -204,11 +265,20 @@ final class PictureFeedSheet: @unchecked Sendable {
         gtk_label_set_text(op(titleLabel), feed.title)
         gtk_label_set_text(op(subLabel), feed.subtitle)
         let mixed = PictureFeed.Filter.allCases.dropFirst().filter { !feed.newestFirst($0).isEmpty }.count > 1
-        gtk_widget_set_visible(filters, mixed ? 1 : 0)
-        gtk_widget_set_visible(coming, PictureStory.isWorthTelling(feed) ? 1 : 0)
-        for (kind, button) in filterButtons {
-            if kind == filter { Gtk.addClass(button, "viewer-on") } else { Gtk.removeClass(button, "viewer-on") }
+        let hasStory = PictureStory.isWorthTelling(feed)
+        if !hasStory { isStory = false }
+        gtk_widget_set_visible(filters, mixed || hasStory ? 1 : 0)
+        gtk_widget_set_visible(beta.widget, isStory ? 1 : 0)
+        if let storyButton {
+            gtk_widget_set_visible(storyButton, hasStory ? 1 : 0)
+            wear(storyButton, isChosen: isStory)
         }
+        for (kind, button) in filterButtons {
+            gtk_widget_set_visible(button, mixed || kind == .all ? 1 : 0)
+            wear(button, isChosen: !isStory && kind == filter)
+        }
+        gtk_stack_set_visible_child(op(pages), isStory ? story.widget : scroller)
+        guard !isStory else { return tell() }
         let sections = feed.newestFirst(filter)
         let held = Dictionary(uniqueKeysWithValues: grids.map { ($0.section.id, $0) })
         grids = sections.map { section in
@@ -222,7 +292,12 @@ final class PictureFeedSheet: @unchecked Sendable {
         Gtk.after(30) { [weak self] in Gtk.onMain { [weak self] in self?.reveal() } }
     }
 
+    private func wear(_ button: UnsafeMutablePointer<GtkWidget>, isChosen: Bool) {
+        if isChosen { Gtk.addClass(button, "viewer-on") } else { Gtk.removeClass(button, "viewer-on") }
+    }
+
     private func measured(_ whole: Double) {
+        story.measured(whole)
         let next = whole - 2 * Double(Self.margin)
         guard next > 40, next != width else { return }
         width = next
@@ -240,6 +315,7 @@ final class PictureFeedSheet: @unchecked Sendable {
     }
 
     private func landed(_ key: String) {
+        if isStory { return story.landed(key) }
         for grid in grids { grid.landed(key) }
     }
 
@@ -252,7 +328,8 @@ final class PictureFeedSheet: @unchecked Sendable {
             landing: ImageGallery.landing, tiles: tiles, notice: notice)
     }
 
-    fileprivate func ask(_ picture: SeenPicture) {
+    fileprivate func ask(_ picture: SeenPicture, leads: Bool = false) {
+        if leads { return quietly(PictureSmall.leadCopy(of: picture.file), PictureSmall.leadKey(picture.file)) }
         quietly(PictureSmall.copy(of: picture.file), PictureSmall.key(picture.file))
     }
 
@@ -266,6 +343,7 @@ final class PictureFeedSheet: @unchecked Sendable {
             switch keyval {
             case 0xFF50, UInt32(UnicodeScalar("g").value) where !chord.shift:
                 scrollToTop()
+            case UInt32(UnicodeScalar("s").value): chooseStory()
             case UInt32(UnicodeScalar("1").value): choose(.all)
             case UInt32(UnicodeScalar("2").value): choose(.made)
             case UInt32(UnicodeScalar("3").value): choose(.lookedAt)
@@ -278,6 +356,7 @@ final class PictureFeedSheet: @unchecked Sendable {
     }
 
     private func step(_ direction: Double) {
+        if isStory { return story.scroll(by: direction * 160) }
         let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller))!
         gtk_adjustment_set_value(adjustment, gtk_adjustment_get_value(adjustment) + direction * 160)
     }
@@ -285,6 +364,9 @@ final class PictureFeedSheet: @unchecked Sendable {
     private func tearDown() {
         observer.map(PictureStore.shared.removeObserver)
         observer = nil
+        if let stories { NotificationCenter.default.removeObserver(stories) }
+        stories = nil
+        PictureDirector.shared.putAway(turn)
         layer.uninstall()
         grids = []
         if Self.open === self { Self.open = nil }
@@ -298,7 +380,15 @@ final class PictureFeedSheet: @unchecked Sendable {
 
     func driverFilter(_ index: Int) { PictureFeed.Filter(rawValue: index).map(choose) }
 
+    func driverStory() { chooseStory() }
+
+    func driverUnfold() { story.driverToggle() }
+
+    /// Where each scene's pictures start, for a check that words arriving move none of them.
+    var storyStands: [Int: Double] { story.stands }
+
     func driverScroll(_ value: Double) {
+        if isStory { return story.scroll(by: value) }
         gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(op(scroller)), value)
     }
 
@@ -306,7 +396,7 @@ final class PictureFeedSheet: @unchecked Sendable {
 
     /// What a harness reads: the pictures, the stretches, and how many tiles are really built.
     var summary: String {
-        "state=\(layer.state) pictures=\(feed.count) sections=\(grids.count) filter=\(filter) tiles=\(grids.reduce(0) { $0 + $1.built }) drawn=\(grids.reduce(0) { $0 + $1.drawn }) open=\(feed.isOpen)"
+        "state=\(layer.state) pictures=\(feed.count) sections=\(grids.count) filter=\(filter) tiles=\(grids.reduce(0) { $0 + $1.built }) drawn=\(grids.reduce(0) { $0 + $1.drawn }) open=\(feed.isOpen) story=\(isStory)" + (isStory ? " \(story.summary)" : "")
     }
 
     /// The feed's own answer to what the viewer asks about a picture's versions.

@@ -180,6 +180,20 @@ extension MatrixStylesheet {
             color: #ffffff; background-color: alpha(#000000, 0.62); border-radius: 999px; padding: 1px 7px; margin: 6px;
             \(t(.hint)) font-variant-numeric: tabular-nums;
         }
+        .story-title { color: #ffffff; \(t(.headline)) }
+        .story-now { color: alpha(#ffffff, 0.82); \(t(.cardBody)) }
+        .story-byline { color: mix(\(special), #ffffff, 0.45); \(t(.panelFootnote)) }
+        .story-says { color: #ffffff; \(t(.cardTitle)) }
+        .story-saw { color: alpha(#ffffff, 0.70); \(t(.seamFootnote)) }
+        .story-meta { color: alpha(#ffffff, 0.50); \(t(.seamFootnote)) font-variant-numeric: tabular-nums; }
+        .story-more { color: #ffffff; background-color: alpha(#000000, 0.58); \(t(.cardTitle)) font-variant-numeric: tabular-nums; }
+        .story-fold { color: \(accent); \(t(.control)) }
+        .story-tile { background-color: alpha(#ffffff, 0.07); }
+        .story-blank { background-color: alpha(#ffffff, 0.16); background-clip: content-box; padding: 4px 0; border-radius: 6px; }
+        @keyframes story-arriving { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes story-leaving { from { opacity: 1; } to { opacity: 0; } }
+        .story-arriving { animation: story-arriving 280ms ease-out; }
+        .story-leaving { animation: story-leaving 180ms ease-in forwards; }
         .viewer-bar button:hover { border-color: alpha(\(accent), 0.60); }
         .viewer-bar button:focus-visible { outline: 2px solid alpha(\(accent), 0.65); outline-offset: 1px; }
         .studio-toolbar { padding: 8px 12px 0 12px; }

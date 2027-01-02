@@ -11,17 +11,19 @@ struct DecodedPreview: Sendable {
 }
 
 enum PictureDecode {
-    /// The transcript preview of encoded picture bytes: at most `bubbleMaxDimension` on its long
-    /// side, a memory texture over a premultiplied surface the picture widgets share. Runs on the
-    /// decode gate's threads and touches no widget; the caller owns the returned reference.
-    static func preview(of data: Data) -> DecodedPreview? {
+    /// The transcript preview of encoded picture bytes: at most `detail` on its long side, a memory
+    /// texture over a premultiplied surface the picture widgets share. Runs on the decode gate's threads
+    /// and touches no widget; the caller owns the returned reference.
+    static func preview(
+        of data: Data, detail: Int32 = TranscriptContext.bubbleMaxDimension
+    ) -> DecodedPreview? {
         data.withUnsafeBytes { buffer in
             guard let base = buffer.baseAddress else { return nil }
             var width: Int32 = 0
             var height: Int32 = 0
             guard
                 let texture = tailscode_texture_scaled(
-                    base, gsize(buffer.count), TranscriptContext.bubbleMaxDimension, &width, &height)
+                    base, gsize(buffer.count), detail, &width, &height)
             else { return nil }
             return DecodedPreview(bits: UInt(bitPattern: texture), width: width, height: height)
         }
@@ -156,6 +158,9 @@ final class PictureStore: @unchecked Sendable {
 
     func has(_ key: String) -> Bool { entries[key] != nil }
 
+    /// Whether a picture was asked for and has neither come nor failed yet.
+    func isComing(_ key: String) -> Bool { inFlight.contains(key) }
+
     func dimensions(forKey key: String) -> (Int32, Int32)? { entries[key]?.dimensions }
 
     func shape(forKey key: String) -> Double? { shapes[key] }
@@ -283,7 +288,8 @@ enum PictureLoader {
         guard store.claim(key, urgent: urgent, at: now) else { return }
         let rank = rank()
         Task.detached(priority: .utility) {
-            let answer = await load(reference, backend: backend, urgent: urgent, rank: rank)
+            let answer = await load(
+                reference, backend: backend, urgent: urgent, rank: rank, detail: PictureSmall.detail(of: key))
             Gtk.onMain {
                 if let preview = answer.preview {
                     MediaMisses.hold(reference)
@@ -335,11 +341,11 @@ enum PictureLoader {
     }
 
     private static func load(
-        _ reference: FileReference, backend: (any CodingAgentBackend)?, urgent: Bool, rank: Int
+        _ reference: FileReference, backend: (any CodingAgentBackend)?, urgent: Bool, rank: Int, detail: Int32
     ) async -> Answer {
         let gate = ImageDecodeGate.shared
         let cached = await gate.run(urgent: urgent, rank: rank) {
-            ImageCache.load(reference).flatMap { PictureDecode.preview(of: $0) }
+            ImageCache.load(reference).flatMap { PictureDecode.preview(of: $0, detail: detail) }
         }
         if let cached, let preview = cached { return Answer(preview: preview) }
         let data: Data
@@ -347,7 +353,7 @@ enum PictureLoader {
             data = try await PictureBytes.load(reference, from: backend)
         } catch {
             let kept = await gate.run(urgent: urgent, rank: rank) {
-                ImageCache.loadOlder(reference).flatMap { PictureDecode.preview(of: $0) }
+                ImageCache.loadOlder(reference).flatMap { PictureDecode.preview(of: $0, detail: detail) }
             }
             if let kept, let preview = kept { return Answer(preview: preview) }
             guard MediaMisses.isMissing(error) else { return Answer() }
@@ -356,7 +362,7 @@ enum PictureLoader {
         }
         let fetched = await gate.run(urgent: urgent, rank: rank) {
             ImageCache.save(data, for: reference)
-            return PictureDecode.preview(of: data)
+            return PictureDecode.preview(of: data, detail: detail)
         }
         if case .some(.none) = fetched { WebPicture.refuse(reference) }
         return Answer(preview: fetched ?? nil)

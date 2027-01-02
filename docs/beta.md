@@ -33,8 +33,7 @@ is cut, never left wearing the mark for good.
 ### Picture stories
 
 - On twenty real turns of twenty pictures or more, at least nine scene names in ten say what the scene shows,
-  read by the author on an iPhone, an iPad and a Mac.
-- Linux has the story too, with a model that costs the person's GPU nothing they did not ask for.
+  read by the author on an iPhone, an iPad, a Mac and Linux.
 - An hour of opening long turns leaves an iPhone no warmer than fair.
 
 ### Delegate

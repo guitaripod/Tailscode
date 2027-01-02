@@ -10,6 +10,7 @@ extension SelfTest {
         do {
             report("picture sharpness: \(try checkPictureSharpness()) claims hold, every pixel painted is a pixel shown")
             report("picture feed: \(try checkPictureFeed()) claims hold, the last version in the chat and the rest behind one line")
+            report("picture story: \(try checkPictureStory()) claims hold, words that arrive move no picture")
             report("avatars: \(try checkAvatars()) claims hold, the most exact choice wins")
             return 0
         } catch {
@@ -94,11 +95,19 @@ extension SelfTest {
         guard let feed = TurnPictures.feed(turn: PictureWorkDemo.prompt, in: demo.messages, turnOpen: false) else {
             throw SelfTestFailure("picture feed: the turn has no feed")
         }
+        tell(feed)
         PictureFeedSheet.present(feed: feed, fetch: { _, _ in }, quietly: { _, _ in }, notice: { _ in })
         guard let sheet = PictureFeedSheet.current else { throw SelfTestFailure("picture feed: no sheet") }
         let stack = studio.stack
-        pump(2) { stack.feedLayer.state == .open && sheet.summary.contains("tiles=") && !sheet.summary.contains("tiles=0") }
-        try expect(sheet.summary.contains("pictures=23"), "the feed holds every picture: \(sheet.summary)")
+        pump(2) { stack.feedLayer.state == .open && !sheet.summary.contains("built=0") }
+        try expect(
+            sheet.summary.contains("story=true") && sheet.summary.contains("named=2") && sheet.summary.contains("tiles=0"),
+            "the feed opens on its story and builds no square for it: \(sheet.summary)")
+        _ = stack.handleKey(keyval: UInt32(UnicodeScalar("1").value), state: 0)
+        pump(2) { !sheet.summary.contains("tiles=0") }
+        try expect(sheet.summary.contains("pictures=23") && sheet.summary.contains("story=false"), "1 is every picture: \(sheet.summary)")
+        _ = stack.handleKey(keyval: UInt32(UnicodeScalar("s").value), state: 0)
+        try expect(sheet.summary.contains("story=true"), "s is the story again: \(sheet.summary)")
         try expect(stack.handleKey(keyval: UInt32(UnicodeScalar("3").value), state: 0) == true, "3 is a key of the feed")
         pump(0.3)
         try expect(sheet.summary.contains("sections=1") && sheet.summary.contains("tiles=2"), "3 shows what was only looked at: \(sheet.summary)")
@@ -122,6 +131,85 @@ extension SelfTest {
         _ = stack.handleKey(keyval: Keymap.escape, state: 0)
         pump(2) { PictureFeedSheet.current == nil }
         try expect(PictureFeedSheet.current == nil && stack.depth == 0, "and once more closes the feed")
+        return checks
+    }
+
+    /// Puts a story in for the turn, so no model is asked while a check looks at it.
+    private static func tell(_ feed: PictureFeed) {
+        PictureDirector.shared.place(
+            title: "A home page and its icon", now: "Both stand.",
+            scenes: [
+                (says: "Drew the page", saw: "It was too tight.", to: 9, lead: 9, before: 0),
+                (says: "Put it right", saw: "It has room now.", to: feed.count, lead: feed.count, before: 0),
+            ], writer: "A model", on: "nowhere", for: feed)
+    }
+
+    /// The story's page on its own: whole before a model has said a word, breathing while one writes and still
+    /// where nothing may move, no picture displaced by the words that come, a folded scene opened and folded,
+    /// and only what is near the screen built.
+    static func checkPictureStory() throws -> Int {
+        guard Gtk.hasDisplay else { return 0 }
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("picture story: \(label)") }
+            checks += 1
+        }
+        func pump(_ seconds: Double, until done: () -> Bool = { false }) {
+            let end = Date().addingTimeInterval(seconds)
+            while Date() < end {
+                while g_main_context_iteration(nil, 0) != 0 {}
+                if done() { return }
+                usleep(4000)
+            }
+        }
+        let names = (1...200).map { "home@\($0).png" }
+        let demo = PictureWorkDemo.conversation(names: names, in: "/tmp", isOpen: false)
+        guard let feed = TurnPictures.feed(turn: PictureWorkDemo.prompt, in: demo.messages, turnOpen: false) else {
+            throw SelfTestFailure("picture story: the turn has no feed")
+        }
+        tailscode_set_animations_enabled(1)
+        defer { tailscode_set_animations_enabled(1) }
+        let window = gtk_window_new()!
+        defer { gtk_window_destroy(ptr(window)) }
+        gtk_window_set_default_size(ptr(window), 1280, 860)
+        let page = PictureStoryPage(tiles: PictureTiles())
+        gtk_window_set_child(ptr(window), page.widget)
+        gtk_window_present(ptr(window))
+        pump(1.5) { gtk_widget_get_width(page.widget) == 1280 }
+        page.open(feed)
+        page.measured(1280)
+        var waiting = PictureStory.outline(of: feed)
+        waiting.reading = 0...(feed.count - 1)
+        page.show(waiting)
+        pump(0.3)
+        let before = page.stands
+        try expect(
+            before.count == waiting.scenes.count && page.summary.contains("breathing=true"),
+            "the page is whole while its words are written, and says so: \(page.summary)")
+        let built = page.summary.firstMatch(of: /built=(\d+)/).flatMap { Int($0.1) } ?? 0
+        try expect((1..<120).contains(built) && page.near.map { $0.lowerBound > 0 } == true, "only what is near is built and asked for: \(page.summary)")
+
+        let told = PictureStory.outline(of: feed)
+        page.show(told)
+        pump(0.5)
+        let moved = Set(before.map { Int(((page.stands[$0.key] ?? .infinity) - $0.value).rounded()) })
+        try expect(moved.count == 1, "the scenes keep their places among themselves: \(moved)")
+        try expect(page.summary.contains("breathing=false"), "and nothing moves once the words are there: \(page.summary)")
+
+        let folded = page.page.height
+        page.driverToggle()
+        pump(0.4)
+        try expect(page.page.height > folded, "a folded scene opens in its place")
+        page.driverToggle()
+        pump(0.4)
+        try expect(page.page.height == folded, "and folds again")
+
+        tailscode_set_animations_enabled(0)
+        page.show(waiting)
+        pump(0.2)
+        try expect(
+            page.summary.contains("writing=true") && page.summary.contains("breathing=false"),
+            "where nothing may move the words wait still: \(page.summary)")
         return checks
     }
 

@@ -870674,107 +870674,6 @@
         }
       }
     },
-    "Story is coming to Linux": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Story is coming to Linux"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verlauf kommt für Linux"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relato llegará a Linux"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Récit arrive sur Linux"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andamento arriverà su Linux"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「経過」は Linux にも登場予定です"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "‘경과’가 Linux에도 제공될 예정입니다"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Historia pojawi się na Linuksie"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relato vai chegar ao Linux"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“叙事”即将登陆 Linux"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「敘事」即將登陸 Linux"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Förlopp kommer till Linux"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forløb kommer til Linux"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Historie kommer til Linux"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Historia on tulossa Linuxille"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saga er væntanleg á Linux"
-          }
-        }
-      }
-    },
     "%d pending": {
       "extractionState": "manual",
       "localizations": {
@@ -919756,6 +919655,208 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stærra, með heilum titlum og allt að fimm línum af hverju nýju svari."
+          }
+        }
+      }
+    },
+    "The app splits the pictures into scenes where the agent spoke, and Your model names each one from what the agent said. It is asked only about the scenes you scroll to, once each, and never loaded for it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app splits the pictures into scenes where the agent spoke, and Your model names each one from what the agent said. It is asked only about the scenes you scroll to, once each, and never loaded for it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App teilt die Bilder dort in Szenen, wo der Agent etwas gesagt hat, und Dein Modell benennt jede nach dem, was er gesagt hat. Es wird nur zu den Szenen gefragt, zu denen du scrollst, je einmal, und nie eigens dafür geladen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app divide las imágenes en escenas donde habló el agente, y Tu modelo nombra cada una según lo que dijo. Solo se le pregunta por las escenas a las que llegas, una vez por cada una, y nunca se carga para ello."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app découpe les images en scènes là où l’agent a parlé, et Ton modèle nomme chacune d’après ce qu’il a dit. Il n’est interrogé que sur les scènes jusqu’où tu fais défiler, une fois chacune, et n’est jamais chargé pour cela."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app divide le immagini in scene nei punti in cui l’agente ha parlato, e Il tuo modello dà un nome a ciascuna in base a ciò che ha detto. Viene interpellato solo sulle scene che raggiungi, una volta per ciascuna, e non viene mai caricato per questo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリはエージェントが発言したところで画像をシーンに分け、あなたのモデルがその発言をもとに名前を付けます。問い合わせるのはスクロールして近づいたシーンだけで、それぞれ一度きりです。このためにモデルを読み込むことはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱은 에이전트가 말한 지점에서 이미지를 장면으로 나누고, 내 모델이 그 말을 바탕으로 이름을 붙입니다. 스크롤해서 다가간 장면만 한 번씩 물으며, 이를 위해 모델을 불러오지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikacja dzieli obrazy na sceny tam, gdzie agent coś powiedział, a Twój model nazywa każdą na podstawie jego słów. Jest pytany tylko o sceny, do których przewiniesz, po jednym razie, i nigdy nie jest w tym celu ładowany."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app divide as imagens em cenas onde o agente falou, e Seu modelo dá nome a cada uma pelo que ele disse. Ele só é consultado sobre as cenas até onde você rola, uma vez cada, e nunca é carregado para isso."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 会在智能体说话的地方把图片分成场景，你的模型再根据它说的话为每个场景命名。只会就你滚动到的场景询问它，每个只问一次，也绝不会为此加载模型。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 會在代理說話的地方把圖片分成場景，你的模型再根據它說的話為每個場景命名。只會就你捲動到的場景詢問它，每個只問一次，也絕不會為此載入模型。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appen delar upp bilderna i scener där agenten sa något, och Din modell namnger varje scen efter vad den sa. Den tillfrågas bara om scenerna du rullar till, en gång för varje, och laddas aldrig in för detta."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appen deler billederne op i scener, hvor agenten sagde noget, og Din model navngiver hver scene ud fra det, den sagde. Den spørges kun om de scener, du ruller til, én gang for hver, og den indlæses aldrig til det."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appen deler bildene i scener der agenten sa noe, og Din modell gir hver scene navn etter det den sa. Den blir bare spurt om scenene du ruller til, én gang for hver, og lastes aldri inn for dette."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appi jakaa kuvat kohtauksiin niissä kohdissa, joissa agentti sanoi jotain, ja Oma mallisi nimeää jokaisen agentin sanojen perusteella. Siltä kysytään vain kohtauksista, joihin vierität, kerran kustakin, eikä sitä koskaan ladata tätä varten."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forritið skiptir myndunum í senur þar sem agentinn sagði eitthvað og Þitt líkan nefnir hverja þeirra eftir því sem hann sagði. Það er aðeins spurt um senurnar sem þú flettir að, einu sinni um hverja, og er aldrei hlaðið til þess."
+          }
+        }
+      }
+    },
+    "Without Your model, scenes use the agent's own words": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without Your model, scenes use the agent's own words"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Dein Modell tragen die Szenen die eigenen Worte des Agenten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin Tu modelo, las escenas usan las propias palabras del agente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans Ton modèle, les scènes reprennent les mots de l’agent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza Il tuo modello, le scene usano le parole dell’agente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたのモデルがない場合、シーンにはエージェント自身の言葉を使います"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 모델이 없으면 장면에 에이전트의 말을 그대로 씁니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez Twojego modelu sceny używają słów samego agenta"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem Seu modelo, as cenas usam as palavras do próprio agente"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有你的模型时，场景使用智能体自己的话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有你的模型時，場景使用代理自己的話"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utan Din modell används agentens egna ord"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uden Din model bruger scenerne agentens egne ord"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uten Din modell bruker scenene agentens egne ord"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilman Omaa malliasi kohtaukset käyttävät agentin omia sanoja"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Án þíns líkans nota senurnar orð agentsins sjálfs"
           }
         }
       }

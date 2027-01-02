@@ -102,10 +102,12 @@ struct PictureStoryTests {
     }
 
     private func layout(
-        _ story: PictureStory, width: Double, opened: Set<Int> = [], aspect: Double? = 1.6, gone: Set<Int> = []
+        _ story: PictureStory, width: Double, opened: Set<Int> = [], aspect: Double? = 1.6, gone: Set<Int> = [],
+        holdsRoom: Bool = false
     ) -> PictureStoryLayout {
         PictureStoryLayout(
-            story: story, dates: [], width: width, opened: opened, shape: { _ in aspect }, isGone: { gone.contains($0) }
+            story: story, dates: [], width: width, opened: opened, shape: { _ in aspect }, isGone: { gone.contains($0) },
+            holdsRoom: holdsRoom
         ) { _, text, width in (Double(text.count) * 7 / width).rounded(.up) * 18 }
     }
 
@@ -119,7 +121,7 @@ struct PictureStoryTests {
                     PictureStory.Scene(
                         says: $0.says, saw: "Saw", from: $0.from, to: $0.to, lead: $0.to,
                         before: $0.count > 1 ? $0.from : nil, isModelWritten: true)
-                }, byline: "B", isWriting: false)
+                }, byline: "B")
             for width in stride(from: 280.0, through: 1_500, by: 61) {
                 for aspect in [nil, 0.1, 0.46, 1, 1.6, 9] as [Double?] {
                     let opened: Set<Int> = [paired.scenes.last?.id ?? 0]
@@ -151,15 +153,56 @@ struct PictureStoryTests {
         #expect(opened.contains { $0.kind == .fewer })
     }
 
+    @Test("A model on a server is asked for each name under its part's key, and reads every picture and word once")
+    func keyed() throws {
+        let reel = PictureReel(feed(60, every: 3))
+        let ask = PictureStoryAsk.make(reel, chapter: 0...59, isOpen: false, prompt: nil, language: "English", isKeyed: true)
+        let keys = ask.parts.indices.map { String(format: "part%02d", $0 + 1) }
+        #expect(keys.count > 2 && ask.system.contains(keys.last ?? "-"))
+        for index in stride(from: 0, to: 60, by: 3) {
+            #expect(ask.user.components(separatedBy: "Words before picture \(index + 1),").count == 2)
+        }
+        let body = String(decoding: ask.body(model: "m"), as: UTF8.self)
+        #expect(keys.allSatisfy { body.contains("\"\($0)\":{") })
+        var answer = Dictionary(uniqueKeysWithValues: keys.map { ($0, "Fixed " + $0) })
+        answer["title"] = "T"
+        answer["now"] = "N"
+        func read() throws -> PictureStoryAsk.Told? {
+            ask.read(String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self), reel: reel)
+        }
+        #expect(try read()?.scenes.map(\.says) == keys.map { "Fixed " + $0 })
+        answer[keys[1]] = nil
+        #expect(try read() == nil)
+    }
+
+    @Test("Words that arrive move no picture where the head keeps their room")
+    func headHolds() {
+        let waiting = PictureStory.outline(of: feed(60))
+        let told = PictureStory(
+            title: "A page that was put right", now: "It stands.",
+            scenes: waiting.scenes.map {
+                PictureStory.Scene(
+                    says: "Put it right", saw: $0.saw, from: $0.from, to: $0.to, lead: $0.lead, before: $0.before,
+                    isModelWritten: true)
+            }, byline: "By Mine")
+        func stands(_ story: PictureStory, _ width: Double) -> [Double] {
+            layout(story, width: width, holdsRoom: true).items.filter { $0.picture != nil }.map(\.y)
+        }
+        let writing = PictureStory(
+            title: nil, now: nil, scenes: waiting.scenes, byline: "By Mine", reading: 0...59)
+        for width in [700.0, 900, 1_240] { #expect(stands(writing, width) == stands(told, width)) }
+    }
+
     @Test("A picture that is gone never leads while the scene has another, and a pair waits for its shapes")
     func leadsStand() throws {
         let scene = PictureStory.Scene(says: "A", saw: nil, from: 0, to: 5, lead: 5, before: 1, isModelWritten: true)
-        let story = PictureStory(title: nil, now: nil, scenes: [scene], byline: nil, isWriting: false)
+        let story = PictureStory(title: nil, now: nil, scenes: [scene], byline: nil)
         func leads(_ page: PictureStoryLayout) -> [PictureStoryLayout.Kind] {
             page.items.map(\.kind).filter { if case .lead = $0 { true } else if case .before = $0 { true } else { false } }
         }
         #expect(leads(layout(story, width: 343)) == [.before(1), .lead(5)])
         #expect(leads(layout(story, width: 343, aspect: nil)) == [.lead(5)])
+        #expect(leads(layout(story, width: 343, aspect: nil, holdsRoom: true)) == [.before(1), .lead(5)])
         #expect(leads(layout(story, width: 343, gone: [5])) == [.lead(4)])
         #expect(leads(layout(story, width: 343, gone: Set(0...5))) == [.lead(5)])
     }
@@ -209,6 +252,40 @@ struct PictureDirectorTests {
         }
     }
 
+    /// The person's own model as its server answers: a name for each scene the ask holds it to, after it said
+    /// the ask is too long `refusals` times.
+    private final class OwnModelServer: NeuralGistTransport, @unchecked Sendable {
+        private let lock = NSLock()
+        private var bodies: [String] = []
+        private var refusals: Int
+        private let pause: Duration
+        init(refusals: Int = 0, pause: Duration = .zero) {
+            self.refusals = refusals
+            self.pause = pause
+        }
+
+        var asks: [String] { lock.withLock { bodies } }
+
+        func post(_ url: URL, body: Data) async throws -> Data {
+            try await Task.sleep(for: pause)
+            let text = String(decoding: body, as: UTF8.self)
+            let isRefused = lock.withLock { () -> Bool in
+                bodies.append(text)
+                refusals -= 1
+                return refusals >= 0
+            }
+            if isRefused { throw NeuralGistTooLong() }
+            let keys = Set(text.matches(of: /"(part\d\d)":\{/).map { String($0.1) })
+            var names = Dictionary(uniqueKeysWithValues: keys.map { ($0, "Fixed " + $0.suffix(2)) })
+            names["title"] = "Told"
+            names["now"] = "Done."
+            let told = try JSONSerialization.data(withJSONObject: names)
+            return try JSONSerialization.data(withJSONObject: [
+                "choices": [["message": ["content": String(decoding: told, as: UTF8.self)]]]
+            ])
+        }
+    }
+
     private func feed(_ count: Int, isOpen: Bool = false) -> PictureFeed {
         PictureFeed(
             turn: "turn", isOpen: isOpen,
@@ -224,13 +301,14 @@ struct PictureDirectorTests {
     }
 
     private func director(
-        _ device: Device?, isOn: Bool = true, server: Server = Server(), shelf: PictureStoryShelf? = nil
+        _ device: Device?, isOn: Bool = true, server: any NeuralGistTransport = Server(), shelf: PictureStoryShelf? = nil,
+        address: String = "http://127.0.0.1:9", isReady: Bool = true, asksFiled: Bool = false
     ) -> PictureDirector {
         let desk = NeuralGistDesk(
-            transport: server, helper: { ImageGenHelper(address: "http://127.0.0.1:9", model: "m", label: "Mine") },
-            isOn: { isOn }, isReady: { _ in true }, duty: DeviceModelDuty())
+            transport: server, helper: { ImageGenHelper(address: address, model: "m", label: "Mine") },
+            isOn: { isOn }, isReady: { _ in isReady }, duty: DeviceModelDuty())
         desk.useDevice(device)
-        return PictureDirector(desk: desk, duty: DeviceModelDuty(), shelf: shelf)
+        return PictureDirector(desk: desk, duty: DeviceModelDuty(), shelf: shelf, asksFiled: asksFiled)
     }
 
     private func settled(_ director: PictureDirector, _ feed: PictureFeed) async throws -> PictureStory? {
@@ -292,6 +370,70 @@ struct PictureDirectorTests {
             #expect((device?.asks.count ?? 0) == (device?.writes == false ? 1 : 0))
         }
         #expect(PictureStory.isWorthTelling(feed(4)) == false && director(Device()).show(feed(4)) == nil)
+    }
+
+    @Test("Where a computer has no model of its own the person's names the scenes, once, and the page says so from the start")
+    func yoursNames() async throws {
+        let server = OwnModelServer(pause: .milliseconds(30))
+        let director = director(nil, server: server, asksFiled: true)
+        let first = try #require(director.show(feed(12)))
+        #expect(first.isWriting && first.byline?.contains("Mine") == true && first.scenes.allSatisfy(first.isAwaited))
+        let story = try await settled(director, feed(12))
+        #expect(story?.title == "Told" && story?.isWriting == false && story?.byline == first.byline)
+        #expect(story?.scenes.map(\.pictures) == first.scenes.map(\.pictures))
+        #expect(story?.scenes.enumerated().allSatisfy { $1.says == String(format: "Fixed %02d", $0 + 1) } == true)
+        _ = try await shown(director, feed(12))
+        #expect(server.asks.count == 1)
+    }
+
+    @Test("A long turn costs the person's model only the stretches the reader stops at")
+    func nearOnly() async throws {
+        let server = OwnModelServer()
+        let director = director(nil, server: server, asksFiled: true)
+        let feed = feed(200)
+        let chapters = PictureReel(feed).chapters
+        for _ in 0..<20 {
+            _ = director.show(feed, near: 199...199)
+            try await Task.sleep(for: .milliseconds(8))
+        }
+        #expect(server.asks.count == 1)
+        for _ in 0..<20 {
+            _ = director.show(feed, near: 0...3)
+            try await Task.sleep(for: .milliseconds(8))
+        }
+        let story = director.show(feed, near: 0...3)
+        #expect(server.asks.count == 2 && chapters.count > 2)
+        #expect(story?.scenes.first?.isModelWritten == true && story?.scenes.last?.isModelWritten == true)
+        for _ in 0..<200 where server.asks.count < chapters.count {
+            _ = director.show(feed)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        _ = try await shown(director, feed)
+        #expect(server.asks.count == chapters.count)
+    }
+
+    @Test("The person's model is left alone asleep, switched off or away from a chat that stays here, and nothing says it writes")
+    func yoursLeftAlone() async throws {
+        for (isOn, isReady, address, staysHere) in [
+            (false, true, "http://127.0.0.1:9", false), (true, false, "http://127.0.0.1:9", false),
+            (true, true, "http://100.64.0.9:9", true),
+        ] {
+            let server = OwnModelServer()
+            let director = director(nil, isOn: isOn, server: server, address: address, isReady: isReady, asksFiled: true)
+            for _ in 0..<15 {
+                _ = director.show(feed(12), staysHere: staysHere)
+                try await Task.sleep(for: .milliseconds(8))
+            }
+            let story = try #require(director.show(feed(12), staysHere: staysHere))
+            #expect(server.asks.isEmpty && !story.isWriting && story.byline == nil && !story.scenes.isEmpty)
+        }
+    }
+
+    @Test("An ask its server finds too long goes again with less of what was said")
+    func shorterAgain() async throws {
+        let server = OwnModelServer(refusals: 1)
+        let story = try await settled(director(nil, server: server, asksFiled: true), feed(12))
+        #expect(story?.title == "Told" && server.asks.count == 2)
     }
 
     @Test("What was named is on file for the next launch, and only for the same pictures")

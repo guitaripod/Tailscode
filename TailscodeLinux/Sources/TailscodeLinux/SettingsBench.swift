@@ -44,6 +44,27 @@ enum SettingsBench {
         }
     }
 
+    /// A turn's pictures: how soon the feed is up, how evenly it runs while its pictures land and a model's
+    /// words arrive, and then how it scrolls. The first is measured for `seconds`, long enough for the words.
+    static func runFeed(
+        in window: UnsafeMutablePointer<GtkWidget>, seconds: Int, open: () -> Void,
+        summary: @escaping @Sendable () -> String
+    ) {
+        guard tailscode_frame_meter_start(window) != 0 else { return say("FEED bench no meter") }
+        let held = Gtk.WeakWidget(window)
+        let began = now()
+        open()
+        let built = now() - began
+        firstFrame(of: window, since: began) { first in
+            say(String(format: "FEED bench open build=%.1fms first-frame=%.1fms", built, first))
+        }
+        Gtk.after(UInt32(seconds * 1000)) {
+            say("FEED bench arriving " + meterLine() + " | " + summary())
+            guard let window = held.widget else { return }
+            scroll(window, label: "FEED", seconds: 6) { say("FEED bench scrolled " + summary()) }
+        }
+    }
+
     /// Every page shown twice, cold then warm, each timed from the call to the frame that shows it,
     /// with the window's frames stamped across the whole walk; then the longest page glides and the
     /// search is typed.

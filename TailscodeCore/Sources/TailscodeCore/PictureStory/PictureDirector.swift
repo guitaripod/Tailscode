@@ -12,13 +12,23 @@ public protocol PictureSceneModel: NeuralGistDeviceModel {
 /// (`show`), draws what it is given, and asks again when `didChange` names the turn. It is asked only
 /// while the page is open, so a chat full of pictures costs no model anything.
 ///
-/// Only the model inside the device is asked, and never one on a server, the person's own among them: a
-/// page is opened far too often for a card in another room to be kept at work by it. When it may write is
-/// In short's to say (`NeuralGistDesk`), so there is one switch and one home for the rules: the app in
-/// front, the device cool and not saving power. One stretch is out at a time, the newest first, because
-/// the page is read from the newest down.
+/// A device with a model of its own asks that one and never one on a server. Linux has none, so there the
+/// person's own model names the scenes (`asksFiled`), and three things keep it from being at work for every
+/// page that opens: a stretch is asked about only while the reader is near it (`near`), what was told is
+/// on file and never asked for twice, and a model its server would have to load is left alone. When either
+/// may write is In short's to say (`NeuralGistDesk`), so there is one switch and one home for the rules.
+/// One stretch is out at a time, the newest first, because the page is read from the newest down.
 public final class PictureDirector: @unchecked Sendable {
-    public static let shared = PictureDirector(shelf: .standard)
+    public static let shared = PictureDirector(shelf: .standard, asksFiled: isWithoutDeviceModel)
+
+    private static var isWithoutDeviceModel: Bool {
+        #if os(Linux)
+            true
+        #else
+            false
+        #endif
+    }
+
     /// Posted when what is held for a turn changed. Its object is a `Change` naming the turn, or nil for
     /// every turn.
     public static let didChange = Notification.Name("tailscode.pictureStory.didChange")
@@ -41,13 +51,19 @@ public final class PictureDirector: @unchecked Sendable {
         var feed: PictureFeed
         var reel: PictureReel
         var prompt: String?
+        /// The chat is one this computer only watches, so no model on another machine reads it.
+        var staysHere: Bool
+        /// The pictures the reader is near, or nil where every one of them counts.
+        var near: ClosedRange<Int>?
         var pages: [PictureStoryShelf.Page]
+        /// What the code cuts each stretch into, by where it begins, for as long as the turn stands.
+        var outlines: [Int: [PictureStory.Scene]] = [:]
         var shownAt: Date
         var askedAt: Date?
         var took: TimeInterval = 0
         var failedAt: Date?
-        /// Who is reading a stretch of it now, for the line that says so.
-        var reader: (name: String, place: String)?
+        /// Who is reading which stretch of it now, for the page that says so.
+        var reader: (name: String, place: String, chapter: ClosedRange<Int>)?
     }
 
     private enum Written {
@@ -62,6 +78,7 @@ public final class PictureDirector: @unchecked Sendable {
     private let clock: @Sendable () -> Date
     private let duty: DeviceModelDuty
     private let shelf: PictureStoryShelf?
+    private let asksFiled: Bool
     private var entries: [String: Entry] = [:]
     private var busy = false
     private var wake: Task<Void, Never>?
@@ -71,8 +88,9 @@ public final class PictureDirector: @unchecked Sendable {
 
     init(
         desk: NeuralGistDesk = .shared, clock: @escaping @Sendable () -> Date = { Date() }, duty: DeviceModelDuty = .shared,
-        shelf: PictureStoryShelf? = nil
+        shelf: PictureStoryShelf? = nil, asksFiled: Bool = false
     ) {
+        self.asksFiled = asksFiled
         self.desk = desk
         self.clock = clock
         self.duty = duty
@@ -107,8 +125,14 @@ public final class PictureDirector: @unchecked Sendable {
 
     /// The story of the pictures a page is showing, as far as it is told, with what is not told yet
     /// standing on the agent's own words. Asks for the rest when a model may be asked.
-    /// What is read never leaves the device.
-    public func show(_ feed: PictureFeed, prompt: String? = nil) -> PictureStory? {
+    ///
+    /// - Parameters:
+    ///   - staysHere: the chat is one this computer only watches, so no model on another machine reads it.
+    ///   - near: the pictures the reader is near, by their places in the turn. Only the stretches they are
+    ///     in are asked about, so one that was flown past costs nothing. Nil asks for all of them in time.
+    public func show(
+        _ feed: PictureFeed, prompt: String? = nil, staysHere: Bool = false, near: ClosedRange<Int>? = nil
+    ) -> PictureStory? {
         guard PictureStory.isWorthTelling(feed) else { return nil }
         let now = clock()
         let isNew = lock.withLock { entries[feed.turn] == nil }
@@ -116,18 +140,22 @@ public final class PictureDirector: @unchecked Sendable {
         lock.withLock {
             if entries[feed.turn] == nil {
                 entries[feed.turn] = Entry(
-                    feed: feed, reel: PictureReel(feed), prompt: prompt, pages: filed, shownAt: now)
+                    feed: feed, reel: PictureReel(feed), prompt: prompt, staysHere: staysHere, near: near,
+                    pages: filed, shownAt: now)
                 evict()
             } else if entries[feed.turn]?.feed != feed {
                 entries[feed.turn]?.feed = feed
                 entries[feed.turn]?.reel = PictureReel(feed)
+                entries[feed.turn]?.outlines = [:]
             }
             entries[feed.turn]?.shownAt = now
+            entries[feed.turn]?.staysHere = staysHere
+            entries[feed.turn]?.near = near
             if let prompt { entries[feed.turn]?.prompt = prompt }
             if let reel = entries[feed.turn]?.reel { entries[feed.turn]?.pages.removeAll { !$0.stands(in: reel) } }
         }
         consider()
-        return lock.withLock { entries[feed.turn].map(Self.story) }
+        return lock.withLock { story(of: feed.turn) }
     }
 
     /// The page was put away: nothing more is asked for its turn until it is shown again.
@@ -156,7 +184,7 @@ public final class PictureDirector: @unchecked Sendable {
             told: PictureStoryAsk.Told(title: title, now: now, scenes: made), writer: writer, place: machine)
         lock.withLock {
             entries[feed.turn] = Entry(
-                feed: feed, reel: reel, prompt: nil, pages: [page], shownAt: clock())
+                feed: feed, reel: reel, prompt: nil, staysHere: false, near: nil, pages: [page], shownAt: clock())
         }
         StoreNotice.post(Self.didChange, object: Change(feed.turn))
     }
@@ -167,22 +195,30 @@ public final class PictureDirector: @unchecked Sendable {
         }
     }
 
-    /// The told stretches with the agent's own words where nothing is told, in the turn's order.
-    private static func story(_ entry: Entry) -> PictureStory {
+    /// The told stretches with the agent's own words where nothing is told, in the turn's order. Called
+    /// with the lock held.
+    private func story(of turn: String) -> PictureStory? {
+        guard let entry = entries[turn] else { return nil }
         let reel = entry.reel
         let newest = entry.pages.max { $0.from < $1.from }
         let reachesEnd = newest.map { $0.from == reel.chapters.last?.lowerBound } ?? false
         let author = newest.map { ($0.writer, $0.place) } ?? entry.reader.map { ($0.name, $0.place) }
         return PictureStory(
             title: newest?.told.title, now: reachesEnd ? newest?.told.now : nil,
-            scenes: reel.chapters.flatMap { scenes(of: $0, in: entry) },
-            byline: author.map { PictureStory.byline($0.0, $0.1) }, isWriting: entry.reader != nil)
+            scenes: reel.chapters.flatMap { scenes(of: $0, in: turn) },
+            byline: author.map { PictureStory.byline($0.0, $0.1) }, reading: entry.reader?.chapter)
     }
 
     /// One stretch: what was told of it, and what the turn has added since as one scene of its own.
-    private static func scenes(of chapter: ClosedRange<Int>, in entry: Entry) -> [PictureStory.Scene] {
+    private func scenes(of chapter: ClosedRange<Int>, in turn: String) -> [PictureStory.Scene] {
+        guard let entry = entries[turn] else { return [] }
         guard let page = entry.pages.first(where: { $0.from == chapter.lowerBound && $0.to <= chapter.upperBound })
-        else { return entry.reel.outline(chapter) }
+        else {
+            if let held = entry.outlines[chapter.lowerBound] { return held }
+            let made = entry.reel.outline(chapter)
+            entries[turn]?.outlines[chapter.lowerBound] = made
+            return made
+        }
         guard page.to < chapter.upperBound else { return page.told.scenes }
         return page.told.scenes + [entry.reel.scene((page.to + 1)...chapter.upperBound)]
     }
@@ -191,7 +227,7 @@ public final class PictureDirector: @unchecked Sendable {
     /// one of a turn that has grown or ended since.
     private func owed(_ entry: Entry, at now: Date) -> (chapter: ClosedRange<Int>, wait: TimeInterval)? {
         let since = entry.askedAt.map { now.timeIntervalSince($0) } ?? .infinity
-        for chapter in entry.reel.chapters.reversed() {
+        for chapter in entry.reel.chapters.reversed() where entry.near?.overlaps(chapter) != false {
             guard let page = entry.pages.first(where: { $0.from == chapter.lowerBound }) else { return (chapter, 0) }
             let isLast = chapter.upperBound == entry.reel.frames.count - 1
             if page.to == chapter.upperBound {
@@ -207,10 +243,13 @@ public final class PictureDirector: @unchecked Sendable {
 
     /// Starts the stretch that is owed next, or wakes itself when it is due.
     private func consider() {
-        guard device?.mayTell == true else { return }
+        let mayDevice = device?.mayTell == true
+        let filed = [false: filed(staysHere: false), true: filed(staysHere: true)].compactMapValues { $0 }
+        guard mayDevice || !filed.isEmpty else { return }
+        let filedRests = filed.mapValues(desk.filedRest)
         let now = clock()
         enum Next {
-            case tell(String, ClosedRange<Int>)
+            case tell(String, ClosedRange<Int>, ImageGenHelper?)
             case wait(TimeInterval)
         }
         let next = lock.withLock { () -> Next? in
@@ -218,19 +257,24 @@ public final class PictureDirector: @unchecked Sendable {
             var soonest: TimeInterval?
             for (key, entry) in entries.sorted(by: { $0.value.shownAt > $1.value.shownAt })
             where entry.shownAt > .distantPast {
-                guard let owed = owed(entry, at: now) else { continue }
+                let helper = mayDevice ? nil : filed[entry.staysHere]
+                guard mayDevice || helper != nil, let owed = owed(entry, at: now) else { continue }
                 let rests = entry.failedAt.map { NeuralGistPolicy.afterFailure - now.timeIntervalSince($0) } ?? 0
-                let wait = max(owed.wait, rests)
+                let wait = max(owed.wait, rests, helper == nil ? 0 : filedRests[entry.staysHere] ?? 0)
                 if wait <= 0 {
                     busy = true
-                    return .tell(key, owed.chapter)
+                    if let helper {
+                        let teller = NeuralGistDesk.Teller.yours(helper)
+                        entries[key]?.reader = (teller.name, teller.place, owed.chapter)
+                    }
+                    return .tell(key, owed.chapter, helper)
                 }
                 soonest = min(soonest ?? wait, wait)
             }
             return soonest.map(Next.wait)
         }
         switch next {
-        case .tell(let key, let chapter): Task.detached { [self] in await tell(key, chapter) }
+        case .tell(let key, let chapter, let helper): Task.detached { [self] in await tell(key, chapter, helper) }
         case .wait(let seconds): wake(after: seconds)
         case nil: break
         }
@@ -249,17 +293,20 @@ public final class PictureDirector: @unchecked Sendable {
         old?.cancel()
     }
 
-    private func tell(_ key: String, _ chapter: ClosedRange<Int>) async {
+    private func tell(_ key: String, _ chapter: ClosedRange<Int>, _ helper: ImageGenHelper?) async {
         let started = clock()
         guard let entry = lock.withLock({ entries[key] }) else {
             lock.withLock { busy = false }
             return
         }
-        let written = await name(key, entry, chapter)
+        let written =
+            if let helper { await ask(helper, entry, chapter) } else { await name(key, entry, chapter) }
         let took = clock().timeIntervalSince(started)
+        var wasReading = false
         let pages = lock.withLock { () -> [PictureStoryShelf.Page]? in
             busy = false
             guard entries[key] != nil else { return nil }
+            wasReading = entries[key]?.reader != nil
             entries[key]?.reader = nil
             switch written {
             case .told(let told, let name, let place):
@@ -282,6 +329,7 @@ public final class PictureDirector: @unchecked Sendable {
         }
         say(written, pictures: chapter.count, took: took)
         if case .held(let wait) = written {
+            if wasReading { StoreNotice.post(Self.didChange, object: Change(key)) }
             if let wait { wake(after: wait) }
             return
         }
@@ -302,9 +350,43 @@ public final class PictureDirector: @unchecked Sendable {
         }
     }
 
-    private func reads(_ key: String, _ name: String, _ place: String) {
-        lock.withLock { entries[key]?.reader = (name, place) }
+    private func reads(_ key: String, _ name: String, _ place: String, _ chapter: ClosedRange<Int>) {
+        lock.withLock { entries[key]?.reader = (name, place, chapter) }
         StoreNotice.post(Self.didChange, object: Change(key))
+    }
+
+    /// The person's own model, where it names scenes here and is not known to be out of memory.
+    private func filed(staysHere: Bool) -> ImageGenHelper? {
+        guard asksFiled, let helper = desk.writer(staysHere: staysHere), !desk.isKnownAsleep(helper) else { return nil }
+        return helper
+    }
+
+    /// The person's own model names the scenes, where its server holds it in memory. An ask its server says
+    /// is too long goes again with what the agent said cut shorter.
+    private func ask(_ helper: ImageGenHelper, _ entry: Entry, _ chapter: ClosedRange<Int>) async -> Written {
+        let rest = desk.filedRest(helper)
+        if rest > 0 { return .held(rest) }
+        guard await desk.ready(helper), let url = URL(string: helper.address + "/v1/chat/completions") else {
+            return .held(nil)
+        }
+        let started = clock()
+        defer { desk.restFiled(helper, since: started) }
+        let teller = NeuralGistDesk.Teller.yours(helper)
+        for limit in PictureStoryAsk.saidLimits {
+            let ask = PictureStoryAsk.make(
+                entry.reel, chapter: chapter, isOpen: entry.feed.isOpen, prompt: entry.prompt, limit: limit,
+                isKeyed: true)
+            do {
+                let data = try await desk.transport.post(url, body: ask.body(model: helper.model))
+                return ask.read(completion: data, reel: entry.reel)
+                    .map { .told($0, name: teller.name, place: teller.place) } ?? .nothing
+            } catch is NeuralGistTooLong {
+                continue
+            } catch {
+                return .nothing
+            }
+        }
+        return .nothing
     }
 
     /// The device's model names the scenes the code cut, and rests afterwards as it does after a telling.
@@ -312,7 +394,7 @@ public final class PictureDirector: @unchecked Sendable {
         guard let device, device.mayTell else { return .held(nil) }
         if let wait = duty.wait(clock(), needsRest: device.needsRest) { return .held(wait) }
         guard !desk.isBusy, duty.begin() else { return .held(1) }
-        reads(key, device.name, device.place)
+        reads(key, device.name, device.place, chapter)
         let started = clock()
         let told = await device.direct { limit in
             PictureStoryAsk.make(

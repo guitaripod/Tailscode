@@ -47,8 +47,7 @@ public enum BetaFeature: String, Sendable, CaseIterable {
             title: Localized.text("Picture stories are in beta"),
             lead: Localized.text("A turn's pictures as a few named scenes, newest first, instead of one long grid."),
             paragraphs: [
-                Localized.text(
-                    "The app splits the pictures into scenes where the agent spoke, and Apple Intelligence names each one from what the agent said. It all happens on this device, and no model on your servers is asked."),
+                pictureStoryWriter.how,
                 Localized.text(
                     "It is beta because a model this small names some scenes loosely. The pictures, their order and every number come from the turn itself."),
             ],
@@ -58,10 +57,27 @@ public enum BetaFeature: String, Sendable, CaseIterable {
             ],
             rough: [
                 Localized.text("Some scene names are vague or miss the point"),
-                Localized.text("Without Apple Intelligence, scenes use the agent's own words"),
+                pictureStoryWriter.without,
             ],
             changes: [],
             reportName: Localized.text("Tailscode's log on this device"))
+    }
+
+    /// Who names a picture story's scenes on this system, and what the page does where nobody can.
+    private static var pictureStoryWriter: (how: String, without: String) {
+        #if os(Linux)
+            (
+                Localized.text(
+                    "The app splits the pictures into scenes where the agent spoke, and Your model names each one from what the agent said. It is asked only about the scenes you scroll to, once each, and never loaded for it."),
+                Localized.text("Without Your model, scenes use the agent's own words")
+            )
+        #else
+            (
+                Localized.text(
+                    "The app splits the pictures into scenes where the agent spoke, and Apple Intelligence names each one from what the agent said. It all happens on this device, and no model on your servers is asked."),
+                Localized.text("Without Apple Intelligence, scenes use the agent's own words")
+            )
+        #endif
     }
 
     private static var peersCard: BetaCard {

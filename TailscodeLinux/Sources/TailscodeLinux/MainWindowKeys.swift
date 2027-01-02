@@ -427,6 +427,9 @@ extension MainWindow {
         case "filter": sheet?.driverFilter(value)
         case "scroll": sheet?.driverScroll(Double(value))
         case "close": sheet?.dismiss()
+        case "story": sheet?.driverStory()
+        case "unfold": sheet?.driverUnfold()
+        case "bench": benchFeed(seconds: max(value, 3))
         case "say": break
         default:
             let turns = activePane.lastFullRows.compactMap { row -> String? in
@@ -437,6 +440,17 @@ extension MainWindow {
             if turns.indices.contains(at) { activePane.presentFeed(turn: turns[at]) }
         }
         FileHandle.standardOutput.write(Data("FEED \(PictureFeedSheet.current?.summary ?? "none")\n".utf8))
+    }
+
+    private func benchFeed(seconds: Int) {
+        let turn = activePane.lastFullRows.reversed().lazy.compactMap { row -> String? in
+            guard case .pictureFeed(let line) = row.kind else { return nil }
+            return line.turn
+        }.first
+        guard let turn, let window else { return }
+        SettingsBench.runFeed(
+            in: window, seconds: seconds, open: { activePane.presentFeed(turn: turn) },
+            summary: { PictureFeedSheet.current?.summary ?? "none" })
     }
 
     /// A key sent through the stack the way the window's own controller sends one, so the order the

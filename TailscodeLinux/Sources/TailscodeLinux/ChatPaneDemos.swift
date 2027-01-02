@@ -419,6 +419,7 @@ extension ChatPane {
             guard let data = try? Data(contentsOf: URL(fileURLWithPath: staged.source)) else { continue }
             ImageCache.save(data, for: staged.file)
             ImageCache.save(data, for: PictureSmall.copy(of: staged.file))
+            ImageCache.save(data, for: PictureSmall.leadCopy(of: staged.file))
         }
         let state = ConversationState(
             messages: demo.messages, status: isOpen ? .running : .idle, hasLoadedTranscript: true)

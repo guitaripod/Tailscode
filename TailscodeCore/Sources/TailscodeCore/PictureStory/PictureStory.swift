@@ -4,13 +4,12 @@ import Foundation
 /// that shows where it ended up in front and the way there small beside it.
 ///
 /// An agent looks at one picture between two sentences, so a feed of a day's work is hundreds of
-/// headings over single squares. The code cuts them into scenes where the agent spoke, and the model
-/// inside the device reads what was said around each and names what came of it (`PictureStoryAsk`). The
-/// names are the model's; every picture, count, order and time is the turn's own, and with no model
-/// the same page stands on the agent's own words.
+/// headings over single squares. The code cuts them into scenes where the agent spoke, and a model
+/// reads what was said around each and names what came of it (`PictureStoryAsk`). The names are the
+/// model's; every picture, count, order and time is the turn's own, and with no model the same page
+/// stands on the agent's own words.
 ///
-/// It is a beta (`BetaFeature.pictureStory`), and only where a device has a model of its own: a server's
-/// is never asked, since it would be at work for every page that opens.
+/// It is a beta (`BetaFeature.pictureStory`). Who names the scenes is `PictureDirector`'s to say.
 public struct PictureStory: Sendable, Equatable {
     public struct Scene: Sendable, Equatable, Codable {
         public let says: String
@@ -38,10 +37,16 @@ public struct PictureStory: Sendable, Equatable {
     /// Which model wrote the words and where, or is reading for them now; nil while they are the
     /// agent's own and nobody reads.
     public let byline: String?
-    /// Whether a model is reading some of the turn now.
-    public let isWriting: Bool
+    /// The pictures a model is reading now.
+    public var reading: ClosedRange<Int>?
+    public var isWriting: Bool { reading != nil }
 
-    public static let empty = PictureStory(title: nil, now: nil, scenes: [], byline: nil, isWriting: false)
+    public static let empty = PictureStory(title: nil, now: nil, scenes: [], byline: nil)
+
+    /// Whether a model is naming a scene now, so its words are about to change.
+    public func isAwaited(_ scene: Scene) -> Bool {
+        !scene.isModelWritten && reading?.overlaps(scene.pictures) == true
+    }
 
     static func byline(_ writer: String, _ place: String) -> String {
         NeuralGistWords.mark + " " + NeuralGistWords.byline(writer: writer, place: place)
@@ -63,8 +68,7 @@ public struct PictureStory: Sendable, Equatable {
     public static func outline(of feed: PictureFeed) -> PictureStory {
         let reel = PictureReel(feed)
         return PictureStory(
-            title: nil, now: nil, scenes: reel.chapters.flatMap { reel.outline($0) }, byline: nil,
-            isWriting: false)
+            title: nil, now: nil, scenes: reel.chapters.flatMap { reel.outline($0) }, byline: nil)
     }
 }
 
@@ -72,8 +76,6 @@ public struct PictureStory: Sendable, Equatable {
 public enum PictureStoryWords {
     /// The page's own name beside the plain squares it can be left for.
     public static var story: String { Localized.text("Story") }
-    /// What a client that has no story yet says in its place.
-    public static var comingToLinux: String { Localized.text("Story is coming to Linux") }
     public static var before: String { Localized.text("Before") }
     public static var after: String { Localized.text("After") }
     public static var fewer: String { Localized.text("Show less") }

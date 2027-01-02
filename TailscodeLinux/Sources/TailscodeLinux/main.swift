@@ -182,6 +182,7 @@ AppLog.write(
 /// Clean's model asks say their ending in the log beside the rest of the diagnostics: an ask that
 /// never landed leaves no trace of its own, and a bug report wants to say why a reply kept words.
 CleanDesk.shared.onOutcome = { AppLog.write(.session, $0) }
+PictureDirector.shared.onOutcome = { AppLog.write(.session, $0) }
 
 /// The window is built inside `activate`, never before it: GTK widgets cannot be constructed
 /// until the toolkit has initialised, and one made at top level segfaults inside `gtk_box_new`

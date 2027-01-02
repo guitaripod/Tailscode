@@ -61,6 +61,24 @@ enum PictureSmall {
 
     static func key(_ file: FileReference) -> String { "small:" + (file.url ?? file.path ?? "") }
 
+    /// The longest side of the copy a picture is drawn from where it leads a scene of the feed's story.
+    static let leadFit = 1_200
+    private static let leadMark = "lead:"
+
+    static func leadKey(_ file: FileReference) -> String { leadMark + (file.url ?? file.path ?? "") }
+
+    static func leadCopy(of file: FileReference) -> FileReference { ServerFile.preview(of: file, fit: leadFit) ?? file }
+
+    /// The longest side the picture filed under `key` is decoded to.
+    static func detail(of key: String) -> Int32 {
+        key.hasPrefix(leadMark) ? Int32(leadFit) : TranscriptContext.bubbleMaxDimension
+    }
+
+    /// Whether the server said it has neither the picture nor a copy of it.
+    static func isGone(_ file: FileReference) -> Bool {
+        PictureStore.shared.isGone(key(file)) || PictureStore.shared.isGone(leadKey(file))
+    }
+
     /// The reference the small copy is asked for by, which a server that cuts none answers whole.
     static func copy(of file: FileReference) -> FileReference { ServerFile.preview(of: file, fit: fit) ?? file }
 

@@ -237,7 +237,7 @@ final class MediaDeck: @unchecked Sendable {
         restoring.insert(key)
         Task.detached(priority: .utility) { [weak self] in
             let preview = (try? Data(contentsOf: URL(fileURLWithPath: path)))
-                .flatMap(PictureDecode.preview(of:))
+                .flatMap { PictureDecode.preview(of: $0) }
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 self.restoring.remove(key)

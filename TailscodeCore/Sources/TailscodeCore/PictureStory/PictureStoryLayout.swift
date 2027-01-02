@@ -50,6 +50,7 @@ public struct PictureStoryLayout: Sendable, Equatable {
     }
 
     public enum Kind: Sendable, Equatable {
+        /// Empty words are ones a model is writing now (`holdsRoom`).
         case text(Text, String)
         /// A picture of the turn, by its place in it: at its own shape, or a small square.
         case lead(Int)
@@ -100,23 +101,34 @@ public struct PictureStoryLayout: Sendable, Equatable {
     public let items: [Item]
     public let height: Double
     public let width: Double
+    /// The scenes that show a Before beside their After.
+    public let paired: Set<Int>
 
     /// - Parameters:
     ///   - shape: a picture's width over its height, once the client has seen it.
     ///   - isGone: a picture neither the server nor this device has any more. It is not drawn while its
     ///     scene has another; the feed's plain squares still say it was there.
     ///   - opened: the scenes the person opened, by their ids.
+    ///   - holdsRoom: keeps the room of what is on its way, so the scenes stand where they will once it is
+    ///     there: the title and the sentence under it while a model is writing them, and a Before that has not
+    ///     been seen yet, which is taken to have its After's shape until it has.
     ///   - measure: how tall some text is at a width, in the client's own type and at most the lines it
     ///     draws.
     public init(
         story: PictureStory, dates: [Date], width: Double, opened: Set<Int> = [], shape: (Int) -> Double?,
-        isGone: (Int) -> Bool = { _ in false }, measure: @escaping (Text, String, Double) -> Double
+        isGone: (Int) -> Bool = { _ in false }, holdsRoom: Bool = false,
+        measure: @escaping (Text, String, Double) -> Double
     ) {
         self.width = width
         let isWide = width >= Self.beside
         var pen = Pen(measure: measure)
         let headWidth = min(width, 620)
-        if let title = story.title { pen.write(.title, title, x: 0, width: headWidth, gap: 0) }
+        if let title = story.title {
+            pen.write(.title, title, x: 0, width: headWidth, gap: 0)
+        } else if holdsRoom, story.isWriting {
+            pen.hold(.title, width: (headWidth * 0.5).rounded(), gap: 0)
+            pen.hold(.now, width: (headWidth * 0.82).rounded(), gap: 4)
+        }
         if let now = story.now { pen.write(.now, now, x: 0, width: headWidth, gap: 4) }
         if let byline = story.byline { pen.write(.byline, byline, x: 0, width: headWidth, gap: 6) }
         let starts = Set(story.scenes.compactMap { dates.indices.contains($0.from) ? dates[$0.from] : nil })
@@ -135,11 +147,12 @@ public struct PictureStoryLayout: Sendable, Equatable {
             pen.y = isWide ? top : pen.y + 10
             Self.stand(
                 scene, in: &pen, x: left, width: width - left, most: isWide ? 340 : 270, small: isWide ? 76 : 60,
-                isOpened: opened.contains(scene.id), shape: shape, isGone: isGone)
+                isOpened: opened.contains(scene.id), holdsRoom: holdsRoom, shape: shape, isGone: isGone)
             pen.y = max(pen.y, wordsEnd)
         }
         items = pen.items
         height = pen.y
+        paired = Set(pen.items.compactMap { if case .before = $0.kind { $0.scene } else { nil } })
     }
 
     /// The items a stretch of the page shows.
@@ -161,6 +174,14 @@ public struct PictureStoryLayout: Sendable, Equatable {
             y += height
         }
 
+        /// The room of one line that is being written.
+        mutating func hold(_ text: Text, width: Double, gap: Double) {
+            let height = measure(text, " ", width).rounded(.up)
+            y += gap
+            put(.text(text, ""), x: 0, y: y, width: width, height: height)
+            y += height
+        }
+
         mutating func put(_ kind: Kind, x: Double, y: Double, width: Double, height: Double) {
             items.append(Item(scene: scene, kind: kind, x: x, y: y, width: width, height: height))
         }
@@ -169,7 +190,7 @@ public struct PictureStoryLayout: Sendable, Equatable {
     /// The pictures of a scene: the leads on one line at one height, and the rest where there is room.
     private static func stand(
         _ scene: PictureStory.Scene, in pen: inout Pen, x: Double, width: Double, most: Double, small: Double,
-        isOpened: Bool, shape: (Int) -> Double?, isGone: (Int) -> Bool
+        isOpened: Bool, holdsRoom: Bool, shape: (Int) -> Double?, isGone: (Int) -> Bool
     ) {
         let held = scene.pictures.filter { !isGone($0) }
         guard !held.isEmpty else {
@@ -179,11 +200,12 @@ public struct PictureStoryLayout: Sendable, Equatable {
         }
         let front = held.contains(scene.lead) ? scene.lead : held.first { $0 > scene.lead } ?? held[held.count - 1]
         let before = scene.before.flatMap {
-            front == scene.lead && held.contains($0) && isKin($0, front, shape) ? $0 : nil
+            front == scene.lead && held.contains($0) && isKin($0, front, shape, orUnknown: holdsRoom) ? $0 : nil
         }
         let leads = [before, front].compactMap { $0 }
+        let known = leads.lazy.compactMap(shape).first ?? PictureShape.placeholderAspect
         let aspects = leads.map {
-            min(max(shape($0) ?? PictureShape.placeholderAspect, Self.aspects.lowerBound), Self.aspects.upperBound)
+            min(max(shape($0) ?? known, Self.aspects.lowerBound), Self.aspects.upperBound)
         }
         let gaps = Double(leads.count - 1) * gap
         let tall = min(most, ((width - gaps) / aspects.reduce(0, +))).rounded(.down)
@@ -250,8 +272,9 @@ public struct PictureStoryLayout: Sendable, Equatable {
 
     /// Whether two pictures are of one thing as far as their shapes say. One whose shape is not known yet
     /// is not said to be: a pair is a claim, and it can wait for the pictures.
-    private static func isKin(_ one: Int, _ other: Int, _ shape: (Int) -> Double?) -> Bool {
-        guard let one = shape(one), let other = shape(other), one > 0, other > 0 else { return false }
+    private static func isKin(_ one: Int, _ other: Int, _ shape: (Int) -> Double?, orUnknown: Bool) -> Bool {
+        guard let one = shape(one), let other = shape(other) else { return orUnknown }
+        guard one > 0, other > 0 else { return false }
         return abs(one / other - 1) <= kin
     }
 }

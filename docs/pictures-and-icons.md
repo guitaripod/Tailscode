@@ -44,7 +44,7 @@ transcript is read for every word.
 ### 2b. The story (beta)
 
 Asked for on 2026-12-29: the feed was a grid of squares under whatever the agent had last said, and a real
-turn of 884 pictures was 448 headings over them. It opens now on a story, and only Apple's model names it.
+turn of 884 pictures was 448 headings over them. It opens now on a story, named by Apple's model on an iPhone, iPad and Mac and by Your model on Linux.
 
 **Who does what.** Three models were tried on real turns first.
 
@@ -52,13 +52,28 @@ turn of 884 pictures was 448 headings over them. It opens now on a story, and on
   asked for a sentence, so the code cuts the scenes where the agent spoke and it only names them: 1.1 to 3 s
   on an iPad mini. The sentence under a name is the agent's own. It can be shown pictures; being shown them
   made its answers no better and cost half as much again.
-- *A server's* finds scenes well (a 35B in about a second, a 4B in 4 to 8), and is **never asked**: the
-  person decided the same day that a page opened this often must not keep their GPU at work. That path was
-  built and taken out; it is in commit 1edee862c.
+- *A server's* finds scenes well (a 35B in about a second, a 4B in 4 to 8), and is never asked on an Apple
+  device: the person decided the same day that a page opened this often must not keep their GPU at work.
 - *With no model* the same page stands on the agent's own words, which is also what is there while one reads.
 
-**Linux** has no model of its own, so its feed opens on the squares and says the story is coming. Its page was
-built too (`PictureStoryPage`, same commit).
+**Linux** has no model of its own, so since 2027-01-02 **Your model** names the scenes there, at the person's
+word. It only names them, as Apple's does, whatever its size: the page is whole before it answers and nothing
+moves when it does. What keeps it from being at work all day (`PictureDirector`, `asksFiled`): a stretch is
+asked about only when the reader stops within a screen of it (`near`), so one flown past costs nothing, and
+once, its names kept on file; a model its server would have to load is left asleep; and In short's switch and
+rules hold. Asked for a list of names, a
+4B named the sixth thing that was said for the sixth scene; asked for each under its part's own key, with like
+pictures read as one line and no sentence said twice, its names fit and it reads two fifths less: 60
+pictures in six scenes take it 0.6 to 1.3 s.
+
+**While it reads** the head keeps the room of the title and the sentence, a Before keeps its place at its
+After's shape, and the words that are about to change breathe (still where the desk allows no motion). Words
+fade into the ones they replace, a picture fades in where its place already was, and what has to move glides
+there on the frame clock in 260 ms with what is being read held still. Only what is near the screen is built;
+pictures are asked for eight at a time from the middle of the screen out (a fast scroll over 420 left the ones
+it stopped at behind hundreds) and handed to the graphics card about one leading picture a frame; text is
+measured once a width, and the squares are not built until they are asked for. `picturesdemo=<folder>`,
+then `feed`, `feed=story|unfold|scroll:<n>`, and `feed=bench:<seconds>` for the frames.
 
 **What the model reads** is what the agent said, the pictures' file names, what each step was for and what the
 person asked: never a picture, a path or a tool's output, with secrets out. When it may is In short's rule
