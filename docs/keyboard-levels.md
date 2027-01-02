@@ -206,6 +206,12 @@ seen on film and set right in `KeyboardTopGuide` (the edge the box stands on), `
   came back, several times a second with the message box jumping along. Whether a row may stand is now asked of
   the window and never of a width the row itself changes (`KeyboardPlace.isOffered`), and a window that comes to
   fill the screen, or to share it, with the keyboard up is heard of by its resize (`KeyboardPlace.resizes`).
+- **A keyboard that never comes.** The system draws none for a window under a full-screen sheet of its own, and on
+  iPadOS 27.4 beta such a sheet can be there unseen: the choice of browser Europe is offered
+  (`browser-choice-alert` in SafariViewService) lay over Tailscode and the app beside it for two minutes, both
+  answering every touch. SpringBoard says so in its log (`Unable to use defaultPresenter … deactivation reasons:
+  fullscreenTransientOverlay`); the app only sees its window inactive. A box that is written in there asks for its
+  window, which has the system put the sheet away (`KeyboardClaim`).
 - **Another column taking the keys.** The chat list that slides in beside a chat as an iPad turns made itself
   first responder, and the keyboard was gone. A screen takes the keys only when nobody is writing.
 - **Going back with the keyboard up.** The keys slide off sideways with the page, and the system announces that

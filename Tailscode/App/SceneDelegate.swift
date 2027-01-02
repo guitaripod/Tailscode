@@ -35,6 +35,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             }
         #endif
         LockedBoot.whenOpen { PadDriver.shared.start() }
+        KeyboardClaim.watch()
         let coordinator = AppCoordinator(window: window)
         self.window = window
         self.coordinator = coordinator
