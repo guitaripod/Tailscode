@@ -91,7 +91,7 @@ extension DemoWorld {
             supportsAbort: true, supportsSessionUsage: true, supportsUsageAnalytics: true,
             supportsQuestions: false,
             supportsRenaming: true, supportsSubagents: true, supportsCommands: true,
-            supportsGoals: true, supportsCompaction: true, supportsSchedules: true,
+            supportsGoals: true, supportsCompaction: true, reportsInterruptions: true, supportsSchedules: true,
             supportsMachineAgents: true, supportsExperts: true, supportsTerminals: true, supportsPeers: true,
             supportsChatLinks: true,
             supportsGuests: true,
