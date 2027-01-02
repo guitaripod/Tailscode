@@ -59,3 +59,13 @@ final class SculptWatch {
 
     deinit { token.map { NotificationCenter.default.removeObserver($0) } }
 }
+
+extension CGColor {
+    /// The colour as a GPU takes it: red, green and blue of sRGB, and how much of it there is.
+    var dye: SIMD4<Float> {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB), let parts = converted(to: space, intent: .defaultIntent, options: nil)?.components, parts.count == 4 else {
+            return SIMD4(1, 1, 1, 1)
+        }
+        return SIMD4(Float(parts[0]), Float(parts[1]), Float(parts[2]), Float(parts[3]))
+    }
+}

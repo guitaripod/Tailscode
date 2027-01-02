@@ -54,7 +54,7 @@ extension FaceFrame {
         return zip(hero, other.hero).allSatisfy { $0.looksLike($1, within: units) }
             && zip(corner, other.corner).allSatisfy { $0.looksLike($1, within: units) }
             && zip(sparks, other.sparks).allSatisfy {
-                $0.ink == $1.ink && FaceFrame.near($0.alpha, $1.alpha) && $0.outline.isNear($1.outline, within: units)
+                $0.ink == $1.ink && FaceFrame.near($0.alpha, $1.alpha) && $0.isNear($1, within: units)
             }
     }
 
@@ -106,6 +106,11 @@ public struct FaceSpark: Sendable, Equatable {
     public var alpha: Double
     /// Where the middle of a round one is and how far it reaches, in place of its outline, for whoever draws it from that.
     var round: SIMD3<Double>?
+
+    fileprivate func isNear(_ other: FaceSpark, within units: Double) -> Bool {
+        guard let round, let theirs = other.round else { return round == nil && other.round == nil && outline.isNear(other.outline, within: units) }
+        return abs(round.x - theirs.x) < units && abs(round.y - theirs.y) < units && abs(round.z - theirs.z) < units
+    }
 }
 
 /// An aura at one instant, in the hero's 24-unit box: the glow it throws, its layers of flame

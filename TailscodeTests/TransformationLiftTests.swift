@@ -58,8 +58,9 @@ struct TransformationLiftTests {
         window.addSubview(chat)
         let face = Self.face(in: chat)
         face.show(Self.crest(.three), icon: nil, seed: "lift")
+        let (gold, next) = (Self.unseen(.three, in: chat), Self.unseen(.four, in: chat))
         try await Task.sleep(for: .seconds(1))
-        let gold = try #require(Self.glow(of: face))
+        let left = try #require(Self.glow(of: gold)), settled = try #require(Self.glow(of: next))
         TransformationLift.play(
             TransformationLift.Face(
                 view: face, before: Self.crest(.three), after: Self.crest(.four), icon: nil, seed: "lift"),
@@ -69,14 +70,24 @@ struct TransformationLiftTests {
         #expect(face.alpha == 0)
         let hidden = try #require(Self.glow(of: face))
         TransformationLift.land(face)
+        let landed = try #require(Self.glow(of: face))
         try await Task.sleep(for: .seconds(1))
-        let settled = try #require(Self.glow(of: face))
-        #expect(gold != settled, "the two levels are told apart by their light")
+        #expect(left != settled, "the two levels are told apart by their light")
         #expect(hidden == settled, "the face was hidden in the fire it left")
+        #expect(landed == settled, "the face came back in the fire it left")
+        #expect(face.isPrinted || Self.glow(of: face) == settled)
         window.isHidden = true
     }
 
-    /// The colour of the light `face` stands in, its strength aside.
+    /// A face of `tier` that nobody sees, which is painted and never printed, for the light of that tier.
+    private static func unseen(_ tier: PowerTier, in view: UIView) -> AgentFaceView {
+        let face = face(in: view)
+        face.isHidden = true
+        face.show(crest(tier), icon: nil, seed: "lift")
+        return face
+    }
+
+    /// The colour of the light a painted `face` stands in, its strength aside. A printed one has its light in its picture.
     private static func glow(of face: AgentFaceView) -> [Int]? {
         let lit = (face.layer.sublayers ?? []).flatMap { $0.sublayers ?? [] }.compactMap { $0 as? CAGradientLayer }
         guard let light = lit.first(where: { !$0.isHidden })?.colors?.first else { return nil }
