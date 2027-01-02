@@ -37,6 +37,8 @@ extension MatrixStylesheet {
         .row-title-unread { \(t(.rowTitleUnread)) color: \(text); }
         .row-title-read { \(t(.rowTitle)) color: alpha(\(text), \(ChatRowInk.recededTitle)); }
         .row-state { min-width: \(c(1.0)); }
+        .look-roomy .row-title, .look-roomy .row-title-read { \(TypeCSS.size(.rowTitle, times: ChatRowPreset.roomy.shape.type)) }
+        .look-roomy .row-title-unread { \(TypeCSS.size(.rowTitleUnread, times: ChatRowPreset.roomy.shape.type)) }
         .row-flag { \(t(.rowNote)) color: \(text); opacity: 0.45; }
         .row-news { \(t(.panelDetail)) color: \(textDim); }
         .row-news.news-ask { color: \(text); }

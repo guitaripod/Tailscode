@@ -2,18 +2,16 @@ import CodingAgentKit
 import TailscodeCore
 import UIKit
 
-/// The Chat list page on Appearance: how much a row says, with the real row drawn above the
-/// choice, how RECENT is filed, the saved views and the two behaviours. The funnel reaches the
+/// The Chat list page on Appearance: the looks side by side, each drawn by the real row, how RECENT is filed, the saved views and the two behaviours. The funnel reaches the
 /// preset in one press, so this page is where a person looks once, not the daily path.
 @MainActor
 final class ChatListSettingsViewController: UIViewController, UICollectionViewDelegate {
     private enum Section: Hashable {
-        case preview, rows, recent, views, advanced, reset
+        case rows, recent, views, advanced, reset
     }
 
     private enum Item: Hashable {
-        case preview(String)
-        case preset(ChatRowPreset)
+        case looks
         case order(ChatRecentOrder)
         case landmarks
         case views
@@ -23,10 +21,6 @@ final class ChatListSettingsViewController: UIViewController, UICollectionViewDe
 
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
-
-    /// The two rows the preview draws: a turn waiting on the person and an answer nobody has read,
-    /// from the demo world, named in full so every fact a preset can give up is there to see go.
-    private static let previewIDs = ["fx-asking", "fx-said"]
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -51,18 +45,8 @@ final class ChatListSettingsViewController: UIViewController, UICollectionViewDe
     }
 
     private func configureDataSource() {
-        let preview = UICollectionView.CellRegistration<ChatRowCell, String> { cell, _, id in
-            let now = Date()
-            guard let row = ChatListFixture.models(now: now).first(where: { $0.entry.session.id == id }) else {
-                return
-            }
-            cell.paintsGroupedSurface = true
-            cell.wantsAttention = row.state.needsYou
-            cell.contentConfiguration = ChatRowConfiguration(
-                facts: ChatRowFacts(
-                    row: row, vocabulary: .full, ask: ChatListFixture.asks[id],
-                    missed: ChatListFixture.missed[id], section: .recent))
-            cell.isUserInteractionEnabled = false
+        let looks = UICollectionView.CellRegistration<ChatLooksCell, Item> { cell, _, _ in
+            cell.show(ChatListSettingsStore.current.preset)
         }
         let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [weak self] cell, _, item in
             self?.dress(cell, item)
@@ -82,9 +66,7 @@ final class ChatListSettingsViewController: UIViewController, UICollectionViewDe
             view.contentConfiguration = content
         }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { view, path, item in
-            if case .preview(let id) = item {
-                return view.dequeueConfiguredReusableCell(using: preview, for: path, item: id)
-            }
+            if item == .looks { return view.dequeueConfiguredReusableCell(using: looks, for: path, item: item) }
             return view.dequeueConfiguredReusableCell(using: cell, for: path, item: item)
         }
         dataSource.supplementaryViewProvider = { view, kind, path in
@@ -96,7 +78,6 @@ final class ChatListSettingsViewController: UIViewController, UICollectionViewDe
 
     private static func heading(_ section: Section) -> String? {
         switch section {
-        case .preview: return ChatListSettingsWords.previewTitle
         case .rows: return ChatListSettingsWords.rowsTitle
         case .recent: return ChatListSettingsWords.recentTitle
         case .views: return nil
@@ -107,24 +88,38 @@ final class ChatListSettingsViewController: UIViewController, UICollectionViewDe
 
     private static func footnote(_ section: Section) -> String? {
         switch section {
-        case .rows: return ChatListSettingsWords.rowsFooter
+        case .rows:
+            return "\(ChatListSettingsStore.current.preset.explanation)\n\n\(ChatListSettingsWords.rowsFooter)"
         case .recent: return ChatListSettingsWords.landmarksExplanation
         case .advanced: return ChatListSettingsWords.keepFilterExplanation
-        case .preview, .views, .reset: return nil
+        case .views, .reset: return nil
         }
     }
 
     private func reload() {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
-        snapshot.appendSections([.preview, .rows, .recent, .views, .advanced, .reset])
-        snapshot.appendItems(Self.previewIDs.map(Item.preview), toSection: .preview)
-        snapshot.appendItems(ChatRowPreset.allCases.map(Item.preset), toSection: .rows)
+        snapshot.appendSections([.rows, .recent, .views, .advanced, .reset])
+        snapshot.appendItems([.looks], toSection: .rows)
         snapshot.appendItems(ChatRecentOrder.allCases.map(Item.order) + [.landmarks], toSection: .recent)
         snapshot.appendItems([.views], toSection: .views)
         snapshot.appendItems([.keepFilter], toSection: .advanced)
         snapshot.appendItems([.reset], toSection: .reset)
         snapshot.reconfigureItems(snapshot.itemIdentifiers)
         dataSource.apply(snapshot, animatingDifferences: false)
+        restateFootnote()
+    }
+
+    /// The words under the looks are about the one that is on, and a snapshot with the same sections
+    /// draws no footer again.
+    private func restateFootnote() {
+        guard let section = dataSource.snapshot().indexOfSection(.rows),
+            let view = collectionView.supplementaryView(
+                forElementKind: UICollectionView.elementKindSectionFooter, at: IndexPath(item: 0, section: section))
+                as? UICollectionViewListCell
+        else { return }
+        var content = UIListContentConfiguration.footer()
+        content.text = Self.footnote(.rows)
+        view.contentConfiguration = content
     }
 
     private func dress(_ cell: UICollectionViewListCell, _ item: Item) {
@@ -133,12 +128,8 @@ final class ChatListSettingsViewController: UIViewController, UICollectionViewDe
         content.secondaryTextProperties.color = Theme.Color.secondaryLabel
         cell.accessories = []
         switch item {
-        case .preview:
+        case .looks:
             return
-        case .preset(let preset):
-            content.text = preset.title
-            content.secondaryText = preset.explanation
-            if preset == settings.preset { cell.accessories = [.checkmark()] }
         case .order(let order):
             content = UIListContentConfiguration.cell()
             content.text = order.title
@@ -185,7 +176,7 @@ final class ChatListSettingsViewController: UIViewController, UICollectionViewDe
 
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .preview?, .landmarks?, .keepFilter?, nil: return false
+        case .looks?, .landmarks?, .keepFilter?, nil: return false
         default: return true
         }
     }
@@ -194,9 +185,6 @@ final class ChatListSettingsViewController: UIViewController, UICollectionViewDe
         collectionView.deselectItem(at: indexPath, animated: true)
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
         switch item {
-        case .preset(let preset):
-            Theme.Haptics.selection()
-            ChatListSettingsStore.update { $0.preset = preset }
         case .order(let order):
             Theme.Haptics.selection()
             ChatListSettingsStore.update { $0.recentOrder = order }
@@ -205,7 +193,7 @@ final class ChatListSettingsViewController: UIViewController, UICollectionViewDe
             navigationController?.pushViewController(ChatViewsViewController(), animated: true)
         case .reset:
             confirmReset(from: indexPath)
-        case .preview, .landmarks, .keepFilter:
+        case .looks, .landmarks, .keepFilter:
             break
         }
     }
@@ -227,5 +215,32 @@ final class ChatListSettingsViewController: UIViewController, UICollectionViewDe
             popover.sourceRect = cell.bounds
         }
         present(sheet, animated: true)
+    }
+}
+
+/// The looks as the first thing on the page, with no card round them: each is a card already.
+@MainActor
+private final class ChatLooksCell: UICollectionViewListCell {
+    private let picker = ChatLookPicker()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        picker.translatesAutoresizingMaskIntoConstraints = false
+        picker.onPick = { preset in ChatListSettingsStore.update { $0.preset = preset } }
+        contentView.addSubview(picker)
+        NSLayoutConstraint.activate([
+            picker.topAnchor.constraint(equalTo: contentView.topAnchor),
+            picker.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Theme.Spacing.m),
+            picker.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            picker.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+        ])
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    func show(_ preset: ChatRowPreset) { picker.show(preset) }
+
+    override func updateConfiguration(using state: UICellConfigurationState) {
+        backgroundConfiguration = .clear()
     }
 }

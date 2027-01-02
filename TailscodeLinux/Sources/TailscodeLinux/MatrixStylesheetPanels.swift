@@ -86,6 +86,17 @@ extension MatrixStylesheet {
         .filter-project { padding-left: 22px; }
         .filter-project .filter-choice-name { color: \(textDim); }
         .filter-project.on .filter-choice-name { color: \(accent); }
+        .chat-looks { background: none; }
+        .chat-looks > flowboxchild { padding: 0; background: none; outline: none; }
+        button.chat-look { padding: 3px; border-radius: 12px; }
+        .chat-look-screen {
+            background-color: \(canvas); border: 1px solid alpha(\(text), 0.16); border-radius: 9px;
+        }
+        .chat-look:hover .chat-look-screen { border-color: alpha(\(accent), 0.6); }
+        .chat-look.on .chat-look-screen { border-color: \(accent); box-shadow: 0 0 0 1px \(accent); }
+        .chat-look-screen .row-mark { opacity: 0; }
+        .chat-look-check { color: \(textDim); }
+        .chat-look.on .chat-look-check { color: \(accent); }
         .filter-setting { margin-top: 3px; }
         .filter-setting-label { min-width: 48px; color: \(textDim); \(t(.rowTitle)) }
         .filter-setting-control { min-width: 190px; }

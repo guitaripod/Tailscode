@@ -93,17 +93,72 @@ final class SidebarRowHeights {
 /// table asking how tall the row is read these, so a row is always as tall as it is laid out.
 @MainActor
 enum SidebarRowMetrics {
-    static let inset: CGFloat = 6
     static let gap: CGFloat = 2
     static let leading: CGFloat = 2
     static let trailing: CGFloat = 4
+    /// The room before the time where it stands at the end of a line of words.
+    static let ageGap: CGFloat = 6
+    /// The room between a title and its marks.
+    static let marksGap: CGFloat = 3
 
-    static func columnX() -> CGFloat {
-        leading + SidebarSessionCell.stateColumn() + 4
+    /// The room above and below a row's words in one look.
+    static func inset(_ preset: ChatRowPreset) -> CGFloat {
+        (6 * CGFloat(preset.shape.air)).rounded(.up)
     }
 
-    static func columnWidth(in width: CGFloat) -> CGFloat {
-        max(0, width - columnX() - trailing)
+    static func columnX(_ preset: ChatRowPreset) -> CGFloat {
+        leading + SidebarSessionCell.stateColumn(preset) + 4
+    }
+
+    static func columnWidth(in width: CGFloat, preset: ChatRowPreset) -> CGFloat {
+        max(0, width - columnX(preset) - trailing)
+    }
+
+    /// The face a title is set in, grown by the look that sets it larger.
+    static func titleFont(_ emphasis: ChatRowInk.Emphasis, preset: ChatRowPreset) -> NSFont {
+        let font = MacTheme.Ramp.font(ChatRowInk.titleRole(emphasis))
+        let scale = CGFloat(preset.shape.type)
+        guard scale != 1 else { return font }
+        return NSFont(descriptor: font.fontDescriptor, size: (font.pointSize * scale).rounded()) ?? font
+    }
+
+    /// How wide a title draws on one line, with the padding its cell sets it in by.
+    static func titleWidth(_ words: String, font: NSFont) -> CGFloat {
+        ceil((words as NSString).size(withAttributes: [.font: font]).width) + labelPadding()
+    }
+
+    private struct TitleKey: Hashable {
+        let words: String
+        let font: String
+        let size: CGFloat
+        let width: Int
+        let lines: Int
+    }
+
+    private static var titles: [TitleKey: CGFloat] = [:]
+    private static let titleRuler: NSTextField = {
+        let field = NSTextField(wrappingLabelWithString: "")
+        field.isSelectable = false
+        field.cell?.truncatesLastVisibleLine = true
+        return field
+    }()
+
+    /// The height of a title that may wrap at this width, one line or as many as its look lets it take.
+    static func titleHeight(_ words: String, font: NSFont, lines: Int, width: CGFloat) -> CGFloat {
+        let line = lineHeight(font)
+        guard lines > 1 else { return line }
+        let key = TitleKey(
+            words: words, font: font.fontName, size: font.pointSize, width: Int((width * 2).rounded()), lines: lines)
+        if let height = titles[key] { return height }
+        if titles.count > 1_024 { titles.removeAll(keepingCapacity: true) }
+        titleRuler.font = font
+        titleRuler.maximumNumberOfLines = lines
+        titleRuler.stringValue = words
+        let wrapped = titleRuler.cell?.cellSize(
+            forBounds: NSRect(x: 0, y: 0, width: max(1, width), height: 10_000)).height ?? line
+        let height = max(line, min(ceil(wrapped), line * CGFloat(lines)))
+        titles[key] = height
+        return height
     }
 
     private static var lines: [String: CGFloat] = [:]
@@ -165,6 +220,17 @@ enum SidebarRowMetrics {
         return size
     }
 
+    /// Where a title's first baseline sits under the top of its label.
+    static func baseline(title face: NSFont) -> CGFloat {
+        let key = "title-baseline|\(face.fontName)|\(face.pointSize)"
+        if let offset = lines[key] { return offset }
+        ruler.font = face
+        ruler.stringValue = "Ag"
+        let offset = ruler.firstBaselineOffsetFromTop
+        lines[key] = offset
+        return offset
+    }
+
     /// Where the age's baseline sits under the top of its label.
     static func baseline(age face: NSFont) -> CGFloat {
         let key = "age-baseline|\(face.pointSize)"
@@ -189,7 +255,7 @@ enum SidebarRowMetrics {
     }
 
     /// The news line's height at a column this wide: one line, or as many as a quoted answer
-    /// takes up to its two.
+    /// may take in this look.
     static func newsHeight(_ said: ChatRowNews, preset: ChatRowPreset, width: CGFloat) -> CGFloat {
         let count = ChatRowInk.newsLines(said.voice, preset: preset)
         let key = NewsKey(

@@ -201,7 +201,8 @@ enum SidebarRow {
 
     /// One conversation, in the grammar `docs/session-list.md` sets for all three desks: a state
     /// column whose mark always means something, the title on a line of its own, a line of news
-    /// only when there is news, and who, where and with what last.
+    /// only when there is news, and who, where and with what last, which is the detailed look: the
+    /// others keep fewer of those lines or give them more room (``ChatRowShape``).
     /// A right click hands back the row widget (as bits, for the sendable hop) and where inside it
     /// the click landed, so the caller can open a menu under the pointer. The row is also the
     /// handle a pointer picks the chat up by: it carries its own identity to whichever pane it is
@@ -232,11 +233,18 @@ enum SidebarRow {
             model, preset: preset, vocabulary: vocabulary, section: section, news: news,
             chip: ModelBadge.chip(for: model.entry))
 
-        let glyph = stateFace(model)
+        let shape = preset.shape
+        let glyph = stateFace(model, preset: preset)
         gtk_widget_set_valign(glyph, GTK_ALIGN_CENTER)
 
         let titleRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
-        let title = Gtk.label(model.title, css: titleClass(model.emphasis), selectable: false)
+        let wraps = shape.titleLines > 1
+        let title = Gtk.label(model.title, css: titleClass(model.emphasis), wrap: wraps, selectable: false)
+        if wraps {
+            gtk_label_set_lines(op(title), Int32(shape.titleLines))
+            gtk_label_set_natural_wrap_mode(op(title), GTK_NATURAL_WRAP_NONE)
+            gtk_label_set_ellipsize(op(title), PANGO_ELLIPSIZE_END)
+        }
         gtk_widget_set_name(title, Words.title)
         gtk_box_append(ptr(titleRow), title)
         let marks = plan.marks
@@ -254,18 +262,25 @@ enum SidebarRow {
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
         gtk_widget_set_name(column, Words.column)
         gtk_box_append(ptr(column), titleRow)
-        if let news { gtk_box_append(ptr(column), newsLine(news, preset: preset)) }
-        gtk_box_append(
-            ptr(column), detailRow(model, plan: plan, onAgents: onAgents))
+        if let news = plan.news { gtk_box_append(ptr(column), newsLine(news, preset: preset)) }
+        if shape.place == .besideTitle, let beside = plan.beside {
+            appendProject(beside, of: model, plan: plan, to: titleRow)
+        }
+        if shape.figureLeads { appendFigure(model, plan: plan, onAgents: onAgents, to: titleRow) }
+        if shape.drawsPlace(news: plan.news != nil) {
+            gtk_box_append(ptr(column), detailRow(model, plan: plan, onAgents: onAgents))
+        }
+        gtk_widget_set_valign(column, GTK_ALIGN_CENTER)
         gtk_widget_set_hexpand(column, 1)
 
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        Gtk.margins(row, top: 4, bottom: 4, leading: 4, trailing: 4)
+        let air = Int32((shape.air > 1 ? 4 + 10 * (shape.air - 1) : 4 * shape.air).rounded())
+        Gtk.margins(row, top: air, bottom: air, leading: 4, trailing: 4)
         gtk_box_append(ptr(row), glyph)
         gtk_box_append(ptr(row), column)
         gtk_button_set_child(ptr(button), row)
         gtk_widget_set_name(button, Words.button)
-        tailscode_set_accessible_label(button, spoken(model, plan: plan, news: news))
+        tailscode_set_accessible_label(button, spoken(model, plan: plan, news: plan.news))
 
         Gtk.connect(UnsafeMutableRawPointer(button), "clicked", onOpen)
         let buttonBits = UInt(bitPattern: button)
@@ -278,6 +293,7 @@ enum SidebarRow {
 
         let holder = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         Gtk.addClass(holder, "session-row-holder")
+        Gtk.addClass(holder, "look-\(preset.rawValue)")
         gtk_box_append(ptr(holder), makeMark(marked: marked, onMark: onMark))
         gtk_box_append(ptr(holder), button)
         return holder
@@ -317,9 +333,11 @@ enum SidebarRow {
     /// What the state column draws: the agent's face, with the state's own glyph on its corner,
     /// the unread dot there on a row at rest, and nothing on a row that has been read, whose face
     /// goes quiet. The face is one width whatever it says, so every title starts on one edge.
-    private static func stateFace(_ model: SessionRowModel) -> UnsafeMutablePointer<GtkWidget> {
+    private static func stateFace(
+        _ model: SessionRowModel, preset: ChatRowPreset
+    ) -> UnsafeMutablePointer<GtkWidget> {
         let crest = AgentCrest.read(model.entry)
-        let face = AgentsFace.held(size: .list)
+        let face = AgentsFace.held(size: preset.shape.face == 1 ? .list : .listed(preset.shape.face))
         face.show(crest, column: model.columnMark, seed: model.entry.session.id)
         switch model.columnMark {
         case .activity(let activity): Tip.set(face.widget, "\(crest.spoken) · \(activity.spoken)")
@@ -410,10 +428,11 @@ enum SidebarRow {
             server: full.server, agent: full.agent, chip: full.chip, chipSpoken: full.chipSpoken,
             moved: full.moved == nil ? nil : "", figure: "", projectMark: full.projectMark)
         let count = model.entry.session.activeAgents ?? 0
+        let said = preset.keeps(news)
         return Face(
             state: model.state, column: model.columnMark, crest: AgentCrest.read(model.entry), title: model.title, emphasis: model.emphasis,
-            expert: model.entry.session.expertID, news: news?.voice,
-            newsObject: !(news?.object ?? "").isEmpty, plan: plan,
+            expert: model.entry.session.expertID, news: said?.voice,
+            newsObject: !(said?.object ?? "").isEmpty, plan: plan,
             agents: count > 0 && (model.state == .live || model.state == .awaitingApproval)
                 ? AgentsReading.agentsWords(count) : nil,
             focused: focused, marked: marked)
@@ -457,6 +476,7 @@ enum SidebarRow {
         guard let button = Gtk.descendant(of: holder, named: Words.button),
             let figure = Gtk.descendant(of: holder, named: Words.figure)
         else { return false }
+        let news = plan.preset.keeps(news)
         let label = Gtk.descendant(of: holder, named: Words.news)
         guard (label != nil) == (news != nil) else { return false }
         if let news, let label {
@@ -469,10 +489,11 @@ enum SidebarRow {
             }
             Tip.set(label, words.joined(separator: " "))
         }
-        gtk_label_set_text(op(figure), model.figure)
+        let leads = plan.preset.shape.figureLeads
+        gtk_label_set_text(op(figure), leads ? model.moved ?? model.figure : model.figure)
         Tip.set(figure, model.time.spoken)
         let moved = Gtk.descendant(of: holder, named: Words.moved)
-        guard (moved != nil) == (model.moved != nil) else { return false }
+        guard (moved != nil) == (!leads && model.moved != nil) else { return false }
         if let moved, let words = model.moved { gtk_label_set_text(op(moved), movedWords(words, after: plan)) }
         tailscode_set_accessible_label(button, spoken(model, plan: plan, news: news))
         return true
@@ -758,18 +779,7 @@ enum SidebarRow {
     ) -> UnsafeMutablePointer<GtkWidget> {
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         let meta = plan.metaLadder[0]
-        if let project = meta.project {
-            if let mark = plan.projectMark.flatMap(ProjectMarkWidget.make) {
-                gtk_widget_set_name(mark, Words.projectMark)
-                if model.emphasis == .receded { Gtk.addClass(mark, "row-project-icon-read") }
-                gtk_box_append(ptr(line), mark)
-            }
-            let label = Gtk.label(project, css: "row-project", selectable: false)
-            gtk_widget_set_name(label, Words.project)
-            if model.emphasis == .receded { Gtk.addClass(label, "row-facts-read") }
-            if let origin = model.entry.session.projectOrigin { Tip.set(label, origin) }
-            gtk_box_append(ptr(line), label)
-        }
+        appendProject(meta, of: model, plan: plan, to: line)
         if let origin = meta.origin {
             let text = meta.project == nil ? origin : "· \(origin)"
             let label = Gtk.label(text, css: "row-detail", selectable: false)
@@ -787,6 +797,34 @@ enum SidebarRow {
             if model.emphasis == .receded { Gtk.addClass(label, "row-model-read") }
             gtk_box_append(ptr(line), label)
         }
+        if !plan.preset.shape.figureLeads { appendFigure(model, plan: plan, onAgents: onAgents, to: line) }
+        return line
+    }
+
+    /// The project's mark and name, on whichever line the look has them.
+    private static func appendProject(
+        _ meta: SessionRowPlan.Meta, of model: SessionRowModel, plan: SessionRowPlan,
+        to line: UnsafeMutablePointer<GtkWidget>
+    ) {
+        guard let project = meta.project else { return }
+        if let mark = plan.projectMark.flatMap(ProjectMarkWidget.make) {
+            gtk_widget_set_name(mark, Words.projectMark)
+            if model.emphasis == .receded { Gtk.addClass(mark, "row-project-icon-read") }
+            gtk_box_append(ptr(line), mark)
+        }
+        let label = Gtk.label(project, css: "row-project", selectable: false)
+        gtk_widget_set_name(label, Words.project)
+        if model.emphasis == .receded { Gtk.addClass(label, "row-facts-read") }
+        if let origin = model.entry.session.projectOrigin { Tip.set(label, origin) }
+        gtk_box_append(ptr(line), label)
+    }
+
+    /// The end of whichever line the look keeps the time on: how many agents are at work, and the
+    /// time in a column of its own.
+    private static func appendFigure(
+        _ model: SessionRowModel, plan: SessionRowPlan, onAgents: (@Sendable () -> Void)?,
+        to line: UnsafeMutablePointer<GtkWidget>
+    ) {
         if let agents = onAgents.flatMap({ agentsChip(model, onOpen: $0) }) {
             gtk_widget_set_name(agents, Words.agents)
             gtk_box_append(ptr(line), agents)
@@ -802,7 +840,6 @@ enum SidebarRow {
         gtk_label_set_xalign(op(age), 1)
         gtk_widget_set_size_request(age, 30, -1)
         gtk_box_append(ptr(line), age)
-        return line
     }
 
     /// The mark itself: quiet until the pointer is over the row or the chat is actually marked,

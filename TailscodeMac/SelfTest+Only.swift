@@ -50,6 +50,7 @@ extension SelfTest {
                 report("chat list: \(try checkSidebarRows()) claims hold")
                 report("chat list answers: \(try await checkSidebarAnswers()) claims hold")
                 report("chat list heights: \(try await checkSidebarHeights()) claims hold")
+                report("chat list looks: \(try checkChatLooks()) claims hold")
             case "phonecard":
                 report("phone card: \(try checkPhoneCard()) claims hold")
             case "peers":

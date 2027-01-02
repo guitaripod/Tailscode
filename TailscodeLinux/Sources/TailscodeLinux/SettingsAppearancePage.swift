@@ -96,23 +96,26 @@ enum SettingsAppearancePage {
             to: group)
     }
 
+    /// The looks as the group's first row. A child of the group that is not a row lands under every
+    /// row it has, and the looks lead.
+    private static func chatLooksRow(near window: UnsafeMutablePointer<GtkWidget>?) -> UnsafeMutablePointer<GtkWidget> {
+        let row = adw_preferences_row_new()!
+        adw_preferences_row_set_title(ptr(row), ChatListSettingsWords.rowsTitle)
+        gtk_list_box_row_set_activatable(ptr(row), 0)
+        gtk_widget_set_focusable(row, 0)
+        let looks = ChatLookPicker(tileWidth: 132, near: window)
+        Gtk.margins(looks.widget, 12)
+        gtk_list_box_row_set_child(ptr(row), looks.widget)
+        return row
+    }
+
     /// How much a chat row says, how Recent is filed, the views and the two behaviours. The list
     /// beside this window is drawn again on every change, so it is the preview.
     private static func chatListGroup(on page: UnsafeMutablePointer<GtkWidget>, context: SettingsContext) {
         let settings = ChatListSettingsStore.current
         let group = SettingsRows.group(
             ChatListSettingsWords.groupTitle, on: page, description: ChatListSettingsWords.rowsFooter)
-        let presets = ChatRowPreset.allCases
-        SettingsRows.add(
-            SettingsRows.segmentedRow(
-                title: ChatListSettingsWords.rowsTitle,
-                subtitle: presets.map { "\($0.title): \($0.explanation)" }.joined(separator: "\n"),
-                options: presets.map(\.title),
-                selected: presets.firstIndex(of: settings.preset) ?? 0
-            ) { index in
-                ChatListSettingsStore.update { $0.preset = presets[index] }
-            },
-            to: group)
+        SettingsRows.add(chatLooksRow(near: context.window.widget), to: group)
         let orders = ChatRecentOrder.allCases
         SettingsRows.add(
             SettingsRows.segmentedRow(

@@ -80,6 +80,7 @@ extension SessionListViewController {
         drawnChrome = nil
         updateComposeButton()
         applySnapshot()
+        collectionView.collectionViewLayout.invalidateLayout()
     }
 
     @objc private func readingsDidChange() {

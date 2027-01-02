@@ -12,6 +12,12 @@ enum TypeCSS {
         declarations(role, scale: Preferences.scale(area(Typography.spec(role).axis)))
     }
 
+    /// A role's size alone, grown by a look that sets it larger.
+    static func size(_ role: TypeRole, times growth: Double) -> String {
+        let spec = Typography.spec(role)
+        return "font-size: \(number(spec.size(base: 1, scale: Preferences.scale(area(spec.axis))) * growth))rem;"
+    }
+
     /// The type of Ironwit's panels: the ramp at its normal size whatever the window is set at. A
     /// panel is laid out in points of its own and magnified whole, the window's zoom included, and
     /// the zoom reaches a `rem` through the font resolution, so it is divided out here.

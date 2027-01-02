@@ -56,6 +56,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     let cacheButton = NSButton(title: "", target: nil, action: nil)
     weak var typeSection: TypeSettingsView?
     weak var chatListSection: NSStackView?
+    lazy var chatLooks = ChatLookPicker()
     private var shell: SettingsShell?
     /// The row or section a picture is of, by the words on it, so a page taller than the screen can
     /// be photographed anywhere: `--open "preferences:conversation:Transcript"`.

@@ -216,6 +216,12 @@ final class ChatRowContentView: UIView, UIContentView {
     ]
     private let masterMark = MasterMarkView(side: ChatRowContentView.masterSide)
     private let figureLabel = UILabel()
+    /// The project after the title, on a look whose rows have no line of their own for it.
+    private let besideLabel = UILabel()
+    private let besideRoom = UIView()
+    /// The time at the end of the title's line, on a look that keeps it there.
+    private let leadFigureLabel = UILabel()
+    private let metaRow = UIStackView()
     private let titleRow = UIStackView()
     private let text = UIStackView()
     private var leastHeight: NSLayoutConstraint?
@@ -242,24 +248,34 @@ final class ChatRowContentView: UIView, UIContentView {
 
     /// The face's side at the default type size, its character about as tall as the row's lines.
     private static let faceSide: CGFloat = 44
+    /// The least a row stands, which is what a finger lands on: the whole of a row of one line, and a
+    /// step more under two, so the two never read as one look.
+    private static func leastTouch(_ preset: ChatRowPreset) -> CGFloat { preset == .line ? 38 : 56 }
 
-    /// The face grows with the type, from 44 to 60 points, so the agent and its state still read
-    /// beside a title set at an accessibility size.
-    static func faceSize(for traits: UITraitCollection) -> AgentFaceView.Size {
-        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: faceSide, compatibleWith: traits)
-        return .list(max(faceSide, min(60, scaled.rounded())))
+    /// The face grows with the type, from the look's own side to a third more, so the agent and its
+    /// state still read beside a title set at an accessibility size.
+    static func faceSize(
+        for traits: UITraitCollection, preset: ChatRowPreset = ChatListSettingsStore.current.preset
+    ) -> AgentFaceView.Size {
+        let side = (faceSide * preset.shape.face).rounded()
+        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: side, compatibleWith: traits)
+        return .list(max(side, min((side * 1.36).rounded(), scaled.rounded())))
     }
 
     /// The width the face takes at the row's leading edge, its notch included.
-    static func faceWidth(for traits: UITraitCollection) -> CGFloat {
-        faceSize(for: traits).whole
+    static func faceWidth(
+        for traits: UITraitCollection, preset: ChatRowPreset = ChatListSettingsStore.current.preset
+    ) -> CGFloat {
+        faceSize(for: traits, preset: preset).whole
     }
 
     /// Where a row's words begin, which is where a list's dividers and headings line up: the face
     /// close to the card's edge and closer to the words, since the square already holds a margin
     /// round the character.
-    static func textInset(for traits: UITraitCollection) -> CGFloat {
-        faceLead + faceWidth(for: traits) + Theme.Spacing.xs
+    static func textInset(
+        for traits: UITraitCollection, preset: ChatRowPreset = ChatListSettingsStore.current.preset
+    ) -> CGFloat {
+        faceLead + faceWidth(for: traits, preset: preset) + Theme.Spacing.xs
     }
 
     private static let faceLead = Theme.Spacing.s
@@ -267,9 +283,12 @@ final class ChatRowContentView: UIView, UIContentView {
     /// The least a row stands, the face's square with a little room above and below. A row with no
     /// news is shorter in words than its face, so its two lines keep together at the middle of
     /// this height and are never stretched apart to fill it.
-    private static func leastRowHeight(for traits: UITraitCollection) -> CGFloat {
-        faceWidth(for: traits) + 2 * Theme.Spacing.s
+    private static func leastRowHeight(for traits: UITraitCollection, preset: ChatRowPreset) -> CGFloat {
+        max(leastTouch(preset), faceWidth(for: traits, preset: preset) + 2 * (Theme.Spacing.s * preset.shape.air).rounded())
     }
+
+    /// The look the row is built in now, which a list that changed its look hands to a row it reuses.
+    private var builtPreset = ChatListSettingsStore.current.preset
 
     init(configuration: ChatRowConfiguration) {
         self.configuration = configuration
@@ -289,9 +308,8 @@ final class ChatRowContentView: UIView, UIContentView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
-        directionalLayoutMargins = NSDirectionalEdgeInsets(
-            top: Theme.Spacing.m, leading: Theme.Spacing.m, bottom: Theme.Spacing.m,
-            trailing: Theme.Spacing.m)
+        if let facts = (configuration as? ChatRowConfiguration)?.facts { builtPreset = facts.plan.preset }
+        takeAir()
         isAccessibilityElement = true
         accessibilityTraits = .button
 
@@ -299,7 +317,13 @@ final class ChatRowContentView: UIView, UIContentView {
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        titleRow.addArrangedSubview(titleLabel)
+        besideLabel.font = Theme.Ramp.font(.panelFootnote)
+        besideLabel.setContentHuggingPriority(.required, for: .horizontal)
+        besideLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        besideRoom.setContentHuggingPriority(UILayoutPriority(1), for: .horizontal)
+        for view in [titleLabel, besideLabel, besideRoom] { titleRow.addArrangedSubview(view) }
+        besideLabel.isHidden = true
+        besideRoom.isHidden = true
         for mark in Self.markOrder {
             guard let view = markViews[mark] else { continue }
             view.tintColor = Theme.Color.tertiaryLabel
@@ -316,6 +340,7 @@ final class ChatRowContentView: UIView, UIContentView {
         }
         masterMark.isHidden = true
         titleRow.addArrangedSubview(masterMark)
+        titleRow.addArrangedSubview(leadFigureLabel)
         titleRow.axis = .horizontal
         titleRow.alignment = .center
         titleRow.spacing = Theme.Spacing.xs + 2
@@ -326,12 +351,15 @@ final class ChatRowContentView: UIView, UIContentView {
         metaLabel.lineBreakMode = .byTruncatingTail
         metaLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        figureLabel.font = Self.figureFont
-        figureLabel.textColor = Theme.Color.secondaryLabel
-        figureLabel.setContentHuggingPriority(.required, for: .horizontal)
-        figureLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        for label in [figureLabel, leadFigureLabel] {
+            label.font = Self.figureFont
+            label.textColor = Theme.Color.secondaryLabel
+            label.setContentHuggingPriority(.required, for: .horizontal)
+            label.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        leadFigureLabel.isHidden = true
 
-        let metaRow = UIStackView(arrangedSubviews: [metaLabel, figureLabel])
+        [metaLabel, figureLabel].forEach(metaRow.addArrangedSubview)
         metaRow.axis = .horizontal
         metaRow.alignment = .firstBaseline
         metaRow.spacing = Self.figureGap
@@ -342,8 +370,9 @@ final class ChatRowContentView: UIView, UIContentView {
         text.translatesAutoresizingMaskIntoConstraints = false
 
         addSubview(text)
-        let inset = Self.textInset(for: traitCollection)
-        let least = heightAnchor.constraint(greaterThanOrEqualToConstant: Self.leastRowHeight(for: traitCollection))
+        let inset = Self.textInset(for: traitCollection, preset: builtPreset)
+        let least = heightAnchor.constraint(
+            greaterThanOrEqualToConstant: Self.leastRowHeight(for: traitCollection, preset: builtPreset))
         leastHeight = least
         let lead = text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset)
         textLead = lead
@@ -354,7 +383,14 @@ final class ChatRowContentView: UIView, UIContentView {
             text.centerYAnchor.constraint(equalTo: centerYAnchor),
             text.topAnchor.constraint(greaterThanOrEqualTo: layoutMarginsGuide.topAnchor),
         ])
-        placeFace(AgentFaceView(size: Self.faceSize(for: traitCollection)))
+        placeFace(AgentFaceView(size: Self.faceSize(for: traitCollection, preset: builtPreset)))
+    }
+
+    /// The room round the words that the look asks for.
+    private func takeAir() {
+        let air = (Theme.Spacing.m * builtPreset.shape.air).rounded()
+        directionalLayoutMargins = NSDirectionalEdgeInsets(
+            top: air, leading: Theme.Spacing.m, bottom: air, trailing: Theme.Spacing.m)
     }
 
     private var textLead: NSLayoutConstraint?
@@ -380,12 +416,13 @@ final class ChatRowContentView: UIView, UIContentView {
         NSLayoutConstraint.activate(facePlace)
     }
 
-    /// The type size moved: the face is made again at the side the new size asks for, and wears
-    /// what the row last said.
+    /// The type size or the look moved: the face is made again at the side it asks for now, and
+    /// wears what the row last said.
     private func sizeFace() {
-        placeFace(AgentFaceView(size: Self.faceSize(for: traitCollection)))
-        leastHeight?.constant = Self.leastRowHeight(for: traitCollection)
-        textLead?.constant = Self.textInset(for: traitCollection)
+        placeFace(AgentFaceView(size: Self.faceSize(for: traitCollection, preset: builtPreset)))
+        leastHeight?.constant = Self.leastRowHeight(for: traitCollection, preset: builtPreset)
+        textLead?.constant = Self.textInset(for: traitCollection, preset: builtPreset)
+        takeAir()
     }
 
     /// The marks in the type size the row is read at, a step under the title.
@@ -422,7 +459,7 @@ final class ChatRowContentView: UIView, UIContentView {
         let fitted = text.systemLayoutSizeFitting(
             CGSize(width: textWidth(in: targetSize.width), height: UIView.layoutFittingCompressedSize.height),
             withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
-        let height = max(fitted.height + margins.top + margins.bottom, Self.leastRowHeight(for: traitCollection))
+        let height = max(fitted.height + margins.top + margins.bottom, Self.leastRowHeight(for: traitCollection, preset: builtPreset))
         if let measured {
             if Self.heights.count >= Self.mostHeights { Self.heights.removeAll(keepingCapacity: true) }
             Self.heights[measured] = height
@@ -448,7 +485,8 @@ final class ChatRowContentView: UIView, UIContentView {
 
     private func textWidth(in width: CGFloat) -> CGFloat {
         let margins = directionalLayoutMargins
-        return max(0, width - margins.leading - margins.trailing - Self.faceWidth(for: traitCollection) - Theme.Spacing.m)
+        return max(0, width - margins.leading - margins.trailing - Self.faceWidth(for: traitCollection, preset: builtPreset)
+            - Theme.Spacing.m)
     }
 
     private func apply() {
@@ -459,8 +497,13 @@ final class ChatRowContentView: UIView, UIContentView {
             let began = BoardBench.cpuTime()
             defer { BoardBench.note(rowApply: BoardBench.cpuTime() - began) }
         #endif
-        let before = applied
+        var before = applied
         applied = facts
+        if facts.plan.preset != builtPreset {
+            builtPreset = facts.plan.preset
+            sizeFace()
+            before = nil
+        }
         let large = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
 
         if before?.mark != facts.mark || before?.icon != facts.icon || before?.crest != facts.crest || before == nil {
@@ -468,10 +511,10 @@ final class ChatRowContentView: UIView, UIContentView {
         }
 
         if before?.title != facts.title || before?.emphasis != facts.emphasis || before == nil {
-            titleLabel.font = Theme.Ramp.font(ChatRowInk.titleRole(facts.emphasis))
+            titleLabel.font = Self.titleFont(facts.emphasis, preset: builtPreset)
             titleLabel.textColor = Theme.Color.label.withAlphaComponent(
                 ChatRowInk.titleOpacity(facts.emphasis))
-            titleLabel.numberOfLines = large ? 0 : 1
+            titleLabel.numberOfLines = large ? 0 : builtPreset.shape.titleLines
             titleLabel.text = facts.title
         }
 
@@ -483,7 +526,7 @@ final class ChatRowContentView: UIView, UIContentView {
                 let preset = facts.plan.preset
                 newsLabel.numberOfLines = ChatRowInk.newsLines(news.voice, preset: preset, largeType: large)
                 newsLabel.attributedText = Self.newsText(news, live: facts.icon.tone.color)
-            } else if let line = facts.peerLine {
+            } else if let line = facts.peerLine, builtPreset != .line {
                 newsLabel.isHidden = false
                 newsLabel.numberOfLines = 1
                 newsLabel.attributedText = NSAttributedString(
@@ -501,8 +544,10 @@ final class ChatRowContentView: UIView, UIContentView {
             drawMarks()
         }
         metaLabel.numberOfLines = large ? 0 : 1
-        figureLabel.text = facts.figure
-        figureLabel.alpha = ChatRowInk.factsOpacity(facts.emphasis)
+        for label in [figureLabel, leadFigureLabel] {
+            label.text = facts.figure
+            label.alpha = ChatRowInk.factsOpacity(facts.emphasis)
+        }
         fittedFor = nil
         if let before, before.plan.project == nil, facts.plan.project != nil, before.title == facts.title {
             nameProject()
@@ -553,7 +598,7 @@ final class ChatRowContentView: UIView, UIContentView {
                     + (line.master && hasMaster ? gap + Double(Self.masterSide) : 0)
             },
             meta: { meta in Double(ceil(spell(meta).size().width)) },
-            figure: Double(ceil(figureLabel.intrinsicContentSize.width + Self.figureGap)),
+            figure: Double(ceil((facts.plan.preset.shape.figureLeads ? leadFigureLabel : figureLabel).intrinsicContentSize.width + Self.figureGap)),
             projectFloor: Double(ceil(("Abc\u{2026}" as NSString).size(withAttributes: [.font: metaFont]).width)))
         let fitted = facts.plan.fitted(contentWidth: room, largeType: large, measure: measure)
         let previous = fittedFor?.fitted
@@ -563,8 +608,21 @@ final class ChatRowContentView: UIView, UIContentView {
             view.isHidden = !fitted.title.marks.contains(mark)
         }
         masterMark.isHidden = !(fitted.title.master && hasMaster)
+        let leads = facts.plan.preset.shape.figureLeads
+        besideLabel.attributedText = fitted.projectBeside ? spell(fitted.meta) : nil
+        besideLabel.isHidden = !fitted.projectBeside
+        besideRoom.isHidden = !fitted.projectBeside
         metaLabel.attributedText = spell(fitted.meta)
-        figureLabel.isHidden = fitted.figureInline
+        metaRow.isHidden = !fitted.drawsMeta || (newsLabel.isHidden == false && facts.peerLine != nil && leads && !large)
+        figureLabel.isHidden = fitted.figureInline || leads
+        leadFigureLabel.isHidden = fitted.figureInline || !leads
+    }
+
+    /// The title's face at the size the look sets it in.
+    private static func titleFont(_ emphasis: ChatRowInk.Emphasis, preset: ChatRowPreset) -> UIFont {
+        let font = Theme.Ramp.font(ChatRowInk.titleRole(emphasis))
+        let scale = preset.shape.type
+        return scale == 1 ? font : font.withSize((font.pointSize * scale).rounded())
     }
 
     override var accessibilityLabel: String? {
@@ -681,7 +739,7 @@ final class ChatRowCell: UICollectionViewListCell {
         backgroundConfiguration = background
     }
 
-    private static let attentionSurface = UIColor { traits in
+    static let attentionSurface = UIColor { traits in
         let base = Theme.Color.groupedSurface.resolvedColor(with: traits)
         let wash = Theme.Color.warning.resolvedColor(with: traits)
         return base.mixed(with: wash, fraction: 0.1)

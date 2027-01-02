@@ -19,6 +19,8 @@ final class AgentsFace: @unchecked Sendable {
         /// A chat row's face in the sidebar's state column, larger than the room the row keeps for
         /// it: its square's empty margin lies over the row's own gaps.
         case list
+        /// The same in a look of the list that draws its faces larger or smaller, as a share of it.
+        case listed(Double)
         /// The open chat's face leading the header bar's title.
         case header
         /// Ironwit keeping watch over an empty board.
@@ -34,6 +36,7 @@ final class AgentsFace: @unchecked Sendable {
             case .card: return 40
             case .peek: return 56
             case .list: return 33
+            case .listed(let share): return (33 * share).rounded()
             case .header: return 26
             case .keeper: return 72
             case .stage(let side), .shown(let side): return side
@@ -46,7 +49,7 @@ final class AgentsFace: @unchecked Sendable {
             switch self {
             case .header: return .chat
             case .stage: return .send
-            case .row, .card, .peek, .list, .keeper, .shown: return .lists
+            case .row, .card, .peek, .list, .listed, .keeper, .shown: return .lists
             }
         }
 
@@ -57,8 +60,11 @@ final class AgentsFace: @unchecked Sendable {
 
         /// The side of the room a layout keeps for the face, centred under its square.
         var slot: Double {
-            if case .list = self { return 26 }
-            return whole
+            switch self {
+            case .list: return 26
+            case .listed(let share): return (26 * share).rounded()
+            default: return whole
+            }
         }
 
         /// How far past its slot the face's canvas draws on every side.

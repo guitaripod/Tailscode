@@ -299,6 +299,14 @@ enum SelfTest {
         }
 
         do {
+            let checks = try checkChatLooks()
+            report("chat list looks: \(checks) claims hold — four looks, each plainly taller than the last, and no word cut in any")
+        } catch {
+            report("chat list looks: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkPhoneCard()
             report("phone card: \(checks) claims hold — the iPhone app sold beside the chats, never in their way")
         } catch {

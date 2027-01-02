@@ -69,6 +69,8 @@ extension HomeViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(looksDidChange), name: MarkLookStore.didChange, object: nil)
         NotificationCenter.default.addObserver(
+            self, selector: #selector(chatListSettingsDidChange), name: ChatListSettingsStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(
             self, selector: #selector(sceneDidActivate(_:)),
             name: UIScene.didActivateNotification, object: nil)
         NotificationCenter.default.addObserver(
@@ -141,6 +143,13 @@ extension HomeViewController {
     @objc private func boardDidChange() {
         forgetStoreReadings()
         applySnapshot()
+    }
+
+    /// The chats took another look: their cards are drawn again in it, and the dividers between them
+    /// start where its words do.
+    @objc private func chatListSettingsDidChange() {
+        boardDidChange()
+        collectionView.collectionViewLayout.invalidateLayout()
     }
 
     /// Settings edited the servers. Rebuilding the backends here — rather than

@@ -33,7 +33,7 @@ struct SessionRowPlanTests {
             figure: Double(age.count + 2), projectFloor: 6)
     }
 
-    @Test("Standard says every fact; Compact keeps the news and the place and gives up the chrome")
+    @Test("Detailed says every fact; Two lines keeps the news and the place and gives up the chrome")
     func presets() {
         let standard = plan(.standard)
         #expect(standard.marks == [.pinned, .saved])
@@ -48,7 +48,7 @@ struct SessionRowPlanTests {
         #expect(compact.agent == nil)
         #expect(compact.project == "pulse")
         #expect(compact.server == "studio")
-        #expect(compact.news?.voice == .said, "the quote is the news Compact exists to keep")
+        #expect(compact.news?.voice == .said, "the quote is the news Two lines exists to keep")
         let lines = compact.fitted(contentWidth: 400, largeType: false, measure: measure(compact)).newsLines
         #expect(lines == 1)
         #expect(standard.fitted(contentWidth: 400, largeType: false, measure: measure(standard)).newsLines == 2)
@@ -57,6 +57,73 @@ struct SessionRowPlanTests {
         let quiet = ChatListVocabulary(namesServer: false, namesBackend: true)
         let compactBare = plan(.compact, row: bare, vocabulary: quiet)
         #expect(compactBare.server == "studio", "a compact row with no project and no agent still says where it is")
+    }
+
+    @Test("The four looks are four shapes, and each is taller than the one before it")
+    func shapes() {
+        let order: [ChatRowPreset] = [.line, .compact, .standard, .roomy]
+        #expect(ChatRowPreset.allCases == order)
+        #expect(ChatRowPreset(rawValue: "standard") == .standard && ChatRowPreset(rawValue: "compact") == .compact)
+        let faces = order.map(\.shape.face)
+        #expect(faces == faces.sorted() && Set(faces).count == 4)
+        func words(_ preset: ChatRowPreset, _ row: SessionRowModel) -> Int {
+            let plan = plan(preset, row: row)
+            let fitted = plan.fitted(contentWidth: 400, largeType: false, measure: measure(plan))
+            return preset.shape.titleLines + fitted.newsLines + (fitted.drawsMeta ? 1 : 0)
+        }
+        let answered = F.row(F.entry("a", said: "Done."), unread: true)
+        let read = F.row(F.entry("b"))
+        #expect(order.map { words($0, answered) } == [1, 2, 4, 8])
+        #expect(order.map { words($0, read) } == [1, 2, 2, 3])
+    }
+
+    @Test("One line keeps a question and a failure in words and nothing else")
+    func oneLineNews() {
+        func kept(_ voice: ChatRowNews.Voice) -> Bool {
+            ChatRowPreset.line.keeps(ChatRowNews(lead: "x", voice: voice)) != nil
+        }
+        #expect(kept(.asking) && kept(.failed))
+        #expect(!kept(.working) && !kept(.away) && !kept(.said))
+        for preset in ChatRowPreset.allCases where preset != .line {
+            #expect(preset.keeps(ChatRowNews(lead: "x", voice: .said)) != nil)
+        }
+    }
+
+    @Test("One line says the project after the title only while both fit whole")
+    func projectBeside() {
+        let plan = plan(.line, row: F.row(F.entry("a")))
+        let wide = plan.fitted(contentWidth: 60, largeType: false, measure: measure(plan))
+        #expect(wide.projectBeside && wide.meta.project == "pulse" && !wide.drawsMeta)
+        let tight = plan.fitted(contentWidth: 20, largeType: false, measure: measure(plan))
+        #expect(!tight.projectBeside && tight.meta.project == nil && !tight.drawsMeta)
+        let large = plan.fitted(contentWidth: 60, largeType: true, measure: measure(plan))
+        #expect(large.drawsMeta && large.figureInline && large.meta.project == "pulse")
+    }
+
+    @Test("A look with one time says when a chat at rest moved and how long one at work has been at it")
+    func oneTime() {
+        let plain = F.entry("a")
+        var session = plain.session
+        session.workedSeconds = 3600
+        let entry = SessionEntry(
+            profileID: plain.profileID, profileName: plain.profileName, host: plain.host,
+            backendType: plain.backendType, session: session)
+        for preset in [ChatRowPreset.line, .compact] {
+            let rest = plan(preset, row: F.row(entry))
+            #expect(rest.figure == F.row(entry).time.moved && rest.moved == nil)
+            let busy = F.row(entry, presence: .running("Editing"))
+            #expect(plan(preset, row: busy).figure == busy.time.figure)
+        }
+        #expect(plan(.standard, row: F.row(entry)).figure == F.row(entry).time.worked)
+    }
+
+    @Test("A preview counts whole rows, its chats coming round again")
+    func previewFits() {
+        #expect(ChatLookPreview.fits([10, 20], in: 65) == 4)
+        #expect(ChatLookPreview.fits([10], in: 9) == 0)
+        #expect(ChatLookPreview.fits([], in: 90) == 0 && ChatLookPreview.fits([0], in: 90) == 0)
+        #expect(ChatLookPreview.rows().count == 14, "every previewed chat is in the fixture")
+        #expect(ChatLookPreview.rows().first?.news?.voice == .asking)
     }
 
     @Test("The chip is unsaid where the listing's dominant model says it")
@@ -68,7 +135,7 @@ struct SessionRowPlanTests {
         #expect(plan(row: odd, vocabulary: vocabulary).chip == chip)
     }
 
-    @Test("A master's chat wears the mark under Standard only")
+    @Test("A master's chat wears the mark where the agent and the model are said")
     func masterMark() {
         let row = F.row(F.entry("m", expertID: "release-captain"))
         #expect(plan(.standard, row: row).master)

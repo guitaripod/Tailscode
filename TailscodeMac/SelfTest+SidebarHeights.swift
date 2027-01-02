@@ -7,6 +7,49 @@ extension SelfTest {
     /// there: news that comes and goes, rows that trade places, cells recycled by a scroll, a
     /// sidebar dragged narrower and back. A row that keeps a height it was given for other words
     /// is the crushed title or the hollow row a person sees while going through their chats.
+    /// The four looks of the list, each on the chats the picker shows it with: no look cuts a word at
+    /// any width a sidebar has, each is taller than the one before it, and the picker says so.
+    static func checkChatLooks() throws -> Int {
+        var checks = 0
+        func claim(_ holds: Bool, _ words: @autoclosure () -> String) throws {
+            guard holds else { throw SelfTestFailure("chat list looks failed: \(words())") }
+            checks += 1
+        }
+        for width: CGFloat in [200, 258, 340, 480] {
+            var last: CGFloat = 0
+            for preset in ChatRowPreset.allCases {
+                var whole: CGFloat = 0
+                for row in ChatLookPreview.rows() {
+                    let cell = SidebarSessionCell()
+                    cell.frame = NSRect(x: 0, y: 0, width: width, height: 1)
+                    cell.configure(
+                        with: row.model, marked: false,
+                        dress: SidebarRowDress(
+                            vocabulary: .full, section: row.section, news: row.news, preset: preset))
+                    cell.frame.size.height = cell.neededHeight
+                    cell.layoutSubtreeIfNeeded()
+                    whole += cell.neededHeight
+                    try claim(
+                        cell.clippedWords.isEmpty,
+                        "\(preset) at \(width) cuts \(cell.clippedWords) on “\(row.model.title)”")
+                    try claim(
+                        cell.reading.dotFrame.minY >= 0 && cell.reading.dotFrame.maxY <= cell.bounds.height + 1,
+                        "\(preset) at \(width): the face \(cell.reading.dotFrame) stands inside \(cell.bounds)")
+                }
+                try claim(whole > last * 1.15, "\(preset) at \(width) is plainly taller than the look before it")
+                last = whole
+            }
+        }
+        let picker = ChatLookPicker()
+        picker.frame = NSRect(x: 0, y: 0, width: 780, height: 280)
+        picker.layoutSubtreeIfNeeded()
+        let counts = picker.counts
+        try claim(
+            counts.count == 4 && zip(counts, counts.dropFirst()).allSatisfy { $0 > $1 } && counts[3] > 2,
+            "the picker shows fewer chats at a time with each look: \(counts)")
+        return checks
+    }
+
     static func checkSidebarHeights() async throws -> Int {
         var checks = 0
         func claim(_ holds: Bool, _ words: @autoclosure () -> String) throws {
@@ -64,7 +107,7 @@ extension SelfTest {
             probe.configure(with: model, marked: marked, dress: dress)
             probe.layoutSubtreeIfNeeded()
             let words = [probe.reading.titleFrame, probe.reading.detailFrame]
-            return (words.map(\.maxY).max() ?? 0) + SidebarRowMetrics.inset
+            return (words.map(\.maxY).max() ?? 0) + SidebarRowMetrics.inset(dress.preset)
         }
         func audit(_ step: String) throws {
             table.layoutSubtreeIfNeeded()

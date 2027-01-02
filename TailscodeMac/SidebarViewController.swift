@@ -59,6 +59,8 @@ final class SidebarViewController: NSViewController {
     /// Every notice the list above the chats is holding, shown or folded under "more": what its
     /// own clear acts on.
     var listedMissed: [MissedActivity] = []
+    /// The look the fixture is drawn in, when a picture asks for one (`--open chat-list:roomy`).
+    var fixtureLook: ChatRowPreset?
     /// One of every row, drawn in place of the listing while it is set (`--open chat-list`).
     var fixture: [ChatListFixture.Section]? {
         didSet { render() }

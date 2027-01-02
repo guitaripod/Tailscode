@@ -1,35 +1,5 @@
 import Foundation
 
-/// How much a chat row says, one choice for the whole list.
-///
-/// Standard says every fact the row has. Compact keeps the news the list exists to protect — what
-/// a waiting turn wants, the step a working one is on, a failure, a machine gone quiet, the first
-/// line of an unread answer — and gives up the chrome: the master's mark, the agent and the model.
-/// A preset empties ink; it never empties a decision, so nothing here can hide a state, the unread
-/// dot, the title, the project, a pin, a bookmark or a schedule.
-public enum ChatRowPreset: String, CaseIterable, Codable, Sendable {
-    case standard
-    case compact
-
-    public var title: String {
-        switch self {
-        case .standard: return Localized.text("Standard")
-        case .compact: return Localized.text("Compact")
-        }
-    }
-
-    public var explanation: String {
-        switch self {
-        case .standard:
-            return Localized.text(
-                "Every fact a chat has: the agent, the model and its effort, and an unread answer or a question on two lines.")
-        case .compact:
-            return Localized.text(
-                "Each row says its news on one line and keeps the project and machine, without the agent or the model.")
-        }
-    }
-}
-
 /// What one row says under the list's preset, before the width it is drawn at is known, and every
 /// shorter way of saying it.
 ///
@@ -66,6 +36,8 @@ public struct SessionRowPlan: Hashable, Sendable {
 
     /// The narrowest a title is let get before the marks after it give way.
     public static let titleFloor: Double = 90
+    /// The room between a title and the project that stands after it.
+    public static let besideGap: Double = 8
 
     /// The facts a row gives up as its list narrows, in the order it gives them up.
     public enum Fact: CaseIterable, Hashable, Sendable {
@@ -100,6 +72,9 @@ public struct SessionRowPlan: Hashable, Sendable {
         self.figure = figure
     }
 
+    /// A look with the time on the title's line has room for one, so a chat at rest says when it last
+    /// moved there and one at work how long it has been at it.
+    ///
     /// - Parameter chip: the model as this device reads it (`ModelBadge.chip(for:)`), left unsaid
     ///   when the listing runs it on most rows.
     public static func eligible(
@@ -107,17 +82,17 @@ public struct SessionRowPlan: Hashable, Sendable {
         section: SessionSection?, news: ChatRowNews?, chip: ModelChip?
     ) -> SessionRowPlan {
         let facets = row.facets(vocabulary)
-        let compact = preset == .compact
-        let server = compact && facets.project == nil && facets.server == nil ? row.serverName : facets.server
-        let fullChip = compact || !vocabulary.namesModel(of: row) ? nil : chip
-        let agent = compact ? nil : facets.agent
+        let brief = preset.shape.figureLeads
+        let server = brief && facets.project == nil && facets.server == nil ? row.serverName : facets.server
+        let fullChip = brief || !vocabulary.namesModel(of: row) ? nil : chip
+        let agent = brief ? nil : facets.agent
         return SessionRowPlan(
             preset: preset, marks: row.titleMarks(under: section),
-            master: !compact && row.entry.session.expertID?.isEmpty == false, news: news,
+            master: !brief && row.entry.session.expertID?.isEmpty == false, news: preset.keeps(news),
             project: facets.project, server: server, agent: agent,
             chip: fullChip.map { rowChip($0, agent: agent) }, chipSpoken: fullChip?.name,
-            moved: facets.moved, figure: facets.figure, pullRequest: PullRequestFace(row.entry.session),
-            projectMark: row.projectMark)
+            moved: brief ? nil : facets.moved, figure: brief ? facets.moved ?? facets.figure : facets.figure,
+            pullRequest: PullRequestFace(row.entry.session), projectMark: row.projectMark)
     }
 
     /// A row never prints the brand twice across its two weights: an agent called DeepSeek beside
@@ -243,6 +218,15 @@ public struct SessionRowPlan: Hashable, Sendable {
         public let figureInline: Bool
         /// How many lines the news may take.
         public let newsLines: Int
+        /// Whether the last line is drawn at all.
+        public var drawsMeta = true
+        /// Whether the project stands after the title, on a row with no line of its own for it.
+        public var projectBeside = false
+    }
+
+    /// The project alone, as it stands after a title.
+    public var beside: Meta? {
+        project.map { Meta(project: $0, server: nil, agent: nil, chip: nil, saysEffort: false) }
     }
 
     /// The longest saying of each line that fits. At the largest type every line wraps, so the
@@ -256,11 +240,20 @@ public struct SessionRowPlan: Hashable, Sendable {
                 meta: Meta(project: project, server: server, agent: agent, chip: nil, saysEffort: false, moved: moved),
                 figureInline: true, newsLines: lines)
         }
+        let shape = preset.shape
         let titleRoom = min(measure.title, Self.titleFloor)
+        let titleWidth = contentWidth - (shape.figureLeads ? measure.figure : 0)
         let ladder = titleLadder
         let title =
-            ladder.first { contentWidth - measure.marks($0) >= titleRoom } ?? ladder[ladder.count - 1]
-        let room = contentWidth - measure.figure
+            ladder.first { titleWidth - measure.marks($0) >= titleRoom } ?? ladder[ladder.count - 1]
+        guard shape.drawsPlace(news: news != nil) else {
+            let left = titleWidth - measure.title - measure.marks(title)
+            let isBeside = shape.place == .besideTitle && beside.map { measure.meta($0) + Self.besideGap <= left } == true
+            return Fitted(
+                title: title, meta: isBeside ? beside ?? Self.bare : Self.bare, figureInline: false, newsLines: lines,
+                drawsMeta: false, projectBeside: isBeside)
+        }
+        let room = contentWidth - (shape.figureLeads ? 0 : measure.figure)
         let metas = metaLadder
         if let fit = metas.first(where: { measure.meta($0) <= room }) {
             return Fitted(title: title, meta: fit, figureInline: false, newsLines: lines)

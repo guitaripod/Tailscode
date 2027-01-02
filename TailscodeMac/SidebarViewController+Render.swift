@@ -536,7 +536,7 @@ extension SidebarViewController {
                         row.model, marked: false,
                         dress: SidebarRowDress(
                             vocabulary: ChatListFixture.vocabulary(), section: row.section,
-                            news: row.news, preset: ChatListSettingsStore.current.preset)))
+                            news: row.news, preset: fixtureLook ?? ChatListSettingsStore.current.preset)))
             }
         }
         rows = next

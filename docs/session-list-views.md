@@ -6,18 +6,18 @@ Mocks: `docs/session-list-mocks/`. The row fixture is `ChatListFixture`, one of 
 
 ## 1. What the list shows
 
-The row keeps the bible's five slots and gains a budget. Three presets: **Standard** (default), **Compact**, **Rich**. No Auto: it draws two grammars in one list, so the chip appears and disappears with the news. No per-fact switches: hiding the answer excerpt can leave an unread idle row with no news once `Finished` goes, and a list that can lie is worse than one that is too loud.
+The row keeps the bible's five slots and gains a budget. Four looks since 2027-01-02, each with a shape of its own (`ChatRowShape`), because the first two, Standard and Compact, differed by one line of small type and could not be told apart in their own preview. No Auto: it draws two grammars in one list, so the chip appears and disappears with the news. No per-fact switches: hiding the answer excerpt can leave an unread idle row with no news once `Finished` goes, and a list that can lie is worse than one that is too loud.
 
-| Slot | Standard | Compact | Rich |
-|---|---|---|---|
-| Column | state badge, else unread dot, else empty | same | same |
-| L1 | title; pin, saved, schedule, master | title; pin, schedule | as Standard |
-| L2 | every voice; quote and asking up to two lines | asking, failed, working, away, and a one-line unread quote | as Standard |
-| L3 | project · machine · agent, chip + effort, relative age right | project · machine, relative age right | as Standard, absolute stamp right |
-| L4 | — | — | started · ctx · spend · tokens |
-| Height | 2 quiet, 3 news, 4 quote | 2 quiet, 3 news | plus ledger |
+| Slot | One line (`line`) | Two lines (`compact`) | Detailed (`standard`, default) | Roomy (`roomy`) |
+|---|---|---|---|---|
+| Column | face at 0.6 | face at 0.84 | face | face at 1.28 |
+| L1 | title, marks, the project while it fits whole, one time | title, marks, one time | title, marks | title 1.1 times as large on up to two lines, marks |
+| L2 | a question or a failure only | any news on one line, else project · machine | every voice; quote and asking up to two lines | every voice; quote up to five lines, asking three |
+| L3 | none | none | project · machine · agent, when it moved, chip + effort, time worked right | as Detailed |
 
-Compact keeps the news the bible exists to protect: the working step and the one-line quote stay. A preset empties ink; it never empties a decision.
+The raw values `standard` and `compact` are the ones saved before there were four, so nobody's list changed under them. The one time of the first two looks is when the chat last moved, or how long its turn has run while it works. A look empties ink; it never empties a decision: work, a silent machine and an unread answer are in the face's corner on a row of one line.
+
+They are chosen from four small lists of the same chats, drawn by the client's own row at a smaller scale and captioned with how many chats each shows at a time, which is measured from those rows. A newcomer is asked once, as their first machine connects (`ChatLookOffer`).
 
 At 240 pt, drop whole facts in this order: master, saved, scheduled, effort, chip, agent, machine, then truncate project. The age never drops. The title keeps a 90 pt floor; below it, drop the project whole rather than print two letters. At largest type, numbers and chrome go first, the age joins the meta, the quote caps at four lines, asking at two, everything else at one.
 
@@ -106,7 +106,7 @@ Auto. Per-fact switches. A Facts group. `must`/`not` negation. Nine filter facet
 
 ## 7. Where it stands
 
-Built 2026-12-06: phases 0 to 4 and 6 on all three clients. Phase 5 (Rich) waits for a bridge rollup of `spendUSD`, `tokens`, `contextUsed` and `contextWindow` on the listing row; until then the preset is not offered, as section 3 says.
+Built 2026-12-06: phases 0 to 4 and 6 on all three clients. Phase 5 (Rich) waits for a bridge rollup of `spendUSD`, `tokens`, `contextUsed` and `contextWindow` on the listing row; until then the preset is not offered, as section 3 says. Four looks took the place of the two presets on 2027-01-02.
 
 - **Gate, measured.** A keystroke over 1,800 chats narrows and files them in 1.4 ms median and 3.8 ms worst (a release build on the MacBook; `CHAT_LIST_BENCH=1 swift test -c release --filter ChatListNarrowingBench` repeats it), against a 16 ms frame. The walk that makes, narrows and files 1,800 rows takes 2.39 ms against master's 2.28 ms (+5%, medians of five alternating release runs against the same Core API on the MacBook), so the fleet-facts split was not needed. Two things held it there: the typed words are folded only while words are typed, and the model and effort a device picked for each chat (`ChatPicks`) are read from the defaults once per chat until a pick is written rather than twice per row per walk, which on its own had made the walk 66% slower. The same words, typed two ways, find the same 86 chats, through the one Core matcher every client calls.
 - **The `Finished` cut ships unconditionally.** `lastWords` has been on every listing row that may be unread since tailscode-server 1.26.0 (2026-11-14), and bridges update themselves. A machine still on an older bridge, or an opencode server, loses only the word: the dot and the weight still say unread.

@@ -4,10 +4,10 @@ import TailscodeCore
 
 extension PreferencesWindow {
     /// The Chat list section of Appearance: how much a row says, how Recent is filed, the views,
-    /// the two behaviours and the way back. The list behind this window is drawn again on every
-    /// change, so it is the preview. Every row reads the store as it is made and the section is
-    /// made again whenever the store moves, so a preset picked from the funnel is never shown
-    /// stale here.
+    /// the two behaviours and the way back. The looks are shown by small lists of real rows, and the
+    /// list behind this window takes each one as it is pressed. Every row reads the store as it is
+    /// made and the section is made again whenever the store moves, so a look picked from the funnel
+    /// is never shown stale here.
     func chatListPane() -> NSView {
         let section = NSStackView()
         section.orientation = .vertical
@@ -19,16 +19,12 @@ extension PreferencesWindow {
     }
 
     func fillChatList(_ section: NSStackView) {
+        let focused = chatLooks.focused
         section.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let settings = ChatListSettingsStore.current
         let rows: [NSView] = [
             MacDialogs.sectionHeader(ChatListSettingsWords.groupTitle),
-            popUpRow(
-                title: ChatListSettingsWords.rowsTitle,
-                subtitle: "\(settings.preset.explanation) \(ChatListSettingsWords.rowsFooter)",
-                options: ChatRowPreset.allCases.map(\.title),
-                selected: ChatRowPreset.allCases.firstIndex(of: settings.preset) ?? 0,
-                action: #selector(chatRowPresetChanged)),
+            chatLooksRow(settings.preset),
             popUpRow(
                 title: ChatListSettingsWords.recentTitle, subtitle: ChatListSettingsWords.recentExplanation,
                 options: ChatRecentOrder.allCases.map(\.title),
@@ -56,11 +52,24 @@ extension PreferencesWindow {
             section.addArrangedSubview(row)
             if row is NSStackView { row.widthAnchor.constraint(equalTo: section.widthAnchor).isActive = true }
         }
+        if let focused { window?.makeFirstResponder(focused) }
     }
 
-    @objc func chatRowPresetChanged(_ sender: NSPopUpButton) {
-        let preset = ChatRowPreset.allCases[sender.indexOfSelectedItem]
-        ChatListSettingsStore.update { $0.preset = preset }
+    /// The looks over what the chosen one does, in one row of the section. The picker is the window's
+    /// own and goes back in each time the section is filled, so a press never draws its lists again.
+    private func chatLooksRow(_ preset: ChatRowPreset) -> NSView {
+        chatLooks.show(preset)
+        chatLooks.onPick = { preset in ChatListSettingsStore.update { $0.preset = preset } }
+        let words = MacDialogs.detailLabel(
+            "\(preset.explanation) \(ChatListSettingsWords.rowsFooter)", wraps: true)
+        let row = NSStackView(views: [chatLooks, words])
+        row.orientation = .vertical
+        row.alignment = .leading
+        row.spacing = MacTheme.Spacing.s
+        for view in [chatLooks, words] as [NSView] {
+            view.widthAnchor.constraint(equalTo: row.widthAnchor).isActive = true
+        }
+        return row
     }
 
     @objc func recentOrderChanged(_ sender: NSPopUpButton) {

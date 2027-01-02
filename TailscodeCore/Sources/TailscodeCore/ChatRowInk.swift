@@ -104,9 +104,10 @@ public enum ChatRowInk {
 
     /// How many lines the news may take. A quoted answer is the payload and a question is the
     /// decision, so each gets two; everything else is a status rewritten while the turn runs and
-    /// keeps to one, so a step that changes never changes the height of its row. Compact keeps
-    /// every voice to one line. At the largest type sizes a line holds a few words, so the quote
-    /// may take four and the question two whatever the preset.
+    /// keeps to one, so a step that changes never changes the height of its row. One line and Two
+    /// lines keep every voice to one; Roomy gives the quote five and the question three. At the
+    /// largest type sizes a line holds a few words, so the quote may take four and the question two
+    /// whatever the preset.
     public static func newsLines(
         _ voice: ChatRowNews.Voice, preset: ChatRowPreset = .standard, largeType: Bool = false
     ) -> Int {
@@ -117,7 +118,11 @@ public enum ChatRowInk {
             case .working, .failed, .away: return 1
             }
         }
-        guard preset == .standard else { return 1 }
-        return voice == .said || voice == .asking ? 2 : 1
+        switch (preset, voice) {
+        case (.standard, .said), (.standard, .asking): return 2
+        case (.roomy, .said): return 5
+        case (.roomy, .asking): return 3
+        default: return 1
+        }
     }
 }

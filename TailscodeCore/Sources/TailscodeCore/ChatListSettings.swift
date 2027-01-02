@@ -321,6 +321,13 @@ public enum ChatListSettingsWords {
     public static var groupTitle: String { Localized.text("Chat list") }
     public static var rowsTitle: String { Localized.text("Chat list rows") }
     public static var previewTitle: String { Localized.text("Preview") }
+    /// How many chats a look shows at once where the person is choosing.
+    public static func fits(_ count: Int) -> String { Localized.text("%@ at a time", String(count)) }
+    public static var offerTitle: String { Localized.text("How should the chat list look?") }
+    public static var offerDetail: String {
+        Localized.text("The same chats in four looks. You can change it later in Settings, under Appearance.")
+    }
+    public static var offerConfirm: String { Localized.text("Continue") }
     /// What no preset can hide, said under the presets.
     public static var rowsFooter: String {
         Localized.text(
