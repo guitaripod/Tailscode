@@ -514,11 +514,14 @@ enum ChatRowBuilder {
         return docked
     }
 
-    /// Whether a row is a picture the agent only looked at (`PictureShowing`): drawn nowhere, so a
-    /// turn's strip holds what the agent showed and not every screenshot it checked its work on.
+    /// Whether a row is a picture or a clip on the way to the ones that count (`TurnPictures`): drawn
+    /// nowhere, so a turn's strip holds what the agent showed and not everything it checked its work on.
     private static func isUnshown(_ row: ChatRow, among unshown: Set<String>) -> Bool {
-        guard row.role != .user, case .image = row.content else { return false }
-        return unshown.contains(row.id)
+        guard row.role != .user else { return false }
+        switch row.content {
+        case .image, .file: return unshown.contains(row.id)
+        default: return false
+        }
     }
 
     /// The video a row of the agent's draws, or nil for any other row and for one whose file is known

@@ -20,7 +20,7 @@ import Testing
     private func words(_ id: String, _ text: String) -> MessagePart { MessagePart(id: id, kind: .text(text)) }
 
     private func make(_ id: String, _ paths: [String], saying: String? = nil) -> MessagePart {
-        let made = paths.map { ServerFile.reference(path: $0, mime: "image/png", revision: id) }
+        let made = paths.map { ServerFile.reference(path: $0, mime: MediaKind.of(path: $0)?.mime, revision: id) }
         return MessagePart(
             id: id,
             kind: .tool(
@@ -109,11 +109,67 @@ import Testing
         #expect(shown(messages) == first.map { url($0, "c2") })
     }
 
-    @Test func aTurnAtWorkShowsTheNewestAndSaysSo() {
+    @Test func aTurnAtWorkShowsNothingItWasNotToldOf() {
         let work = (1...12).map { make("c\($0)", ["/tmp/pass\($0)/home.png"]) } + [make("d", ["/tmp/icon.png"])]
         let messages = [prompt("u"), answer("a", [words("t", "Drawing.")] + work), answer("b", [words("t2", "Now")])]
-        #expect(Set(shown(messages, open: true)) == [url("/tmp/pass12/home.png", "c12"), url("/tmp/icon.png", "d")])
-        #expect(TurnPictures.read(in: MediaMentions.expanded(messages, turnOpen: true), turnOpen: true).lines["a"]?.isOpen == true)
+        #expect(shown(messages, open: true).isEmpty)
+        let line = TurnPictures.read(in: MediaMentions.expanded(messages, turnOpen: true), turnOpen: true).lines["a"]
+        #expect(line?.isOpen == true && line?.count == 13)
+        #expect(Set(shown(messages)) == [url("/tmp/pass12/home.png", "c12"), url("/tmp/icon.png", "d")])
+    }
+
+    @Test func aTurnAtWorkShowsWhatItsWordsNameByWhereItIs() {
+        let messages = [
+            prompt("u"),
+            answer(
+                "a",
+                [make("c1", ["/tmp/a.png", "/tmp/b.png"]), make("f1", ["/tmp/a.mp4", "/tmp/b.mp4"]),
+                    words("t", "A first look:\n\n/tmp/a.png\n/tmp/b.mp4")]),
+            answer("b", [make("c2", ["/tmp/c.png"])]), answer("c", [words("t2", "Now")]),
+        ]
+        #expect(Set(shown(messages, open: true)) == [url("/tmp/a.png", "a"), url("/tmp/b.mp4", "a")])
+    }
+
+    @Test("a page built out of many clips and stills leaves the conversation alone, at work and done")
+    func aLandingPage() {
+        var clips: [MessagePart] = []
+        for name in ["words", "home", "intro"] {
+            clips.append(make("\(name)-c", ["/w/media/\(name).av1.mp4", "/w/media/\(name).mp4"]))
+            clips.append(make("\(name)-s", ["/w/media/\(name).jpg"]))
+        }
+        func turn(_ closing: String) -> [ChatMessage] {
+            [prompt("u"), answer("a", [words("t0", "Building the page.")] + clips), answer("b", [words("t", closing)])]
+        }
+        #expect(shown(turn("Writing"), open: true).isEmpty)
+        #expect(shown(turn("Here it is:\n\n/w/media/intro.mp4")) == [url("/w/media/intro.mp4", "b")])
+        #expect(shown(turn("The opening is home.jpg now.")) == [url("/w/media/home.jpg", "home-s")])
+        let unnamed = Set(shown(turn("The page is up.")))
+        let films = unnamed.filter { $0.contains("mp4") }
+        #expect(films.count == 3)
+        #expect(films.filter { $0.contains("av1") }.isEmpty)
+        #expect(unnamed.count == 6)
+    }
+
+    @Test func aClipAloneIsShownWhenTheTurnIsDone() {
+        let messages = [prompt("u"), answer("a", [make("c", ["/tmp/cut.mp4"]), words("t", "Done.")]), answer("b", [words("e", "")])]
+        #expect(shown(messages).count == 1)
+        #expect(shown(messages, open: true).isEmpty)
+        #expect(TurnPictures.read(in: MediaMentions.expanded(messages)).lines.isEmpty)
+    }
+
+    @Test func moreThanFitAreTheWorkSoOnlyTheLastCallsStand() {
+        let names = ["hill", "lake", "moon", "star", "tree", "boat", "deer"]
+        let single = names.map { make($0, ["/tmp/\($0).png"]) }
+        let messages = [prompt("u"), answer("a", single + [make("end", ["/tmp/top.png", "/tmp/foot.png"]), words("t", "Done.")])]
+        #expect(Set(shown(messages)) == [url("/tmp/top.png", "end"), url("/tmp/foot.png", "end")])
+        #expect(TurnPictures.read(in: MediaMentions.expanded(messages)).lines["a"]?.count == 9)
+    }
+
+    @Test func aClipPackedTwiceIsOneClip() {
+        let same = ["/t/intro.mp4", "/t/intro.av1.mp4", "/t/intro-h264.mp4", "/t/intro_v2.webm", "/t/Intro.hevc.mov"]
+        #expect(Set(same.map(PictureSeries.clipKey)).count == 1)
+        #expect(PictureSeries.clipKey(of: "/t/intro.mp4") != PictureSeries.clipKey(of: "/t/outro.mp4"))
+        #expect(PictureSeries.clipKey(of: "/t/av1.mp4") != PictureSeries.clipKey(of: "/t/intro.mp4"))
     }
 
     @Test func picturesOnlyLookedAtAreBehindTheLine() {

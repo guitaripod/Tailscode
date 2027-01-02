@@ -20,6 +20,21 @@ public enum PictureSeries {
         return key
     }
 
+    /// The same for a video or a song, whose name also says how it was packed: `intro.av1.mp4` and
+    /// `intro.mp4` are one clip.
+    public static func clipKey(of path: String) -> String {
+        let name = PictureShowing.basename(path)
+        var words = name.split(whereSeparator: { ".-_ ".contains($0) })
+        guard words.count > 1 else { return key(of: path) }
+        words.removeLast()
+        while words.count > 1, let last = words.last, packings.contains(last.lowercased()) { words.removeLast() }
+        return key(of: path.dropLast(name.count) + words.joined(separator: "-") + ".clip")
+    }
+
+    private static let packings: Set<String> = [
+        "av1", "avc", "hevc", "h264", "h265", "x264", "x265", "vp8", "vp9", "prores", "aac", "opus",
+    ]
+
     private static let lock = NSLock()
     nonisolated(unsafe) private static var keys: [String: String] = [:]
     private static let capacity = 4096

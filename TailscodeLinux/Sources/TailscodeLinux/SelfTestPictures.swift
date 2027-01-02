@@ -67,7 +67,9 @@ extension SelfTest {
                 default: return []
                 }
             }
-            try expect(pictures.count == 2, "the last of each picture is drawn and no other, open=\(isOpen): \(pictures)")
+            try expect(
+                pictures.count == (isOpen ? 0 : 2),
+                "the last of each picture is drawn once the turn is done, and none while it works, open=\(isOpen): \(pictures)")
             let lines = rows.compactMap { row -> PictureFeedLine? in
                 if case .pictureFeed(let line) = row.kind { return line }
                 return nil

@@ -130,14 +130,19 @@ public struct PictureFeedLine: Sendable, Equatable, Hashable {
     public var spoken: String { "\(title), \(PictureGalleryReading.label(count: count))" }
 }
 
-/// Which of a turn's pictures the chat shows, and which are the work on the way there.
+/// Which of a turn's pictures, videos and songs the chat shows, and which are the work on the way there.
 ///
 /// An agent asked for one picture makes it thirty times and looks at each: the reader wants the
 /// thirtieth. So a turn that has ended shows the pictures its closing words name, the words after its
-/// last call, because that is where an agent hands over what it was asked for. A turn still at work,
-/// and one whose closing words name none, shows the newest version of each picture
-/// (`PictureSeries`), `most` at the most, with the ones the same call made beside it. Everything else
-/// is behind one line, `PictureFeedLine`, which opens the whole of it as a feed.
+/// last call, because that is where an agent hands over what it was asked for. A turn still at work has
+/// handed over nothing, so it shows only what its words name by where it is: what it makes and looks at
+/// meanwhile is the model's to see, and a strip of it pushed the conversation off the page. A turn that
+/// ended and names nothing shows the newest version of each picture (`PictureSeries`) with the ones the
+/// same call made beside it, or, where that is more than `most`, only what its last call made. Everything
+/// else is behind one line, `PictureFeedLine`, which opens the whole of it as a feed.
+///
+/// What is played follows the same rule, decided together with the pictures: words that name a picture
+/// leave out the clips the turn cut on the way, and the other way round. The feed is of pictures alone.
 ///
 /// `PictureShowing` decides first which of the pictures tools handed back were meant to be seen at
 /// all; this only ever takes more away. Pictures from the web and the person's own are neither's.
@@ -168,7 +173,7 @@ public enum TurnPictures {
         var turn = Turn()
         var count = 0
         func close(open: Bool) {
-            guard turn.hasPictures else { return }
+            guard turn.hasMedia else { return }
             let decided = scans.turnPictures.decision(of: turn, open: open, handed: unshown)
             unshown.formUnion(decided.unshown)
             if let line = decided.line, let anchor = decided.anchor { lines[anchor] = line }
@@ -280,6 +285,7 @@ public enum TurnPictures {
         }
 
         fileprivate var found: [Found] = []
+        fileprivate var played: [Played] = []
         fileprivate var hasCall = false
         /// The words after the message's last call, or all of them when it makes none.
         fileprivate var closing: [(text: String, part: Int)] = []
@@ -299,6 +305,10 @@ public enum TurnPictures {
                 case .text(let text):
                     if !text.isEmpty { closing.append((text, index)) }
                 case .file(let file):
+                    if let clip = Played(file, of: message, part: part, at: index) {
+                        played.append(clip)
+                        continue
+                    }
                     guard (file.mime ?? "").hasPrefix("image/"), WebPicture.address(of: file) == nil else {
                         continue
                     }
@@ -323,6 +333,23 @@ public enum TurnPictures {
         }
     }
 
+    /// A video or a song a turn named or made, which one row of the transcript plays.
+    fileprivate struct Played {
+        let path: String
+        let part: Int
+        let key: String
+        let isNamed: Bool
+
+        init?(_ file: FileReference, of message: ChatMessage, part: MessagePart, at index: Int) {
+            guard MediaMentions.isMention(part.id), MediaKind.of(file)?.isPlayed == true, let path = file.path
+            else { return nil }
+            self.path = path
+            self.part = index
+            key = PictureShowing.key(message: message.id, part: part.id)
+            isNamed = MediaMentions.isNaming(file, by: message.id)
+        }
+    }
+
     /// A number no two findings share, so a turn's findings are told apart without comparing them.
     private enum Stamps {
         private static let lock = NSLock()
@@ -335,21 +362,25 @@ public enum TurnPictures {
         }
     }
 
-    /// The messages of one turn that hold pictures or the words that close it.
+    /// The messages of one turn that hold pictures, what is played, or the words that close it.
     struct Turn {
         var id: String?
         fileprivate var scans: [(message: String, scan: Scan)] = []
-        fileprivate var hasPictures = false
+        fileprivate var hasMedia = false
 
         init(id: String? = nil) { self.id = id }
 
         mutating func take(_ scan: Scan, of message: String) {
             if id == nil { id = message }
-            if !scan.found.isEmpty { hasPictures = true }
+            if !scan.found.isEmpty || !scan.played.isEmpty { hasMedia = true }
             scans.append((message, scan))
         }
 
         fileprivate var stamps: [UInt64] { scans.map(\.scan.stamp) }
+
+        fileprivate var played: [(message: String, clip: Played)] {
+            scans.flatMap { message, scan in scan.played.map { (message, $0) } }
+        }
 
         /// Every picture once, in the order the agent met them. One that was made and then looked at
         /// is one picture, and one of a file that has been written again since is another.
@@ -459,9 +490,21 @@ public enum TurnPictures {
     ) -> Decision {
         let entries = turn.entries()
         let standing = entries.indices.filter { entries[$0].isShown(hiding: unshown) }
-        var chosen = open ? [] : closing(of: turn, among: standing, entries)
-        if chosen.isEmpty { chosen = newest(of: standing, entries) }
-        var hidden: [String] = []
+        let played = turn.played
+        var chosen: Set<Int>
+        var playing: Set<String>
+        if open {
+            chosen = newest(of: standing.filter { entries[$0].named != nil }, entries)
+            playing = newest(of: played.map(\.clip).filter(\.isNamed))
+        } else {
+            chosen = closing(of: turn, among: standing, entries)
+            playing = closing(of: turn, among: played)
+            if chosen.isEmpty, playing.isEmpty {
+                chosen = newest(of: standing, entries)
+                playing = newest(of: played.map(\.clip))
+            }
+        }
+        var hidden = played.map(\.clip.key).filter { !playing.contains($0) }
         for (index, entry) in entries.enumerated() {
             let rows = entry.rows.filter { !unshown.contains($0) }
             hidden += chosen.contains(index) ? Array(rows.dropFirst()) : rows
@@ -496,11 +539,32 @@ public enum TurnPictures {
             })
     }
 
+    /// The rows of what is played that the words after the turn's last call name.
+    private static func closing(of turn: Turn, among played: [(message: String, clip: Played)]) -> Set<String> {
+        guard !played.isEmpty else { return [] }
+        let words = turn.closing
+        return Set(
+            played.filter { message, clip in
+                if clip.isNamed, words.contains(where: { $0.message == message && $0.part < clip.part }) { return true }
+                let name = PictureShowing.basename(clip.path)
+                return PictureShowing.isNameable(name) && words.contains { $0.text.contains(name) }
+            }.map(\.clip.key))
+    }
+
+    /// The rows of the newest version of everything played, or of the last alone where those are too many.
+    private static func newest(of played: [Played]) -> Set<String> {
+        var last: [String: String] = [:]
+        for clip in played { last[PictureSeries.clipKey(of: clip.path)] = clip.key }
+        guard last.count > most, let final = played.last else { return Set(last.values) }
+        return [final.key]
+    }
+
     private static func newestID(named name: String, _ entries: [Entry]) -> String? {
         entries.last { $0.path.map { PictureShowing.basename($0) == name } ?? false }?.id
     }
 
-    /// The newest version of each picture, with the ones its call made beside it.
+    /// The newest version of each picture, with the ones its call made beside it. More of them than
+    /// `most` are the pieces of some work rather than its result, so then it is the last call's alone.
     private static func newest(of standing: [Int], _ entries: [Entry]) -> Set<Int> {
         var last: [String: Int] = [:]
         for index in standing { last[entries[index].series] = index }
@@ -510,7 +574,9 @@ public enum TurnPictures {
             guard let call = entries[index].call else { return false }
             return call == entries[newest].call
         }
-        return Set(kept.suffix(most))
+        guard kept.count > most, let final = kept.last else { return Set(kept) }
+        let beside = kept.filter { $0 == final || (entries[$0].call != nil && entries[$0].call == entries[final].call) }
+        return Set(beside.suffix(most))
     }
 
     /// What the agent said and did around its pictures, read once the feed is opened.

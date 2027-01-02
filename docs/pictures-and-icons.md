@@ -25,8 +25,11 @@ done. Everything that showed it read the path:
 ## 2. The newest, and what the model saw
 
 `TurnPictures` (Core) decides once for all three clients. `PictureSeries` reads which files are versions
-of one picture from their names. A turn that has ended shows the pictures its closing words name; one
-at work, or one whose words name none, shows the newest version of each, six at the most. Pictures are
+of one picture from their names. A turn that has ended shows the pictures its closing words name, or the
+newest version of each where they name none, or only the last call's where that is more than six. A turn at
+work shows only what its words name by where it is: until 2027-01-02 it showed its six newest and every
+video, and a page being built filled the chat with its clips. Videos and songs follow the same rule,
+decided with the pictures, and one packed twice (`intro.av1.mp4`, `intro.mp4`) is one clip. Pictures are
 drawn where the turn made them and never moved up to a card; consecutive ones fold into one strip where
 they stand. Everything the turn made or looked at but does not show stands behind one line after the
 message its first picture stands in, "What the model saw 29 ›" (`PictureFeedLine`), and a turn with
