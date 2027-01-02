@@ -146,3 +146,30 @@ What those pages keep to:
 - OpenCode is spelled as its makers spell it. The description and the app still say "opencode": change both with the next version's texts.
 
 **Judge it** on 2027-01-30 (P6.173 in the Midgar repository): page views that came from websites against 30 of 2,035 in the four weeks from 11-30 to 12-27, about 7 a week.
+
+## 9. The eight languages the store did not have (2027-01-02)
+
+Apple names what its search reads: the name, the subtitle, the keywords and the primary category, then downloads, ratings and reviews ([App Store search](https://developer.apple.com/app-store/search/)). The website of section 8 is none of these. Of what Apple names, one thing stood empty: eight listing languages.
+
+**Three of them are read in the United States too.** I searched the US store for the exact subtitle two of my other apps carry in each language. Russian, Arabic and Vietnamese came first, second or third on both the Mac and the iPhone; Turkish, Indonesian, Thai and German were never found. So the US, which brings 45 of every 100 first downloads, had three names, subtitles and keyword fields with nothing in them.
+
+**What the languages did before.** On 2026-11-02 thirteen of my other apps got the same six. First downloads in those countries went from 45 to 84 a month, and everywhere else they stood still (550 and 564). Tailscode was left out then.
+
+| Language | Name | Subtitle | Why these words |
+|---|---|---|---|
+| ru | Tailscode: Терминал ИИ-агентов | Программирование с ИИ удалённо | `терминал` comes first after 3 letters on a Mac, `ии агент` after 4 on an iPhone |
+| ar-SA | Tailscode: وكيل ذكاء اصطناعي | تحكّم بوكلاء البرمجة عن بُعد | the phrase comes after 3 letters, and no name on its page carries it |
+| vi | Tailscode: AI Code, Lập Trình | Terminal điều khiển AI agent | `lập trình` comes after 3 letters in Vietnam, and `ai code` is the second suggestion after 5 letters on a US Mac, where no name on the page carries it |
+| tr | Tailscode: AI ile Kod Yazma | Yapay zeka ajanları, terminal | `kod yazma` is the first suggestion after 5 letters, and no name on its page carries it |
+| id | Tailscode: Coding dengan AI | Kendalikan AI agent dari jauh | `coding` comes after 3 letters on a Mac |
+| th | Tailscode: เขียนโค้ดด้วย AI | สั่งงาน AI agent จากทุกที่ | `เขียนโค้ด` has ten small apps on its page and no name with it |
+| en-CA | as en-GB | as en-GB | a Mac in Canada suggests `ai agent` after 4 letters and `ai coding agent` never |
+| fr-CA | as fr-FR | as fr-FR | Canada reads only its own two languages, never fr-FR |
+
+`AI agent` and `terminal` are not repeated in every name, because the English (U.K.) name carries them in nearly all of these countries already.
+
+**English keywords.** `developer` and `tools` are out, since the category says both, and `assistant` and `git` are in: `ai coding assistant` is suggested on a US Mac after 5 letters, and its page holds no app with twenty ratings.
+
+**What carries them.** A language can only be added to a version that is still open. That is iPhone 2.4.2: the code of 2.4.1 with one fix (a message cut off at its edge after turning the phone, with Metal Chat on). Its texts are in `store/metadata/ios/version/2.4.2`. `store/metadata/macos/version/2.4.2` holds the Mac's descriptions and keywords in all 26 languages for the next Mac version, whatever its number is; its What's New is 2.4's and has to be written again for that version. The app itself is not translated into the six, and their pages show the English pictures.
+
+**Judge it** 28 days after 2.4.2 is live, against 3 to 30 December: 30 of 271 first downloads came from these countries (Russia and Ukraine 16, Thailand 4, the Arab countries, Vietnam and Canada 3 each, Türkiye and Cyprus 1, Indonesia none). On 2027-01-02 Tailscode was on the first page for none of these: Mac `ai code`, `ai coding`, `ai agent` and `ai coding assistant` in the US, `терминал` in Russia, `ai agent` in Canada, `kodlama` in Türkiye, `ai code` in Vietnam; iPhone `ии агент` in Russia, `وكيل ذكاء اصطناعي` in Saudi Arabia, `lập trình` in Vietnam, `kod yazma` in Türkiye, `เขียนโค้ด` in Thailand, `coding` in Indonesia.
