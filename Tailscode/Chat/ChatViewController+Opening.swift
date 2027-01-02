@@ -249,7 +249,7 @@ extension ChatViewController {
         func saveFirstAttachment() {
             for cell in collectionView.visibleCells {
                 guard let payload = (cell as? ImageBubbleCell)?.payload else { continue }
-                saveToPhotos(payload)
+                withWhole(payload) { $0.saveToPhotos($1) }
                 return
             }
         }

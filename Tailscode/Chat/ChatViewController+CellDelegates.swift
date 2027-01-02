@@ -81,24 +81,49 @@ extension ChatViewController: ImageBubbleCellDelegate {
         }
         let studio = StudioCourier.rows(StudioErrand.picture) { [weak self] errand in
             guard let self else { return }
-            StudioCourier.carry(payload, for: errand, over: self) { [weak self] in self?.presentToast($0) }
+            self.withWhole(payload) { chat, whole in
+                StudioCourier.carry(whole, for: errand, over: chat) { [weak chat] in chat?.presentToast($0) }
+            }
         }
         return UIMenu(title: payload.filename, children: own + [studio])
     }
 
     private func perform(_ verb: PictureVerb, on payload: ImagePayload, from source: UIView) {
         switch verb {
-        case .saveToPhotos: saveToPhotos(payload)
+        case .saveToPhotos: withWhole(payload) { $0.saveToPhotos($1) }
         case .copy:
-            ImageExport.copy(payload)
-            Theme.Haptics.success()
-        case .saveToFiles: exportToFiles(payload, from: source)
-        case .share: shareImage(payload, from: source)
+            withWhole(payload) { _, whole in
+                ImageExport.copy(whole)
+                Theme.Haptics.success()
+            }
+        case .saveToFiles: withWhole(payload) { [weak source] in $0.exportToFiles($1, from: source ?? $0.view) }
+        case .share: withWhole(payload) { [weak source] in $0.shareImage($1, from: source ?? $0.view) }
         case .copyLink:
             UIPasteboard.general.string = payload.webURL?.absoluteString
             Theme.Haptics.success()
         case .openInBrowser: payload.webURL.map(openWebLink)
         case .open, .saveToDownloads, .copyPath, .editInStudio, .animateInStudio: break
+        }
+    }
+
+    /// Runs `act` with the picture's own file, fetched first when the tile was drawn from a small
+    /// copy. A fetch long enough to be noticed says so, and one that fails hands over nothing.
+    func withWhole(_ payload: ImagePayload, _ act: @escaping (ChatViewController, ImagePayload) -> Void) {
+        let backend = viewModel.backend
+        let word = Task { [weak self] in
+            try await Task.sleep(for: .milliseconds(400))
+            self?.presentToast(Localized.text("Fetching…"))
+        }
+        Task { [weak self] in
+            let whole = await AttachmentImageStore.shared.whole(payload, using: backend)
+            word.cancel()
+            guard let self else { return }
+            guard let whole else {
+                Theme.Haptics.error()
+                self.presentToast(String(localized: "Couldn't load \(payload.filename)"))
+                return
+            }
+            act(self, whole)
         }
     }
 

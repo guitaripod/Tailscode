@@ -23,6 +23,7 @@ final class AttachmentImageStore {
     /// viewer handed a thumbnail would zoom into a blur.
     private let thumbnails = NSCache<NSString, UIImage>()
     private var thumbnailsInFlight: [String: Task<UIImage?, Never>] = [:]
+    private var originalsInFlight: [String: Task<Data?, Never>] = [:]
     private var previewsInFlight: [String: Task<Data?, Never>] = [:]
     /// The sizes a picture has been cut down to, by its key, so a picture can be handed to the
     /// name the server gives it with every size already made.
@@ -159,6 +160,39 @@ final class AttachmentImageStore {
         previewsInFlight[url] = task
         let data = await task.value
         previewsInFlight[url] = nil
+        return data
+    }
+
+    /// The picture as the file the server has, for whatever takes it out of the chat. A tile is drawn
+    /// from a copy cut to its size, so the file is fetched here when this device does not hold it. A
+    /// picture whose file is gone goes as the largest copy left of it; nil is one that could not be
+    /// fetched now, which is never answered with the small copy.
+    func whole(_ payload: ImagePayload, using backend: any CodingAgentBackend) async -> ImagePayload? {
+        guard payload.data == nil, let file = payload.file else { return payload }
+        if let data = await original(of: file, using: backend) {
+            return ImagePayload(
+                image: UIImage(data: data) ?? payload.image, data: data, filename: payload.filename, file: file)
+        }
+        if let full = cached(file) {
+            return ImagePayload(image: full, data: nil, filename: payload.filename, file: file)
+        }
+        guard isGone(file) else { return nil }
+        return ImagePayload(
+            image: standIn(for: file) ?? payload.image, data: nil, filename: payload.filename, file: file)
+    }
+
+    private func original(of file: FileReference, using backend: any CodingAgentBackend) async -> Data? {
+        if let held = cachedData(file) { return held }
+        guard let key = Self.key(file) else { return nil }
+        if let running = originalsInFlight[key] { return await running.value }
+        let task = Task<Data?, Never> { await Self.fetch(file, using: backend) }
+        originalsInFlight[key] = task
+        let data = await task.value
+        originalsInFlight[key] = nil
+        if let data {
+            store(data, key: key)
+            gone.remove(key)
+        }
         return data
     }
 

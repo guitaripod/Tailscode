@@ -34,6 +34,7 @@ final class ImageBubbleCell: UICollectionViewCell, PictureHoming {
     private var loadToken = UUID()
     private var file: FileReference?
     private var originalData: Data?
+    private var backend: (any CodingAgentBackend)?
 
     private static let bubbleShare: CGFloat = 0.72
 
@@ -156,6 +157,7 @@ final class ImageBubbleCell: UICollectionViewCell, PictureHoming {
         failure.isHidden = true
         file = nil
         originalData = nil
+        backend = nil
         delegate = nil
         onLoaded = nil
     }
@@ -172,6 +174,7 @@ final class ImageBubbleCell: UICollectionViewCell, PictureHoming {
         trailingPin.isActive = isUser
         self.file = file
         self.originalData = localData
+        self.backend = backend
         imageView.accessibilityLabel = file.displayName
         loadToken = UUID()
         let token = loadToken
@@ -361,11 +364,31 @@ extension ImageBubbleCell: UIDragInteractionDelegate {
         _ interaction: UIDragInteraction, itemsForBeginning session: any UIDragSession
     ) -> [UIDragItem] {
         guard let payload else { return [] }
-        let provider = NSItemProvider(object: payload.image)
+        let provider = Self.provider(of: payload, using: backend)
         provider.suggestedName = payload.exportFilename
         let item = UIDragItem(itemProvider: provider)
         item.localObject = payload.image
         return item.itemProvider.registeredTypeIdentifiers.isEmpty ? [] : [item]
+    }
+
+    /// The picture's own file, fetched only once it has been dropped somewhere that takes it.
+    private static func provider(of payload: ImagePayload, using backend: (any CodingAgentBackend)?)
+        -> NSItemProvider
+    {
+        guard payload.data == nil, payload.file != nil, let backend else {
+            return NSItemProvider(object: payload.image)
+        }
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(
+            forTypeIdentifier: payload.type.identifier, visibility: .all
+        ) { done in
+            Task { @MainActor in
+                let whole = await AttachmentImageStore.shared.whole(payload, using: backend)
+                done(whole?.exportData, whole == nil ? CocoaError(.fileReadUnknown) : nil)
+            }
+            return nil
+        }
+        return provider
     }
 
     func dragInteraction(
