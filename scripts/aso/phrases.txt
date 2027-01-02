@@ -1,0 +1,29 @@
+# device country:phrase. Each costs a second and a half, so the list stays under 30.
+iphone us:tailscode
+iphone us:ai coding agent
+iphone us:ai coding
+iphone us:coding agent
+iphone us:remote coding
+iphone us:agent terminal
+iphone us:claude code
+iphone gb:ai coding agent
+iphone de:ki agent
+iphone fr:agent ia
+iphone jp:aiエージェント
+iphone kr:ai 에이전트
+mac us:ai agent
+mac us:ai coding
+mac us:coding
+mac us:terminal
+mac us:agent
+mac us:ai assistant
+mac us:ai usage
+mac us:claude code
+mac us:agentes de ia para programar
+mac gb:ai agent
+mac gb:ai assistant
+mac de:ai agent
+mac fr:agent ia
+mac mx:ai assistant
+mac au:ai assistant
+mac jp:aiエージェント
