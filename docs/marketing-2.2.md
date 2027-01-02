@@ -153,7 +153,7 @@ Apple names what its search reads: the name, the subtitle, the keywords and the 
 
 **Three of them are read in the United States too.** I searched the US store for the exact subtitle two of my other apps carry in each language. Russian, Arabic and Vietnamese came first, second or third on both the Mac and the iPhone; Turkish, Indonesian, Thai and German were never found. So the US, which brings 45 of every 100 first downloads, had three names, subtitles and keyword fields with nothing in them.
 
-**What the languages did before.** On 2026-11-02 thirteen of my other apps got the same six. First downloads in those countries went from 45 to 84 a month, and everywhere else they stood still (550 and 564). Tailscode was left out then.
+**What the languages did before.** On 2026-11-02 thirteen of my other apps got the same six. Counted without Master of Flags, first downloads in those countries went from 45 to 84 a month, and everywhere else they stood still (550 and 564). Tailscode was left out then.
 
 | Language | Name | Subtitle | Why these words |
 |---|---|---|---|
@@ -168,7 +168,7 @@ Apple names what its search reads: the name, the subtitle, the keywords and the 
 
 `AI agent` and `terminal` are not repeated in every name, because the English (U.K.) name carries them in nearly all of these countries already.
 
-**English keywords.** `developer` and `tools` are out, since the category says both, and `assistant` and `git` are in: `ai coding assistant` is suggested on a US Mac after 5 letters, and its page holds no app with twenty ratings.
+**English keywords.** `developer` and `tools` are out, since the category says both, and `assistant` and `git` are in: `ai coding assistant` is suggested on a US Mac after 5 letters, and its page holds no app with twenty ratings. Mac 2.4 took them while it waited for review, and the iPhone gets them with 2.4.2.
 
 **What carries them.** A language can only be added to a version that is still open. That is iPhone 2.4.2: the code of 2.4.1 with one fix (a message cut off at its edge after turning the phone, with Metal Chat on). Its texts are in `store/metadata/ios/version/2.4.2`. `store/metadata/macos/version/2.4.2` holds the Mac's descriptions and keywords in all 26 languages for the next Mac version, whatever its number is; its What's New is 2.4's and has to be written again for that version. The app itself is not translated into the six, and their pages show the English pictures.
 
