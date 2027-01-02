@@ -2,25 +2,41 @@ import GameController
 import UIKit
 
 /// Where a row of its own may stand on the keyboard: on one that is on the glass at the foot of the
-/// screen, with room left above it, under a window as wide as the screen. Beside keys of another kind, on a
-/// keyboard that floats, on a phone on its side and in a window that shares the screen none does. What was last
+/// screen, with room left above it in the window that is written in, whether that fills the screen or shares it.
+/// Beside keys of another kind, on a keyboard that floats and on a phone on its side none does. What was last
 /// seen is kept, so the next box to be written in has the row from the start where one will stand and is not
 /// seen losing it where none will.
 @MainActor
 enum KeyboardPlace {
     /// The least a keyboard on the glass is tall, which the bar shown beside hardware keys never is.
     private static let board: CGFloat = 140
-    /// The least of the screen that is left over a keyboard with the row on it.
+    /// The least of a window that is left over a keyboard with the row on it.
     private static let room: CGFloat = 210
     private static var isOnGlass = GCKeyboard.coalesced == nil
-    /// The screen the keyboard was last seen to leave no room on.
-    private static var cramped: CGSize?
+    /// Where a window stands on its screen: how large that is, and how far down it the window begins.
+    private struct Stand: Equatable {
+        let screen: CGSize
+        let top: CGFloat
+
+        init?(of window: UIWindow?) {
+            guard let window, let screen = window.windowScene?.screen else { return nil }
+            self.screen = screen.bounds.size
+            top = max(0, window.convert(window.bounds, to: screen.coordinateSpace).minY.rounded())
+        }
+    }
+
+    /// Where a window stood when the keyboard was last seen to leave no room in it.
+    private static var cramped: Stand?
+    /// Whether the screen was wider than tall when the keyboard last said where it stands.
+    private static var wasAcross: Bool?
     /// The row on the keyboard now.
     static weak var row: PowerDeckRow?
     /// How much of the keyboard is that row.
     static var reach: CGFloat { row?.reach ?? 0 }
     /// How far the keyboard last reached up the glass, without a row on it.
     private static var under: CGFloat = 0
+    /// Where the keyboard was last announced while no hand was on the edge of the window.
+    private static var stood: CGRect?
     /// How long the keyboard last took to come or go, and on what curve.
     private static var over = 0.383, curve: UInt = 7
 
@@ -35,7 +51,8 @@ enum KeyboardPlace {
     static let turns = Notification.Name("KeyboardPlace.turns")
 
     /// Says so where the window `root` fills turns to `size` with the device. Whether the screen has turned by
-    /// then is the system's to say, so it is told by the window growing wider or narrower.
+    /// then is the system's to say, so it is told by the window growing wider or narrower. One that shares the
+    /// screen may do either whichever way it turns, and goes by how the keyboard last stood.
     static func turn(_ root: UIView, to size: CGSize, with turn: any UIViewControllerTransitionCoordinator) {
         guard abs(turn.targetTransform.b) > 0.5 else {
             turn.animate(alongsideTransition: nil) { _ in NotificationCenter.default.post(name: resizes, object: nil) }
@@ -45,7 +62,8 @@ enum KeyboardPlace {
         let isSmall = traits.userInterfaceIdiom == .phone && (traits.horizontalSizeClass == .compact || traits.verticalSizeClass == .compact)
         guard !isSmall, let screen = root.window?.screen.bounds.size else { return }
         let long = max(screen.width, screen.height), short = min(screen.width, screen.height)
-        let isAcross = size.width > root.bounds.width
+        let fills = abs(root.bounds.width * root.bounds.height - long * short) < 1
+        let isAcross = fills ? size.width > root.bounds.width : wasAcross.map { !$0 } ?? (size.width > root.bounds.width)
         NotificationCenter.default.post(
             name: turns,
             object: Turn(screen: CGSize(width: isAcross ? long : short, height: isAcross ? short : long), coordinator: turn))
@@ -93,31 +111,70 @@ enum KeyboardPlace {
 
     /// Whether a row has a place on the keyboard `box` is written on.
     static func isOffered(to box: UIView) -> Bool {
-        isOnGlass && spans(box.window) && box.traitCollection.verticalSizeClass != .compact
-            && (cramped == nil || cramped != box.window?.windowScene?.screen.bounds.size)
+        isOnGlass && box.traitCollection.verticalSizeClass != .compact
+            && (cramped == nil || cramped != Stand(of: box.window)) && (KeyboardFinish.isGlassHere || spans(box.window))
     }
 
     /// Whether a `window` reaches from side to side of its screen, as the keyboard does. The system makes a row
-    /// only as wide as the window, which would leave it on a part of the keys.
+    /// only as wide as the window. One that is narrower flows out onto a keyboard of glass where it ends, and only
+    /// the flat slab from before iOS 26 gives it nothing to flow into.
     private static func spans(_ window: UIWindow?) -> Bool {
         guard let window, let screen = window.windowScene?.screen.bounds else { return true }
         return window.bounds.width >= screen.width - 1
     }
 
-    /// Whether a keyboard this `wide` runs from side to side of the `screen`. One with a row on it is announced
-    /// as wide as the window it is written in, however wide its keys are.
-    private static func runsAcross(_ wide: CGFloat, of screen: CGRect, in window: UIWindow?) -> Bool {
-        wide > screen.width * 0.7 || (reach > 0 && window.map { abs($0.bounds.width - wide) < 1 } == true)
+    /// Which ends of a row are the keyboard's own.
+    struct Ends: Equatable {
+        var left = true, right = true
+    }
+
+    /// Where a row under `window` ends. The keyboard is as wide as the screen and the system makes a row only as
+    /// wide as the window, so one that shares the screen leaves an end of it, or both, somewhere along the keys.
+    static func ends(under window: UIWindow?) -> Ends {
+        guard let window, let screen = window.windowScene?.screen else { return Ends() }
+        let frame = window.convert(window.bounds, to: screen.coordinateSpace)
+        return Ends(left: frame.minX <= screen.bounds.minX + 1, right: frame.maxX >= screen.bounds.maxX - 1)
+    }
+
+    /// The most a keyboard that floats is wide.
+    private static let floating: CGFloat = 330
+
+    /// The `frame` of the whole keyboard where it is announced with a row on it, which is no more of it than lies over
+    /// the `window` it is written in: as wide as that, or as it was a moment ago while it is being made wider or
+    /// narrower, and down to its foot, however far the keys go on.
+    static func whole(_ frame: CGRect, in window: UIWindow?) -> CGRect {
+        guard reach > 0, let window, let screen = window.windowScene?.screen else { return frame }
+        let bounds = screen.bounds, foot = window.convert(window.bounds, to: screen.coordinateSpace).maxY
+        guard frame.maxY >= min(foot, bounds.maxY) - 1, frame.width > floating || abs(frame.width - window.bounds.width) < 1
+        else { return frame }
+        return CGRect(x: bounds.minX, y: frame.minY, width: bounds.width, height: bounds.maxY - frame.minY)
+    }
+
+    /// Whether a hand is making the `window` wider or narrower. Until it lets go the system announces the keyboard as
+    /// though that grew and shrank with the picture of the window, and the keys stay where they are.
+    static func isBeingSized(_ window: UIWindow?) -> Bool {
+        guard #available(iOS 26, *) else { return false }
+        return window?.windowScene?.effectiveGeometry.isInteractivelyResizing == true
+    }
+
+    /// How far the system has let the row on the keyboard sink, going by the frame it announces while a hand sizes
+    /// the `window`: it puts the row where it says the keyboard is, and not where the keys are.
+    static func slip(_ note: Notification, in window: UIWindow?) -> CGFloat {
+        guard isBeingSized(window), let stood, let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+            end.minY < stood.maxY - reach - 1
+        else { return 0 }
+        return end.minY - stood.minY
     }
 
     /// Reads where the keyboard is going, and gives how far it reaches under a row `height` tall, `reach` of
     /// which it counts as its own now. Nil for one that is leaving, or between two places
-    /// while the device turns.
+    /// while the device turns or a hand sizes the window.
     static func read(_ note: Notification, for box: UIView, height: CGFloat, reach: CGFloat) -> CGFloat? {
-        guard !isGliding, let screen = box.window?.windowScene?.screen.bounds,
-            let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, !end.isEmpty,
-            end.minY < screen.maxY - 1, end.width <= screen.width + 1
+        guard !isGliding, !isBeingSized(box.window), let screen = box.window?.windowScene?.screen.bounds,
+            let told = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, !told.isEmpty,
+            told.minY < screen.maxY - 1, told.width <= screen.width + 1
         else { return nil }
+        let end = whole(told, in: box.window)
         if let took = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double, took > 0,
             let way = note.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt
         {
@@ -125,8 +182,11 @@ enum KeyboardPlace {
         }
         let below = end.height - reach
         under = below
-        isOnGlass = below >= board && end.maxY >= screen.maxY - 1 && runsAcross(end.width, of: screen, in: box.window)
-        cramped = isOnGlass && screen.height - below - height < room ? screen.size : nil
+        stood = end
+        wasAcross = screen.width > screen.height
+        isOnGlass = below >= board && end.maxY >= screen.maxY - 1 && end.width > screen.width * 0.7
+        let stand = Stand(of: box.window)
+        cramped = isOnGlass && screen.height - below - height - (stand?.top ?? 0) < room ? stand : nil
         return below
     }
 

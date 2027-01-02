@@ -62,8 +62,12 @@ mocks, written before the code, and then what building it on the real keyboards 
   that summons ultracode) walks the agent to its key and lands it the same way. A message sent at a
   higher power throws the wave once more.
 - **On a flat keyboard** (before iOS 26) no light passes the seam, so it dies away at the row's foot.
-- **No row** for hardware keys, a floating keyboard, a phone on its side, a window narrower than the screen
-  (a split, a window of its own size), less than 210 pt left over the keyboard, a model with one level or more than eight, or with the area off.
+- **No row** for hardware keys, a floating keyboard, a phone on its side, less than 210 pt of the window left over
+  the keyboard, a window narrower than the screen before iOS 26, a model with one level or more than eight, or with
+  the area off.
+- **In a split** the row is as wide as the window and the keyboard as wide as the screen. Where the keyboard runs on
+  past an end, the row's foot flows out onto it in a 14 pt curve, its bed has square corners there and the light
+  ebbs away over the last 110 pt, so it reads as a piece of the keyboard and not as a bar that was cut off.
 - **Settings › Power levels** gets the keyboard as an area of its own, with its switch, strength and
   style, and the live stage stands on a small drawn keyboard whose row is the page's level picker.
 
@@ -203,9 +207,16 @@ seen on film and set right in `KeyboardTopGuide` (the edge the box stands on), `
 - **A window that shares the screen.** The keyboard is as wide as the screen and the row only as wide as the
   window, and with a row on it the system announces the whole keyboard as wide as the window too: 424 of 1158
   points. That read as a floating keyboard, so the row was taken off, the keyboard was wide again, and the row
-  came back, several times a second with the message box jumping along. Whether a row may stand is now asked of
-  the window and never of a width the row itself changes (`KeyboardPlace.isOffered`), and a window that comes to
-  fill the screen, or to share it, with the keyboard up is heard of by its resize (`KeyboardPlace.resizes`).
+  came back, several times a second with the message box jumping along. In Slide Over the frame stops at the foot of
+  the window too. What is announced with a row on is therefore only the part of the keyboard that lies over the
+  window, and is read as the whole of it before anything is decided (`KeyboardPlace.whole`). From 2026-12-24 to
+  2027-01-02 such a window had no row at all. The room over the keyboard is counted from the top of the window: one
+  in the lower half of the screen is covered whole and has none. A window that changes its size with the keyboard up
+  is heard of by its resize (`KeyboardPlace.resizes`).
+- **A window under a hand.** While its edge is dragged the system scales the keyboard it announces with the picture
+  of the window (476 pt tall at 497 pt wide, 366 at 642) and puts the row there, and its own guide says the same.
+  The keys never move. Until the hand lets go (`isInteractivelyResizing`) everything stands where it stood, and the
+  row is lifted by as much as the system lets it sink (`KeyboardPlace.slip`).
 - **A window that folds.** As a window crosses 680 pt the split view puts the keyboard away before it says that it
   collapses or expands, so the keys were gone with the box still up in the air. An unseen text view with the same
   words, the same traits and the same row takes the keys in `willTransition(to:with:)` and gives them back once the
@@ -248,10 +259,11 @@ seen on film and set right in `KeyboardTopGuide` (the edge the box stands on), `
   `PowerPress` (when the agent lands and what the landing does), `KeySparks` (the lightning and glitter a
   style may strike), `PowerArea.keys`, and the module `PowerStyle.keys`, Firebox's in `FireboxKeys`.
 - **iPhone and iPad** (`Tailscode/PowerDeck`): `PowerKeyboard` keeps the row on a box's keyboard,
-  `KeyboardPlace` says where one may stand, `PowerDeckRow` is the accessory view, `PowerDeckView` the row
-  itself, with `PowerDeckCap`, `PowerDeckBalloon`, `PowerDeckLight` and `DeckPanel`, and `KeyboardFinish`
-  what all of them are painted with. `KeyboardTopGuide` (`Tailscode/App`) is the edge everything that stands on
-  the keyboard is tied to.
+  `KeyboardPlace` says where one may stand and which of its ends are the keyboard's, `PowerDeckRow` is the
+  accessory view, `PowerDeckView` the row itself, with `PowerDeckCap`, `PowerDeckBalloon`, `PowerDeckLight` and
+  `DeckPanel`, and `KeyboardFinish` what all of them are painted with. `KeyboardTopGuide` (`Tailscode/App`) is the edge everything that stands on
+  the keyboard is tied to, `KeyboardKeeper` holds the keys while a window folds, and `KeyboardClaim` gets them for
+  a window the system holds back.
 - **Parity**: one capability (`effortKeys`). A desk is typed on with keys of its own, so Linux and the Mac
   answer it as not applicable.
 

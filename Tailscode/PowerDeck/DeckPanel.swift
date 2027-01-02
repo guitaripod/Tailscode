@@ -38,21 +38,32 @@ final class DeckRim: UIView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// Runs it round upper corners of `round` as `edge` has it.
-    func lay(round: CGFloat, edge: KeyboardFinish.Edge) {
-        draw(light, in: .white, edge.light, falls: edge.falls, round: round, bands: edge.band)
+    /// Runs it round upper corners of `round` as `edge` has it, and out onto the keyboard's own edge at the `foot`
+    /// where that goes on past an end by `spill`.
+    func lay(round: CGFloat, edge: KeyboardFinish.Edge, foot: CGFloat = 0, spill: UIEdgeInsets = .zero) {
+        func draw(_ ink: CAGradientLayer, in color: UIColor, _ shares: [Double], falls: KeyboardFinish.Edge.Fall, bands: CGFloat) {
+            self.draw(ink, in: color, shares, falls: falls, bands: bands, spill: spill) { box, inset in
+                KeyboardFinish.outline(box.insetBy(dx: inset, dy: inset), round: round - inset, foot: foot, spill: spill, inset: inset)
+            }
+        }
+        long = 4 * round
+        draw(light, in: .white, edge.light, falls: edge.falls, bands: edge.band)
         let outside = edge.shade.isEmpty ? [] : edge.outside
-        draw(shade, in: edge.isLit ? .white : .black, outside, falls: edge.shade, round: round, bands: -edge.band)
+        draw(shade, in: edge.isLit ? .white : .black, outside, falls: edge.shade, bands: -edge.band)
     }
+
+    /// How far on past its box the edge runs down, out of sight.
+    private var long: CGFloat = 0
 
     /// Draws one ink of the edge as `bands` so many points wide, each with its share of it from the rim away,
     /// inward or, for fewer than none, out. A band lies over all the bands past it, so none shows between two
     /// of them.
     private func draw(
-        _ ink: CAGradientLayer, in color: UIColor, _ shares: [Double], falls: KeyboardFinish.Edge.Fall, round: CGFloat, bands: CGFloat
+        _ ink: CAGradientLayer, in color: UIColor, _ shares: [Double], falls: KeyboardFinish.Edge.Fall, bands: CGFloat, spill: UIEdgeInsets,
+        path: (_ box: CGRect, _ inset: CGFloat) -> CGPath
     ) {
-        let field = bounds.insetBy(dx: -Self.out, dy: -Self.out)
-        let box = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height + 4 * round)
+        let field = bounds.insetBy(dx: -Self.out, dy: -Self.out).spread(by: spill)
+        let box = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height + long)
         ink.frame = field
         ink.colors = falls.map { color.withAlphaComponent(CGFloat($0.share)).cgColor }
         ink.locations = falls.map { NSNumber(value: ($0.down + Double(Self.out)) / Double(max(1, field.height))) }
@@ -64,7 +75,7 @@ final class DeckRim: UIView {
             band.fillColor = nil
             band.lineWidth = abs(reach)
             band.strokeColor = UIColor(white: 0, alpha: CGFloat(1 - (1 - shares[index]) / (1 - past))).cgColor
-            band.path = KeyboardFinish.outline(box.insetBy(dx: inset, dy: inset), round: round - inset)
+            band.path = path(box, inset)
             return band
         }
     }

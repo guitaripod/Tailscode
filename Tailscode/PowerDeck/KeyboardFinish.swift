@@ -42,7 +42,7 @@ struct KeyboardFinish {
 
     /// Whether this system's keyboard is glass. `TAILSCODE_KEYBOARD=flat` (DEBUG) dresses the row for the one
     /// before it, which a copy built with `UIDesignRequiresCompatibility` is given by iOS 26.
-    private static let isGlassHere: Bool = {
+    static let isGlassHere: Bool = {
         #if DEBUG
             if ProcessInfo.processInfo.environment["TAILSCODE_KEYBOARD"] == "flat" { return false }
         #endif
@@ -67,7 +67,7 @@ struct KeyboardFinish {
         typealias Fall = [(down: Double, share: Double)]
         let light: [Double]
         let falls: Fall
-        let shade: Fall
+        var shade: Fall
         /// What is drawn just outside it, for each third of a point from the rim away, and whether in white.
         var outside = [1, 0.54]
         var isLit = false
@@ -75,6 +75,15 @@ struct KeyboardFinish {
         var band = 1.0 / 3
 
         static let none = Edge(light: [], falls: [], shade: [])
+
+        /// The same edge where it bends out at a `foot` onto the keyboard's own, as faint there as that one is
+        /// along its top.
+        func landing(at foot: Double) -> Edge {
+            guard !isLit, let top = shade.first(where: { $0.down >= 1 }), let deep = shade.last(where: { $0.down <= foot - 20 }) else { return self }
+            var edge = self
+            edge.shade = shade.filter { $0.down <= deep.down } + [(foot - 14, deep.share), (foot, top.share)]
+            return edge
+        }
 
         /// The line the system runs round the glass for a person who has it show borders, `long` points down
         /// from its top and as strong all the way: a bright `pixel` outside the glass and a fainter one inside.
@@ -148,6 +157,26 @@ struct KeyboardFinish {
 
     /// The keyboard's outline, whose corners bend as all of the system's do rather than along a circle.
     static func outline(_ box: CGRect, round: CGFloat) -> CGPath { UIBezierPath(roundedRect: box, cornerRadius: round).cgPath }
+
+    /// The same outline of a row whose `foot` stands on a keyboard that runs on past an end of it by `spill`: it
+    /// bends out there onto the keyboard's edge, and goes on along it. `inset` is how far inside the row's own
+    /// outline this one runs, as `box` and `round` already have it.
+    static func outline(_ box: CGRect, round: CGFloat, foot: CGFloat, spill: UIEdgeInsets, inset: CGFloat = 0) -> CGPath {
+        var whole = outline(box, round: round)
+        for (bend, side) in [(spill.left, -1.0), (spill.right, 1.0)] where bend > 0 {
+            let end = (side < 0 ? box.minX : box.maxX) + side * inset, far = 4 * bend
+            func across(from near: CGFloat, to past: CGFloat, _ top: CGFloat, _ low: CGFloat) -> CGRect {
+                let (one, other) = (end + side * near, end + side * past)
+                return CGRect(x: min(one, other), y: top, width: abs(other - one), height: low - top)
+            }
+            let hollow = across(from: bend, to: bend, foot - bend, foot - bend).insetBy(dx: -bend - inset, dy: -bend - inset)
+            let step = CGPath(rect: across(from: -bend, to: far, foot - bend, box.maxY), transform: nil)
+                .subtracting(CGPath(ellipseIn: hollow, transform: nil))
+                .subtracting(CGPath(rect: across(from: bend, to: far + 1, foot - bend - 1, foot + inset), transform: nil))
+            whole = whole.union(step)
+        }
+        return whole
+    }
 
     /// A key, and the one in force where no power lights it.
     func cap(dark: Bool, chosen: Bool) -> UIColor {

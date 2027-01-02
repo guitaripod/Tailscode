@@ -11,10 +11,14 @@ final class PowerDeckRow: UIInputView, UIInputViewAudioFeedback {
     private let full = CGFloat(KeyboardFinish.of(.current).build.height)
     private lazy var tall = heightAnchor.constraint(equalToConstant: full)
     private(set) var isOut = true
+    private lazy var left = deck.leftAnchor.constraint(equalTo: leftAnchor)
+    private lazy var right = deck.rightAnchor.constraint(equalTo: rightAnchor)
     /// What stood beside the keyboard when the row went out of sight for a turn, and what keeps it so.
     private var company: [UIView] = [], lookout: CFRunLoopObserver?
+    /// What was hidden meanwhile, for as long as the keyboard has it.
+    private let pictures = NSHashTable<UIView>.weakObjects()
     /// How much of the keys under it a finger left in sight when it let go of the keyboard.
-    private var left: CGFloat = 0
+    private var leftover: CGFloat = 0
     /// How much of the keyboard's height is the row's.
     var reach: CGFloat { window == nil ? 0 : tall.constant }
 
@@ -29,8 +33,7 @@ final class PowerDeckRow: UIInputView, UIInputViewAudioFeedback {
         NSLayoutConstraint.activate([
             tall,
             deck.topAnchor.constraint(equalTo: topAnchor),
-            deck.leadingAnchor.constraint(equalTo: leadingAnchor),
-            deck.trailingAnchor.constraint(equalTo: trailingAnchor),
+            left, right,
             deck.heightAnchor.constraint(equalToConstant: full),
         ])
     }
@@ -49,6 +52,8 @@ final class PowerDeckRow: UIInputView, UIInputViewAudioFeedback {
     func appear() {
         if let lookout { CFRunLoopObserverInvalidate(lookout) }
         lookout = nil
+        pictures.allObjects.forEach { $0.isHidden = false }
+        pictures.removeAllObjects()
         guard window != nil, isOut, deck.alpha < 1 else { return }
         KeyboardPlace.pace { self.deck.alpha = 1 }
     }
@@ -74,6 +79,25 @@ final class PowerDeckRow: UIInputView, UIInputViewAudioFeedback {
         }
     }
 
+    /// Stands `slip` higher than the system has put it.
+    func rise(by slip: CGFloat) {
+        guard deck.transform.ty != -slip else { return }
+        UIView.performWithoutAnimation { deck.transform = CGAffineTransform(translationX: 0, y: -slip) }
+    }
+
+    /// Ends where the keyboard does, or short of an end along which the keyboard runs on, with room for the foot to
+    /// flow out onto it there.
+    func meet(_ ends: KeyboardPlace.Ends) {
+        let spill = UIEdgeInsets(top: 0, left: ends.left ? 0 : Self.bend, bottom: 0, right: ends.right ? 0 : Self.bend)
+        guard deck.spill != spill else { return }
+        left.constant = spill.left
+        right.constant = -spill.right
+        deck.spill = spill
+    }
+
+    /// How round the foot flows out, which a flat keyboard's does not.
+    private static let bend: CGFloat = KeyboardFinish.of(.current).isGlass ? 14 : 0
+
     /// Comes out from behind the keyboard, or goes back there.
     func come(out isOut: Bool) {
         self.isOut = isOut
@@ -87,11 +111,11 @@ final class PowerDeckRow: UIInputView, UIInputViewAudioFeedback {
     /// on its way out. One that has only the row left there leaves with it.
     func letGo(isLeaving: Bool, isWriting: Bool) {
         guard !isLeaving || !isWriting else {
-            if KeyboardPlace.isPulled(to: keys) { left = max(left, keys) }
+            if KeyboardPlace.isPulled(to: keys) { leftover = max(leftover, keys) }
             return
         }
-        if isLeaving, left > 8 { UIView.performWithoutAnimation { deck.alpha = 0 } }
-        left = 0
+        if isLeaving, leftover > 8 { UIView.performWithoutAnimation { deck.alpha = 0 } }
+        leftover = 0
     }
 
     /// How much of the keys is in sight under the row, in the frame that is on the glass.
@@ -116,10 +140,14 @@ final class PowerDeckRow: UIInputView, UIInputViewAudioFeedback {
 
     /// Hides whatever has come to stand beside the row's keyboard since the row went out of sight, and is like
     /// nothing that stood there. An iPad shows frames while it is still at work on its turn, so what the keyboard
-    /// announces meanwhile asks for it too.
+    /// announces meanwhile asks for it too. Whatever the keyboard still has by the time the row is back is shown
+    /// again, so nothing of its own can be left out of sight.
     func hidePicture() {
         guard lookout != nil else { return }
-        for picture in beside where !company.contains(where: { type(of: $0) == type(of: picture) }) { picture.isHidden = true }
+        for picture in beside where !picture.isHidden && !company.contains(where: { type(of: $0) == type(of: picture) }) {
+            picture.isHidden = true
+            pictures.add(picture)
+        }
     }
 
     private var beside: [UIView] { window?.subviews.flatMap(\.subviews) ?? [] }

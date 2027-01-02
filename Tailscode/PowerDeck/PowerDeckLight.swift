@@ -19,6 +19,8 @@ final class PowerDeckLight {
         var outline: CGPath?
         /// Whether the light has gone out at the area's foot, where a keyboard nothing shines through begins.
         var fades = false
+        /// The sides the light has gone out at, where the glass it shines through goes on and the light cannot.
+        var dies = UIEdgeInsets.zero
     }
 
     let layer = CALayer()
@@ -28,6 +30,8 @@ final class PowerDeckLight {
     private let pool = CAGradientLayer()
     private let fall = CAGradientLayer()
     private let cut = CAShapeLayer()
+    /// The light going out towards a side it cannot pass (`Field.dies`).
+    private let ebb = CAGradientLayer()
     private var light: PowerBacklight?
     private var source = CGPoint.zero
     private var width: CGFloat = 0
@@ -39,6 +43,8 @@ final class PowerDeckLight {
     private var tint: (FaceRGB) -> FaceRGB = { $0 }
 
     private static let samples = 48
+    /// How far from a side it cannot pass the light begins to go out.
+    private static let ebbing: CGFloat = 110
 
     init() {
         for clipped in [layer, ground] {
@@ -54,8 +60,26 @@ final class PowerDeckLight {
         pool.opacity = 0
         fall.colors = [1, 1, 0].map { UIColor(white: 0, alpha: $0).cgColor }
         fall.locations = [0, 0.5, 1]
+        ebb.startPoint = CGPoint(x: 0, y: 0.5)
+        ebb.endPoint = CGPoint(x: 1, y: 0.5)
         ground.addSublayer(pool)
         layer.addSublayer(ground)
+    }
+
+    /// Has the light go out softly towards the sides of `field` it cannot pass, over no more than a share of it.
+    private func ebb(in field: Field) {
+        let wide = field.area.width, over = min(Self.ebbing, wide * 0.24), steps = 8
+        guard field.dies.left > 0 || field.dies.right > 0, wide > 0 else { return ground.mask = nil }
+        let rise = (0...steps).map { step in
+            let way = Double(step) / Double(steps)
+            return (at: way * Double(over / wide), light: way * way * (3 - 2 * way))
+        }
+        let left = field.dies.left > 0 ? rise : [(0, 1)], right = field.dies.right > 0 ? rise : [(0, 1)]
+        let stops = left + right.reversed().map { (1 - $0.at, $0.light) }
+        ebb.frame = field.area
+        ebb.locations = stops.map { NSNumber(value: $0.0) }
+        ebb.colors = stops.map { UIColor(white: 0, alpha: $0.1).cgColor }
+        ground.mask = ebb
     }
 
     /// Fits the light to `field` on a keyboard whose glass needs `gain` of it, painted as `tint` has each of
@@ -77,6 +101,7 @@ final class PowerDeckLight {
         for part in [fall, cut] { part.frame = field.area }
         cut.bounds = field.area
         layer.mask = field.outline != nil ? cut : field.fades ? fall : nil
+        ebb(in: field)
         CATransaction.commit()
         width = field.area.width
         stand(light, at: source, over: 0)
@@ -144,7 +169,7 @@ final class PowerDeckLight {
     /// struck as it passes them.
     func wave(after delay: Double) {
         guard let light, width > 0, !layer.isHidden else { return }
-        let wave = light.wave, stage = CALayer(), whole = CGRect(x: 0, y: 0, width: width, height: ground.bounds.maxY)
+        let wave = light.wave, stage = CALayer(), whole = CGRect(x: ground.bounds.minX, y: 0, width: width, height: ground.bounds.maxY)
         let near = ground.bounds.insetBy(dx: -8, dy: -8)
         CATransaction.begin()
         CATransaction.setDisableActions(true)

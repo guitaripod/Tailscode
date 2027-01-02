@@ -188,12 +188,13 @@ extension PowerDeckView {
     /// this one's too, and with no levels to stand on it the keyboard is alone.
     func layGround() {
         let wide = bounds.width, high = CGFloat(finish.build.height), round = CGFloat(finish.build.corner)
-        let row = CGRect(x: 0, y: 0, width: wide, height: high), under = CGRect(x: 0, y: high, width: wide, height: below)
+        let row = CGRect(x: 0, y: 0, width: wide, height: high), under = CGRect(x: 0, y: high, width: wide, height: below).spread(by: spill)
         let isRow = content != nil, isDrawn = board != nil
-        let whole = !isDrawn ? row : isRow ? row.union(under) : under
+        let whole = !isDrawn ? row.spread(by: spill) : isRow ? row.union(under) : under
         let slab =
             isDrawn
-            ? KeyboardFinish.outline(whole.extended(by: 6 * round), round: round) : Self.slab(width: wide, height: high, round: round)
+            ? KeyboardFinish.outline(whole.extended(by: 6 * round), round: round)
+            : Self.slab(width: wide, height: high, round: round, spill: spill)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         ground.frame = whole
@@ -202,12 +203,18 @@ extension PowerDeckView {
         for part in panels { part.isHidden = !finish.isGlass || !(isRow || isDrawn) }
         rim.isHidden = !finish.isGlass || !isRow
         if finish.isGlass {
-            for part in panels { part.frame = CGRect(x: 0, y: 0, width: wide, height: whole.maxY + 6 * round) }
-            blur.mask?.frame = blur.bounds
+            let field = CGRect(x: 0, y: 0, width: wide, height: whole.maxY + 6 * round).spread(by: spill)
+            for part in panels {
+                part.frame = field
+                part.bounds = field
+            }
+            blur.mask?.frame = field
+            blur.mask?.bounds = field
             for shape in [blur.mask as? DeckShape, panel] { shape?.cut.path = slab }
             panel.cut.fillColor = finish.panel(dark: dark).cgColor
             rim.frame = row.extended(by: 2 * round)
-            rim.lay(round: round, edge: finish.edge(dark: dark, long: high + 1.2 * round))
+            let edge = finish.edge(dark: dark, long: high + 1.2 * round)
+            rim.lay(round: round, edge: spill == .zero ? edge : edge.landing(at: Double(high)), foot: high, spill: spill)
         }
         layLight(on: row, under: under, slab: slab, round: round)
         board?.frame = under
@@ -227,28 +234,37 @@ extension PowerDeckView {
             } else if isDrawn {
                 .init(area: row.union(under), upper: round, lower: lower)
             } else {
-                .init(area: row.extended(by: 2 * round), outline: slab)
+                .init(area: row.extended(by: 2 * round).spread(by: spill), outline: slab, dies: spill)
             }
         light.lay(onRow, gain: finish.gain) { finish.seen($0, dark: dark) }
-        behind.lay(finish.isClear && !isDrawn ? .init(area: under) : nil, gain: finish.gain) { $0 }
+        behind.lay(finish.isClear && !isDrawn ? .init(area: under, dies: spill) : nil, gain: finish.gain) { $0 }
         bed.frame = under
         bed.bounds.origin = under.origin
         guard #available(iOS 26, *) else { return }
-        bed.cornerConfiguration = .uniformTopRadius(
-            .fixed(round), bottomLeftRadius: .containerConcentric(), bottomRightRadius: .containerConcentric())
+        let isOpen = (left: spill.left > 0, right: spill.right > 0)
+        bed.cornerConfiguration = .corners(
+            topLeftRadius: .fixed(isOpen.left ? 0 : round), topRightRadius: .fixed(isOpen.right ? 0 : round),
+            bottomLeftRadius: isOpen.left ? .fixed(0) : .containerConcentric(),
+            bottomRightRadius: isOpen.right ? .fixed(0) : .containerConcentric())
     }
 
     /// The panel's outline: the keyboard's own upper corners at its top, and a foot cut out to the ones the
-    /// keyboard still has under it, a hair lower so nothing shows between the two.
-    private static func slab(width: CGFloat, height: CGFloat, round: CGFloat) -> CGPath {
+    /// keyboard still has under it, a hair lower so nothing shows between the two. Where the keyboard runs on past
+    /// an end of the row its edge is straight there, and the foot flows out onto it.
+    private static func slab(width: CGFloat, height: CGFloat, round: CGFloat, spill: UIEdgeInsets) -> CGPath {
         let hair: CGFloat = 1, long = height + 6 * round
-        let board = KeyboardFinish.outline(CGRect(x: 0, y: height + hair, width: width, height: long), round: round)
-        let past = CGPath(rect: CGRect(x: 0, y: height + 2 * round, width: width, height: long), transform: nil)
-        return KeyboardFinish.outline(CGRect(x: 0, y: 0, width: width, height: long), round: round).subtracting(board).subtracting(past)
+        let away = UIEdgeInsets(top: 0, left: spill.left > 0 ? 4 * round : 0, bottom: 0, right: spill.right > 0 ? 4 * round : 0)
+        let board = KeyboardFinish.outline(CGRect(x: 0, y: height + hair, width: width, height: long).spread(by: away), round: round)
+        let past = CGPath(rect: CGRect(x: 0, y: height + 2 * round, width: width, height: long).spread(by: away), transform: nil)
+        return KeyboardFinish.outline(CGRect(x: 0, y: 0, width: width, height: long), round: round, foot: height, spill: spill)
+            .subtracting(board).subtracting(past)
     }
 }
 
 extension CGRect {
     /// The same box reaching `points` further down.
     fileprivate func extended(by points: CGFloat) -> CGRect { CGRect(x: minX, y: minY, width: width, height: height + points) }
+
+    /// The same box reaching further out to either side.
+    func spread(by spill: UIEdgeInsets) -> CGRect { CGRect(x: minX - spill.left, y: minY, width: width + spill.left + spill.right, height: height) }
 }

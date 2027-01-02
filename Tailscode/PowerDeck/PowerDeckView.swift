@@ -66,6 +66,10 @@ final class PowerDeckView: UIControl, PowerKeys {
     /// How far the keyboard reaches under the row, and how round the lower corners are of one drawn here.
     private(set) var below: CGFloat = 0
     private(set) var lower: CGFloat = 0
+    /// How far the row's foot flows out past either end, where the keyboard goes on and the row does not.
+    var spill = UIEdgeInsets.zero {
+        didSet { if spill != oldValue { relay() } }
+    }
     private var laid = CGSize.zero
     private var watch: PowerWatch?
 

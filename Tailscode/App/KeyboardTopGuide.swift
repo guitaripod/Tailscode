@@ -15,6 +15,8 @@ import UIKit
 ///   the app is told of the turn (`KeyboardPlace.strays`), and right only once the turn is done. Until then this
 ///   guide stands as high as the keyboard last did on the side it turns to (`KeyboardPlace.height`), so what
 ///   stands on the keyboard turns with it.
+/// - While a hand sizes a window of the iPad, both have the keyboard grow and shrink with the window, and the keys
+///   stay where they are (`KeyboardPlace.isBeingSized`), and so does this guide.
 ///
 /// The system's guide is not required to be right: a constraint near to required that holds content to the foot
 /// of the screen wins over it, and it then says there is no keyboard. Such a one stays well below (`StudioRoom.resting`).
@@ -127,10 +129,12 @@ final class KeyboardTopGuide: UILayoutGuide {
         return holds
     }
 
-    /// Lets go of a hold nothing has ended before, once the keyboard has had this long to settle.
+    /// Lets go of a hold nothing has ended before, once the keyboard has had this long to settle and no hand is on
+    /// the edge of the window.
     private func letGo(_ hold: Int, after wait: Double = settling) {
         DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
             guard let self, self.isHeld, self.holds == hold else { return }
+            guard !KeyboardPlace.isBeingSized(self.owningView?.window) else { return self.letGo(hold, after: wait) }
             self.settle(over: 0.2)
         }
     }
@@ -186,9 +190,11 @@ final class KeyboardTopGuide: UILayoutGuide {
     /// once only while nothing holds the guide. In a turn only a keyboard that leaves is heeded. One flicked away
     /// on iOS 26 says it takes no time, inside an animation that does.
     @objc private func keyboardMoves(_ note: Notification) {
-        let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+        let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect).map {
+            KeyboardPlace.whole($0, in: owningView?.window)
+        }
         if let end, let screen = owningView?.window?.screen.bounds.size, KeyboardPlace.isStray(end.height, on: screen) { return }
-        if let end, slides(off: end) { return }
+        if let end, slides(off: end) || stays(through: end) { return }
         announced = end
         let told = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0.25
         if told > 0, let way = note.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt { curve = way }
@@ -213,6 +219,17 @@ final class KeyboardTopGuide: UILayoutGuide {
             guard let self, self.holds == hold else { return }
             slide.isCancelled ? self.settle(over: 0) : self.rest(host)
         }
+        return true
+    }
+
+    /// Keeps everything that stands on a keyboard where it is for as long as a hand sizes the window, whatever `end`
+    /// the keyboard announces short of leaving, and says whether it does.
+    private func stays(through end: CGRect) -> Bool {
+        guard let host = owningView, let window = host.window, beneath != nil, !isTurning, KeyboardPlace.isBeingSized(window),
+            !KeyboardPlace.isLeaving(end, on: window.screen.bounds)
+        else { return false }
+        letGo(hold(at: overlap, in: host))
+        follow(announced, duration: 0)
         return true
     }
 

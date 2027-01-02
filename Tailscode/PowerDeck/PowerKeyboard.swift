@@ -87,11 +87,15 @@ final class PowerKeyboard: PowerKeys {
         }
         guard let box, box.isFirstResponder else { return }
         KeyboardWarmth.isLoaded = true
+        row?.rise(by: KeyboardPlace.slip(note, in: box.window))
         let worn = box.inputAccessoryView === row ? row : nil, isWorn = worn?.isOut == true
         let height = CGFloat(KeyboardFinish.of(box.traitCollection).build.height)
         guard let below = KeyboardPlace.read(note, for: box, height: height, reach: worn?.reach ?? 0) else { return }
         let isOffered = KeyboardPlace.isOffered(to: box)
-        if isOffered { row?.stand(over: below) }
+        if isOffered {
+            row?.meet(KeyboardPlace.ends(under: box.window))
+            row?.stand(over: below)
+        }
         guard isOffered != isWorn else { return }
         Task { [weak self] in self?.refresh() }
     }
@@ -135,6 +139,7 @@ final class PowerKeyboard: PowerKeys {
             row.deck.onRest = { [weak self] level in self?.onRest?(level) }
         }
         row.dress(like: box)
+        row.meet(KeyboardPlace.ends(under: box.window))
         let who = agent?()
         row.deck.show(PowerDeckView.Content(deck: deck, crest: who?.crest, seed: who?.seed ?? "keyboard", effort: effort))
         wear(true)
@@ -169,7 +174,7 @@ final class PowerKeyboard: PowerKeys {
         } else if !isUp || !isWorn {
             if isUp { KeyboardTopGuide.hold() } else { KeyboardTopGuide.ready() }
             guard !isWorn || !row.isOut || row.window == nil else { return row.appear() }
-            row.stand(across: screen.width, isUp: isUp)
+            row.stand(across: min(screen.width, box.window?.bounds.width ?? screen.width), isUp: isUp)
             hand(row)
         }
     }
@@ -218,10 +223,13 @@ final class PowerKeyboard: PowerKeys {
         }
     }
 
-    /// Puts the row on a keyboard that is up, or takes it off, where the window has come to fill the screen's
-    /// width or to share it, of which the keyboard itself says nothing.
+    /// Fits the ends of the row to a window that has another size or another place on the screen, and puts the row on
+    /// a keyboard that is up, or takes it off, where that changed whether it has a place.
     @objc private func fit() {
-        guard let box, box.isFirstResponder, KeyboardPlace.isOffered(to: box) != (box.inputAccessoryView === row && row?.isOut == true)
+        guard let box, box.isFirstResponder else { return }
+        if !KeyboardPlace.isBeingSized(box.window) { row?.rise(by: 0) }
+        row?.meet(KeyboardPlace.ends(under: box.window))
+        guard KeyboardPlace.isOffered(to: box) != (box.inputAccessoryView === row && row?.isOut == true)
         else { return }
         refresh()
     }
