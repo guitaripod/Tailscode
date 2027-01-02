@@ -201,6 +201,7 @@ extension SelfTest {
             case "send":
                 report("send moment: \(try checkSendMoment()) claims hold")
                 report("send pipeline: \(try checkSendPipeline()) claims hold")
+            case "page": report("page: \(try checkPageStaysShown()) claims hold")
             case "workflow":
                 report("workflow card: \(try checkWorkflowCard()) run shapes read correctly")
                 report("workflow card window: \(try checkWorkflowCardWindow()) claims hold for a 660-agent run")

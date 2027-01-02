@@ -42,8 +42,7 @@ extension ChatPane {
             forgetRowWidgets()
             placeholderShown = false
             currentPlaceholder = nil
-            gtk_widget_set_opacity(transcriptBox, 0)
-            pendingReveal = true
+            hideUntilReady()
         }
         // A canvas holding a prompt at the top is not a page to pin to its own bottom, and the
         // first fill of a chat opened on a message it is about to send is exactly that page.
@@ -133,7 +132,7 @@ extension ChatPane {
             }
         }
 
-        if stick { scrollToBottom() }
+        if stick { scrollToBottom() } else if pendingReveal { schedulePinCorrector() }
         syncJumpPill()
         if complete, gtk_widget_get_visible(findBar) != 0 { runFind() }
     }

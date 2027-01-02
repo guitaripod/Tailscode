@@ -222,7 +222,7 @@ extension ChatPane {
     func pinFreshCanvas(
         to promptTop: Double, adjustment: UnsafeMutablePointer<GtkAdjustment>, viewport: Double
     ) {
-        guard canvasPinned, canvasSettle == nil else { return }
+        guard canvasPinned, canvasSettle == nil, !pinAwaitsLayout else { return }
         let value = gtk_adjustment_get_value(adjustment)
         guard !FreshCanvas.hasLanded(promptTop: promptTop, offset: value) else { return }
         let offset = FreshCanvas.offset(

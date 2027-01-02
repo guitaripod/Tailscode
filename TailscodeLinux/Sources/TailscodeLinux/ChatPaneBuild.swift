@@ -103,7 +103,8 @@ extension ChatPane {
 
         if let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller)) {
             Gtk.connect(UnsafeMutableRawPointer(adjustment), "changed") { [weak self] in
-                guard let self, self.canvasPromptKey == nil, self.followsBottom else { return }
+                guard let self, self.pendingReveal || (self.canvasPromptKey == nil && self.followsBottom)
+                else { return }
                 self.schedulePinCorrector()
             }
             if let canvas = canvasBox {

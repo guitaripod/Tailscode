@@ -289,7 +289,7 @@ public enum SelfTest {
             failures += 1
         }
 
-        failures += reportWorkflows()
+        failures += reportWorkflows() + reportPage()
 
         let runFailures = WorkflowRunCheck.run()
         if runFailures.isEmpty {

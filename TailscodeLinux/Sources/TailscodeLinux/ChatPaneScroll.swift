@@ -130,15 +130,47 @@ extension ChatPane {
         else { return false }
         let page = gtk_adjustment_get_page_size(adjustment)
         guard page > 0 else { return true }
-        if pendingReveal { return !pageIsCovered }
+        if pendingReveal { return !readyToReveal }
         return gtk_adjustment_get_value(adjustment) < page * Self.runway
     }
 
     /// A chat that was hidden while its first screens were put together is shown the moment they
     /// cover the page, or when the whole of it is there; the rest of the history goes on arriving
-    /// above the reader without moving a row.
+    /// above the reader without moving a row. What has to be there to be looked at is the end of a
+    /// page that follows its end, and the prompt of one that holds a prompt at the top, whose room
+    /// covers the page before a single row does.
     var readyToReveal: Bool {
-        fillComplete || (followsBottom && canvasPromptKey == nil && pageIsCovered)
+        guard !fillComplete else { return true }
+        let placed = canvasPromptKey == nil ? followsBottom : canvasPrompt() != nil
+        return placed && pageIsCovered
+    }
+
+    /// The longest a page is hidden while it is put together. Nothing should ever reach it.
+    static let hiddenAtMost: UInt32 = 1500
+
+    /// Hides the page while its first rows are put together, and sees to it that it is shown
+    /// again: by the corrector once it is ready, and by the clock whatever happens to the rows in
+    /// between. A conversation drawn half is a blemish; one that stays hidden is lost to whoever
+    /// is reading it.
+    func hideUntilReady() {
+        gtk_widget_set_opacity(transcriptBox, 0)
+        pendingReveal = true
+        hiddenTicket &+= 1
+        let mine = hiddenTicket
+        Gtk.after(Self.hiddenAtMost) { [weak self] in
+            guard let self, self.pendingReveal, self.hiddenTicket == mine else { return }
+            AppLog.write(
+                .ui,
+                "page still hidden after \(Self.hiddenAtMost) ms, shown as it is: rows=\(self.renderedRows.count) "
+                    + "filled=\(self.fillComplete) \(self.freshCanvasReading)")
+            self.reveal()
+        }
+    }
+
+    func reveal() {
+        pendingReveal = false
+        gtk_widget_set_opacity(transcriptBox, 1)
+        openTimer.note("revealed")
     }
 
     /// Runs `add`, which puts rows above everything the page shows, and writes the height they
@@ -160,6 +192,7 @@ extension ChatPane {
         add()
         let delta = naturalHeight(of: transcriptBox, at: width) - before
         guard delta > 0.5 else { return }
+        if canvasPinned { keepPinUntilLaidOut(over: scroller) }
         isAutoScrolling = true
         gtk_adjustment_configure(
             adjustment, gtk_adjustment_get_value(adjustment) + delta,
@@ -167,6 +200,20 @@ extension ChatPane {
             gtk_adjustment_get_step_increment(adjustment),
             gtk_adjustment_get_page_increment(adjustment), gtk_adjustment_get_page_size(adjustment))
         isAutoScrolling = false
+    }
+
+    /// Rows put above a prompt held at the top move the offset at once and the prompt itself only
+    /// with the next layout. A pin that read the two in between took the offset back to where the
+    /// prompt had been, and the layout then left the prompt that much further down the page with
+    /// nothing to put it right. So the pin rests until the rows are laid out, and then looks once.
+    private func keepPinUntilLaidOut(over scroller: UnsafeMutablePointer<GtkWidget>) {
+        guard !pinAwaitsLayout else { return }
+        pinAwaitsLayout = true
+        Gtk.betweenFrames(of: scroller) { [weak self] in
+            guard let self else { return }
+            self.pinAwaitsLayout = false
+            self.settleFreshCanvas()
+        }
     }
 
     func naturalHeight(of widget: UnsafeMutablePointer<GtkWidget>, at width: Int32) -> Double {
@@ -192,11 +239,7 @@ extension ChatPane {
                     gtk_widget_queue_allocate(viewport)
                 }
             }
-            if self.pendingReveal, self.readyToReveal {
-                self.pendingReveal = false
-                gtk_widget_set_opacity(self.transcriptBox, 1)
-                self.openTimer.note("revealed")
-            }
+            if self.pendingReveal, self.readyToReveal { self.reveal() }
         }
     }
 

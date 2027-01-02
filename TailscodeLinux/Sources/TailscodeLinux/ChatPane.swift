@@ -163,7 +163,11 @@ final class ChatPane: @unchecked Sendable {
     var scrollAnchor: ScrollAnchor?
     var isFillingInChunks = false
     var pinCorrectorScheduled = false
+    /// Rows were put above the prompt the canvas holds and are not laid out yet.
+    var pinAwaitsLayout = false
     var pendingReveal = false
+    /// Which hiding of the page the clock that ends it was started for.
+    var hiddenTicket: UInt = 0
     var fillComplete = false
     var openTimer = OpenTimer()
     /// The chats this pane has shown, which the mouse's side buttons walk.
