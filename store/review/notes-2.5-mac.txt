@@ -1,0 +1,25 @@
+Tailscode is a native macOS client for the coding agents a developer runs on their own computers (through the open-source tailscode-server), reached over their private Tailscale VPN. No account or sign-in.
+
+SINCE THE WITHDRAWN 2.4: four looks for the chat list, Markdown and HTML files an agent names open in the app, and balances of prepaid AI accounts are read by the person's own server; the app takes no provider key.
+
+HOW TO REVIEW: click "Try the demo" on the welcome. Open "Dark mode for the settings screen" for approvals and "Ship the pricing page A/B test" for a question. To leave: Settings > Demo > Leave.
+
+CLOUD PICTURES (new; Guideline 1.2). The Studio makes pictures, until now only on a computer of the person's own. Cloud is for whoever has none that can.
+REACH IT WITHOUT A SERVER, outside the demo: on the welcome click "Make a picture, no machine needed" (or menu bar, View > Studio…), Make a Picture Now, type a few words, Generate, then Agree and Paint. The first picture is free (best quality, Max). The next opens the page with the packs. The demo only paints a staged picture.
+FILTER, on my server: the words and attached photos are checked before anything is made, the model's own filters run at strict settings, and the finished picture is checked before the app gets it. No check, no picture. Nudity, sexual content, undressing people, anything sexual with a minor, gore, hatred and self-harm are refused.
+REPORT: Report This Picture in every cloud picture's menu. I answer in the app under Report a Bug.
+BLOCK: three clear refusals in a day close Cloud until the next day, ten in 30 days until I have looked, sexual content with a minor for good on that device. No feed, no sharing between users.
+CONTACT: marcus@midgarcorp.cc, https://midgarcorp.cc/tailscode/cloud
+CONSENT (5.1.2(i)): the sheet before the first picture names what is sent (that picture's words and photos), to whom (OpenAI checks; Google or OpenAI paints), that neither trains on it, and how long each keeps a record. Not Now sends nothing. Settings, Cloud Pictures takes the agreement back.
+AGE: 16+ with this version, because the app can now change a photo of a person (2.3.6).
+
+PURCHASES (shared with iOS): menu bar, Tailscode > Tailscode Pro... sells Yearly (...pro.yearly, yours for good after the third yearly payment), Monthly (...pro.monthly) and a single payment (...pro.once), with terms, privacy, Restore and Manage Subscription.
+Consumables, new, on the Cloud pictures page (Settings, Cloud Pictures): 10, 40 and 120 Cloud Pictures (com.guitaripod.tailscode.pictures.10, .40, .120). They never expire and need no subscription. 2K counts as 2, 4K as 4, Max as 5, said on the Generate button. A failed or refused picture is never counted. Pro by month or year brings 20 a month, Pro bought once brings 50.
+
+FREE AND PRO: watching is free, on one server. Sending, approving and answering are Pro. The first such act starts a "Pro week": seven days with everything unlocked, no store trial.
+
+ATS: HTTP only to hosts on the user's own WireGuard-encrypted tailnet (100.64/10, *.ts.net).
+
+ENTITLEMENTS: Downloads is for Save to Downloads on a picture or video; Pictures is where the Studio saves (Pictures/Tailscode); audio input only for dictation and calls the person starts. The app runs no local command-line tool and never updates itself. The terminal pane is a shell on the person's own remote machine.
+
+THIRD-PARTY AI: chats, code and files go only to the person's own computers. The exceptions are Cloud pictures and a bug report (read by Anthropic's Claude), each only after the person agrees.

@@ -171,9 +171,9 @@ Apple names what its search reads: the name, the subtitle, the keywords and the 
 
 **English keywords.** `developer` and `tools` are out, since the category says both, and `assistant` and `git` are in: `ai coding assistant` is suggested on a US Mac after 5 letters, and its page holds no app with twenty ratings. Mac 2.4 took them while it waited for review, and the iPhone gets them with 2.4.2.
 
-**What carries them.** A language can only be added to a version that is still open. That is iPhone 2.4.2, build 386: everything on master on 2 January 2027. Build 385, 2.4.1's code with two fixes, held its place in the queue for an afternoon and was swapped for it before Apple had looked. Its texts are in `store/metadata/ios/version/2.4.2`. `store/metadata/macos/version/2.4.2` holds the Mac's descriptions and keywords in all 26 languages for the next Mac version, whatever its number is; its What's New is 2.4's and has to be written again for that version. The app itself is not translated into the six, and their pages show the English pictures.
+**What carries them.** A language can only be added to a version that is still open. That is iPhone 2.4.2, build 386: everything on master on 2 January 2027. Build 385, 2.4.1's code with two fixes, held its place in the queue for an afternoon and was swapped for it before Apple had looked. On the same evening 2.5 took its place, with the painter on the device, and Mac 2.5 took Mac 2.4's. Their texts are in `store/metadata/ios/version/2.5` and `store/metadata/macos/version/2.5`. The app itself is not translated into the six, and their pages show the English pictures.
 
-**Judge it** 28 days after 2.4.2 is live, against 3 to 30 December: 30 of 271 first downloads came from these countries (Russia and Ukraine 16, Thailand 4, the Arab countries, Vietnam and Canada 3 each, Türkiye and Cyprus 1, Indonesia none). On 2027-01-02 Tailscode was on the first page for none of these: Mac `ai code`, `ai coding`, `ai agent` and `ai coding assistant` in the US, `терминал` in Russia, `ai agent` in Canada, `kodlama` in Türkiye, `ai code` in Vietnam; iPhone `ии агент` in Russia, `وكيل ذكاء اصطناعي` in Saudi Arabia, `lập trình` in Vietnam, `kod yazma` in Türkiye, `เขียนโค้ด` in Thailand, `coding` in Indonesia.
+**Judge it** 28 days after 2.5 is live, against 3 to 30 December: 30 of 271 first downloads came from these countries (Russia and Ukraine 16, Thailand 4, the Arab countries, Vietnam and Canada 3 each, Türkiye and Cyprus 1, Indonesia none). On 2027-01-02 Tailscode was on the first page for none of these: Mac `ai code`, `ai coding`, `ai agent` and `ai coding assistant` in the US, `терминал` in Russia, `ai agent` in Canada, `kodlama` in Türkiye, `ai code` in Vietnam; iPhone `ии агент` in Russia, `وكيل ذكاء اصطناعي` in Saudi Arabia, `lập trình` in Vietnam, `kod yazma` in Türkiye, `เขียนโค้ด` in Thailand, `coding` in Indonesia.
 
 ## 10. Tailscode stands on its own, and `AI Assistant` joins its words (2027-01-02)
 
@@ -195,7 +195,7 @@ Apple names what its search reads: the name, the subtitle, the keywords and the 
 
 | Phrase | Mac | Small apps | iPhone | Small apps | The name that carries it |
 |---|---|---|---|---|---|
-| `ai assistant` | 2/6 | 8 of 11 | 4/1 | none of 10 | Spanish (Mexico), from 2.4.2 |
+| `ai assistant` | 2/6 | 8 of 11 | 4/1 | none of 10 | Spanish (Mexico), from 2.5 |
 | `terminal` | 3/2 | 9 of 12 | 3/7 | 2 of 12 | Portuguese (Brazil) |
 | `coding` | 3/4 | 10 of 11 | 3/5 | none of 10 | English (US) |
 | `agent` | 3/8 | 11 of 11 | 4/7 | 2 of 11 | Portuguese (Brazil) |
@@ -216,4 +216,4 @@ Apple names what its search reads: the name, the subtitle, the keywords and the 
 
 The US name stays `AI Coding Agents`: on an iPhone the page for `ai coding agent` is open, while ChatGPT, Claude and the like hold the one for `ai assistant`.
 
-**Judge it** a week after 2.4.2 is live, together with §9 (P6.174): `ai assistant` on a Mac in the US, Mexico and Australia. If the US finds it through the Mexican listing, the German, Italian, Spanish, Polish and Nordic names, which repeat English (UK) as well, get a second phrase of their own. If it does not, the phrase can only work from the US name itself.
+**Judge it** a week after 2.5 is live, together with §9 (P6.174): `ai assistant` on a Mac in the US, Mexico and Australia. If the US finds it through the Mexican listing, the German, Italian, Spanish, Polish and Nordic names, which repeat English (UK) as well, get a second phrase of their own. If it does not, the phrase can only work from the US name itself.
