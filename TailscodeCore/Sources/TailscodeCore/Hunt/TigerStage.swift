@@ -96,8 +96,9 @@ final class TigerStage {
         shelves = Self.sheet(isSmall: false)
     }
 
-    /// Room for the stride, the gallop and the breath of a tiger that is awake, all at once.
-    private static func sheet(isSmall: Bool) -> ColosseumShelves { isSmall ? ColosseumShelves(width: 2048, height: 1536) : ColosseumShelves(width: 4096, height: 2560) }
+    /// Room for the stride, the gallop and the breath of a tiger that is awake, all at once, and in a small window for every
+    /// picture there is, because such a window stands on a screen all day: each is read once there and never again.
+    static func sheet(isSmall: Bool) -> ColosseumShelves { isSmall ? ColosseumShelves(width: 2048, height: 4096) : ColosseumShelves(width: 4096, height: 2560) }
 
     /// Whether it is seen so small that a quarter of every picture is enough.
     var isSmall = false {
