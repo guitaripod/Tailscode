@@ -1,4 +1,4 @@
-Tailscode is a native client for the coding agents a developer runs on their own computers (Claude Code, opencode, Oh My Pi and others, through the open-source tailscode-server), reached over their private Tailscale VPN. No account or sign-in.
+Tailscode is a native client for the coding agents a developer runs on their own computers (Claude Code, OpenCode, Oh My Pi and others, through the open-source tailscode-server), reached over their private Tailscale VPN. No account or sign-in.
 
 WHAT CHANGED SINCE 2.4.1: one fix (with Metal Chat on, a message could stay cut off at its edge after the phone was turned on its side and back) and the App Store page in eight more languages: Russian, Arabic, Vietnamese, Turkish, Indonesian, Thai, and English and French for Canada. The app's own screens stay in the sixteen languages they have. The names in the new languages say what the app is for in the words people there use (an AI agent, a terminal, writing code with AI), and use no other product's name. Nothing else in the app is different.
 

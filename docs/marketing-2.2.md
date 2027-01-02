@@ -143,7 +143,7 @@ What those pages keep to:
 - Every one says that the agent's makers have no part in Tailscode.
 - "Runs Claude Code on your own computer" is a fact and fine. An agent's name in the name of the app or of a feature is not.
 - What the makers' own apps do and Tailscode does not is said, with the day it was read.
-- OpenCode is spelled as its makers spell it. The description and the app still say "opencode": change both with the next version's texts.
+- OpenCode is spelled as its makers spell it. The description does the same from 2.4.2 on. The app still says "opencode" on its own screens: change that with its next version.
 
 **Judge it** on 2027-01-30 (P6.173 in the Midgar repository): page views that came from websites against 30 of 2,035 in the four weeks from 11-30 to 12-27, about 7 a week.
 
@@ -173,3 +173,39 @@ Apple names what its search reads: the name, the subtitle, the keywords and the 
 **What carries them.** A language can only be added to a version that is still open. That is iPhone 2.4.2: the code of 2.4.1 with one fix (a message cut off at its edge after turning the phone, with Metal Chat on). Its texts are in `store/metadata/ios/version/2.4.2`. `store/metadata/macos/version/2.4.2` holds the Mac's descriptions and keywords in all 26 languages for the next Mac version, whatever its number is; its What's New is 2.4's and has to be written again for that version. The app itself is not translated into the six, and their pages show the English pictures.
 
 **Judge it** 28 days after 2.4.2 is live, against 3 to 30 December: 30 of 271 first downloads came from these countries (Russia and Ukraine 16, Thailand 4, the Arab countries, Vietnam and Canada 3 each, Türkiye and Cyprus 1, Indonesia none). On 2027-01-02 Tailscode was on the first page for none of these: Mac `ai code`, `ai coding`, `ai agent` and `ai coding assistant` in the US, `терминал` in Russia, `ai agent` in Canada, `kodlama` in Türkiye, `ai code` in Vietnam; iPhone `ии агент` in Russia, `وكيل ذكاء اصطناعي` in Saudi Arabia, `lập trình` in Vietnam, `kod yazma` in Türkiye, `เขียนโค้ด` in Thailand, `coding` in Indonesia.
+
+## 10. Which agent's name may come back, and on what terms (2027-01-02)
+
+**The names did bring people.** First downloads a day, by what the listing said:
+
+| The listing | iPhone | Mac | iPad |
+|---|---:|---:|---:|
+| No agent's name, 16 July to 3 September | 0.8 | 0.3 | 0.1 |
+| Names in the subtitle, 5 to 15 September | 2.5 | 0.7 | 0.5 |
+| The same, 17 September to 15 October | 4.3 | 0.8 | 0.7 |
+| The same, 16 October to 13 November | 2.7 | 1.0 | 0.1 |
+| Claude Code in the name, 15 November to 13 December | 2.9 | 4.5 | 0.7 |
+| The same, 14 to 28 December | 3.9 | 5.5 | 0.8 |
+| AI Terminal Remote, 29 to 31 December | 2.0 | 1.7 | 0.3 |
+
+In the subtitle they helped the iPhone. In the name they made the Mac.
+
+**What decides is the maker.** Another product's name may not stand in an app's name "without approval from the developer" ([guideline 4.1(c)](https://developer.apple.com/app-store/review/guidelines/#copycats)), whether a logo stands beside it or not. What each maker says:
+
+| Agent | Its name in the name of somebody else's app |
+|---|---|
+| OpenCode | "Lead with your own name, so it is clear that the project is yours. Write Linear for OpenCode". In a product's name with permission, which press@anoma.ly gives ([brand page](https://opencode.ai/brand)) |
+| Claude Code | not permitted ([Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)) |
+| Codex | not permitted ([brand page](https://openai.com/brand/)) |
+| Hermes | no rule for other people's apps; the names are reserved ([terms](https://portal.nousresearch.com/terms)) |
+
+**So one name is worth asking for: `Tailscode: Remote for OpenCode`**, in the form its maker proposes, with `AI coding agents, terminal` under it. Letters typed until the store suggests `opencode`, and its place in the list then:
+
+| | US | UK | Germany | France | Russia | Brazil | China, India | Japan | Canada | Korea |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Mac | 2/9 | 2/9 | 4/9 | 4/9 | 2/5 | 4/10 | 2/8 | 3/10 | 5/2 | never |
+| iPhone | 2/10 | 2/10 | 2/10 | 2/9 | 2/4 | 2/9 | | | | |
+
+`ai agent`, which the name of §7 is built on, takes four letters in the US. The pages are open as well: on a Mac, 9 of the 12 apps found for `opencode` in the US have fewer than 20 ratings, 10 in the UK, 8 in Germany and all 12 in Russia. `hermes agent` is close behind (US Mac 2/7, US iPhone 3/7), and on the US iPhone only 3 of its 12 are that small.
+
+**The terms.** OpenCode's maker says yes in writing. Then App Review does, with that letter in front of it. Only then does a version carry the name. Until both are there, the names of §7 stay, and nothing is tried out. In China the name stays without any maker's.
