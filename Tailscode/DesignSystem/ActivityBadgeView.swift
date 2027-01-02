@@ -97,6 +97,7 @@ extension CALayer {
         guard meaning.honoring(reduceMotion: UIAccessibility.isReduceMotionEnabled).isAnimated
         else { return }
         animation.runAtActivityTempo()
+        animation.neverRest()
         add(animation, forKey: key)
     }
 }
