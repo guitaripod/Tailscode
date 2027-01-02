@@ -206,6 +206,10 @@ seen on film and set right in `KeyboardTopGuide` (the edge the box stands on), `
   came back, several times a second with the message box jumping along. Whether a row may stand is now asked of
   the window and never of a width the row itself changes (`KeyboardPlace.isOffered`), and a window that comes to
   fill the screen, or to share it, with the keyboard up is heard of by its resize (`KeyboardPlace.resizes`).
+- **A window that folds.** As a window crosses 680 pt the split view puts the keyboard away before it says that it
+  collapses or expands, so the keys were gone with the box still up in the air. An unseen text view with the same
+  words, the same traits and the same row takes the keys in `willTransition(to:with:)` and gives them back once the
+  screen stands in its new place (`KeyboardKeeper`).
 - **A keyboard that never comes.** The system draws none for a window under a full-screen sheet of its own, and on
   iPadOS 27.4 beta such a sheet can be there unseen: the choice of browser Europe is offered
   (`browser-choice-alert` in SafariViewService) lay over Tailscode and the app beside it for two minutes, both

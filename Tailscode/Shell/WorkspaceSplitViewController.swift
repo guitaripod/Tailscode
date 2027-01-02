@@ -107,6 +107,15 @@ final class WorkspaceSplitViewController: UISplitViewController {
         fitFold()
     }
 
+    /// The split puts the keyboard away as it folds or unfolds, before it says that it will, so whoever is writing
+    /// has it kept from here on.
+    override func willTransition(
+        to newCollection: UITraitCollection, with coordinator: any UIViewControllerTransitionCoordinator
+    ) {
+        if newCollection.horizontalSizeClass != traitCollection.horizontalSizeClass { keepKeyboard() }
+        super.willTransition(to: newCollection, with: coordinator)
+    }
+
     override func viewWillTransition(
         to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator
     ) {
@@ -316,6 +325,28 @@ final class WorkspaceSplitViewController: UISplitViewController {
             refreshMarks()
         }
         phoneSidebar.widthChanged()
+    }
+
+    /// Holds the keyboard for whoever was writing when the window crossed from one arrangement to the other.
+    private var keyboard: KeyboardKeeper?
+
+    private func keepKeyboard() {
+        guard keyboard == nil, let keeper = KeyboardKeeper(in: view.window) else { return }
+        keyboard = keeper
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.longestCarry) { [weak self] in
+            if self?.keyboard === keeper { self?.keepWriting() }
+        }
+    }
+
+    /// How long the keyboard is kept for a window that never comes to fold or unfold.
+    private static let longestCarry = DispatchTimeInterval.milliseconds(600)
+
+    /// Gives the keyboard back to the box that was carried, once its screen stands in the window again.
+    private func keepWriting() {
+        guard let keyboard else { return }
+        self.keyboard = nil
+        view.layoutIfNeeded()
+        keyboard.giveBack()
     }
 
     /// Whether the split is between asking to collapse or expand and having done it; Home is asked
@@ -838,6 +869,7 @@ extension WorkspaceSplitViewController: UISplitViewControllerDelegate {
         arrange(collapsed: true)
         carrying = false
         home.workspaceDidRearrange()
+        keepWriting()
     }
 
     func splitViewControllerDidExpand(_ svc: UISplitViewController) {
@@ -845,6 +877,7 @@ extension WorkspaceSplitViewController: UISplitViewControllerDelegate {
         carrying = false
         home.workspaceDidRearrange()
         refreshMarks()
+        keepWriting()
     }
 }
 
