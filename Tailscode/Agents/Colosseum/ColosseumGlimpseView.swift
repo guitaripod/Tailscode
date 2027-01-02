@@ -203,7 +203,10 @@ final class ColosseumGlimpseView: UIView {
 
     /// Draws and asks for as long as it can be seen, and no longer.
     private func settle() {
-        let seen = window != nil && !isHidden && isActive && holds.isEmpty && bounds.width > 1 && bounds.height > 1
+        var seen = window != nil && !isHidden && isActive && holds.isEmpty && bounds.width > 1 && bounds.height > 1
+        #if DEBUG
+            if HeatBench.isWithout(.window) { seen = false }
+        #endif
         guard seen != isSeen else { return }
         isSeen = seen
         pending?.cancel()

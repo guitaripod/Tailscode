@@ -70,7 +70,10 @@ final class ComposerAura: NSObject {
     /// Reads what the tier worn looks like as power is set now, and fades to it when that is anything
     /// else than what is lit.
     func dress() {
-        let wanted = Power.current.ring(tier)
+        var wanted = Power.current.ring(tier)
+        #if DEBUG
+            if HeatBench.isWithout(.ring) { wanted = nil }
+        #endif
         guard wanted != look, let host else { return }
         look = wanted
         marks.forEach { $0.layer.removeFromSuperlayer() }

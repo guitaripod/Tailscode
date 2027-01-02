@@ -74,6 +74,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             HoldingMotesBench.runIfRequested()
             MeterBench.runIfRequested()
             FaceAuraBench.runIfRequested()
+            HeatBench.startIfAsked()
             LiveActivityBench.runIfRequested()
         #endif
         NotificationCenter.default.addObserver(
