@@ -105,9 +105,22 @@ final class ChatChip: UIControl {
         let low = UILayoutPriority(240)
         label.setContentCompressionResistancePriority(low, for: .horizontal)
         setContentCompressionResistancePriority(low, for: .horizontal)
-        let floor = widthAnchor.constraint(greaterThanOrEqualToConstant: least)
-        floor.priority = .defaultHigh
-        floor.isActive = true
+        let width = widthAnchor.constraint(greaterThanOrEqualToConstant: least)
+        width.priority = .defaultHigh
+        width.isActive = true
+        floor = (width, least)
+        fitFloor()
+    }
+
+    /// The least the chip is cut short to, and the constraint that holds it there.
+    private var floor: (width: NSLayoutConstraint, least: CGFloat)?
+
+    /// Keeps the floor under words that need less than it, which would stand with empty room after them.
+    private func fitFloor() {
+        guard let floor else { return }
+        let least = min(floor.least, naturalWidth)
+        needsMeasure = true
+        if floor.width.constant != least { floor.width.constant = least }
     }
 
     /// The most points the words may take before they are cut short.
@@ -125,6 +138,7 @@ final class ChatChip: UIControl {
             guard label.text != newValue else { return }
             label.text = newValue
             needsMeasure = true
+            fitFloor()
         }
     }
 
@@ -242,6 +256,7 @@ final class ChatChip: UIControl {
         badge.show(nil, spoken: nil)
         iconView.image = image
         iconView.isHidden = image == nil
+        fitFloor()
     }
 
     /// The vocabulary's own mark for work in flight, which breathes unless the reader has asked
