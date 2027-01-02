@@ -108,6 +108,7 @@ My other apps together went from 25 to 50 first downloads between 12-30 and 12-3
 |---|---|---|
 | United States | Tailscode: AI Coding Agents | Remote AI agent terminal |
 | Everywhere else in Latin letters | Tailscode: AI Agent Terminal | each country's own words for a coding agent |
+| Mexico and Australia, from 2.4.2 (§10) | Tailscode: Remote AI Assistant | |
 | France | Tailscode: Terminal Agent IA | Vos agents IA de code, partout |
 | Japan, Korea | Tailscode: AIエージェント用ターミナル, Tailscode: AI 에이전트 터미널 | |
 | China, Taiwan | Tailscode: AI Agent 智能体终端, Tailscode: AI Agent 終端機 | |
@@ -174,9 +175,11 @@ Apple names what its search reads: the name, the subtitle, the keywords and the 
 
 **Judge it** 28 days after 2.4.2 is live, against 3 to 30 December: 30 of 271 first downloads came from these countries (Russia and Ukraine 16, Thailand 4, the Arab countries, Vietnam and Canada 3 each, Türkiye and Cyprus 1, Indonesia none). On 2027-01-02 Tailscode was on the first page for none of these: Mac `ai code`, `ai coding`, `ai agent` and `ai coding assistant` in the US, `терминал` in Russia, `ai agent` in Canada, `kodlama` in Türkiye, `ai code` in Vietnam; iPhone `ии агент` in Russia, `وكيل ذكاء اصطناعي` in Saudi Arabia, `lập trình` in Vietnam, `kod yazma` in Türkiye, `เขียนโค้ด` in Thailand, `coding` in Indonesia.
 
-## 10. Which agent's name may come back, and on what terms (2027-01-02)
+## 10. Tailscode stands on its own, and `AI Assistant` joins its words (2027-01-02)
 
-**The names did bring people.** First downloads a day, by what the listing said:
+**The rule.** Tailscode is more than a remote for one agent, so no agent's name goes into its own. That holds even where the maker would agree: OpenCode's tells other projects to write "Linear for OpenCode" and gives permission for a product's name when asked ([brand page](https://opencode.ai/brand)). Anthropic and OpenAI do not allow theirs ([Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), [brand page](https://openai.com/brand/)). The names stay where they say what works together: the last section of the description, and the website (§8).
+
+**What they brought**, as first downloads a day:
 
 | The listing | iPhone | Mac | iPad |
 |---|---:|---:|---:|
@@ -188,24 +191,29 @@ Apple names what its search reads: the name, the subtitle, the keywords and the 
 | The same, 14 to 28 December | 3.9 | 5.5 | 0.8 |
 | AI Terminal Remote, 29 to 31 December | 2.0 | 1.7 | 0.3 |
 
-In the subtitle they helped the iPhone. In the name they made the Mac.
+**What plain words have to offer instead**, in the US. Letters typed until the store suggests the phrase and its place then, and how many apps on its first page have fewer than 20 ratings:
 
-**What decides is the maker.** Another product's name may not stand in an app's name "without approval from the developer" ([guideline 4.1(c)](https://developer.apple.com/app-store/review/guidelines/#copycats)), whether a logo stands beside it or not. What each maker says:
+| Phrase | Mac | Small apps | iPhone | Small apps | The name that carries it |
+|---|---|---|---|---|---|
+| `ai assistant` | 2/6 | 8 of 11 | 4/1 | none of 10 | Spanish (Mexico), from 2.4.2 |
+| `terminal` | 3/2 | 9 of 12 | 3/7 | 2 of 12 | Portuguese (Brazil) |
+| `coding` | 3/4 | 10 of 11 | 3/5 | none of 10 | English (US) |
+| `agent` | 3/8 | 11 of 11 | 4/7 | 2 of 11 | Portuguese (Brazil) |
+| `ai agent` | 4/4 | 9 of 12 | 4/3 | 2 of 11 | Portuguese (Brazil) |
+| `ai coding` | 4/10 | 12 of 12 | 5/8 | 6 of 11 | English (US) |
+| `ai coding agent` | never | 10 of 12 | 6/1 | 8 of 12 | English (US) |
 
-| Agent | Its name in the name of somebody else's app |
-|---|---|
-| OpenCode | "Lead with your own name, so it is clear that the project is yours. Write Linear for OpenCode". In a product's name with permission, which press@anoma.ly gives ([brand page](https://opencode.ai/brand)) |
-| Claude Code | not permitted ([Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)) |
-| Codex | not permitted ([brand page](https://openai.com/brand/)) |
-| Hermes | no rule for other people's apps; the names are reserved ([terms](https://portal.nousresearch.com/terms)) |
+`claude code` stands at 3/9 on a US Mac, level with `terminal`, `coding` and `agent`.
 
-**So one name is worth asking for: `Tailscode: Remote for OpenCode`**, in the form its maker proposes, with `AI coding agents, terminal` under it. Letters typed until the store suggests `opencode`, and its place in the list then:
+**`AI Assistant` was missing.** It is the only plain phrase that fits Tailscode and that a Mac offers after two letters: 2/5 in the UK, 2/4 in India, 2/7 in Australia, 2/10 in Canada, and 9 or 10 of the 12 apps on those pages are small. Macs in Mexico, Brazil, Spain, Italy, Denmark, Norway, Finland and Poland do not offer it. It also says what the coding words leave out: questions, errands on the computer, everything a chat does that is not code.
 
-| | US | UK | Germany | France | Russia | Brazil | China, India | Japan | Canada | Korea |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Mac | 2/9 | 2/9 | 4/9 | 4/9 | 2/5 | 4/10 | 2/8 | 3/10 | 5/2 | never |
-| iPhone | 2/10 | 2/10 | 2/10 | 2/9 | 2/4 | 2/9 | | | | |
+**It goes where a name only repeated another.** Mexico and Australia read English (UK) beside their own language ([Apple's table](https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations/)), so both had `AI Agent Terminal` twice. The US reads Spanish (Mexico) and Portuguese (Brazil), and the Brazilian name keeps `AI Agent Terminal` there.
 
-`ai agent`, which the name of §7 is built on, takes four letters in the US. The pages are open as well: on a Mac, 9 of the 12 apps found for `opencode` in the US have fewer than 20 ratings, 10 in the UK, 8 in Germany and all 12 in Russia. `hermes agent` is close behind (US Mac 2/7, US iPhone 3/7), and on the US iPhone only 3 of its 12 are that small.
+| Language | Name | Under it |
+|---|---|---|
+| es-MX | Tailscode: Remote AI Assistant | Agentes de IA para programar |
+| en-AU | Tailscode: Remote AI Assistant | Terminal for AI coding agents |
 
-**The terms.** OpenCode's maker says yes in writing. Then App Review does, with that letter in front of it. Only then does a version carry the name. Until both are there, the names of §7 stay, and nothing is tried out. In China the name stays without any maker's.
+The US name stays `AI Coding Agents`: on an iPhone the page for `ai coding agent` is open, while ChatGPT, Claude and the like hold the one for `ai assistant`.
+
+**Judge it** a week after 2.4.2 is live, together with §9 (P6.174): `ai assistant` on a Mac in the US, Mexico and Australia. If the US finds it through the Mexican listing, the German, Italian, Spanish, Polish and Nordic names, which repeat English (UK) as well, get a second phrase of their own. If it does not, the phrase can only work from the US name itself.
