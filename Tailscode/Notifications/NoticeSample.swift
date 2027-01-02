@@ -8,10 +8,14 @@ import Foundation
 /// numbers are invented and the passages are the sort of thing a server says.
 enum NoticeSample: String, CaseIterable, Sendable {
     case finished, failed, approval, question, choices
+    /// Finished work a model summed up, for a debug launch to draw; the menu shows one of each kind.
+    case told
+
+    static let allCases: [NoticeSample] = [.finished, .failed, .approval, .question, .choices]
 
     var menuTitle: String {
         switch self {
-        case .finished: return NoticeWords.sentence(Localized.text("finished"))
+        case .finished, .told: return NoticeWords.sentence(Localized.text("finished"))
         case .failed: return NoticeWords.sentence(Localized.text("failed"))
         case .approval: return NoticeWords.sentence(Localized.text("needs approval"))
         case .question: return NoticeWords.sentence(Localized.text("has a question"))
@@ -22,7 +26,7 @@ enum NoticeSample: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .finished: return "Enrich the notifications"
+        case .finished, .told: return "Enrich the notifications"
         case .failed: return "Write the release notes"
         case .approval: return "Clean the build folder"
         case .question, .choices: return "Pick a database"
@@ -31,6 +35,12 @@ enum NoticeSample: String, CaseIterable, Sendable {
 
     var wire: NoticeWire {
         switch self {
+        case .told:
+            var wire = NoticeSample.finished.wire
+            wire.text = "Installed and pushed. The server restarted with pid 2492141."
+            wire.gist =
+                "A finished session now tells you what it achieved instead of quoting its last line. Checked on your iPhone; it comes with the next build."
+            return wire
         case .finished:
             return NoticeWire(
                 kind: .done, seconds: 505, tools: 25, added: 5, removed: 2,

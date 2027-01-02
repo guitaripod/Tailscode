@@ -58,13 +58,16 @@ public struct NoticeWire: Codable, Sendable, Equatable {
     /// back up, never sent again. Optional and added after version 1, so a server that never says
     /// it leaves a plain failure.
     public var interrupted: Bool?
+    /// What finished work came to, in a sentence or two the person's own model wrote. Optional and
+    /// added after version 1; without it a notice quotes the answer.
+    public var gist: String?
 
     public init(
         kind: Kind, seconds: Int? = nil, tools: Int? = nil, added: Int? = nil,
         removed: Int? = nil, text: String? = nil, subject: String? = nil, prompt: String? = nil,
         options: [Option]? = nil, multiple: Bool? = nil, free: Bool? = nil,
         server: String? = nil, agent: String? = nil, glyph: NeuralGlyphWire? = nil,
-        interrupted: Bool? = nil
+        interrupted: Bool? = nil, gist: String? = nil
     ) {
         self.v = Self.version
         self.kind = kind
@@ -82,6 +85,7 @@ public struct NoticeWire: Codable, Sendable, Equatable {
         self.agent = agent
         self.glyph = glyph
         self.interrupted = interrupted
+        self.gist = gist
     }
 
     /// Whether this is a turn the server cut off, which is answered by picking it back up.
@@ -146,12 +150,15 @@ public struct NoticeReading: Sendable, Equatable {
     /// The same sentence without the count and the time before it, which the long look's tiles
     /// already show, set as a sentence of its own: "Ran 18 commands, read 3 files, ...".
     public let touched: String
+    /// What finished work came to, where a model told it: what a banner says in place of the answer,
+    /// and what the long look leads with above it.
+    public let gist: String
 
     public init(
         headline: String, facts: [String] = [], excerpt: String = "", detail: String = "",
         choices: [String] = [], replyPlaceholder: String? = nil, retryPrompt: String? = nil,
         passage: String = "", options: [NoticeWire.Option] = [], subject: String? = nil,
-        summary: String = "", touched: String = "", resumable: Bool = false
+        summary: String = "", touched: String = "", resumable: Bool = false, gist: String = ""
     ) {
         self.headline = headline
         self.facts = facts
@@ -166,6 +173,7 @@ public struct NoticeReading: Sendable, Equatable {
         self.subject = subject
         self.summary = summary
         self.touched = touched
+        self.gist = gist
     }
 
     /// The first line: what it is, then what it took.
@@ -183,6 +191,7 @@ public struct NoticeReading: Sendable, Equatable {
 public enum NoticeWords {
     public static let excerptLimit = 220
     public static let passageLimit = 600
+    public static let gistLimit = 260
     public static let choiceLimit = 3
     public static let choiceWidth = 32
     /// The shortest turn that is worth saying how long it took.
@@ -208,13 +217,14 @@ public enum NoticeWords {
             facts.append("+\(added) −\(removed)")
         }
         let words = plain(wire.text ?? "")
+        let gist = collapse(wire.gist ?? "")
         let account = account(of: wire)
         return NoticeReading(
             headline: sentence(Localized.text("finished")), facts: facts,
-            excerpt: cut(words, to: excerptLimit),
+            excerpt: gist.isEmpty ? cut(words, to: excerptLimit) : cut(gist, to: gistLimit),
             replyPlaceholder: Localized.text("Message your agent…"),
             passage: cut(words, to: passageLimit), summary: account.summary,
-            touched: account.touched)
+            touched: account.touched, gist: cut(gist, to: gistLimit))
     }
 
     /// What a finished turn did, written from the counts its glyph carries. Both lines are empty

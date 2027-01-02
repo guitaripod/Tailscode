@@ -403,6 +403,13 @@ public enum ActivityInbox {
         write(kept)
     }
 
+    /// Has a row say what its notice came to say after it was filed. It stays where it is, read or not.
+    public static func retell(_ identifier: String, as body: String) {
+        let current = all()
+        let told = current.retelling(identifier, as: body)
+        if told != current { write(told) }
+    }
+
     /// A request answered on the server is no longer something you missed. The notifier withdraws
     /// the notice for exactly this reason, and a list left holding it would send someone to a chat
     /// that is waiting on nothing.
@@ -468,6 +475,17 @@ public enum ActivityInbox {
             case .needsApproval: return .needsApproval
             case .needsAnswer: return .needsAnswer
             }
+        }
+    }
+}
+
+extension [MissedActivity] {
+    func retelling(_ identifier: String, as body: String) -> [MissedActivity] {
+        map { entry in
+            guard entry.identifier == identifier else { return entry }
+            return MissedActivity(
+                identifier: entry.identifier, profileID: entry.profileID, sessionID: entry.sessionID,
+                title: entry.title, body: body, reason: entry.reason, at: entry.at)
         }
     }
 }

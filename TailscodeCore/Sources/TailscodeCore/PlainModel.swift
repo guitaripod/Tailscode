@@ -1,3 +1,4 @@
+import CodingAgentKit
 import Foundation
 
 /// The opt-in way a tile's words get better: a model the person runs themselves says the few
@@ -19,16 +20,7 @@ public enum PlainModel {
     /// Where a request may go: this machine, or a private network the person already trusts. Anything
     /// else, credentials in the address or a plain typo gives nil, so a model is never reached by
     /// accident and a command never goes to a service on the internet.
-    public static func endpoint(_ text: String) -> URL? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard var parts = URLComponents(string: trimmed), let scheme = parts.scheme?.lowercased(),
-            scheme == "http" || scheme == "https", let host = parts.host?.lowercased(), !host.isEmpty,
-            parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil,
-            isPrivate(host: host)
-        else { return nil }
-        while parts.path.hasSuffix("/") { parts.path.removeLast() }
-        return parts.url
-    }
+    public static func endpoint(_ text: String) -> URL? { PrivateAddress.base(text) }
 
     /// Whether an address is on this very computer, so what is asked there leaves it for nowhere. A name
     /// counts as elsewhere, whatever it leads to now: that can change between the question and the request.
@@ -39,60 +31,13 @@ public enum PlainModel {
         return MachineAddresses.holds(host)
     }
 
-    static func isPrivate(host: String) -> Bool {
-        let bare = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        if bare == "localhost" || bare.hasSuffix(".localhost") || bare.hasSuffix(".local")
-            || bare.hasSuffix(".ts.net") || isMachineName(bare)
-        {
-            return true
-        }
-        if bare.contains(":") { return isPrivate(v6: bare) }
-        let octets = bare.split(separator: ".", omittingEmptySubsequences: false).compactMap { Int($0) }
-        guard octets.count == 4, octets.allSatisfy({ (0...255).contains($0) }),
-            bare.split(separator: ".").count == 4
-        else { return false }
-        switch (octets[0], octets[1]) {
-        case (127, _), (10, _), (192, 168), (169, 254): return true
-        case (172, 16...31): return true
-        case (100, 64...127): return true
-        default: return false
-        }
-    }
-
-    /// A machine called by its bare name (`arch`, `macbook`), the way servers are often saved: a
-    /// name without a dot is only ever answered on the person's own network, by the hosts file,
-    /// mDNS, the tailnet's MagicDNS or the network's own search domain, never by the internet.
-    private static func isMachineName(_ host: String) -> Bool {
-        !host.isEmpty && !host.contains(".") && !host.contains(":") && Int(host) == nil
-            && host.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" }
-    }
-
-    private static func isPrivate(v6 host: String) -> Bool {
-        host == "::1" || host.hasPrefix("fe80:") || host.hasPrefix("fc") || host.hasPrefix("fd")
-    }
-
-    private static let secretWords = ["token", "key", "secret", "pass", "auth", "bearer", "credential", "cookie", "session"]
+    static func isPrivate(host: String) -> Bool { PrivateAddress.holds(host: host) }
 
     /// The command with what looks like a secret taken out, because a command line carries them.
     /// Values after `NAME=` where the name reads as a secret, header values, `--token x`
     /// style flags, passwords in an address and any long unbroken run of letters and digits, save
     /// a file's name: letters alone with an extension after them.
-    public static func redact(_ raw: String, limit: Int = 400) -> String {
-        var text = String(raw.prefix(limit))
-        let patterns: [(String, String)] = [
-            ("(?i)(://[^/\\s:@]+:)[^@\\s/]+(@)", "$1…$2"),
-            ("(?i)(authorization:\\s*)(bearer\\s+|basic\\s+|token\\s+)?[^\\s'\"]+", "$1$2…"),
-            ("(?i)(\\b[A-Za-z0-9_]*(?:\(secretWords.joined(separator: "|")))[A-Za-z0-9_]*=)(\"[^\"]*\"|'[^']*'|[^\\s]+)", "$1…"),
-            ("(?i)(--?[A-Za-z-]*(?:\(secretWords.joined(separator: "|")))[A-Za-z-]*[=\\s]+)(\"[^\"]*\"|'[^']*'|[^\\s-][^\\s]*)", "$1…"),
-            ("\\b(?![A-Za-z_-]+\\.[a-z]{1,8}\\b)[A-Za-z0-9+/_=-]{28,}\\b", "…"),
-        ]
-        for (pattern, template) in patterns {
-            guard let expression = try? NSRegularExpression(pattern: pattern) else { continue }
-            text = expression.stringByReplacingMatches(
-                in: text, range: NSRange(text.startIndex..., in: text), withTemplate: template)
-        }
-        return text
-    }
+    public static func redact(_ raw: String, limit: Int = 400) -> String { SecretFilter.clean(String(raw.prefix(limit))) }
 
     /// The JSON body of a chat completion asking for one line about `raw`, redacted. The command is
     /// framed as one, which a small model reads more exactly than a bare command line, and a model

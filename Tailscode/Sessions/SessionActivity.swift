@@ -2,6 +2,7 @@ import CodingAgentKit
 import MidgarCore
 import TailscodeCore
 import UIKit
+import UserNotifications
 
 /// Tracks the live status of sessions across the app so the list can show pills and completion
 /// notifications fire even after you leave the chat. Keeps an in-flight conversation's view model
@@ -331,6 +332,7 @@ final class SessionActivity {
         let identifier = "done:\(sessionID)"
         noteCard(change, sessionID: sessionID)
         if change.resumed {
+            summaries.removeValue(forKey: sessionID)?.cancel()
             NotificationManager.withdraw(identifiers: [identifier])
             TurnEndGate.reset(profileID: profileID, sessionID: sessionID)
         }
@@ -377,6 +379,36 @@ final class SessionActivity {
             kind: .turnComplete, title: title, body: body, identifier: identifier,
             sessionID: sessionID, profileID: profileID, notice: notice,
             activity: ending.failed ? .turnFailed : .turnEnded, after: delay)
+        if let delay {
+            sumUp(
+                notice, work: NoticeGist.work(in: ended, title: title), title: title, body: body, identifier: identifier,
+                sessionID: sessionID, profileID: profileID, due: Date().addingTimeInterval(delay))
+        }
+    }
+
+    private var summaries: [String: Task<Void, Never>] = [:]
+
+    /// Has the notice that waits out its grace say what the work came to, when the person's own model
+    /// answers before it is due. It is raised again in its own place, and only while it still waits
+    /// there: one that was taken back, held for a desk or delivered is left as it is.
+    private func sumUp(
+        _ notice: NoticeWire, work: FinishedWork, title: String, body: String, identifier: String,
+        sessionID: String, profileID: String, due: Date
+    ) {
+        summaries.removeValue(forKey: sessionID)?.cancel()
+        summaries[sessionID] = Task { [weak self] in
+            let told = await NoticeGist.told(notice, title: title, work: work, within: due.timeIntervalSinceNow - 2)
+            guard told.gist != nil, !Task.isCancelled else { return }
+            let waiting = await UNUserNotificationCenter.current().pendingNotificationRequests()
+            guard !Task.isCancelled, waiting.contains(where: { $0.identifier == identifier }),
+                UIApplication.shared.applicationState != .active
+            else { return }
+            self?.summaries[sessionID] = nil
+            ActivityInbox.retell(identifier, as: NoticeContent.carriedBody(told, keeping: body))
+            NotificationManager.notify(
+                kind: .turnComplete, title: title, body: body, identifier: identifier, sessionID: sessionID,
+                profileID: profileID, notice: told, activity: .turnEnded, after: max(1, due.timeIntervalSinceNow))
+        }
     }
 
     private var cardSettles: [String: Task<Void, Never>] = [:]

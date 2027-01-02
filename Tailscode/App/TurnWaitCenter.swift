@@ -600,10 +600,16 @@ final class TurnWaitCenter {
             return
         }
 
+        var notice = wire
+        if let wire {
+            let work = FinishedWork(
+                title: title, prompts: [result.prompt].compactMap(\.self), answer: result.text ?? "")
+            notice = await NoticeGist.told(wire, title: title, work: work)
+        }
         NotificationManager.notify(
             kind: kind, title: title, body: body, identifier: identifier,
             sessionID: info.sessionID, profileID: info.profileID,
-            notice: wire,
+            notice: notice,
             activity: reason)
         MidgarLog.info(
             "turnwait posted for profile=\(info.profileID) session=\(info.sessionID) (\(result.state))", category: .lifecycle)

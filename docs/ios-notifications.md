@@ -64,6 +64,18 @@ The bridge keeps its English alert complete and adds the facts. `aps` gains `cat
 
 The notification service reads `notice`, writes the subtitle and body in the phone's language, sets the category and thread, claims a question slot, attaches the face and raises the badge. A push it never reaches, or one it cannot read, is still the bridge's own alert.
 
+### What finished work came to
+
+The last thing an agent says is a poor account of an hour's work: often it is a note about the last small step. So the banner says what was achieved, in one or two sentences by the model the person filed as theirs (`NoticeGist` in Core, `FinishedWork` and `FinishedWorkTeller` in the Kit, one prompt for every road).
+
+- **Pushed.** The phone names its model with its registration (`writer`), and again whenever another is filed or In short is switched. When the work settles, tailscode-server 1.110.0 shows that model the whole stretch: every ask, what the agent said on the way, each step in the agent's own short words, and the final answer. The summary travels as `notice.gist` beside `text`, and is the alert's own body for a phone whose notification service never ran. Each model is asked once however many devices named it. Work that started again, or a chat that was read, while it was being summed up is not announced.
+- **Waited for.** A server that cannot push answers `/wait` with the answer's words and the ask (`text`, `prompt`), and the woken app asks the model itself, for twelve seconds at most.
+- **Raised by the app.** A notice that waits out its ten-second grace is raised again in its place with the summary, if one came in time. With every turn chosen there is no grace, so such a notice quotes the answer.
+
+The model is asked only at an address on the person's own network and only while its server already holds it in memory, with what looks like a secret taken out. A short answer to a question that took no work is its own best summary and is quoted, as are failures and questions. Where no model answers in time the notice says what it always did. A phone with no model filed looks for one once a launch, by the rule every surface files by. The long look leads with the summary and keeps the answer under it.
+
+Ten real chats on a 30B model took 0.3 to 1.4 seconds each.
+
 ### When there is no push
 
 A server that cannot push (a bridge without a push key) is watched by the phone's own wait instead: one background request per running turn, answered when the turn ends (`TurnWaitCenter`). That answer is where such a turn's notice comes from, so it carries the same facts a push would: `TurnWaitResult` grew `text` and `prompt` beside the `title`, `toolCount` and `duration` it always had, read from the tail of the transcript the wait already fetches — the answer's first words, the words that began the turn, and the span between their stamps. An addition is optional on both sides, so a bridge that sends neither still reads.

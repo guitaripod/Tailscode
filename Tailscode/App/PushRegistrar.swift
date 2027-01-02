@@ -105,6 +105,36 @@ enum PushRegistrar {
         upload(token, skippingAcked: false)
     }
 
+    private static var told: NoticeWriter??
+    private static var writerWatch: NSObjectProtocol?
+    private static var lookedForWriter = false
+
+    /// Tells every bridge when another model is filed as the person's, or may no longer tell turns in
+    /// short, since it is the one that says what finished work came to.
+    private static func watchWriter() {
+        guard writerWatch == nil else { return }
+        writerWatch = NotificationCenter.default.addObserver(
+            forName: YourModelStore.didChange, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated {
+                guard let told, told != NoticeGist.writer() else { return }
+                rulesChanged()
+            }
+        }
+    }
+
+    /// Looks once a launch for a model on the person's machines where none is filed, by the one rule
+    /// every surface files by. Filing it is heard by the watch, which hands it to the bridges.
+    private static func findWriter() {
+        watchWriter()
+        guard !lookedForWriter, NeuralGistSetting.isOn, YourModelStore.current() == nil else { return }
+        lookedForWriter = true
+        let places = StudioPlatform.modelPlaces()
+        Task.detached(priority: .utility) {
+            YourModelStore.adopt(await YourModelSurvey.survey(places))
+        }
+    }
+
     /// Applies the server-push preference: on, every bridge gets the token back;
     /// off, every bridge is told to forget it, which is the only thing that
     /// actually stops the pushes arriving.
@@ -183,6 +213,9 @@ enum PushRegistrar {
     private static func upload(_ token: String, skippingAcked: Bool = true) {
         guard AppPreferences.pushAlertsEnabled else { return }
         let rules = AppPreferences.noticeRules.wire()
+        let writer = NoticeGist.writer()
+        told = .some(writer)
+        findWriter()
         let bridges = bridges(skippingAcked: skippingAcked)
         guard !bridges.isEmpty else { return }
         MidgarLog.info(
@@ -194,7 +227,7 @@ enum PushRegistrar {
             let registration = DevicePushRegistration(
                 token: token, environment: environment, rules: rules,
                 liveActivity: LiveActivityStartToken.starter(for: entry.profile),
-                deviceID: LiveActivityDevice.id)
+                deviceID: LiveActivityDevice.id, writer: writer)
             Task {
                 do {
                     let receipt = try await backend.registerDeviceTokenReceipt(registration)

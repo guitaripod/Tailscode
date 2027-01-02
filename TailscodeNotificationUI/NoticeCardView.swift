@@ -122,8 +122,14 @@ struct NoticeCardView: View {
             if !account.isEmpty {
                 Text(account).font(.subheadline).foregroundStyle(.secondary)
             }
+            if !reading.gist.isEmpty {
+                Text(reading.gist).font(.body)
+            }
             if !reading.passage.isEmpty {
-                Text(reading.passage).font(.body).lineLimit(9)
+                Text(reading.passage)
+                    .font(reading.gist.isEmpty ? .body : .subheadline)
+                    .foregroundStyle(reading.gist.isEmpty ? .primary : .secondary)
+                    .lineLimit(reading.gist.isEmpty ? 9 : 6)
             }
         case .failed:
             if !reading.passage.isEmpty {
