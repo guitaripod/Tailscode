@@ -13,7 +13,10 @@ import UIKit
 final class ComposerAura: NSObject {
     private weak var host: UIView?
     private let cornerRadius: CGFloat
+    /// Everything that breathes with the ring: its metal and the light it throws.
     private let container = CALayer()
+    private let metal = CALayer()
+    private let halo = CALayer()
     private let gradient = CAGradientLayer()
     private let ringMask = CAShapeLayer()
     private let glowMask = CAShapeLayer()
@@ -45,8 +48,14 @@ final class ComposerAura: NSObject {
         glowMask.strokeColor = UIColor.white.withAlphaComponent(0.4).cgColor
         maskParent.addSublayer(glowMask)
         maskParent.addSublayer(ringMask)
-        container.addSublayer(gradient)
-        container.mask = maskParent
+        metal.addSublayer(gradient)
+        metal.mask = maskParent
+        metal.masksToBounds = true
+        halo.shadowRadius = 14
+        halo.shadowOffset = .zero
+        container.addSublayer(halo)
+        container.addSublayer(metal)
+        container.allowsGroupOpacity = false
         container.opacity = 0
         host.layer.addSublayer(container)
         host.layer.addSublayer(crackle)
@@ -74,7 +83,7 @@ final class ComposerAura: NSObject {
         #if DEBUG
             if HeatBench.isWithout(.ring) { wanted = nil }
         #endif
-        guard wanted != look, let host else { return }
+        guard wanted != look else { return }
         look = wanted
         marks.forEach { $0.layer.removeFromSuperlayer() }
         marks = []
@@ -89,14 +98,11 @@ final class ComposerAura: NSObject {
             }
             layout()
             retune()
-            host.layer.shadowColor = Self.ui(look.glow).cgColor
-            host.layer.shadowOpacity = Self.glow(look)
-            host.layer.shadowRadius = 14
-            host.layer.shadowOffset = .zero
+            halo.shadowColor = Self.ui(look.glow).cgColor
+            halo.shadowOpacity = Self.glow(look)
         } else {
             gradient.removeAllAnimations()
             container.removeAnimation(forKey: "breathe")
-            host.layer.shadowOpacity = 0
         }
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
@@ -127,7 +133,7 @@ final class ComposerAura: NSObject {
         swell.values = [rest, Float(min(1, 0.85 * look.weight)), rest]
         swell.keyTimes = [0, 0.12, 1]
         swell.duration = 0.55
-        host.layer.add(swell, forKey: "flare")
+        halo.add(swell, forKey: "flare")
         guard !UIAccessibility.isReduceMotionEnabled, host.bounds.width > 0 else { return }
         let burst = CALayer()
         burst.frame = host.bounds
@@ -260,6 +266,11 @@ final class ComposerAura: NSObject {
         crackle.add(dark, forKey: "landing")
     }
 
+    /// How wide a ring of full light throws as much of it as the soft ring and the crisp one do together. The light is
+    /// thrown by this outline and not by the rings themselves: what turns inside them would have the whole glow blurred
+    /// anew with every frame.
+    private static let thrown: CGFloat = 4.3
+
     /// How far in from the box's edge the ring is drawn, and its marks with it.
     private static let ringInset: CGFloat = 1
 
@@ -276,8 +287,7 @@ final class ComposerAura: NSObject {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let bounds = host.bounds
-        container.frame = bounds
-        maskParent.frame = bounds
+        for layer in [container, metal, halo, maskParent] { layer.frame = bounds }
         let side = sqrt(bounds.width * bounds.width + bounds.height * bounds.height) + 8
         gradient.bounds = CGRect(x: 0, y: 0, width: side, height: side)
         gradient.position = CGPoint(x: bounds.midX, y: bounds.midY)
@@ -288,6 +298,7 @@ final class ComposerAura: NSObject {
             ring.frame = bounds
             ring.path = path
         }
+        halo.shadowPath = look.map { path.copy(strokingWithWidth: Self.thrown * $0.weight, lineCap: .butt, lineJoin: .round, miterLimit: 1) }
         crackle.frame = bounds
         let loop = ringLoop(bounds)
         let ink = look?.boltInk(dark: isDark)
