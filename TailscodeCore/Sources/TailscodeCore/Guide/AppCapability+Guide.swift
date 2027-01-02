@@ -11,7 +11,7 @@ extension AppCapability {
             .backgroundStop, .pendingWork, .stopTurnFromList, .sessionPinning, .unreadTracking, .markAllRead, .savedChats,
             .savedChatSync, .sessionMarks, .archivedChats, .deleteSession, .bulkSelection, .bulkRangeSelection,
             .bulkSplit, .splitTabs, .renameSession, .forkSession, .listFilter, .listFacets, .listViews,
-            .listRowDensity, .chatCalendar, .listSpoken, .autoOpenLastSession, .chatTrail, .liveListUpdates,
+            .listRowDensity, .chatLookOffer, .chatCalendar, .listSpoken, .autoOpenLastSession, .chatTrail, .liveListUpdates,
             .rowContextActions, .rowSnippet, .rowAgentFace, .chatHeaderFace, .chatHeaderFaceMenu,
             .rowQuotedAnswer, .rowFacets, .modelIdentityTint, .projectBoard, .chatNudges, .chatDensity,
             .newChat, .newChatDefaults, .newChatFailure, .newChatPathCompletion, .serverFolderBrowser,

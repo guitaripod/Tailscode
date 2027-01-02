@@ -38,7 +38,8 @@ enum ParityManifest {
         case .listFilter: return .implemented("ChatListNarrowing.apply")
         case .listFacets: return .implemented("filterButton")
         case .listViews: return .implemented("pressView")
-        case .listRowDensity: return .implemented("chatListGroup")
+        case .listRowDensity: return .implemented("ChatLookPicker")
+        case .chatLookOffer: return .implemented("ChatLookDialog")
         case .chatCalendar: return .implemented("SidebarCalendarPanel")
         case .listSpoken:
             return .partial(
@@ -49,7 +50,7 @@ enum ParityManifest {
         case .liveListUpdates: return .implemented("SessionListStreaming")
         case .rowContextActions: return .implemented("rowMenuSections")
         case .rowSnippet: return .implemented("ChatRowNews.reading")
-        case .rowAgentFace: return .implemented("AgentsFace.held(size: .list)")
+        case .rowAgentFace: return .implemented("AgentsFace.held(size:")
         case .chatHeaderFace: return .implemented("wearHeaderFace")
         case .chatHeaderFaceMenu: return .implemented("presentFaceMenu")
         case .rowQuotedAnswer: return .implemented("ChatRowInk.newsLines(news.voice")

@@ -47,7 +47,11 @@ extension MainWindowController {
                 transcript.stageQuestionFixture(several: parts.count > 1 && parts[1] == "several")
             #endif
         case "chat-list":
+            sidebar.fixtureLook = parts.count > 1 ? ChatRowPreset(rawValue: parts[1]) : nil
             sidebar.fixture = ChatListFixture.sections(tail: parts.count > 1 && parts[1] == "tail")
+        case "chat-look":
+            sidebar.fixture = ChatListFixture.sections()
+            if let window { Task { await ChatLookSheet.present(over: window) } }
         case "shipped-peek":
             sidebar.stagePeek(
                 parts.count > 1 ? ShippedDemo.State(rawValue: parts[1]) ?? .plain : .plain)

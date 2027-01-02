@@ -389,6 +389,8 @@ extension MainWindow {
             PowerPageLive.open?.drive(argument)
         case "settings":
             self.presentSettings(page: SettingsPage.named(argument))
+        case "chat-look":
+            ChatLookDialog.present(over: self.window) {}
         case "icon":
             AvatarPicker.drive(argument)
         case "facefilm":

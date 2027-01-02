@@ -241,13 +241,19 @@ extension MainWindow {
 
     /// A machine just connected, from first run or from adding another: the toast says which, and
     /// a pane that holds no conversation opens the chooser already on that machine so the next
-    /// press is a chat. The list was read when the server was saved, so the machine is known.
+    /// press is a chat. A newcomer is asked once how the chats should look first. The list was read
+    /// when the server was saved, so the machine is known.
     func land(on landing: FirstRunLanding) {
         raise()
         toast(landing.toast)
         Task { [weak self] in
             await self?.refresh()
-            Gtk.onMain { [weak self] in self?.openLandingChooser(landing) }
+            Gtk.onMain { [weak self] in
+                guard let self else { return }
+                ChatLookDialog.askIfDue(over: self.window, holding: self.knownProfiles) { [weak self] in
+                    self?.openLandingChooser(landing)
+                }
+            }
         }
     }
 

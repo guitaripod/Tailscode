@@ -63,6 +63,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case listFacets
     case listViews
     case listRowDensity
+    case chatLookOffer
     case chatCalendar
     case listSpoken
     case transcriptSearch

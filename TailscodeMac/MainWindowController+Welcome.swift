@@ -5,15 +5,17 @@ import TailscodeCore
 
 extension MainWindowController {
     /// A machine just connected, from first run or from adding another: the chat list is read so the
-    /// machine's own chats are there, the toast says which machine it was, and a pane that holds no
-    /// conversation opens the chooser already on that machine, so the next press is a chat. A pane
-    /// that holds a conversation keeps it; the person is in one.
+    /// machine's own chats are there, a newcomer is asked once how they should look, the toast says
+    /// which machine it was, and a pane that holds no conversation opens the chooser already on that
+    /// machine, so the next press is a chat. A pane that holds a conversation keeps it; the person is
+    /// in one.
     func land(on landing: FirstRunLanding?) async {
         await sidebar.refresh()
         refreshWelcome()
         guard let landing else { return }
         showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
+        await ChatLookSheet.askIfDue(over: window)
         toast(landing.toast)
         let pane = transcript
         guard pane.currentEntry == nil, !pane.chooserShown else { return }

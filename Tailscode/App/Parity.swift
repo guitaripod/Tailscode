@@ -38,7 +38,8 @@ enum ParityManifest {
         case .listFilter: return .implemented("ChatListNarrowing.apply")
         case .listFacets: return .implemented("funnelItem")
         case .listViews: return .implemented("ChatViewsViewController")
-        case .listRowDensity: return .implemented("ChatListSettingsViewController")
+        case .listRowDensity: return .implemented("ChatLookPicker")
+        case .chatLookOffer: return .implemented("ChatLookStepViewController")
         case .chatCalendar: return .implemented("ChatCalendarPanel")
         case .listSpoken: return .implemented("SessionRowSpoken")
         case .autoOpenLastSession:

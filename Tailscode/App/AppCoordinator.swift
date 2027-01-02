@@ -186,6 +186,7 @@ final class AppCoordinator: NSObject {
             if let state = ProcessInfo.processInfo.environment["TAILSCODE_VIDEO_STATE"] {
                 openVideoForDebug(staging: state)
             }
+            if ProcessInfo.processInfo.environment["TAILSCODE_CHAT_LOOK_STEP"] != nil { openChatLookStepForDebug() }
             if let slug = ProcessInfo.processInfo.environment["TAILSCODE_SETTINGS_SECTION"] {
                 openSettingsForDebug(slug: slug)
             }
@@ -242,37 +243,6 @@ final class AppCoordinator: NSObject {
     }
 
     #if DEBUG
-        /// Opens Settings at a page on launch, so each page can be screenshotted
-        /// without driving touches.
-        /// `TAILSCODE_SETTINGS_SECTION=<page>` opens Settings on a page. Four slugs name a screen
-        /// one press past a page, because a picture of it should not need a finger:
-        /// `live-activity`, `theme`, `ears` and `quota-unit`.
-        private func openSettingsForDebug(slug: String) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-                let deeper: (page: SettingsViewController.Page, screen: UIViewController)?
-                switch slug {
-                case "live-activity": deeper = (.notifications, LiveActivityLookViewController())
-                case "theme": deeper = (.appearance, ThemePickerViewController())
-                case "ears": deeper = (.chat, DictationEarsViewController())
-                case "quota-unit": deeper = (.appearance, QuotaUnitViewController())
-                default: deeper = nil
-                }
-                guard let deeper else {
-                    self?.openSettings(page: SettingsViewController.Page(slug: slug))
-                    return
-                }
-                self?.openSettings(page: deeper.page)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-                    let presenter = self?.home?.navigationController ?? self?.home
-                    guard
-                        let nav = SettingsViewController.root(in: presenter?.presentedViewController)?
-                            .deepestNavigation
-                    else { return }
-                    nav.pushViewController(deeper.screen, animated: false)
-                }
-            }
-        }
-
         /// `--preview <asking|setup|starting|live|reconnecting|broken>` presents the preview viewer
         /// with a fixture state over whatever the app opened on; `--preview-live HOST:PORT:/folder`
         /// presents it against a real preview host.
@@ -577,7 +547,7 @@ final class AppCoordinator: NSObject {
     /// `onConnected` instead of swapping out from under them.
     private var isSettingUp: Bool {
         guard let nav = window.rootViewController as? UINavigationController else { return false }
-        return nav.viewControllers.contains { $0 is ServerSetupViewController }
+        return nav.viewControllers.contains { $0 is ServerSetupViewController || $0 is ChatLookStepViewController }
     }
 
     private(set) var showingMain = false
@@ -895,7 +865,7 @@ final class AppCoordinator: NSObject {
         presentSettings(from: presenter, page: page)
     }
 
-    private func route(animated: Bool) {
+    func route(animated: Bool) {
         showingMain = ConnectionController.shared.hasConnection
         if ThemeSelection.welcome(newcomer: !showingMain) { Theme.Chrome.apply() }
         let root = showingMain ? makeMain() : makeOnboarding()
@@ -940,7 +910,7 @@ final class AppCoordinator: NSObject {
 
     private func makeOnboarding() -> UIViewController {
         let welcome = WelcomeViewController()
-        welcome.onConnected = { [weak self] in self?.route(animated: true) }
+        welcome.onConnected = { [weak self] in self?.offerChatLook() }
         welcome.onReturn = { [weak self] in self?.reconcileRoot() }
         welcome.onTryDemo = { [weak self] in
             guard let self else { return }
