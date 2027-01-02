@@ -111,7 +111,7 @@ extension DeviceStores {
             #expect(YourModelStore.current()?.model == "qwen3:4b")
         }
 
-        @Test func aWatchHearsTheModelWhoPickedItAndTheStudioSwitchAndNothingElse() {
+        @MainActor @Test func aWatchHearsTheModelWhoPickedItAndTheStudioSwitchAndNothingElse() {
             fresh()
             defer { fresh() }
             let heard = Told()
