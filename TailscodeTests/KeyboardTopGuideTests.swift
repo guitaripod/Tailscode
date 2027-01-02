@@ -93,7 +93,7 @@ struct KeyboardTopGuideTests {
         let short = Int.random(in: 10_000...50_000), long = short * 2
         let upright = CGSize(width: short, height: long), across = CGSize(width: long, height: short)
         #expect(KeyboardPlace.height(on: upright) == nil)
-        #expect((KeyboardPlace.height(on: across) ?? 0) > 200)
+        #expect(((KeyboardPlace.height(on: across) ?? 0) > 200) == (UIDevice.current.userInterfaceIdiom == .phone))
         KeyboardPlace.note(height: 336, on: upright)
         KeyboardPlace.note(height: 231, on: across)
         KeyboardPlace.note(height: 69, on: upright)
