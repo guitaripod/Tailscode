@@ -119,3 +119,30 @@ My other apps together went from 25 to 50 first downloads between 12-30 and 12-3
 **How it goes out.** The name belongs to the app and not to a version: the first version approved puts it on both stores. Mac 2.4 was already waiting for review (sent 2026-12-30) and took the new names, subtitles and keywords without losing its place. iPhone 2.4.1 (build 382, tag `ios-2.4.1-382`) carries the same name: it is the live 2.4 with two crash fixes and nothing else from master.
 
 **Judge it** seven full days after it is live (P6.162 and D98 in the Midgar repository): first downloads a day against 11.8 and 7.9, Mac impressions against 5,628 and 1,068, and the Mac's first page for `ai agent` and, in the US, `ai coding agent`. Below 4 downloads a day, change it again.
+
+## 8. The agents' names, and where they can work (2027-01-02)
+
+The description names Claude Code, Codex, opencode, Hermes, Gemini CLI, goose and Oh My Pi once each, in its last section, "Works with the agents you already run", in all 18 languages and on both trains. That section stays as it is, and the listing gets no more of them.
+
+**App Store search does not read it.** First pages in the US on 2027-01-02, with the description of 2.4 live for two days:
+
+| Searched for | iPhone | Mac | Where Tailscode has the words |
+|---|---|---|---|
+| `claude code`, `codex`, `opencode`, `oh my pi`, `hermes agent`, `goose ai agent`, `gemini cli`, `agent client protocol` | not there | not there | the description only |
+| `delegate board` | not there | not there | the description only |
+| `ai terminal remote` | 3rd | 1st | the name |
+| `ai terminal` | not there | 1st | the name |
+| `tailscode` | 1st | 1st | the name |
+
+`delegate board` is the one that settles it: nobody else uses those words, the page fills up with college boards and boardrooms, and Tailscode is still not on it. Apple asks that a description not be filled with words for the search's sake.
+
+**So the names are on the website**, which search engines do read. [midgarcorp.cc/tailscode/agents](https://midgarcorp.cc/tailscode/agents/) lists every agent, and Claude Code, Codex, OpenCode, Oh My Pi, Hermes and Antigravity have a page each, with the setup and the usual questions. All of it is one file in the Midgar repository, `web/midgarcorp/src/data/tailscode-agents.ts`; one more agent is one more entry. Both READMEs link there, and the two repositories carry the names in their descriptions and topics.
+
+What those pages keep to:
+
+- Every one says that the agent's makers have no part in Tailscode.
+- "Runs Claude Code on your own computer" is a fact and fine. An agent's name in the name of the app or of a feature is not.
+- What the makers' own apps do and Tailscode does not is said, with the day it was read.
+- OpenCode is spelled as its makers spell it. The description and the app still say "opencode": change both with the next version's texts.
+
+**Judge it** on 2027-01-30 (P6.173 in the Midgar repository): page views that came from websites against 30 of 2,035 in the four weeks from 11-30 to 12-27, about 7 a week.
