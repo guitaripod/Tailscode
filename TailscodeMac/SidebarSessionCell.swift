@@ -260,6 +260,9 @@ final class SidebarSessionCell: NSView {
         }
     }
 
+    /// The row as a picture of itself, where nothing in it is pressed.
+    func standStill() { pullButton.isEnabled = false }
+
     /// The width of the column the state is read in: the agent's face, held to the type scale, so
     /// its badge is never a speck beside a title twice its size once the ramp is stepped up.
     static func stateColumn(_ preset: ChatRowPreset = .standard) -> CGFloat {

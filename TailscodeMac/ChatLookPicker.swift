@@ -169,6 +169,7 @@ final class ChatLookTile: NSView {
     private func fill() {
         cells = rows.map { row in
             let cell = SidebarSessionCell()
+            cell.standStill()
             cell.configure(with: row.model, marked: false, dress: dress(row))
             page.addSubview(cell)
             return cell
