@@ -360,21 +360,18 @@ final class BrainAskCardView: UIView {
     }
 }
 
-/// The step in flight, while the turn runs, in the reader's words: its plain title, what it was
-/// given, the last lines it printed with a caret, and how long since anything arrived, which turns
-/// to the warning tone and says so when nothing has for forty seconds.
+/// The step in flight, while the turn runs, in the reader's words: its plain title, and under it
+/// the last thing it printed, or what it was given until it prints, beside how long since anything
+/// arrived, which turns to the warning tone and says so when nothing has for forty seconds. It is
+/// two lines tall whatever they say, so what stands under it never moves.
 @MainActor
 final class BrainNowView: UIView {
     var onTap: ((String) -> Void)?
 
-    /// Narrower than this an argument is a letter or an ellipsis, so it is left out.
-    private static let argumentFloor: CGFloat = 56
-
     private let pulse = UIView()
     private let label = UILabel()
     private let title = UILabel()
-    private let argument = UILabel()
-    private let output = UILabel()
+    private let detail = UILabel()
     private let age = UILabel()
     private var stepID: String?
     private let rule = UIView()
@@ -382,10 +379,7 @@ final class BrainNowView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         pulse.layer.cornerRadius = 4
-        output.numberOfLines = 2
-        argument.numberOfLines = 1
-        argument.lineBreakMode = .byTruncatingTail
-        for view in [rule, pulse, label, title, argument, output, age] { addSubview(view) }
+        for view in [rule, pulse, label, title, detail, age] { addSubview(view) }
         rule.backgroundColor = Theme.Color.separator
         addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
         isAccessibilityElement = true
@@ -408,30 +402,18 @@ final class BrainNowView: UIView {
             attributes: BrainType.attributes(traitCollection, .sectionLabel, color: tone))
         title.attributedText = NSAttributedString(
             string: live.title, attributes: BrainType.attributes(traitCollection, .rowTitleStrong))
-        argument.attributedText = NSAttributedString(
-            string: live.argument,
-            attributes: BrainType.attributes(traitCollection, .rowDetail, color: Theme.Color.secondaryLabel))
-        let lines = NSMutableAttributedString()
-        for (index, line) in live.tail.suffix(2).enumerated() {
-            if index > 0 { lines.append(NSAttributedString(string: "\n")) }
-            lines.append(
-                NSAttributedString(
-                    string: line.text,
-                    attributes: BrainType.attributes(traitCollection,
-                        .toolOutput,
-                        color: line.tone == .danger ? Theme.Color.warning : Theme.Color.secondaryLabel)))
-        }
-        if !live.tail.isEmpty {
-            lines.append(
-                NSAttributedString(
-                    string: " \u{258C}", attributes: BrainType.attributes(traitCollection, .toolOutput, color: Theme.Color.accent)))
-        }
-        output.attributedText = lines
+        let line = live.detail
+        detail.attributedText = NSAttributedString(
+            string: line.text,
+            attributes: BrainType.attributes(
+                traitCollection, .toolOutput,
+                color: line.tone == .danger ? Theme.Color.warning : Theme.Color.secondaryLabel))
         let words = vitals.silentWords ?? vitals.lastOutputWords ?? ""
         age.attributedText = NSAttributedString(
             string: words,
             attributes: BrainType.attributes(traitCollection,
                 .rowStamp, color: silent ? Theme.Color.warning : Theme.Color.secondaryLabel, alignment: .right))
+        for view in [title, detail, age] { view.lineBreakMode = .byTruncatingTail }
         accessibilityLabel = Localized.text("%1$@, %2$@", live.title, live.argument)
         accessibilityValue = words
         if !UIAccessibility.isReduceMotionEnabled, !silent, pulse.layer.animation(forKey: "swell") == nil,
@@ -444,47 +426,35 @@ final class BrainNowView: UIView {
         setNeedsLayout()
     }
 
-    func height(forWidth width: CGFloat) -> CGFloat {
-        let inner = width - 32
-        let titleSize = title.attributedText?.size() ?? .zero
-        var height: CGFloat = 8 + max(18, ceil(titleSize.height)) + 2
-        if (output.attributedText?.length ?? 0) > 0 {
-            height += ceil(
-                (output.attributedText?.boundingRect(
-                    with: CGSize(width: inner, height: .greatestFiniteMagnitude),
-                    options: .usesLineFragmentOrigin, context: nil).height) ?? 0) + 2
-        }
-        return height + 8
+    private static let padding: CGFloat = 8
+    private static let side: CGFloat = 16
+    private static let gap: CGFloat = 2
+
+    /// A line is as tall as its type, never as its words: a name in another script or an emoji in
+    /// a command's output is set in a taller font.
+    private func lineHeight(_ role: TypeRole) -> CGFloat {
+        ceil(BrainType.font(traitCollection, role).lineHeight)
     }
+
+    private var titleHeight: CGFloat { max(18, lineHeight(.rowTitleStrong)) }
+    private var detailHeight: CGFloat { max(lineHeight(.toolOutput), lineHeight(.rowStamp)) }
+
+    var height: CGFloat { Self.padding * 2 + titleHeight + Self.gap + detailHeight }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         rule.frame = CGRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1 / max(UIScreen.main.scale, 1))
-        let inner = bounds.width - 32
-        var y: CGFloat = 8
-        let labelSize = label.attributedText?.size() ?? .zero
-        let titleSize = title.attributedText?.size() ?? .zero
-        let row = max(18, ceil(titleSize.height))
-        pulse.frame = CGRect(x: 16, y: y + (row - 8) / 2, width: 8, height: 8)
-        label.frame = CGRect(x: 30, y: y + (row - labelSize.height) / 2, width: ceil(labelSize.width) + 1, height: ceil(labelSize.height))
-        let ageSize = age.attributedText?.size() ?? .zero
-        let ageWidth = min(ceil(ageSize.width) + 1, inner * 0.4)
-        age.frame = CGRect(x: bounds.width - 16 - ageWidth, y: y + (row - ageSize.height) / 2, width: ageWidth, height: ceil(ageSize.height))
-        var x = label.frame.maxX + 10
-        let titleWidth = min(ceil(titleSize.width) + 1, max(0, age.frame.minX - x - 8))
-        title.frame = CGRect(x: x, y: y, width: titleWidth, height: row)
-        x = title.frame.maxX + 8
-        let room = max(0, age.frame.minX - x - 8)
-        argument.frame = CGRect(x: x, y: y + (row - ceil(argument.attributedText?.size().height ?? 14)) / 2, width: room >= Self.argumentFloor ? room : 0, height: ceil(argument.attributedText?.size().height ?? 14))
-        y += row + 2
-        if (output.attributedText?.length ?? 0) > 0 {
-            let height = ceil(
-                (output.attributedText?.boundingRect(
-                    with: CGSize(width: inner, height: .greatestFiniteMagnitude),
-                    options: .usesLineFragmentOrigin, context: nil).height) ?? 0)
-            output.frame = CGRect(x: 16, y: y, width: inner, height: height)
-        } else {
-            output.frame = .zero
-        }
+        let right = bounds.width - Self.side
+        let top = Self.padding
+        pulse.frame = CGRect(x: Self.side, y: top + (titleHeight - 8) / 2, width: 8, height: 8)
+        let labelWidth = ceil(label.attributedText?.size().width ?? 0) + 1
+        label.frame = CGRect(x: Self.side + 14, y: top, width: labelWidth, height: titleHeight)
+        let titleX = label.frame.maxX + 10
+        title.frame = CGRect(x: titleX, y: top, width: max(0, right - titleX), height: titleHeight)
+        let under = top + titleHeight + Self.gap
+        let ageWidth = min(ceil(age.attributedText?.size().width ?? 0) + 1, (right - Self.side) * 0.6)
+        age.frame = CGRect(x: right - ageWidth, y: under, width: ageWidth, height: detailHeight)
+        detail.frame = CGRect(
+            x: Self.side, y: under, width: max(0, age.frame.minX - 10 - Self.side), height: detailHeight)
     }
 }

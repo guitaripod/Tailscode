@@ -721,6 +721,30 @@ enum BrainAccountChecks {
             "the story at the end is made before the call returns, not a turn of the run loop later")
     }
 
+    /// The Now line is as tall for a command that says nothing as for one that prints a page, so
+    /// the story under it stays where it is while commands come and go.
+    private static func nowLineHolds(paint: AccountPaint, _ check: (Bool, String) throws -> Void) throws {
+        let long = String(repeating: "a long line of output \u{1F680} ", count: 40)
+        let outputs: [[String]] = [[], ["ok"], [long], [long, long, long]]
+        let heights = outputs.map { lines -> CGFloat in
+            var messages = running()
+            if let index = messages.lastIndex(where: { $0.role == .assistant }),
+                let part = messages[index].parts.lastIndex(where: { if case .tool = $0.kind { true } else { false } }),
+                case .tool(var call) = messages[index].parts[part].kind
+            {
+                call.output = lines.isEmpty ? nil : lines.joined(separator: "\n")
+                messages[index].parts[part].kind = .tool(call)
+            }
+            guard let turn = NeuralTurns.partition(messages: messages, running: true).last else { return -1 }
+            let account = NeuralBrainModel(turn: turn).account()
+            guard let live = account.live else { return -1 }
+            return AccountNowView(live: live, vitals: account.vitals(now: Date()), paint: paint).fit(width: 420)
+        }
+        try check(
+            heights[0] > 0 && Set(heights).count == 1,
+            "the Now line keeps its height whatever a command prints (\(heights))")
+    }
+
     private static func live(_ check: (Bool, String) throws -> Void) throws {
         let messages = running()
         let fixture = BrainFixture(messages: messages, running: true, width: 1200)
@@ -731,6 +755,7 @@ enum BrainAccountChecks {
         }
         try check(account.account.header.isRunning, "the account knows the turn runs")
         try check(account.nowView != nil, "a running turn has a Now line")
+        try nowLineHolds(paint: account.paint, check)
         try check(account.secondTimer != nil, "a running account ticks once a second")
         let words = account.visibleText
         try check(words.contains(NeuralReading.nowLabel), "the Now line says NOW")

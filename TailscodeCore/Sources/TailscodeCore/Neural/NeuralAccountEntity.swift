@@ -213,6 +213,16 @@ extension NeuralAccount {
         public let tail: [NeuralReadout.OutputLine]
         /// The last line it printed.
         public var lastLine: String? { tail.last?.text }
+        /// The one line under the title: the last thing it printed, else what it was given. There
+        /// is always exactly one, empty at worst, so the Now line never changes its height while
+        /// commands come and go and nothing under it moves.
+        public var detail: NeuralReadout.OutputLine {
+            guard let said = tail.last(where: { !$0.text.allSatisfy(\.isWhitespace) }) else {
+                return NeuralReadout.OutputLine(text: argument, tone: .dim)
+            }
+            return NeuralReadout.OutputLine(
+                text: NeuralReadoutText.oneLine(said.text, limit: 160), tone: said.tone)
+        }
     }
 
     /// How long nothing may arrive before the Now line says so.

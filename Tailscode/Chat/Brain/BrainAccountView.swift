@@ -836,7 +836,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
             y += height + 12
         }
         if !nowView.isHidden {
-            let height = nowView.height(forWidth: story)
+            let height = nowView.height
             nowView.frame = CGRect(x: 0, y: y, width: story, height: height)
             y += height
         }

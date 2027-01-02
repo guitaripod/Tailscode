@@ -86,6 +86,7 @@ enum BrainAccountCSS {
         .bn-lc-speaker { \(t(.rowTitleStrong)) }
         .bn-now-title { \(t(.rowTitleStrong)) color: \(text); }
         .bn-now-arg { \(t(.rowDetail)) color: \(dim); }
+        .bn-now-arg-danger { color: \(danger); }
         .bn-wc { \(t(.control)) color: \(text); }
         .bn-wc-dot { \(t(.control)) color: \(dim); }
         .bn-wc-more { \(t(.control)) color: \(dim); }
@@ -222,7 +223,6 @@ enum BrainAccountCSS {
         .bn-now-live { color: \(accent); }
         .bn-now-since { \(t(.rowStamp)) color: \(dim); }
         .bn-now-silence { \(t(.rowStamp)) color: \(warn); }
-        .bn-now-tail { }
 
         .bn-gs-switch { border: 1px solid \(rule2); border-radius: 13px; margin-right: 4px; }
         .bn-gs-seg { \(t(.control)) color: \(dim); padding: 3px 12px 3px 12px; border-radius: 12px; }

@@ -317,7 +317,7 @@ extension BrainAccountView {
             nowView = nil
             nowSignature = nowSig
             if let live = account.live, !nowSig.isEmpty {
-                let view = AccountNowView(live: live, vitals: vitals, host: host, paint: paint)
+                let view = AccountNowView(live: live, vitals: vitals, paint: paint)
                 view.alphaValue = bodyAlpha
                 addSubview(view, positioned: .above, relativeTo: scroll)
                 nowView = view

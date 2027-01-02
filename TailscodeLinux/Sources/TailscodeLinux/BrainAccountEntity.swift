@@ -167,9 +167,10 @@ extension BrainAccount {
     }
 
 
-    /// The step in flight, under the header: its plain title, its argument, the last lines it
-    /// printed with a caret and how long since it last spoke. After 40 seconds of silence it turns
-    /// to the attention tone and says so.
+    /// The step in flight, under the header: its plain title and how long since it last spoke, and
+    /// under them the last thing it printed, or what it was given until it prints. It is two lines
+    /// whatever they say, so nothing under it moves as commands come and go. After 40 seconds of
+    /// silence it turns to the attention tone and says so.
     func buildNow(_ live: NeuralAccount.LiveStep, vitals: NeuralAccount.Vitals) -> UnsafeMutablePointer<GtkWidget> {
         let inks = owner.inks
         let silent = vitals.isSilent
@@ -190,20 +191,11 @@ extension BrainAccount {
         }
         gtk_box_append(ptr(head), right)
         gtk_box_append(ptr(box), head)
-        if !live.argument.isEmpty {
-            let argument = BrainUI.label(live.argument, "bn-now-arg", ellipsize: true)
-            gtk_widget_set_margin_top(argument, 4)
-            gtk_box_append(ptr(box), argument)
-        }
-        let tail = Array(live.tail.suffix(2))
-        if !tail.isEmpty, let readout = owner.readout {
-            let framed = BrainUI.box(GTK_ORIENTATION_VERTICAL, spacing: 0, "bn-out-box", "bn-now-tail")
-            let markup = BrainUI.markup(
-                readout.tailMarkup(tail.map { ($0.text, $0.tone) }, caret: true), "bn-out", wrap: true)
-            gtk_widget_set_margin_top(framed, 6)
-            gtk_box_append(ptr(framed), markup)
-            gtk_box_append(ptr(box), framed)
-        }
+        let line = live.detail
+        let detail = BrainUI.label(line.text.isEmpty ? " " : line.text, "bn-now-arg", ellipsize: true)
+        if line.tone == .danger { Gtk.addClass(detail, "bn-now-arg-danger") }
+        gtk_widget_set_margin_top(detail, 4)
+        gtk_box_append(ptr(box), detail)
         tailscode_set_accessible_label(box, "\(NeuralReading.nowLabel). \(live.title)")
         return box
     }

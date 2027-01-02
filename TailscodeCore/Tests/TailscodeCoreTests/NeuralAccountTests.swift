@@ -36,6 +36,32 @@ enum AccountFixtures {
     }
 }
 
+@Suite("The Now line's one line")
+struct NeuralNowDetailTests {
+    typealias NF = NeuralTurnFixtures
+
+    private func live(out: [String]) -> NeuralAccount.LiveStep? {
+        let messages = [
+            NF.user(0), NF.message(1, [NF.bash("make   all", out: out, status: .running)], streaming: true),
+        ]
+        return AccountFixtures.model(messages, running: true).account(tz: AccountFixtures.utc).live
+    }
+
+    @Test("it is what the step was given until the step prints, then the last thing it printed")
+    func detail() throws {
+        let quiet = try #require(live(out: []))
+        #expect(quiet.detail.text == quiet.argument)
+        #expect(try #require(live(out: ["one", "two\tof  them", "   "])).detail.text == "two of them")
+    }
+
+    @Test("it is never more than one line of bounded length")
+    func bounded() throws {
+        let long = String(repeating: "word ", count: 400)
+        let text = try #require(live(out: [long, long])).detail.text
+        #expect(!text.contains("\n") && text.count <= 161)
+    }
+}
+
 @Suite("Neural account items")
 struct NeuralAccountItemTests {
     typealias A = AccountFixtures

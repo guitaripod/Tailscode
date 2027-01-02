@@ -432,83 +432,44 @@ final class AccountFooterStrip: NSView {
     }
 }
 
-/// The step in flight, under the header: its plain title, its argument, the last lines it
-/// printed with a caret, and how long since it last spoke. After 40 seconds of silence it turns
-/// to the attention tone and says so.
+/// The step in flight, under the header: its plain title and how long since it last spoke, and
+/// under them the last thing it printed, or what it was given until it prints. After 40 seconds of
+/// silence it turns to the attention tone and says so.
 @MainActor
 final class AccountNowView: AccountBlock {
     private let paint: AccountPaint
     private let live: NeuralAccount.LiveStep
     private let vitals: NeuralAccount.Vitals
     private let pulse = AccountPulseDot()
-    private let tail: AccountTextView
-    private let tailLines: [NeuralReadout.OutputLine]
-    private var tailRect = CGRect.zero
-    private var argumentY: CGFloat = 0
 
-    init(live: NeuralAccount.LiveStep, vitals: NeuralAccount.Vitals, host: BrainSurfaceHost?, paint: AccountPaint) {
+    init(live: NeuralAccount.LiveStep, vitals: NeuralAccount.Vitals, paint: AccountPaint) {
         self.live = live
         self.vitals = vitals
         self.paint = paint
-        tail = AccountTextView()
-        tailLines = Array(live.tail.suffix(2))
         super.init(frame: .zero)
         wantsLayer = true
-        tail.host = host
-        tail.isSelectable = false
         addSubview(pulse)
-        addSubview(tail)
         pulse.configure(
             color: vitals.isSilent ? paint.warn : paint.accent, motion: vitals.isSilent ? .still : .breath,
             diameter: 7)
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel("\(NeuralReading.nowLabel). \(live.title)")
-        let words = NSMutableAttributedString()
-        for (index, line) in tailLines.enumerated() {
-            var attributes = AccountType.attributes(.toolOutput, paint.dim)
-            switch line.tone {
-            case .dim: break
-            case .danger: attributes[.foregroundColor] = paint.dangerText
-            case .emphasis: attributes[.foregroundColor] = paint.text
-            }
-            words.append(NSAttributedString(string: (line.text.isEmpty ? " " : line.text) + "\n", attributes: attributes))
-            _ = index
-        }
-        var caret = AccountType.attributes(.toolOutput, paint.dim)
-        caret[.backgroundColor] = paint.accent
-        words.append(NSAttributedString(string: " ", attributes: caret))
-        tailAttributed = tailLines.isEmpty ? nil : words
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    private var tailAttributed: NSAttributedString?
+    private static let padding: CGFloat = 10
+    private static let titleHeight: CGFloat = 22
 
+    /// Two lines whatever they say, so a command that prints, or one with nothing to show, moves
+    /// nothing under it.
     override func fit(width: CGFloat) -> CGFloat {
-        var y: CGFloat = 10
-        y += 22
-        pulse.frame.origin = CGPoint(x: 12, y: 10 + (22 - pulse.frame.height) / 2)
-        if !live.argument.isEmpty {
-            argumentY = y + 4
-            y += 4 + AccountType.lineHeight(.toolDetail)
-        } else {
-            argumentY = 0
-        }
-        if let words = tailAttributed {
-            y += 6
-            let height = tail.set(words, width: max(width - 24 - 12 - 8, 20))
-            tailRect = CGRect(x: 12, y: y, width: width - 24, height: height + 16)
-            tail.frame = CGRect(x: 12 + 12, y: y + 8, width: width - 24 - 12 - 8, height: height)
-            y += height + 16
-            tail.isHidden = false
-        } else {
-            tail.isHidden = true
-        }
-        y += 10
-        setFrameSize(NSSize(width: width, height: y))
+        pulse.frame.origin = CGPoint(x: 12, y: Self.padding + (Self.titleHeight - pulse.frame.height) / 2)
+        let height = Self.padding * 2 + Self.titleHeight + 4 + AccountType.lineHeight(.toolDetail)
+        setFrameSize(NSSize(width: width, height: height))
         needsDisplay = true
-        return y
+        return height
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -523,7 +484,7 @@ final class AccountNowView: AccountBlock {
         tone.withAlphaComponent(silent ? 0.55 : 0.4).setStroke()
         shape.lineWidth = 1
         shape.stroke()
-        let mid: CGFloat = 10 + 11
+        let mid = Self.padding + Self.titleHeight / 2
         var x: CGFloat = 12 + 7 + 8
         x += AccountType.draw(NeuralReading.nowLabel, .sectionLabel, tone, x: x, midY: mid) + 10
         var right = bounds.width - 12
@@ -535,15 +496,11 @@ final class AccountNowView: AccountBlock {
             right -= AccountType.draw(words, .rowStamp, paint.dim, x: right, midY: mid, rightAligned: true) + 10
         }
         AccountType.draw(live.title, .cardTitle, paint.text, x: x, midY: mid, maxWidth: max(right - x, 20))
-        if argumentY > 0 {
-            AccountType.draw(
-                live.argument, .toolDetail, paint.text.withAlphaComponent(0.85), x: 12,
-                midY: argumentY + AccountType.lineHeight(.toolDetail) / 2, maxWidth: bounds.width - 24)
-        }
-        if tailAttributed != nil {
-            paint.well.setFill()
-            NSBezierPath(roundedRect: tailRect, xRadius: 6, yRadius: 6).fill()
-        }
+        let line = live.detail
+        AccountType.draw(
+            line.text, .toolDetail, line.tone == .danger ? paint.dangerText : paint.text.withAlphaComponent(0.85),
+            x: 12, midY: Self.padding + Self.titleHeight + 4 + AccountType.lineHeight(.toolDetail) / 2,
+            maxWidth: bounds.width - 24)
     }
 }
 

@@ -113,7 +113,6 @@ final class BrainWorkView: UIView, BrainAccountContent {
         count.attributedText = NSAttributedString(
             string: "\(work.stepIDs.count)",
             attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
-        words.numberOfLines = env?.isPage == true ? 2 : 1
         let target = work.firstFailedStepID ?? work.stepIDs.first
         chip.configure(title: range, bordered: false) { [weak self] in
             guard let target else { return }
@@ -371,7 +370,7 @@ final class BrainWorkView: UIView, BrainAccountContent {
     }
 
     private func placement(width: CGFloat) -> Placement {
-        let line = lineHeight(width: width)
+        let line = lineHeight
         guard open, let env else {
             return Placement(line: line, rows: [], cards: [], more: 0, frame: 0, total: line)
         }
@@ -405,15 +404,13 @@ final class BrainWorkView: UIView, BrainAccountContent {
         return Placement(line: line, rows: rowFrames, cards: cardFrames, more: more, frame: y, total: line + y)
     }
 
-    /// How tall the line is: one row beside the head, and on a page as many as its words take, two
-    /// at the most, with a thumb's room around them.
-    private func lineHeight(width: CGFloat) -> CGFloat {
+    /// How tall the line is: one row, and on a page a thumb's height or its type's. It never asks
+    /// its words, which change with every command of a running turn and would move the page.
+    private var lineHeight: CGFloat {
         guard env?.isPage == true else { return 36 }
-        let room = max(60, width - wordsLeading - 14 - countWidth - 10)
-        return max(TouchSlop.hit, BrainText.height(words.attributedText, width: room, lines: 2) + 22)
+        return max(TouchSlop.hit, ceil(BrainType.font(traitCollection, .control).lineHeight) + 22)
     }
 
-    private var wordsLeading: CGFloat { 24 + CGFloat(markViews.count) * 20 + 6 }
     private var countWidth: CGFloat { ceil(count.attributedText?.size().width ?? 0) + 1 }
 
     static func fit(_ view: UIView, width: CGFloat) -> CGFloat {
