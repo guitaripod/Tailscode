@@ -21,6 +21,8 @@ What stays, and why: the icon (a prompt under northern lights, mine since 1.0), 
 
 ## 2. The words the store is searched by
 
+The name chosen here lasted from 2026-12-29 to the next review: §7 says what it did and which name replaced it. The measurements below are an iPhone's only.
+
 Measured on 2026-12-24 with `tools/store/search_demand.py` and `search_probe.py` in the Midgar repository: the letters after which the store suggests a phrase (fewer means more searches), and who stands on its first page.
 
 - **The old name brought nobody by its own words.** "Tailscode: Claude Code Remote" is on the first page of neither `claude code` nor `claude code remote` in the US; the pages belong to the companies' own apps. What it is found by there is its own name, and `tailscale` at 11.
@@ -72,3 +74,102 @@ For the review notes of 2.2, both trains:
 ## 6. How it is judged
 
 The rename gives up the searches the old name was found by (`claude code remote` was iPhone #20 and `claude code` Mac #13 in November, when first downloads doubled, `docs/marketing-2.0.md` §1). Ranks to beat: not on the first page for `terminal`, `ai terminal` or `remote terminal` in any storefront read on 2026-12-24. Weekly from release: iPhone and Mac search impressions, tap-through and first downloads against 11-18 to 11-27. Expect fewer impressions; what has to hold is first downloads a day (iPhone 2.3, Mac 3.3), because the people who are left are looking for this and not for another company's app.
+
+## 7. What the name did, and the next one (2027-01-01)
+
+"AI Terminal Remote" went live with iPhone 2.3 on 2026-12-29 at 10:55 UTC and renamed the Mac listing with it.
+
+| Per day (App Store Connect Analytics) | 12-10 to 12-21 | 12-22 to 12-28 | 12-29 | 12-30 | 12-31 |
+|---|---:|---:|---:|---:|---:|
+| First downloads | 11.8 | 7.9 | 10 | 2 | 0 |
+| of them on a Mac | 6.8 | 4.7 | 5 | 0 | 0 |
+| Impressions | 7,586 | 6,481 | 5,797 | 1,286 | not out yet |
+| of them on a Mac | 6,517 | 5,628 | 5,143 | 1,068 | not out yet |
+
+My other apps together went from 25 to 50 first downloads between 12-30 and 12-31, so this is not the holiday and not a late report.
+
+**Why.** The name won a phrase nobody types. It is first on the Mac for `ai terminal` in the US, the UK, Germany, France and Japan, and no Mac suggests `ai terminal` at all; an iPhone does in the US once all 11 letters are typed. §2 read iPhone suggestions only, and set `ai agent` aside because the largest AI apps hold its iPhone page. What the old listing lived on was other companies' names: a Mac in the US suggests `claude` after one letter and `codex` after two. They stay out, as §1 says, so part of the old volume is gone under any name.
+
+**The Mac suggests from a list of its own.** Letters until the store suggests a phrase, and its place in the list then, on 2027-01-01 (`tools/store/search_demand.py --device mac` in the Midgar repository):
+
+| Phrase | On a Mac | On an iPhone, US |
+|---|---|---|
+| `ai agent` | US 4/4, UK 3/7, Germany 3/6, France 4/3, Japan 4/2, Korea 2/8, China 3/2, Taiwan 2/6; 2 to 4 letters in the other 14 countries measured | 4/3 |
+| `terminal` | US 3/2; 3 letters in every country measured but Finland, where it is not suggested | 3/6 |
+| `ai coding` | US 4/10, nowhere else | 5/8 |
+| `ai coding agent` | nowhere | 6/1 |
+| `ai usage`, `agentic ai` | US 4/1 and 4/5 | 4/10 and 5/5 |
+| `agente ia`, `agente ai`, `agent ai`, `ki agent`, `ai编程` | nowhere | |
+| `agent ia`, `aiエージェント`, `ai 에이전트`, `智能体` | France 2/8, Japan 3/1, Korea 3/5, China 2/2 | |
+
+**The name**, in `store/metadata/*/app-info`:
+
+| Where | Name | Under it |
+|---|---|---|
+| United States | Tailscode: AI Coding Agents | Remote AI agent terminal |
+| Everywhere else in Latin letters | Tailscode: AI Agent Terminal | each country's own words for a coding agent |
+| France | Tailscode: Terminal Agent IA | Vos agents IA de code, partout |
+| Japan, Korea | Tailscode: AIエージェント用ターミナル, Tailscode: AI 에이전트 터미널 | |
+| China, Taiwan | Tailscode: AI Agent 智能体终端, Tailscode: AI Agent 終端機 | |
+
+- The US is the exception because its Mac pages for `ai coding`, `ai code` and `agentic ai` are held by weak apps, an iPhone there suggests `ai coding agent` first after six letters, and the US store also reads the Spanish, Portuguese and French listings, which say AI Agent Terminal.
+- The phrase stays whole, and the brand may stand before it. Over 25 phrases on the US Mac, apps with fewer than 20 ratings are on the first page in 25 % of the cases when the name is the phrase, 14 % when it opens with it, 13 % when it comes later, 8 % when only its words are there, and 3 % when they are not. For `ai agent`: 6 of 20 with the phrase, none of 11 with the words apart.
+- On an iPhone the page for `ai agent` stays closed, so the gain is expected on the Mac.
+
+**How it goes out.** The name belongs to the app and not to a version: the first version approved puts it on both stores. Mac 2.4 was already waiting for review (sent 2026-12-30) and took the new names, subtitles and keywords without losing its place. iPhone 2.4.1 (build 382, tag `ios-2.4.1-382`) carries the same name: it is the live 2.4 with two crash fixes and nothing else from master.
+
+**Judge it** seven full days after it is live (P6.162 and D98 in the Midgar repository): first downloads a day against 11.8 and 7.9, Mac impressions against 5,628 and 1,068, and the Mac's first page for `ai agent` and, in the US, `ai coding agent`. Below 4 downloads a day, change it again.
+
+## 8. The agents' names, and where they can work (2027-01-02)
+
+The description names Claude Code, Codex, opencode, Hermes, Gemini CLI, goose and Oh My Pi once each, in its last section, "Works with the agents you already run", in all 18 languages and on both trains. That section stays as it is, and the listing gets no more of them.
+
+**App Store search does not read it.** First pages in the US on 2027-01-02, with the description of 2.4 live for two days:
+
+| Searched for | iPhone | Mac | Where Tailscode has the words |
+|---|---|---|---|
+| `claude code`, `codex`, `opencode`, `oh my pi`, `hermes agent`, `goose ai agent`, `gemini cli`, `agent client protocol` | not there | not there | the description only |
+| `delegate board` | not there | not there | the description only |
+| `ai terminal remote` | 3rd | 1st | the name |
+| `ai terminal` | not there | 1st | the name |
+| `tailscode` | 1st | 1st | the name |
+
+`delegate board` is the one that settles it: nobody else uses those words, the page fills up with college boards and boardrooms, and Tailscode is still not on it. Apple asks that a description not be filled with words for the search's sake.
+
+**So the names are on the website**, which search engines do read. [midgarcorp.cc/tailscode/agents](https://midgarcorp.cc/tailscode/agents/) lists every agent, and Claude Code, Codex, OpenCode, Oh My Pi, Hermes and Antigravity have a page each, with the setup and the usual questions. All of it is one file in the Midgar repository, `web/midgarcorp/src/data/tailscode-agents.ts`; one more agent is one more entry. Both READMEs link there, and the two repositories carry the names in their descriptions and topics.
+
+What those pages keep to:
+
+- Every one says that the agent's makers have no part in Tailscode.
+- "Runs Claude Code on your own computer" is a fact and fine. An agent's name in the name of the app or of a feature is not.
+- What the makers' own apps do and Tailscode does not is said, with the day it was read.
+- OpenCode is spelled as its makers spell it. The description and the app still say "opencode": change both with the next version's texts.
+
+**Judge it** on 2027-01-30 (P6.173 in the Midgar repository): page views that came from websites against 30 of 2,035 in the four weeks from 11-30 to 12-27, about 7 a week.
+
+## 9. The eight languages the store did not have (2027-01-02)
+
+Apple names what its search reads: the name, the subtitle, the keywords and the primary category, then downloads, ratings and reviews ([App Store search](https://developer.apple.com/app-store/search/)). The website of section 8 is none of these. Of what Apple names, one thing stood empty: eight listing languages.
+
+**Three of them are read in the United States too.** I searched the US store for the exact subtitle two of my other apps carry in each language. Russian, Arabic and Vietnamese came first, second or third on both the Mac and the iPhone; Turkish, Indonesian, Thai and German were never found. So the US, which brings 45 of every 100 first downloads, had three names, subtitles and keyword fields with nothing in them.
+
+**What the languages did before.** On 2026-11-02 thirteen of my other apps got the same six. First downloads in those countries went from 45 to 84 a month, and everywhere else they stood still (550 and 564). Tailscode was left out then.
+
+| Language | Name | Subtitle | Why these words |
+|---|---|---|---|
+| ru | Tailscode: Терминал ИИ-агентов | Программирование с ИИ удалённо | `терминал` comes first after 3 letters on a Mac, `ии агент` after 4 on an iPhone |
+| ar-SA | Tailscode: وكيل ذكاء اصطناعي | تحكّم بوكلاء البرمجة عن بُعد | the phrase comes after 3 letters, and no name on its page carries it |
+| vi | Tailscode: AI Code, Lập Trình | Terminal điều khiển AI agent | `lập trình` comes after 3 letters in Vietnam, and `ai code` is the second suggestion after 5 letters on a US Mac, where no name on the page carries it |
+| tr | Tailscode: AI ile Kod Yazma | Yapay zeka ajanları, terminal | `kod yazma` is the first suggestion after 5 letters, and no name on its page carries it |
+| id | Tailscode: Coding dengan AI | Kendalikan AI agent dari jauh | `coding` comes after 3 letters on a Mac |
+| th | Tailscode: เขียนโค้ดด้วย AI | สั่งงาน AI agent จากทุกที่ | `เขียนโค้ด` has ten small apps on its page and no name with it |
+| en-CA | as en-GB | as en-GB | a Mac in Canada suggests `ai agent` after 4 letters and `ai coding agent` never |
+| fr-CA | as fr-FR | as fr-FR | Canada reads only its own two languages, never fr-FR |
+
+`AI agent` and `terminal` are not repeated in every name, because the English (U.K.) name carries them in nearly all of these countries already.
+
+**English keywords.** `developer` and `tools` are out, since the category says both, and `assistant` and `git` are in: `ai coding assistant` is suggested on a US Mac after 5 letters, and its page holds no app with twenty ratings.
+
+**What carries them.** A language can only be added to a version that is still open. That is iPhone 2.4.2: the code of 2.4.1 with one fix (a message cut off at its edge after turning the phone, with Metal Chat on). Its texts are in `store/metadata/ios/version/2.4.2`. `store/metadata/macos/version/2.4.2` holds the Mac's descriptions and keywords in all 26 languages for the next Mac version, whatever its number is; its What's New is 2.4's and has to be written again for that version. The app itself is not translated into the six, and their pages show the English pictures.
+
+**Judge it** 28 days after 2.4.2 is live, against 3 to 30 December: 30 of 271 first downloads came from these countries (Russia and Ukraine 16, Thailand 4, the Arab countries, Vietnam and Canada 3 each, Türkiye and Cyprus 1, Indonesia none). On 2027-01-02 Tailscode was on the first page for none of these: Mac `ai code`, `ai coding`, `ai agent` and `ai coding assistant` in the US, `терминал` in Russia, `ai agent` in Canada, `kodlama` in Türkiye, `ai code` in Vietnam; iPhone `ии агент` in Russia, `وكيل ذكاء اصطناعي` in Saudi Arabia, `lập trình` in Vietnam, `kod yazma` in Türkiye, `เขียนโค้ด` in Thailand, `coding` in Indonesia.
