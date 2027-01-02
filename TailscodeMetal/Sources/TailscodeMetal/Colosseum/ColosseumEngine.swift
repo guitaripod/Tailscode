@@ -16,7 +16,7 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         var isHidden = false
         /// Whether it was let go of, which may come before its thread is ready.
         var isStopped = false
-        var link: CAMetalDisplayLink?
+        var link: (any ColosseumClock)?
         var loop: CFRunLoop?
         /// How many frames the GPU still has to do.
         var flying = 0
@@ -100,6 +100,9 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     func start(on layer: CAMetalLayer) {
         nonisolated(unsafe) let layer = layer
         self.layer = layer
+        #if os(iOS)
+            layer.presentsWithTransaction = isGlimpse
+        #endif
         let thread = Thread { [weak self] in self?.run(layer) }
         thread.name = "colosseum"
         thread.qualityOfService = isGlimpse ? .default : .userInteractive
@@ -122,9 +125,7 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
 
     /// Has the display ask for frames from now on.
     private func follow(_ layer: CAMetalLayer) {
-        let link = CAMetalDisplayLink(metalLayer: layer)
-        link.delegate = self
-        link.preferredFrameLatency = 1
+        let link = clock(for: layer)
         locked { $0.link = link }
         rate = 0
         lastAsked = CACurrentMediaTime()
@@ -132,9 +133,24 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         link.add(to: .current, forMode: .default)
     }
 
+    /// What asks for the frames. A small window stands among marks and faces that move thirty times a second too, and a
+    /// Metal display link shows its frames on whichever refresh it likes: where that is the one between theirs, the
+    /// whole screen is put together sixty times a second for things that each move thirty times. So a small window goes
+    /// by the beat of everything around it (`GlimpseClock`).
+    private func clock(for layer: CAMetalLayer) -> any ColosseumClock {
+        #if os(iOS)
+            if isGlimpse { return GlimpseClock(.single(wanted(.full))) { [weak self] in self?.glimpse(at: $0, $1) } }
+        #endif
+        let link = CAMetalDisplayLink(metalLayer: layer)
+        link.delegate = self
+        link.preferredFrameLatency = 1
+        link.preferredFrameRateRange = .single(wanted(.full))
+        return link
+    }
+
     /// A link that runs and yet asked for nothing for two seconds has died, as they do now and then
     /// when a window changes display or comes back from behind another: a new one takes its place.
-    private func resume(_ link: CAMetalDisplayLink, on layer: CAMetalLayer) {
+    private func resume(_ link: any ColosseumClock, on layer: CAMetalLayer) {
         let now = CACurrentMediaTime()
         guard !link.isPaused, now - lastAsked > patience else {
             if link.isPaused { lastAsked = now }
@@ -198,10 +214,31 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         CFRunLoopWakeUp(loop)
     }
 
-    /// Draws a frame for the moment `update` names, unless that moment has been drawn for already.
+    /// Draws a frame for the moment `update` names.
     private func draw(_ update: CAMetalDisplayLink.Update, _ link: CAMetalDisplayLink) {
-        guard update.targetPresentationTimestamp > lastShown else { return }
-        lastShown = update.targetPresentationTimestamp
+        draw(for: update.targetPresentationTimestamp, link) { renderer, frame, commands in
+            renderer.encode(frame, into: update.drawable.texture, commands: commands)
+            commands.present(update.drawable)
+        }
+    }
+
+    #if os(iOS)
+        /// Draws a small window's frame and gives it back once the GPU has it in its queue, for the beat to hang.
+        private func glimpse(at moment: Double, _ clock: GlimpseClock) -> (any CAMetalDrawable)? {
+            var drawn: (any CAMetalDrawable)?
+            draw(for: moment, clock) { [layer] renderer, frame, commands in
+                guard let drawable = layer?.nextDrawable() else { return }
+                renderer.encode(frame, into: drawable.texture, commands: commands)
+                drawn = drawable
+            }
+            return drawn
+        }
+    #endif
+
+    /// Draws a frame for `moment`, unless that moment has been drawn for already.
+    private func draw(for moment: Double, _ link: any ColosseumClock, put: (ColosseumRenderer, ColosseumFrame, MTLCommandBuffer) -> Void) {
+        guard moment > lastShown else { return }
+        lastShown = moment
         let began = CACurrentMediaTime()
         lastAsked = began
         patience = 2
@@ -213,20 +250,25 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
             return box.flying
         }
         commands.addCompletedHandler { [weak self] _ in self?.locked { $0.flying -= 1 } }
-        let pace = desk.draw(at: update.targetPresentationTimestamp / pace, isBusy: flying > 2) { frame in
-            renderer.encode(leavesOut.reduce(frame) { $0.leaving(out: $1) }, into: update.drawable.texture, commands: commands)
-            commands.present(update.drawable)
+        let pace = desk.draw(at: moment / pace, isBusy: flying > 2) { frame in
+            put(renderer, leavesOut.reduce(frame) { $0.leaving(out: $1) }, commands)
         }
         commands.commit()
+        if isGlimpse { commands.waitUntilScheduled() }
         paced(locked { $0.isHidden } ? .still : pace, link)
         if let meter { meter(CACurrentMediaTime() - began, renderer.gpuTime()) }
     }
 
-    private func paced(_ pace: ColosseumPace, _ link: CAMetalDisplayLink) {
+    /// How many frames a second `pace` asks of the display.
+    private func wanted(_ pace: ColosseumPace) -> Float {
+        let most = max(1, locked { $0.cap })
+        return Float(isGlimpse ? pace.rate(glimpsedAt: most) : pace.rate(most: most, calm: calm))
+    }
+
+    private func paced(_ pace: ColosseumPace, _ link: any ColosseumClock) {
         if let alarm { CFRunLoopTimerInvalidate(alarm) }
         alarm = nil
-        let most = max(1, locked { $0.cap })
-        let wanted = Float(isGlimpse ? pace.rate(glimpsedAt: most) : pace.rate(most: most, calm: calm))
+        let wanted = wanted(pace)
         if wanted != rate {
             rate = wanted
             link.preferredFrameRateRange = .single(wanted)
