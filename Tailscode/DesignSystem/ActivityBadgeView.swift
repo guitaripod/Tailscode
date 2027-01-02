@@ -91,6 +91,9 @@ extension CALayer {
         _ animation: CAAnimation, forKey key: String, meaning: ActivityMotion = .working
     ) {
         removeAnimation(forKey: key)
+        #if DEBUG
+            if HeatBench.isWithout(mark: key) { return }
+        #endif
         guard meaning.honoring(reduceMotion: UIAccessibility.isReduceMotionEnabled).isAnimated
         else { return }
         animation.runAtActivityTempo()
