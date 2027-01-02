@@ -537,6 +537,18 @@ extension ChatPane {
         for view in brains.liveViews { view.panelsChanged() }
     }
 
+    /// What a cost is said in moved: the day's rate, the person's unit, or what a full week of the
+    /// plan is worth, which is read again with every poll of the limits. Only the words that state
+    /// money are said again, where they stand. No row is a different row for it, so the page is
+    /// neither emptied nor hidden nor moved.
+    func restateMoney() {
+        lastStatusSignature = ""
+        updateStatus()
+        replaceRows(where: \.statesMoney)
+        rebuildTranscriptRows()
+        for view in brains.liveViews { view.refreshContext() }
+    }
+
     func retheme() {
         preview?.retheme()
         syncBrainSettings()

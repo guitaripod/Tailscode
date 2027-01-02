@@ -19,14 +19,13 @@ enum SettingsQuotaUnit {
         var preview: QuotaUnitPreviewRow?
     }
 
-    static func add(to group: UnsafeMutablePointer<GtkWidget>, onChange: @escaping @Sendable () -> Void) {
+    static func add(to group: UnsafeMutablePointer<GtkWidget>) {
         let held = Held()
         let change: @Sendable (@escaping @Sendable (inout QuotaUnitForm) -> Void) -> Void = { edit in
             guard !held.isFilling else { return }
             edit(&held.form)
             held.form.keep()
             Gtk.onMain { say(held) }
-            onChange()
         }
         let list = SettingsRows.comboRow(
             title: QuotaUnitSetting.title, subtitle: QuotaUnitSetting.explanation, options: held.form.options,

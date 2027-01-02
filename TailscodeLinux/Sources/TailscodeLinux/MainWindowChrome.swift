@@ -329,7 +329,7 @@ extension MainWindow {
                 UsagePanel.redraw()
                 guard let self else { return }
                 self.renderUsage(self.lastQuotas)
-                self.applyLayoutPreferences()
+                self.splitHost.eachPane { $0.restateMoney() }
             }
         }
         NotificationCenter.default.addObserver(

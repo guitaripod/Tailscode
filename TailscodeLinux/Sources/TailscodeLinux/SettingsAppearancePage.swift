@@ -49,7 +49,7 @@ enum SettingsAppearancePage {
             Localized.text("Usage meters"), on: page,
             description: Localized.text(
                 "The colours the usage bars, rings and gauges wear. Hetero walks the spectrum from violet to magenta; every Tailscode theme walks its own colours from accent to danger. Muted colors turns the chroma down for a board read all day."))
-        SettingsQuotaUnit.add(to: group, onChange: context.onLayoutChanged)
+        SettingsQuotaUnit.add(to: group)
         let themes = UsageMeterTheme.all
         SettingsRows.add(
             SettingsRows.comboRow(

@@ -553,6 +553,15 @@ extension TranscriptRow {
             return false
         }
     }
+
+    /// Whether the row writes what something cost into its own widget as it is made. A brain is
+    /// not one of them: its view says its figures again without being made again.
+    var statesMoney: Bool {
+        switch kind {
+        case .peerStart, .peerUnseated: true
+        default: false
+        }
+    }
 }
 
 /// One line of the transcript, in the CLIs' grammar: the prompt behind an accent rule, the
