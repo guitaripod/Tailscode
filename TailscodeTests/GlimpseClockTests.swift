@@ -23,7 +23,7 @@ struct GlimpseClockTests {
         let world = ColosseumMetalView(frame: CGRect(x: 0, y: 100, width: 390, height: 96), pace: 1, glimpse: true)
         world.meter = { _, _ in tally.add() }
         window.addSubview(world)
-        world.show(wall: AgentDemo.colosseumWall(now: Date(), beat: 0), hour: nil, theme: ThemeSelection.theme, style: ColosseumStyleStore.shown)
+        world.show(wall: AgentDemo.colosseumWall(now: Date(), beat: 0), hour: nil, theme: ThemeSelection.theme, style: ColosseumStyleStore.current)
         return world
     }
 
