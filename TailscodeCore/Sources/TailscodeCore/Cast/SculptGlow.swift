@@ -12,6 +12,11 @@ struct MarkLight: Sendable, Equatable {
     var core: (colour: SIMD3<Float>, from: Float, over: Float, share: Float) {
         heart == nil ? (SIMD3(1, 1, 1), 0.80, 0.30, 0.7) : (SIMD3(1, 0.94, 0.80), 0.56, 0.46, 0.85)
     }
+
+    /// How much more the same light covers in a character drawn `pixels` across, as the power its cover is raised to:
+    /// channels cover more the smaller they are, because one a third of a pixel wide is otherwise lost in the dark metal
+    /// round it.
+    func spread(pixels: Double) -> Float { heart == nil ? 1 - 0.55 * Float(min(1, max(0, (160 - pixels) / 112))) : 1 }
 }
 
 /// The light in a character that has it where another has a face: how high up it the light has climbed, how strongly
@@ -85,12 +90,11 @@ public struct SculptGlow: Sendable, Equatable {
     private static let warning = SIMD3<Float>(1, 0.16, 0.10)
 
     /// The colours it burns in from none of it to the brightest there is, each four bytes with blue first, weighed by
-    /// how much they cover: the tint itself, and what its core is in its hottest part. The Colosseum's `fs_cast` says the
-    /// same. Channels drawn `pixels` across cover more with the same light the smaller they are, because one a third of a
-    /// pixel wide is otherwise lost in the dark metal round it.
+    /// how much they cover: the tint itself, and what its core is in its hottest part. The Colosseum's `fs_cast` and
+    /// the sheet's `face_page_fs` say the same.
     func ramp(of light: MarkLight, pixels: Double = .infinity) -> [UInt32] {
         let tint = colour(of: light.tint), core = light.core
-        let curve = light.heart == nil ? 1 - 0.55 * Float(min(1, max(0, (160 - pixels) / 112))) : 1
+        let curve = light.spread(pixels: pixels)
         return (0..<256).map { place in
             let heat = Float(place) / 255 * Self.most, hot = min(1, max(0, (heat - core.from) / core.over)) * core.share, cover = pow(min(1, heat * 1.15), curve)
             let shown = (tint + (core.colour - tint) * hot) * cover * 255

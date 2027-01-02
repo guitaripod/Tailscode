@@ -1,5 +1,6 @@
 import MidgarCore
 import TailscodeCore
+import TailscodeMetal
 import UIKit
 
 /// One face's next picture as it was asked for on the main thread, with everything it takes to
@@ -40,10 +41,11 @@ struct FacePicture: @unchecked Sendable {
 /// One display link for every living face on screen, at the tempo every mark in the app moves at,
 /// running only while a face is in a window.
 ///
-/// Each beat hangs the pictures the last one ordered, all in one go, and orders the next. Painting
-/// happens off the main thread on the efficiency cores, and because a beat's pictures arrive
-/// together the display is composed once for them all rather than whenever one is ready. A beat that
-/// finds the last order still being painted asks for nothing, so a busy phone drops frames of its
+/// Each beat hangs the pictures the last one ordered, all in one go, and orders the next. The GPU prints
+/// them, every face with one command (`FacePrinter`), and all that is left to do here is to say who is seen and
+/// to hand each layer its new picture: where a face stands next is worked out on the efficiency cores. Because a
+/// beat's pictures arrive together the display is composed once for them all rather than whenever one is
+/// ready. A beat that finds the last order still at work asks for nothing, so a busy phone drops frames of its
 /// faces before it drops frames of anything a finger is on. A face that is held up or transforming is
 /// painted on an easel of its own, ahead of everything: it waits for none of the others.
 @MainActor
@@ -62,6 +64,9 @@ final class FaceClock: NSObject {
 
     private let faces = NSHashTable<AgentFaceView>.weakObjects()
     private let living = Easel("faces", qos: .utility), hurried = Easel("faces.hurried", qos: .userInteractive)
+    private let room = FacePressRoom()
+    /// Whose pictures are being printed now, in the order they were asked about.
+    private var sitting: [AgentFaceView] = []
     private var link: CADisplayLink?
     private var tempo = Tempo.living
     /// How many beats in a row nobody wanted a picture.
@@ -141,6 +146,16 @@ final class FaceClock: NSObject {
         tempo = .living
         quiet = 0
         for easel in [living, hurried] { easel.finished = [] }
+        sitting = []
+    }
+
+    /// Whether a face is printed by the GPU from its next beat on, rather than painted.
+    var prints: Bool { room.isReady }
+
+    /// Lets go of what the printing of faces keeps, for a phone that is short of memory.
+    func relieve() {
+        room.release()
+        for face in faces.allObjects { face.relieve() }
     }
 
     /// Takes up the tempo of a face that was just held up or put down.
@@ -152,7 +167,12 @@ final class FaceClock: NSObject {
         hang()
         let now = link.targetTimestamp, all = faces.allObjects
         let isWanted = order(all.filter(\.isHurried), on: hurried, at: now)
-        guard order(all.filter { !$0.isHurried }, on: living, at: now) || isWanted || living.isPainting || hurried.isPainting else {
+        var printed: [AgentFaceView] = [], painted: [AgentFaceView] = []
+        for face in all where !face.isHurried {
+            if face.isPrintable { printed.append(face) } else { painted.append(face) }
+        }
+        let isPrinted = print(printed, at: now), isPainted = order(painted, on: living, at: now)
+        guard isWanted || isPrinted || isPainted || living.isPainting || hurried.isPainting || room.isBusy else {
             quiet += 1
             return keepTempo(link)
         }
@@ -161,13 +181,27 @@ final class FaceClock: NSObject {
     }
 
     private func hang() {
-        let finished = living.finished + hurried.finished
-        guard !finished.isEmpty else { return }
+        let finished = living.finished + hurried.finished, printed = room.take()
+        guard !finished.isEmpty || printed != nil else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for (face, picture) in finished { face.hang(picture) }
+        if let printed {
+            for (face, print) in zip(sitting, printed) { face.hang(print) }
+            sitting = []
+        }
         CATransaction.commit()
         for easel in [living, hurried] { easel.finished = [] }
+    }
+
+    /// Has each of `faces` that is due printed, all of them together, unless the last beat still is.
+    private func print(_ faces: [AgentFaceView], at now: TimeInterval) -> Bool {
+        guard !faces.isEmpty, !room.isBusy else { return false }
+        let orders = faces.compactMap { face in face.ask(at: now).map { (face: face, order: $0) } }
+        guard !orders.isEmpty else { return false }
+        sitting = orders.map(\.face)
+        room.print(orders.map(\.order))
+        return true
     }
 
     /// Has each of `faces` that wants a picture painted one on `easel`, unless that one is still at work, and

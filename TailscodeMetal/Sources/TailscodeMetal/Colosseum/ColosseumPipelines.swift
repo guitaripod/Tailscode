@@ -12,12 +12,16 @@ final class ColosseumPipelines: @unchecked Sendable {
     static let samples = 4
 
     /// The states an outline is filled through, by `ColosseumFill.Step`.
-    struct Fills: @unchecked Sendable {
-        var count: MTLRenderPipelineState
-        var cover: MTLRenderPipelineState
+    struct Stencils: @unchecked Sendable {
         var steps: [MTLDepthStencilState]
         /// What each step marks with.
         var reference: [UInt32]
+    }
+
+    struct Fills: @unchecked Sendable {
+        var count: MTLRenderPipelineState
+        var cover: MTLRenderPipelineState
+        var stencils: Stencils
     }
 
     private struct Key: Hashable {
@@ -151,6 +155,11 @@ final class ColosseumPipelines: @unchecked Sendable {
             if !writes { color.writeMask = [] }
             return try device.makeRenderPipelineState(descriptor: descriptor)
         }
+        return try Fills(count: pipeline("count_fs", writes: false), cover: pipeline("fill_fs", writes: true), stencils: stencils(device))
+    }
+
+    /// What counting an outline, adding it to a shape and painting that do to the stencil.
+    static func stencils(_ device: MTLDevice) throws -> Stencils {
         func face(_ compare: MTLCompareFunction, _ pass: MTLStencilOperation, reads: UInt32, writes: UInt32) -> MTLStencilDescriptor {
             let one = MTLStencilDescriptor()
             one.stencilCompareFunction = compare
@@ -167,8 +176,7 @@ final class ColosseumPipelines: @unchecked Sendable {
             return made
         }
         let mark = face(.notEqual, .replace, reads: 0x7F, writes: 0xFF)
-        return try Fills(
-            count: pipeline("count_fs", writes: false), cover: pipeline("fill_fs", writes: true),
+        return try Stencils(
             steps: [
                 state(face(.always, .incrementWrap, reads: 0x7F, writes: 0x7F), face(.always, .decrementWrap, reads: 0x7F, writes: 0x7F)),
                 state(face(.always, .invert, reads: 0x7F, writes: 0x01)),

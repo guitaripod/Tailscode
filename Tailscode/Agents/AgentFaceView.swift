@@ -1,4 +1,5 @@
 import TailscodeCore
+import TailscodeMetal
 import UIKit
 
 /// An agent's living face: the house whose model it thinks with as the main character, burning
@@ -8,10 +9,11 @@ import UIKit
 /// person, celebrates, sweats a failure and dozes once settled, every move decided by
 /// `FaceMotion` so it acts the same on every desk. The board, an ask, an ending, a peek, the chat
 /// header and every chat row wear it, and the unread dot stands in a notch cut from the lower
-/// corner. The aura burns past the face's square on a layer of its own, a dozen pictures a second
-/// over a glow the GPU lights, while the character above it moves with every frame; `FaceClock`
-/// has both painted off the main thread, every face on screen in one go. A hot phone
-/// draws its faces a third as often, and one at its limit or saving power holds them still.
+/// corner. `FaceClock` has all of it printed by the GPU into one picture (`FacePrinter`), every face on
+/// screen in one go, and the screen shows that picture as it was drawn. Until the first of them is there, and
+/// for a face that holds still, is held up or transforms, the character, its aura and its glow are
+/// painted instead, each on a layer of its own. A hot phone draws its faces a third as often, and one
+/// at its limit or saving power holds them still.
 @MainActor
 final class AgentFaceView: UIView {
     enum Size: Equatable {
@@ -97,6 +99,12 @@ final class AgentFaceView: UIView {
     /// The side of the square a face on the stage would need to draw its character as large as this one's.
     var drawnSide: CGFloat { size.whole * size.heroShare / FacePainter.heroShare }
     private var sides: [NSLayoutConstraint] = []
+    private let printLayer = CALayer()
+    /// What the GPU keeps of the face from one beat to the next, and the pictures it takes turns with.
+    private var sitter = FaceSitter()
+    private let plates = FacePlates()
+    /// Whether what is on the screen was printed.
+    private(set) var isPrinted = false
     private let glow = FaceGlowLayer()
     private let auraLayer = CALayer()
     private let characterLayer = CALayer()
@@ -121,8 +129,12 @@ final class AgentFaceView: UIView {
     /// Which showing of the face this is: a picture ordered before the face was last told what to
     /// wear is of somebody else and is dropped.
     private var showing = 0
+    /// Which one it was when its next picture was sent to be printed.
+    private var asked = 0
     private var needsPicture = false
     private var inks: [FaceInk: CGColor] = [:]
+    /// The same as the GPU takes them.
+    private var dyes: [SIMD4<Float>] = []
     private var lastDrawn = -Double.infinity
     /// Whether the face is transforming, which paints the character across the aura's whole reach
     /// and at the display's own rate until it is done.
@@ -133,6 +145,7 @@ final class AgentFaceView: UIView {
         didSet {
             guard isHeldUp != oldValue else { return }
             motion.isFluid = isHeldUp
+            showing += 1
             FaceClock.shared.tempoMayHaveChanged()
         }
     }
@@ -160,6 +173,8 @@ final class AgentFaceView: UIView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
+        printLayer.contentsGravity = .resize
+        layer.addSublayer(printLayer)
         layer.addSublayer(glow.layer)
         for painted in [auraLayer, characterLayer, frontLayer] {
             painted.contentsGravity = .resize
@@ -198,7 +213,7 @@ final class AgentFaceView: UIView {
 
     #if DEBUG
         /// Whether the aura of what the face was last told to wear has been painted and is on it.
-        var wearsItsAura: Bool { hungAura != nil }
+        var wearsItsAura: Bool { isPrinted || hungAura != nil }
         /// How many pictures of the character and of its aura have been put on screen.
         private(set) var drawn = (characters: 0, auras: 0)
     #endif
@@ -254,7 +269,8 @@ final class AgentFaceView: UIView {
         let changed =
             crest != self.crest || ironwit != self.ironwit || pose != self.pose || badge != self.badge
             || current == nil
-        if crest != self.crest || ironwit != self.ironwit || badge != self.badge { forgetAura() }
+        let isSomebodyElse = crest != self.crest || ironwit != self.ironwit || seed != self.seed
+        if isSomebodyElse || badge != self.badge { forgetAura() }
         self.pose = pose
         self.badge = badge
         self.ironwit = ironwit
@@ -269,7 +285,9 @@ final class AgentFaceView: UIView {
         cornerLabel.isHidden = ironwit || crest?.cornerInitial == nil
         cornerLabel.text = crest?.cornerInitial
         setNeedsLayout()
-        if changed { render(at: CACurrentMediaTime()) }
+        guard changed else { return }
+        if isSomebodyElse { takeDown() }
+        render(at: CACurrentMediaTime())
     }
 
     func prepareForReuse() {
@@ -277,6 +295,7 @@ final class AgentFaceView: UIView {
         ironwit = false
         seed = nil
         current = nil
+        takeDown()
         forgetAura()
         badge = .none
         turnHourglass()
@@ -308,8 +327,9 @@ final class AgentFaceView: UIView {
         super.didMoveToWindow()
         if window == nil {
             FaceClock.shared.remove(self)
+            plates.rest()
         } else {
-            if resolveInks() || painted == nil { render(at: CACurrentMediaTime()) }
+            if resolveInks() || (painted == nil && !isPrinted) { render(at: CACurrentMediaTime()) }
             FaceClock.shared.add(self)
         }
     }
@@ -327,6 +347,7 @@ final class AgentFaceView: UIView {
     /// otherwise with its next frame.
     func sculptureCame() {
         painted = nil
+        sitter = FaceSitter()
         guard holdsStill else { return }
         needsPicture = true
         setNeedsLayout()
@@ -335,7 +356,10 @@ final class AgentFaceView: UIView {
     /// Whether the face holds one resting picture. A transformation is a moment somebody asked for, and so is a
     /// face held up, so only Reduce Motion holds one of those.
     private var holdsStill: Bool {
-        UIAccessibility.isReduceMotionEnabled || (FaceClock.shared.isCalm && size.area != .send && !isHeldUp)
+        #if DEBUG
+            if HeatBench.isWithout(.faces) { return true }
+        #endif
+        return UIAccessibility.isReduceMotionEnabled || (FaceClock.shared.isCalm && size.area != .send && !isHeldUp)
     }
 
     /// The next picture the face wants, when it is on screen, its pose's tempo says a frame is due,
@@ -348,6 +372,34 @@ final class AgentFaceView: UIView {
         else { return nil }
         advance(to: now)
         return order()
+    }
+
+    /// Whether the GPU draws it from its next beat on. One that is held up or transforming is painted at twice the tempo,
+    /// one out of sight at once, and one that holds still only once.
+    var isPrintable: Bool { FaceClock.shared.prints && !isHurried && size.area != .send && isDrawn && !holdsStill }
+
+    /// The same as `order(at:)` for a face that is printed: where it stands next is worked out with the printing.
+    func ask(at now: TimeInterval) -> FacePrinter.Order? {
+        let rate = FaceClock.shared.rate(for: pose) ?? FaceMotion.frameRate(pose)
+        guard isOnScreen, geometry.box.width > 0, !dyes.isEmpty, ActivityTuning.wantsFrame(at: now, lastDrawn: lastDrawn, rate: rate) else { return nil }
+        lastDrawn = now
+        asked = showing
+        return FacePrinter.Order(
+            ask: FaceAsk(
+                sitter: sitter, motion: motion, time: now * pace, pose: pose, cast: cast, dark: dark, seat: seat, inks: dyes, showing: showing),
+            plates: plates)
+    }
+
+    /// Where the face stands in its picture, in the picture's pixels.
+    private var seat: FaceSeat {
+        let geometry = geometry, canvas = canvas, scale = max(1, traitCollection.displayScale)
+        func round(_ disc: CGRect) -> FaceSeat.Round {
+            FaceSeat.Round(x: (disc.midX - canvas.minX) * scale, y: (disc.midY - canvas.minY) * scale, radius: disc.width / 2 * scale)
+        }
+        return FaceSeat(
+            width: Int((canvas.width * scale).rounded(.up)), height: Int((canvas.height * scale).rounded(.up)), x: (geometry.box.minX - canvas.minX) * scale,
+            y: (geometry.box.minY - canvas.minY) * scale, side: geometry.box.width * scale, heroShare: size.heroShare, disc: geometry.disc.map(round),
+            notches: geometry.badge.map { [round($0.disc)] } ?? [])
     }
 
     /// Whether anybody could see it: in a window, nothing round it hidden, and inside the glass.
@@ -409,8 +461,15 @@ final class AgentFaceView: UIView {
 
     /// Moves the face to `now` outside the clock's beat, for what it wears or stands on having
     /// changed: painted once, with the layout that comes before it is next seen.
+    ///
+    /// One that was printed keeps that picture for the beat or two until the next, rather than be painted meanwhile
+    /// without its fire.
     private func render(at now: TimeInterval) {
         showing += 1
+        guard !isPrinted || !isPrintable else {
+            lastDrawn = -.infinity
+            return setNeedsLayout()
+        }
         orderedAura = hungAura
         painted = nil
         advance(to: now)
@@ -472,11 +531,63 @@ final class AgentFaceView: UIView {
         painted = nil
         guard let order = order() else { return }
         hang(order.character())
-        guard let plate = order.plate else { return }
+        guard let plate = order.plate, !isPrintable else { return }
         FaceAuraPress.shared.paint(order.frame.aura, on: plate) { [weak self, showing] picture in
             guard let self, showing == self.showing, picture.drawing == self.orderedAura else { return }
             self.hang(aura: picture, of: order.frame, on: plate)
         }
+    }
+
+    /// Puts a printed picture on screen and takes the painted one off, and moves the face on to where it stands in it,
+    /// unless it has been told something else since or is painted again by now.
+    func hang(_ print: FacePrinter.Print) {
+        guard asked == showing, isPrintable, !print.failed else {
+            if let plate = print.plate { plates.drop(plate) }
+            sitter = FaceSitter()
+            return
+        }
+        motion = print.answer.motion
+        evolving = print.answer.evolves
+        fade(to: Float(print.answer.opacity))
+        guard let plate = print.plate else { return }
+        let scale = max(1, traitCollection.displayScale)
+        printLayer.frame = CGRect(origin: canvas.origin, size: CGSize(width: CGFloat(plate.width) / scale, height: CGFloat(plate.height) / scale))
+        printLayer.contents = plate.surface
+        plates.hang(plate)
+        #if DEBUG
+            drawn.characters += 1
+            drawn.auras += 1
+        #endif
+        guard !isPrinted else { return }
+        isPrinted = true
+        for layer in [characterLayer, auraLayer, frontLayer] { layer.contents = nil }
+        glow.show([])
+        forgetAura()
+        painted = nil
+    }
+
+    /// Takes the printed picture off the screen, for one that is painted in its place.
+    private func takeDown() {
+        guard isPrinted else { return }
+        isPrinted = false
+        sitter = FaceSitter()
+        plates.clear()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        printLayer.contents = nil
+        CATransaction.commit()
+        forgetAura()
+    }
+
+    /// Lets go of every picture but the one on the screen.
+    func relieve() { plates.rest() }
+
+    /// How far the whole face steps back. What is painted of the character has it in the picture.
+    private func fade(to opacity: Float) {
+        guard auraLayer.opacity != opacity || printLayer.opacity != opacity else { return }
+        for faded in [printLayer, auraLayer, frontLayer, glow.layer] { faded.opacity = opacity }
+        initialLabel.alpha = CGFloat(opacity)
+        cornerLabel.alpha = CGFloat(opacity)
     }
 
     /// Puts a painted picture on screen, unless the face has been told something else since.
@@ -485,6 +596,7 @@ final class AgentFaceView: UIView {
         let order = picture.order
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        takeDown()
         if order.painter != nil {
             characterLayer.frame = order.place
             characterLayer.contents = picture.character
@@ -492,12 +604,7 @@ final class AgentFaceView: UIView {
                 drawn.characters += 1
             #endif
         }
-        let opacity = Float(order.frame.opacity)
-        if auraLayer.opacity != opacity {
-            for faded in [auraLayer, frontLayer, glow.layer] { faded.opacity = opacity }
-            initialLabel.alpha = CGFloat(opacity)
-            cornerLabel.alpha = CGFloat(opacity)
-        }
+        fade(to: Float(order.frame.opacity))
         if let aura = picture.aura, let plate = order.plate { hang(aura: aura, of: order.frame, on: plate) }
         CATransaction.commit()
     }
@@ -523,6 +630,7 @@ final class AgentFaceView: UIView {
         for ink in FaceInk.allCases { resolved[ink] = ink.color(crest: crest, traits: traits).cgColor }
         guard resolved != inks else { return false }
         inks = resolved
+        dyes = FaceInk.allCases.map { resolved[$0]?.dye ?? SIMD4(1, 1, 1, 1) }
         let hue = crest.map(Theme.Color.crest) ?? Theme.Color.secondaryLabel
         initialLabel.textColor = hue.resolvedColor(with: traits)
         cornerLabel.textColor = Theme.Color.label.resolvedColor(with: traits)

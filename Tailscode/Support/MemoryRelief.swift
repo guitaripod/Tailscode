@@ -33,6 +33,7 @@ enum MemoryRelief {
         HeldTranscripts.release()
         NeuralGistDesk.shared.relieve()
         SculptStudio.shared.clear()
+        FaceClock.shared.relieve()
         MidgarLog.info(
             "memory warning: render, highlight, picture, link and sculpture caches and held transcripts released",
             category: .lifecycle

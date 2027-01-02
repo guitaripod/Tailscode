@@ -319,9 +319,9 @@ public final class ColosseumRenderer {
                 if step < 0 || paints != (step >= ColosseumFill.Step.paintMarked.rawValue) {
                     encoder.setRenderPipelineState(paints ? pipelines.fills.cover : pipelines.fills.count)
                 }
-                encoder.setDepthStencilState(pipelines.fills.steps[Int(fill.step)])
-                if reference != pipelines.fills.reference[Int(fill.step)] {
-                    reference = pipelines.fills.reference[Int(fill.step)]
+                encoder.setDepthStencilState(pipelines.fills.stencils.steps[Int(fill.step)])
+                if reference != pipelines.fills.stencils.reference[Int(fill.step)] {
+                    reference = pipelines.fills.stencils.reference[Int(fill.step)]
                     encoder.setStencilReferenceValue(reference)
                 }
                 step = fill.step

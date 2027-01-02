@@ -68,7 +68,7 @@ public final class SculptStudio: @unchecked Sendable {
     /// stands within `room` units round the box, all of it turned toward `flash`; nil where the character is too
     /// small or was never sculpted, and the flat shapes are drawn.
     public func picture(_ pose: SculptPose, unit: Double, x: Double, y: Double, room: Double = 12, flash: FaceFlash? = nil) -> SculptPicture? {
-        guard unit * 24 >= Self.leastPixels, let sculpt = CastSculpt.of(pose.mark), let page = page(of: sculpt, unit: unit) else { return nil }
+        guard unit * 24 >= Self.leastPixels, let sculpt = CastSculpt.of(pose.mark), let page = page(of: sculpt, unit: unit)?.page else { return nil }
         let net = pose.net(of: sculpt)
         var low = SIMD2<Float>(repeating: .infinity), high = SIMD2<Float>(repeating: -.infinity)
         let wide = Float(page.width), tall = Float(page.height) * Float(CastSculpt.tall) / Float(sculpt.height)
@@ -131,15 +131,20 @@ public final class SculptStudio: @unchecked Sendable {
         max(0, min(least, Int(log2(CastSculpt.fineness * stretch / max(0.01, unit)).rounded(.down))))
     }
 
+    /// The page a GPU cuts `sculpt` from with a unit of the box `unit` pixels large, as fine as there is one by now.
+    func sheetPage(of sculpt: CastSculpt, unit: Double) -> FaceSheetPage? {
+        page(of: sculpt, unit: unit).map { FaceSheetPage(key: .init(mark: sculpt.mark, level: $0.level), page: $0.page) }
+    }
+
     /// The page to draw from, and the asking for a finer one where this is not it.
-    private func page(of sculpt: CastSculpt, unit: Double) -> CastPage? {
+    private func page(of sculpt: CastSculpt, unit: Double) -> (page: CastPage, level: Int)? {
         let level = Self.level(unit: unit), key = Key(mark: sculpt.mark, level: level)
-        if let page = known(key) { return page }
+        if let page = known(key) { return (page, level) }
         if level < Self.small {
             if lock.withLock({ asked.insert(key).inserted }) { queue.async { [weak self] in self?.fetch(sculpt, key) } }
-            return known(Key(mark: sculpt.mark, level: Self.small)) ?? made(sculpt, level: Self.small)
+            return (known(Key(mark: sculpt.mark, level: Self.small)) ?? made(sculpt, level: Self.small)).map { ($0, Self.small) }
         }
-        return made(sculpt, level: level)
+        return made(sculpt, level: level).map { ($0, level) }
     }
 
     private func known(_ key: Key) -> CastPage? {

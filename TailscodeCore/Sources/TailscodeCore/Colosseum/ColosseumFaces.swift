@@ -185,11 +185,16 @@ struct ColosseumOutliner {
         }
     }
 
+    /// How many straight pieces a curve is drawn in.
+    static func pieces(_ a: SIMD2<Float>, _ b: SIMD2<Float>, _ c: SIMD2<Float>, _ d: SIMD2<Float>) -> Int {
+        let first = a - b * 2 + c, second = b - c * 2 + d
+        let bend = max((first * first).sum(), (second * second).sum()).squareRoot()
+        return max(1, min(24, Int((bend * 0.75 / tolerance).squareRoot().rounded(.up))))
+    }
+
     private mutating func curve(_ b: SIMD2<Float>, _ c: SIMD2<Float>, _ d: SIMD2<Float>) {
         guard count > 0 else { return push(d) }
-        let a = last, first = a - b * 2 + c, second = b - c * 2 + d
-        let bend = max((first * first).sum(), (second * second).sum()).squareRoot()
-        let pieces = max(1, min(24, Int((bend * 0.75 / Self.tolerance).squareRoot().rounded(.up))))
+        let a = last, pieces = Self.pieces(a, b, c, d)
         for index in 1...pieces {
             let t = Float(index) / Float(pieces), s = 1 - t
             let near = a * (s * s * s) + b * (3 * s * s * t)
