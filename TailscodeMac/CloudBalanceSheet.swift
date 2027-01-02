@@ -133,7 +133,7 @@ final class CloudBalanceSheet: CloudSheet {
 
     /// The computer instead, which is never counted.
     private func addWayHome(_ home: CloudWayHome) {
-        let button = Self.button(CloudAct.onMachine.title(machine: home.machine)) { [weak self] in
+        let button = Self.button(CloudAct.onMachine.title(machine: home.name)) { [weak self] in
             self?.hasGoneOn = true
             self?.close(then: home.go)
         }

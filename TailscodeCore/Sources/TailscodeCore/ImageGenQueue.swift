@@ -118,9 +118,9 @@ public final class ImageGenQueue: @unchecked Sendable {
     let readiness: MediaReadiness
     private let ledger: ImageGenLedger
     private let shelve: @Sendable (Data, ImageGenJob) -> String?
-    /// Where the cloud's pictures are kept, asked for when one lands: which folder that is may be said after
-    /// the queue is made.
-    private let clouds: @Sendable () -> CloudShelf
+    /// Where the pictures only this device has are kept, asked for when one lands: which folder that is may be
+    /// said after the queue is made.
+    private let vault: @Sendable (PaintSource) -> PictureVault?
     private let lock = NSLock()
     private let pen = NSLock()
     private let mail = DispatchQueue(label: "tailscode.image-queue.mail", qos: .userInitiated)
@@ -155,6 +155,8 @@ public final class ImageGenQueue: @unchecked Sendable {
         var landing: Set<String> = []
         var hold: (@Sendable () -> @Sendable () -> Void)?
         var painter: (any CloudPainter)?
+        /// What paints the pictures this device makes itself, set once by the app that has one.
+        var deviceEngine: (any DeviceImageEngine)?
         /// What one of each size has been taking for everybody, until this device has timed its own.
         var cloudTimes: [CloudSize: TimeInterval] = [:]
     }
@@ -165,13 +167,13 @@ public final class ImageGenQueue: @unchecked Sendable {
         shelve: @escaping @Sendable (Data, ImageGenJob) -> String? = {
             ImageGenFiles.write($0, engine: $1.ask.engine, mark: String($1.remoteID.prefix(6)))
         },
-        clouds: @escaping @Sendable () -> CloudShelf = { .shared }
+        vault: @escaping @Sendable (PaintSource) -> PictureVault? = PictureVault.of
     ) {
         self.ledger = ledger
         self.readiness = readiness
         self.tempo = tempo
         self.shelve = shelve
-        self.clouds = clouds
+        self.vault = vault
     }
 
     func locked<Value>(_ body: (inout State) -> Value) -> Value {
@@ -212,7 +214,7 @@ public final class ImageGenQueue: @unchecked Sendable {
             let clock: ImageGenClock = ledger.read(.clock) ?? ImageGenClock()
             locked { state in
                 state.clock = clock
-                state.jobs = jobs
+                state.jobs = Self.lookedOver(jobs)
                 state.loaded = true
             }
         }
@@ -239,6 +241,56 @@ extension ImageGenQueue {
 
     public func unwatch(_ token: UUID) {
         locked { $0.watchers[token] = nil }
+    }
+
+    /// Jobs as they were written down, where the app was last ended in the middle of a picture the device
+    /// was painting. Painting it again by itself could end the app again, every time it is opened, so all
+    /// the device had to paint is failed and waits to be asked for.
+    private static func lookedOver(_ jobs: [ImageGenJob]) -> [ImageGenJob] {
+        guard jobs.contains(where: { $0.endpoint.isDevice && $0.phase == .painting }) else { return jobs }
+        return jobs.map { job in
+            guard job.endpoint.isDevice, job.isOut else { return job }
+            var job = job
+            job.phase = .failed(DeviceImageError.appEnded.sentence)
+            job.progress = nil
+            return job
+        }
+    }
+
+    /// The app goes behind others, where the device may not paint: what it was painting is written down as
+    /// waiting at once, while iOS still runs the app, so that it is painted again and not taken for one
+    /// that ended it.
+    public func putDeviceDown() {
+        let isChanged = locked { state -> Bool in
+            let painted = state.jobs.indices.filter {
+                state.jobs[$0].endpoint.isDevice && state.jobs[$0].phase == .painting
+            }
+            for index in painted {
+                state.jobs[index].phase = .sending
+                state.jobs[index].startedAt = nil
+                state.jobs[index].progress = nil
+                post(.moved(state.jobs[index]), in: state)
+            }
+            return !painted.isEmpty
+        }
+        if isChanged { save() }
+    }
+
+    /// Files what paints on this device, or nil where nothing does.
+    public func setDeviceEngine(_ engine: (any DeviceImageEngine)?) {
+        locked { $0.deviceEngine = engine }
+    }
+
+    /// What paints on this device, once everything it paints with is here.
+    public var readyDeviceEngine: (any DeviceImageEngine)? {
+        locked { $0.deviceEngine }.flatMap { $0.isReady ? $0 : nil }
+    }
+
+    /// Somebody is writing what this machine is to paint. A machine elsewhere is woken by the job
+    /// itself; the device opens its model while the words are still being written.
+    public func expect(on endpoint: ImageGenEndpoint) {
+        guard endpoint.isDevice else { return }
+        locked { $0.deviceEngine }?.expect()
     }
 
     /// A surface is going away. What it asked for goes on being painted and lands in the Studio:
@@ -447,7 +499,7 @@ extension ImageGenQueue {
         for machine in machines {
             bell(machine.address).ring()
             send(on: machine)
-            if !machine.isCloud { watch(machine) }
+            if !machine.isCloud, !machine.isDevice { watch(machine) }
         }
     }
 
@@ -467,6 +519,7 @@ extension ImageGenQueue {
         }
         for loop in loops { loop.task?.cancel() }
         for socket in sockets { socket.task.cancel(with: .goingAway, reason: nil) }
+        putDeviceDown()
     }
 }
 
@@ -566,10 +619,15 @@ extension ImageGenQueue {
         }
         guard let taken else { return false }
         defer { locked { _ = $0.landing.remove(job.remoteID) } }
-        let path = cloud == nil ? shelve(data, taken) : clouds().write(data, prefix: taken.prefix)
+        let vault = vault(cloud != nil ? .cloud : taken.endpoint.isDevice ? .device : .machine)
+        let path = if let vault { vault.write(data, prefix: taken.prefix) } else { shelve(data, taken) }
         guard let path else {
             if cloud == nil {
-                fail(taken, ImageGenJobWords.noRoom(machine: taken.endpoint.shortName))
+                fail(
+                    taken,
+                    taken.endpoint.isDevice
+                        ? DeviceImageError.noStorage.sentence
+                        : ImageGenJobWords.noRoom(machine: taken.endpoint.shortName))
             } else {
                 refuse(taken, CloudRefusal(.room))
             }
@@ -581,13 +639,13 @@ extension ImageGenQueue {
         let picture = ImageGenPicture(
             path: path, prompt: taken.ask.prompt, engine: taken.ask.engine, mode: taken.ask.mode,
             aspect: taken.ask.aspect, size: taken.ask.size, seconds: took, seed: taken.seed,
-            steps: cloud == nil ? recipe.steps : nil, remoteName: item?.id, width: frame?.width,
+            steps: cloud != nil ? nil : taken.endpoint.isDevice ? DeviceImageGen.steps : recipe.steps, remoteName: item?.id, width: frame?.width,
             height: frame?.height, ask: taken.ask.placed(as: taken.placed), machine: taken.endpoint.address,
             cloud: cloud.map {
                 CloudMade(
                     tile: taken.expectedItem.id, maker: $0.maker, model: $0.model, size: $0.size, counted: $0.counted)
-            })
-        if cloud != nil { clouds().keep(picture) }
+            }, tile: vault == nil ? nil : taken.expectedItem.id)
+        vault?.keep(picture)
         let ended = locked { state -> (wanted: Bool, clock: ImageGenClock?) in
             guard state.jobs.contains(where: { $0.id == taken.id && $0.remoteID == taken.remoteID })
             else { return (false, nil) }
@@ -613,11 +671,7 @@ extension ImageGenQueue {
             return (true, seconds == nil ? nil : state.clock)
         }
         guard ended.wanted else {
-            if cloud == nil {
-                try? FileManager.default.removeItem(atPath: path)
-            } else {
-                clouds().delete(picture)
-            }
+            if let vault { vault.delete(picture) } else { try? FileManager.default.removeItem(atPath: path) }
             return false
         }
         save()

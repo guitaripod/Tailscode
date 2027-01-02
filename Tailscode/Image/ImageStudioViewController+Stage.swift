@@ -142,21 +142,26 @@ extension ImageStudioViewController {
         state.ratio = 0.7
         if framedWords {
             state.isFramed = true
-            state.ratio = ratio(of: slot.aspect.pixels(slot.size))
-            state.emptyTitle = "\(slot.aspect.short) \(slot.aspect.ratioLabel)"
-            state.emptyBody = [slot.applies(.size) ? slot.value(of: .size) : nil, studio.estimate(count: 1)]
+            state.ratio = ratio(of: slot.frame)
+            state.emptyTitle = "\(slot.shape.short) \(slot.shape.ratioLabel)"
+            state.emptyBody = [sizeLine, studio.estimate(count: 1)]
                 .compactMap { $0 }.joined(separator: " · ")
         } else {
-            let isBare = library.isEmpty && studio.cloudPictures.isEmpty
+            let isBare = library.isEmpty && studio.ownPictures.isEmpty
             state.emptyTitle = isBare ? ImageGenWords.emptyTitle : ImageGenWords.stageEmptyKept
-            state.emptyBody = isBare ? slot.paintsInCloud ? CloudWords.emptyBody : ImageGenWords.emptyBody : nil
-            column.starters = ImageGenBrief.starters.map {
+            state.emptyBody = isBare ? studio.emptyBody : nil
+            column.starters = ImageGenBrief.starters(for: slot).map {
                 StudioStarter(title: $0.title, detail: $0.detail, symbol: $0.symbol)
             }
         }
         state.light = studio.newest.flatMap(studio.small(for:))
         state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
         return state
+    }
+
+    /// How large the next picture is, where that is a decision or the device's own.
+    private var sizeLine: String? {
+        slot.applies(.size) ? slot.value(of: .size) : slot.paintsOnDevice ? "\(slot.frame.width)×\(slot.frame.height)" : nil
     }
 }
 
@@ -186,9 +191,10 @@ extension ImageStudioViewController {
     }
 
     /// The rectangle a render lands in, decided before it starts: the shape that was asked for, or
-    /// the reference's own when it starts from one, because an edit takes its size from there.
+    /// the reference's own when it starts from one, because an edit takes its size from there. The device paints
+    /// squares whatever it starts from.
     private func ratio(of job: ImageGenJob) -> CGFloat {
-        guard let reference = job.ask.references.first else {
+        guard job.ask.source != .device, let reference = job.ask.references.first else {
             return ratio(of: job.ask.aspect.pixels(job.ask.size))
         }
         if let item = reference.kept, let known = studio.shape(of: .kept(item)) { return ratio(of: known) }
@@ -216,7 +222,7 @@ extension ImageStudioViewController {
         case .useEngine(let engine): studio.sendRefused(with: engine)
         case .machine, .missing: presentMachine()
         case .cloud(let act, _): studio.take(act)
-        case .inCloud: studio.paintTroubleInCloud()
+        case .instead(let other): studio.paintTrouble(by: other.source)
         case .reuse: break
         }
     }

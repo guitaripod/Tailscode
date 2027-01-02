@@ -239,7 +239,7 @@ extension MacStudioNotices {
     /// it has to say about that needs a window, and one of the cloud's is counted, so its row says that first.
     private func again(_ arrival: ImageGenArrival) {
         guard let picture = arrival.picture else { return }
-        guard picture.cloud == nil else {
+        guard picture.source != .cloud else {
             comeForward()
             open(arrival)
             return

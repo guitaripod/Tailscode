@@ -41,6 +41,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         #endif
         MainStallMonitor.shared.start()
         MemoryRelief.install()
+        DevicePainting.install()
         DeviceTeller.install()
         ShortcutSet.configDirectoryOverride = FileManager.default.urls(
             for: .documentDirectory, in: .userDomainMask

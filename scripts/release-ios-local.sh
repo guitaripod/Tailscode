@@ -38,6 +38,7 @@ PROFILE_FILES=(
   "$VAULT/tailscode-nse-appstore-2026.mobileprovision"
   "$VAULT/tailscode-share-appstore-2026.mobileprovision"
   "$VAULT/tailscode-notificationui-appstore-2026.mobileprovision"
+  "$VAULT/tailscode-models-appstore-2026.mobileprovision"
 )
 for file in "${PROFILE_FILES[@]}"; do
   [ -f "$file" ] || { echo "no App Store profile at $file" >&2; exit 1; }

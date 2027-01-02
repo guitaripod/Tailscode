@@ -81,7 +81,7 @@ extension ImageLane {
         func run(_ wanted: [ImageGenAction]) -> [StudioMenuRow] {
             wanted.filter(offered.contains).map { row($0, on: exhibit) }
         }
-        let leaving = exhibit.cloud == nil ? run([.hide, .unhide]) : cloudRows(for: exhibit)
+        let leaving = exhibit.isOnlyHere ? ownRows(for: exhibit) : run([.hide, .unhide])
         return [
             run([.save, .share, .copy, .open]) + revealing(exhibit),
             run([.again]) + maxRow(exhibit) + run([.several, .recall]),
@@ -107,7 +107,7 @@ extension ImageLane {
                     studio.putAway(job)
                 },
             ]
-            return [settled, moveRow(job), [words]] + shelfMenu()
+            return [settled, moveRows(job), [words]] + shelfMenu()
         }
         var out: [StudioMenuRow] = []
         if desk.watching != job.id {
@@ -119,7 +119,7 @@ extension ImageLane {
         if job.canStop { out.append(StudioMenuRow(.stop) { studio.stop(job) }) }
         let stoppable = desk.out.filter(\.canStop).count
         if stoppable > 1 { out.append(StudioMenuRow(.stopAll(stoppable)) { studio.stopAll() }) }
-        return [out, moveRow(job), [words]] + shelfMenu()
+        return [out, moveRows(job), [words]] + shelfMenu()
     }
 
     private func row(_ action: ImageGenAction, on exhibit: ImageGenExhibit) -> StudioMenuRow {
@@ -139,7 +139,7 @@ extension ImageLane {
         ]
     }
 
-    /// What the other painter can do with it: finish this very picture in the cloud, or paint its words afresh.
+    /// What the other painters can do with it: finish this very picture in the cloud, or paint its words afresh.
     private func otherPainterRows(_ exhibit: ImageGenExhibit) -> [StudioMenuRow] {
         var rows: [StudioMenuRow] = []
         let sizes = studio.finishes(of: exhibit)
@@ -155,25 +155,22 @@ extension ImageLane {
                     detail: CloudWords.leaves, choices: choices
                 ) {})
         }
-        if let title = studio.otherPainterTitle(for: exhibit) {
-            rows.append(
-                StudioMenuRow(
-                    id: "other", title: title, symbol: exhibit.cloud == nil ? CloudWords.symbol : "desktopcomputer",
-                    hint: CloudWords.sameWordsHint
-                ) { [weak self] in self?.studio.paintOnTheOther(exhibit) })
-        }
         return rows
+            + studio.otherPainters(for: exhibit).map { other in
+                StudioMenuRow(
+                    id: "other." + other.source.rawValue, title: other.title, symbol: other.symbol,
+                    hint: CloudWords.sameWordsHint
+                ) { [weak self] in self?.studio.paint(exhibit, by: other.source) }
+            }
     }
 
-    /// The other painter for one that waits its turn or did not come.
-    private func moveRow(_ job: ImageGenJob) -> [StudioMenuRow] {
-        guard let move = studio.moveTitle(for: job) else { return [] }
-        return [
+    /// The other painters for one that waits its turn or did not come.
+    private func moveRows(_ job: ImageGenJob) -> [StudioMenuRow] {
+        studio.others(for: job).map { other in
             StudioMenuRow(
-                id: "move", title: move.title, symbol: job.endpoint.isCloud ? "desktopcomputer" : CloudWords.symbol,
-                detail: move.detail
-            ) { [weak self] in self?.studio.moveToOther(job) }
-        ]
+                id: "move." + other.source.rawValue, title: other.title, symbol: other.symbol, detail: other.detail
+            ) { [weak self] in self?.studio.move(job, to: other.source) }
+        }
     }
 
     private func animating(_ exhibit: ImageGenExhibit) -> StudioMenuRow {
@@ -409,7 +406,7 @@ extension ImageLane {
         }
         return [
             making, otherPainterRows(exhibit).map(leaving), going + [leaving(row(.stage, on: exhibit))], copying,
-            revealing(exhibit) + [row(.share, on: exhibit)], cloudRows(for: exhibit).map(leaving),
+            revealing(exhibit) + [row(.share, on: exhibit)], ownRows(for: exhibit).map(leaving),
         ]
     }
 }

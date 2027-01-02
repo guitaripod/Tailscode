@@ -1,3 +1,4 @@
+import Foundation
 import ImageIO
 import TailscodeCore
 import UniformTypeIdentifiers
@@ -30,8 +31,24 @@ enum StudioDemo {
         studio.stage(
             desk: scene.desk, sighting: scene.sighting,
             sketches: scene.sketches.mapValues { bokeh(seed: $0, width: 360, height: 240, soft: true) },
-            bitmaps: scene.made.mapValues(picture), library: seededLibrary(),
-            refused: scene.refused.map { StudioRefused(ask: $0, seeds: [481_723]) }, rewrite: scene.rewrite)
+            bitmaps: scene.made.mapValues(picture), library: scene.hasMachine ? seededLibrary() : nil,
+            refused: scene.refused.map { StudioRefused(ask: $0, seeds: [481_723]) }, rewrite: scene.rewrite,
+            hasMachine: scene.hasMachine, device: scene.hasDevice ? .ready : posedDevice)
+    }
+
+    /// `TAILSCODE_IMAGE_DEVICE` puts the device in the list of any of them: `absent`, `arriving`, `stopped`,
+    /// `memory`, `chip` or `system`, and as one that paints with anything else.
+    static var posedDevice: DeviceStanding? {
+        switch ProcessInfo.processInfo.environment["TAILSCODE_IMAGE_DEVICE"] {
+        case nil: return nil
+        case "absent": return .absent
+        case "arriving": return .arriving(0.42)
+        case "stopped": return .stopped
+        case "memory": return .unable(.memory)
+        case "chip": return .unable(.chip)
+        case "system": return .unable(.system("iOS 27"))
+        default: return .ready
+        }
     }
 
     private static func picture(_ drawing: Int) -> CGImage { bokeh(seed: drawing, width: 1200, height: 800) }

@@ -59,7 +59,8 @@ final class ColosseumAwake: NSObject {
         }
     }
 
-    private static func want(_ id: UUID, _ wants: Bool) {
+    /// Counts one more or one fewer that needs the screen on, for whatever else in the app does.
+    static func want(_ id: UUID, _ wants: Bool) {
         let before = wanting.isEmpty
         if wants { wanting.insert(id) } else { wanting.remove(id) }
         guard before != wanting.isEmpty else { return }

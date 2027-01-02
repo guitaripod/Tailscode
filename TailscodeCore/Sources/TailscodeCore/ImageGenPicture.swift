@@ -97,6 +97,8 @@ public struct ImageGenAsk: Sendable, Equatable, Codable {
     public var cloud: CloudSize?
     /// Set where the cloud makes the picture this starts from again, larger and cleaner (``finishing(_:at:)``).
     public var finishes: Bool?
+    /// Set on a picture asked of the device itself (``onThisDevice``).
+    public var onDevice: Bool?
 
     public init(
         prompt: String, negative: String = "", engine: ImageGenEngine = .quality,
@@ -119,6 +121,7 @@ public struct ImageGenAsk: Sendable, Equatable, Codable {
     public func inCloud(_ size: CloudSize) -> ImageGenAsk {
         var moved = self
         moved.cloud = size
+        moved.onDevice = nil
         return moved
     }
 
@@ -127,6 +130,7 @@ public struct ImageGenAsk: Sendable, Equatable, Codable {
         var moved = self
         moved.cloud = nil
         moved.finishes = nil
+        moved.onDevice = nil
         return moved
     }
 
@@ -200,12 +204,16 @@ public struct ImageGenPicture: Sendable, Equatable, Codable {
     public var machine: String?
     /// What is known of one the cloud made. Its file is on this device and nowhere else.
     public var cloud: CloudMade?
+    /// What its tile on the shelf is called, for one no computer has listed: the name it had as a render, so
+    /// that the two are one tile. Nil only on records older than this field.
+    public var tile: String?
 
     public init(
         path: String, prompt: String, engine: ImageGenEngine, mode: ImageGenMode,
         aspect: ImageGenAspect, size: ImageGenSize = .standard, seconds: Double, seed: UInt64,
         steps: Int? = nil, madeAt: Date = Date(), remoteName: String? = nil, width: Int? = nil,
-        height: Int? = nil, ask: ImageGenAsk? = nil, machine: String? = nil, cloud: CloudMade? = nil
+        height: Int? = nil, ask: ImageGenAsk? = nil, machine: String? = nil, cloud: CloudMade? = nil,
+        tile: String? = nil
     ) {
         self.path = path
         self.prompt = prompt
@@ -223,6 +231,7 @@ public struct ImageGenPicture: Sendable, Equatable, Codable {
         self.ask = ask
         self.machine = machine
         self.cloud = cloud
+        self.tile = tile
     }
 
     public var name: String { (path as NSString).lastPathComponent }
@@ -284,7 +293,7 @@ public enum ImageGenExhibit: Sendable, Equatable, Identifiable {
     /// made here and its tile on the shelf are one identity from the moment the render lands.
     public var id: String {
         switch self {
-        case .made(let picture): return picture.kept?.id ?? picture.cloud?.tile ?? picture.path
+        case .made(let picture): return picture.kept?.id ?? picture.tile ?? picture.cloud?.tile ?? picture.path
         case .kept(let item): return item.id
         }
     }
@@ -299,7 +308,7 @@ public enum ImageGenExhibit: Sendable, Equatable, Identifiable {
 
     public var libraryID: String? { item?.id }
 
-    /// What is known of it where the cloud made it, which is also whether this device's file is the only one.
+    /// What is known of it where the cloud made it.
     public var cloud: CloudMade? {
         if case .made(let picture) = self { return picture.cloud }
         return nil

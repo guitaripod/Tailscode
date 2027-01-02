@@ -412,11 +412,6 @@ extension CloudWords {
         return Localized.text("Uses %@ of %@ · leaves your network", "\(count)", "\(left)")
     }
 
-    /// The heading over the computer's own models while it does not answer, in the place of what they cost.
-    public static func onMachine(_ machine: String, isAway: Bool) -> String {
-        isAway ? ImageGenJobWords.notAnswering(machine: machine) : onMachine(machine)
-    }
-
     public static var machineAway: String {
         Localized.text("Your words are kept. Try again when it is back, or have this one painted in the cloud.")
     }
@@ -439,8 +434,8 @@ extension CloudWords {
             : Localized.text("Same Words in the Cloud · uses %@", "\(count)")
     }
 
-    /// A cloud picture's words painted by the computer, which is never counted.
-    public static func sameWords(on machine: String) -> String { Localized.text("Same Words on %@", machine) }
+    /// A picture's words painted by a computer or by the device, which is never counted.
+    public static func sameWords(on painter: String) -> String { Localized.text("Same Words on %@", painter) }
 
     public static var sameWordsHint: String {
         Localized.text("Painted afresh from the same words, to put beside this one")
@@ -450,18 +445,14 @@ extension CloudWords {
 
     public static let oneFromEachSymbol = "square.split.2x1"
 
-    public static func oneFromEachDetail(machine: String, uses count: Int, left: Int?) -> String {
-        Localized.text("%@ and Cloud · %@", machine, uses(count, of: left))
-    }
-
     public static var compare: String { Localized.text("Compare") }
 
     public static let compareSymbol = "arrow.left.arrow.right"
 
     /// What a press on Compare shows.
-    public static func compareHint(_ other: ImageGenExhibit, machine: String) -> String {
-        other.cloud == nil
-            ? Localized.text("Show the one from %@", machine) : Localized.text("Show the one from the cloud")
+    public static func compareHint(_ other: ImageGenExhibit, painter: String) -> String {
+        other.source == .cloud
+            ? Localized.text("Show the one from the cloud") : Localized.text("Show the one from %@", painter)
     }
 }
 

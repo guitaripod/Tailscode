@@ -354,9 +354,7 @@ enum StudioChipMenu {
     ) -> NSMenu? {
         let menu = NSMenu()
         switch kind {
-        case .field(.engine) where studio.offersCloud || studio.slot.paintsInCloud:
-            fillPainters(menu, studio: studio)
-        case .field(.engine): fillEngines(menu, studio: studio)
+        case .field(.engine): fillPainters(menu, studio: studio)
         case .field(.aspect):
             for aspect in studio.slot.aspects {
                 let item = ClosureMenuItem(title: aspect.short) { studio.choose(aspect: aspect) }
@@ -401,37 +399,19 @@ enum StudioChipMenu {
         return menu
     }
 
-    private static func fillEngines(_ menu: NSMenu, studio: ImageStudio) {
-        for engine in ImageGenEngine.allCases {
-            let item = ClosureMenuItem(title: engine.label) { studio.choose(engine: engine) }
-            item.state = !studio.slot.paintsInCloud && studio.slot.engine == engine ? .on : .off
-            var note = engine.detail
-            if let sighting = studio.sighting, sighting.reachable, !sighting.available(engine) {
-                note = ImageGenWords.engineUnavailable(
-                    engine, missing: sighting.missing(for: engine).count)
-            }
-            item.subtitle = note
-            menu.addItem(item)
-        }
-    }
-
-    /// Everything there is to paint with, the computer's own first. Each heading says what is true of everything
-    /// under it: that it costs nothing, or that it leaves the network.
+    /// Everybody there is to paint with, as Core lists them, with the pages behind them at the foot.
     private static func fillPainters(_ menu: NSMenu, studio: ImageStudio) {
-        if studio.hasMachine {
-            menu.addItem(.sectionHeader(title: CloudWords.onMachine(studio.endpoint.shortName, isAway: studio.isMachineAway)))
-            fillEngines(menu, studio: studio)
-        } else {
-            let own = ClosureMenuItem(title: CloudWords.useComputer) { _ = studio.stepHandler?(.computer) }
-            own.image = StudioTheme.symbol("desktopcomputer", size: 12)
-            menu.addItem(own)
+        for section in PaintMenu(studio.hand).sections {
+            menu.addItem(section.title.map { NSMenuItem.sectionHeader(title: $0) } ?? .separator())
+            for row in section.rows {
+                let item = ClosureMenuItem(title: section.isPages ? row.title + "…" : row.title) { studio.take(row.act) }
+                item.subtitle = row.detail
+                item.state = row.isOn ? .on : .off
+                item.image = row.symbol.flatMap { StudioTheme.symbol($0, size: 12) }
+                if row.isDimmed { item.action = nil }
+                menu.addItem(item)
+            }
         }
-        menu.addItem(.sectionHeader(title: CloudWords.leaves))
-        let cloud = ClosureMenuItem(title: CloudWords.name) { studio.choose(cloud: studio.slot.cloud) }
-        cloud.subtitle = CloudWords.modelLine(CloudDesk.shared.told)
-        cloud.state = studio.slot.paintsInCloud ? .on : .off
-        cloud.image = StudioTheme.symbol(CloudWords.symbol, size: 12)
-        menu.addItem(cloud)
     }
 }
 

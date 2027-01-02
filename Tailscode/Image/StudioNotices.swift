@@ -361,7 +361,7 @@ extension StudioNotices {
     /// Asks for another without opening anything.
     private func again(_ arrival: ImageGenArrival) {
         guard let picture = arrival.picture else { return }
-        guard picture.cloud == nil else { return open(arrival) }
+        guard picture.source == .machine else { return open(arrival) }
         guard maySend(arrival) else { return }
         forget([arrival.id])
         restate()

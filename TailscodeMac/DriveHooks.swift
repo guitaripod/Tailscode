@@ -266,7 +266,12 @@
                 if let exhibit = lane.studio.desk.exhibit { lane.animate(exhibit) }
             case "smachine":
                 if let sheet = StudioWindowController.shared.sheet {
-                    StudioWindowController.shared.activeLane?.presentMachine(from: sheet.toolbar.pill)
+                    let lane = StudioWindowController.shared.activeLane
+                    if let pictures = lane as? ImageLane {
+                        pictures.presentComputer(from: sheet.toolbar.pill)
+                    } else {
+                        lane?.presentMachine(from: sheet.toolbar.pill)
+                    }
                 }
             case "sdraw":
                 say(StudioDrive.draws(main))

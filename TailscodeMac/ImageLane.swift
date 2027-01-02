@@ -46,14 +46,15 @@ final class ImageLane: StudioLane {
         didSet { firstPicture?.wantsComputer = wantsComputer }
     }
 
-    /// Follows a computer that is set up while the cloud paints.
+    /// Follows a computer that is set up while something else paints.
     var meanwhile: PaneLifetime?
     /// Runs while a picture is out in the cloud.
     var ticker: Timer?
 
-    /// The first setup, for as long as there is nothing to paint with.
+    /// The first setup, for as long as there is nothing to paint with or a computer was asked for.
     var cover: NSView? {
-        guard FirstPictureView.staged != nil || (!studio.hasMachine && !studio.slot.paintsInCloud) else {
+        let isNeeded = !studio.hasMachine && (wantsComputer || studio.slot.source == .machine)
+        guard FirstPictureView.staged != nil || isNeeded else {
             firstPicture = nil
             return nil
         }
@@ -65,8 +66,7 @@ final class ImageLane: StudioLane {
         meanwhile = nil
         page.onOwn = { [weak self] anchor in
             MediaSetupGate.present(endpoint: nil, focus: .pictures, on: anchor.window) {
-                self?.studio.adoptDoor()
-                self?.studio.recheckMachine()
+                self?.studio.adoptNamedMachine()
             }
         }
         page.onAsk = { [weak self] ask in self?.keep(ask) }
@@ -75,8 +75,8 @@ final class ImageLane: StudioLane {
         page.onServers = { [weak page] in
             (page?.window?.windowController as? MainWindowController)?.presentServers()
         }
-        page.onCloud = { [weak self, weak page] in
-            self?.paintFirstInCloud(whileSettingUp: page?.heardFace.phase == .working)
+        page.onPainter = { [weak self, weak page] painter in
+            self?.paintFirst(by: painter, whileSettingUp: page?.heardFace.phase == .working)
         }
         page.onComputer = { [weak self] in self?.wantsComputer = true }
         firstPicture = page
@@ -87,8 +87,7 @@ final class ImageLane: StudioLane {
     func point(at endpoint: ForgeEndpoint) {
         ForgeStore.remember(ForgeRenderer(endpoint: endpoint))
         ForgeRunner.shared.pointAtStoredRenderer()
-        studio.adoptDoor()
-        studio.recheckMachine()
+        studio.adoptNamedMachine()
     }
 
     private func adopt(_ endpoint: ForgeEndpoint) {
@@ -225,7 +224,7 @@ final class ImageLane: StudioLane {
 /// What the toolbar and the shelf read.
 extension ImageLane {
     var shelf: [StudioShelfItem] {
-        studio.entries.map { StudioShelfItem($0, marksCloud: studio.hasMachine, facts: studio.library.known(of:)) }
+        studio.entries.map { StudioShelfItem($0, painter: $0.exhibit.flatMap(studio.mark), facts: studio.library.known(of:)) }
     }
 
     var selectedTile: String? { StudioShelf.selection(in: studio.entries, desk: desk) }
@@ -242,7 +241,7 @@ extension ImageLane {
     var queueCount: Int { studio.queueCount }
 
     var machine: StudioMachineFact {
-        guard !studio.slot.paintsInCloud else { return cloudFact }
+        guard studio.slot.source == .machine else { return ownFact }
         let sighting = studio.sighting
         let door = ImageGenDoor(endpoint: studio.endpoint, inherited: studio.door.inherited, sighting: sighting)
         var parts = [door.line ?? ImageGenMachineWords.summary(sighting)]
@@ -266,12 +265,12 @@ extension ImageLane {
             canPaint: canPaint, isWorking: studio.isPainting)
     }
 
-    /// What is left, while the cloud is what paints.
-    private var cloudFact: StudioMachineFact {
-        let reading = CloudDesk.shared.reading
+    /// What is left, while the cloud is what paints, and this Mac while that does.
+    private var ownFact: StudioMachineFact {
+        let reading = studio.slot.paintsInCloud ? CloudDesk.shared.reading : .device
         return StudioMachineFact(
             name: reading.name, line: reading.fact, tone: reading.tone, canPaint: !reading.cannotPaint,
-            isWorking: false, symbol: CloudWords.symbol)
+            isWorking: false, symbol: studio.slot.source.symbol)
     }
 
     private static func readyWord(_ studio: ImageStudio) -> String {
@@ -325,7 +324,7 @@ extension ImageLane {
         }
         var parts: [String] = []
         if !item.words.isEmpty { parts.append(item.words.ellipsized(to: 80)) }
-        var detail = item.isCloud ? [CloudWords.name] : []
+        var detail = [item.painter?.title].compactMap { $0 }
         if let date = item.madeAt { detail.append(ImageGenLibraryWords.ago(date)) }
         if let bytes = item.bytes { detail.append(ImageGenFacts.size(bytes)) }
         if !detail.isEmpty { parts.append(detail.joined(separator: " · ")) }
@@ -373,7 +372,7 @@ extension ImageLane {
     }
 
     func title(of key: StudioKey) -> String {
-        if key == .remove, desk.watched == nil, stood?.cloud != nil { return CloudWords.deleteTitle + "…" }
+        if key == .remove, desk.watched == nil, stood?.isOnlyHere == true { return CloudWords.deleteTitle + "…" }
         guard key == .remove, let job = desk.watched else { return StudioMenuWords.title(key, lane: id) }
         return job.isOut ? ImageGenWords.stopTitle : ImageGenJobWords.putAway
     }
@@ -414,7 +413,7 @@ extension ImageLane {
         if let job = desk.watched {
             if !job.isOut { studio.putAway(job) } else if job.canStop { studio.stop(job) }
         } else if let exhibit = stood {
-            if exhibit.cloud == nil { hide(exhibit) } else { askToDelete(exhibit) }
+            if exhibit.isOnlyHere { askToDelete(exhibit) } else { hide(exhibit) }
         }
     }
 
@@ -456,7 +455,7 @@ extension ImageLane {
         case .useEngine(let engine): studio.sendRefused(with: engine)
         case .machine, .missing: presentComputer(from: imageStage)
         case .cloud(let act, _): studio.take(act)
-        case .inCloud: studio.paintTroubleInCloud()
+        case .instead(let other): studio.paintTrouble(by: other.source)
         case .reuse: break
         }
     }
@@ -475,22 +474,18 @@ extension ImageLane {
         return true
     }
 
-    /// What stands behind the pill: the computer, or what is left while the cloud paints.
+    /// What stands behind the pill: everybody there is to paint with, which the first of the chips opens as well.
     func presentMachine(from anchor: NSView) {
-        guard studio.slot.paintsInCloud else { return presentComputer(from: anchor) }
-        CloudBalanceSheet.present(over: anchor.window)
+        let menu = StudioChipMenu.menu(for: .field(.engine), studio: studio) {}
+        menu?.popUp(positioning: nil, at: NSPoint(x: 0, y: anchor.isFlipped ? anchor.bounds.maxY + 4 : -4), in: anchor)
     }
 
     /// What the machine can paint with, as the shared checklist for images and video led by pictures:
     /// the same one the video lane and the servers window open. Changing the machine goes through the
-    /// renderer picker and returns to the checklist, and the studio follows the door.
+    /// renderer picker and returns to the checklist, and the studio paints on the one that was named.
     func presentComputer(from anchor: NSView) {
-        let held = studio
         MediaSetupGate.present(
             endpoint: studio.endpoint.forgeEndpoint, focus: .pictures, on: anchor.window,
-            onChanged: {
-                held.adoptDoor()
-                held.recheckMachine()
-            })
+            onChanged: studio.adoptNamedMachine)
     }
 }

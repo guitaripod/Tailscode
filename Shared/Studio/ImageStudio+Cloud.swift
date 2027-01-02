@@ -7,19 +7,20 @@ enum CloudStep {
     /// Show what leaves the network, and go on once the person agrees.
     case consent(then: @MainActor () -> Void)
     /// Show what is left and what more costs, and go on once there is enough. `free` has the same picture painted in
-    /// Max for nothing, where that one is still to be had, and `home` has the computer paint it, where there is one.
+    /// Max for nothing, where that one is still to be had, and `home` has it painted at home, where something can.
     case more(needs: Int, free: (@MainActor () -> Void)?, home: CloudWayHome?, then: @MainActor () -> Void)
     /// Put the words back in the box, with the pen in it.
     case words(ImageGenAsk)
     case mistake(ImageGenAsk, CloudRefusal)
     case look
-    /// Show what it takes to paint on a computer, to somebody who has only ever had the cloud.
-    case computer
+    /// Show the page behind one of those who paint, from the list of them.
+    case page(PaintMenu.Act)
 }
 
-/// The person's own computer in the place of a cloud picture there is not enough left for.
+/// The person's own computer, or the device itself, in the place of a cloud picture there is not enough left for.
 struct CloudWayHome {
-    let machine: String
+    /// What it is called in a sentence.
+    let name: String
     let go: @MainActor () -> Void
 }
 
@@ -34,30 +35,58 @@ struct StudioRefused {
 /// Where the next picture is painted, and what stands about it on the screen.
 extension ImageStudio {
     /// Whether there is a computer to paint with at all, whether or not the next picture is painted there.
-    var hasMachine: Bool { isStaged || hasNamedMachine || door.isOpen }
+    var hasMachine: Bool { isStaged ? stagesMachine : hasNamedMachine || door.isOpen }
 
     /// Whether this device has anything to paint pictures with, asked without waking the shared studio.
     static var paints: Bool {
-        ImageGenDoor.current().isOpen || (CloudDesk.shared.isOffered && ImageGenStore.cloud() != nil)
+        ImageGenDoor.current().isOpen || deviceStanding == .ready || (CloudDesk.shared.isOffered && ImageGenStore.cloud() != nil)
     }
 
     /// What the shelf is called: the computer's, or simply theirs where there is none.
     var shelfTitle: String {
-        hasMachine && !holdsCloud ? ImageGenLibraryWords.heading(machine: library.machine) : CloudWords.shelfTitle
+        hasMachine && !holdsOwn ? ImageGenLibraryWords.heading(machine: library.machine) : CloudWords.shelfTitle
     }
 
     /// Whether a picture on the shelf is one no computer has.
-    private var holdsCloud: Bool { !cloudPictures.isEmpty || slot.pictures.contains { $0.cloud != nil } }
+    private var holdsOwn: Bool { !ownPictures.isEmpty || slot.pictures.contains(where: \.isOnlyHere) }
+
+    /// Who painted a picture, where the shelf has others beside it that somebody else did. The computer's own wear
+    /// nothing: where there is a computer, most are its.
+    func mark(of exhibit: ImageGenExhibit) -> PaintSource? {
+        exhibit.isOnlyHere && (hasMachine || ownSources.count > 1) ? exhibit.source : nil
+    }
 
     /// Whether the cloud may be chosen here.
     var offersCloud: Bool { CloudDesk.shared.isOffered }
 
     /// Where the next picture is made.
-    var painter: ImageGenEndpoint { slot.paintsInCloud ? .cloud : endpoint }
+    var painter: ImageGenEndpoint { door(of: slot.source) }
 
-    /// The one pill in the studio's bar: the computer, or what is left while the cloud paints.
+    /// Where one of them is asked.
+    func door(of source: PaintSource) -> ImageGenEndpoint {
+        switch source {
+        case .machine: return endpoint
+        case .device: return DeviceImageGen.endpoint
+        case .cloud: return .cloud
+        }
+    }
+
+    /// What an empty studio says under its title.
+    var emptyBody: String {
+        switch slot.source {
+        case .machine: return ImageGenWords.emptyBody
+        case .device: return PaintWords.deviceEmptyBody
+        case .cloud: return CloudWords.emptyBody
+        }
+    }
+
+    /// The one pill in the studio's bar: the computer, the device, or what is left while the cloud paints.
     var reading: StudioMachineReading? {
-        slot.paintsInCloud ? CloudDesk.shared.reading : StudioMachineReading.image(door)
+        switch slot.source {
+        case .machine: return StudioMachineReading.image(door)
+        case .device: return .device
+        case .cloud: return CloudDesk.shared.reading
+        }
     }
 
     /// What the next press counts as, or nil where nothing is counted.
@@ -84,11 +113,8 @@ extension ImageStudio {
         CloudDesk.shared.look()
     }
 
-    /// Chooses the computer again, with the engine it was left on.
-    func leaveCloud() { choose(engine: slot.engine) }
-
-    /// Takes in what the cloud can do now. A studio left on it while it is gone paints on the computer, and
-    /// goes back to it when it returns.
+    /// Takes in what the cloud can do now. A studio left on it while it is gone paints at home, and goes back to it
+    /// when it returns.
     func followCloud() {
         guard !isStaged else { return changed() }
         let model = CloudDesk.shared.model
@@ -96,6 +122,7 @@ extension ImageStudio {
             desk.slot.cloudModel = model
             if let model, let size = desk.slot.cloud { desk.slot.setCloud(size, model: model) }
         }
+        followDevice()
     }
 
     /// Every studio hears of the cloud through this one ear.
@@ -129,12 +156,14 @@ extension ImageStudio {
         }
     }
 
-    /// The computer instead, for a picture it could make as well. One the cloud was to finish is there already.
+    /// The computer or the device instead, for a picture either could make as well. One the cloud was to finish is
+    /// there already.
     private func wayHome(
         for ask: ImageGenAsk, _ go: @escaping @MainActor (ImageGenAsk) -> Void
     ) -> CloudWayHome? {
-        guard hasMachine, !isMachineAway, !ask.isFinishing else { return nil }
-        return CloudWayHome(machine: endpoint.shortName) { [weak self] in (self?.onMachine(ask)).map(go) }
+        let hand = self.hand
+        guard let source = hand.home(for: ask), hand.ready.contains(source) else { return nil }
+        return CloudWayHome(name: hand.name(of: source)) { [weak self] in (self?.ask(ask, of: source)).map(go) }
     }
 
     /// Puts the brief back to an ordinary size once the free picture in Max is on its way, so that nobody spends
@@ -165,7 +194,7 @@ extension ImageStudio {
     /// - Parameters:
     ///   - mayBeFree: whether it can be painted in Max for nothing instead, which one that was asked for by its name
     ///     before cannot.
-    ///   - home: the computer instead, where too few are left.
+    ///   - home: who paints it at home instead, where too few are left.
     private func whenAllowed(
         _ ask: ImageGenAsk, count: Int, mayBeFree: Bool = true, home: CloudWayHome? = nil,
         _ go: @escaping @MainActor (ImageGenAsk) -> Void,
@@ -215,19 +244,25 @@ extension ImageStudio {
         otherwise(refusal)
     }
 
-    /// The same picture with a file on this device for everything it starts from, which is all the cloud can be
-    /// handed. What only the computer has is brought first. Nil when one of them could not be had.
-    private func withFiles(_ ask: ImageGenAsk) async -> ImageGenAsk? {
+    /// The same picture with a file on this device for everything it starts from, which is all the cloud and the
+    /// device's own painter can be handed. What only the computer has is brought first. Nil when one of them could
+    /// not be had.
+    func withFiles(_ ask: ImageGenAsk) async -> ImageGenAsk? {
         var ready = ask
         for (index, reference) in ask.references.enumerated() {
-            let path = ImageGenFiles.current(reference.path)
-            if !path.isEmpty, FileManager.default.fileExists(atPath: path) { continue }
+            if Self.isHere(reference) { continue }
             guard let item = reference.kept, case .success = await library.bring(item),
                 let brought = library.originalPath(of: item)
             else { return nil }
             ready.references[index] = ImageGenReference(path: brought, kept: reference.kept)
         }
         return ready
+    }
+
+    /// Whether a picture to start from has a file on this device.
+    static func isHere(_ reference: ImageGenReference) -> Bool {
+        let path = ImageGenFiles.current(reference.path)
+        return !path.isEmpty && FileManager.default.fileExists(atPath: path)
     }
 
     /// Has a picture the computer could not make painted in the cloud, this one and no other: the next goes to
@@ -245,7 +280,7 @@ extension ImageStudio {
 
     /// Asks the cloud again for one it did not make.
     func retryInCloud(_ job: ImageGenJob) {
-        let home = wayHome(for: job.ask) { [weak self] _ in self?.moveToMachine(job) }
+        let home = wayHome(for: job.ask) { [weak self] ask in self?.move(job, to: ask.source) }
         whenAllowed(job.ask, count: 1, mayBeFree: false, home: home) { [weak self] _ in
             self?.revise { $0.watch(job.id) }
             ImageGenQueue.shared.retry(job.id)
@@ -281,9 +316,9 @@ extension ImageStudio {
             if let job { return retryInCloud(job) }
             held.map { sendToCloud($0.ask, seeds: $0.seeds, fromBrief: isBrief($0.ask)) }
         case .onMachine:
-            if let job { return moveToMachine(job) }
-            guard let held else { return }
-            send(onMachine(held.ask), seeds: held.seeds, fromBrief: isBrief(held.ask))
+            guard let home = hand.home(for: ask) else { return }
+            if let job { return move(job, to: home) }
+            held.map { send(self.ask($0.ask, of: home), seeds: $0.seeds, fromBrief: isBrief($0.ask)) }
         case .whenOpens:
             guard let opening = refusal.until else { return }
             if let job { return ImageGenQueue.shared.postpone(job.id, until: opening) }
@@ -296,15 +331,9 @@ extension ImageStudio {
         ask.prompt == slot.promptDraft.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    func moveToMachine(_ job: ImageGenJob) {
-        guard SteerGate.steer({ [weak self] in self?.moveToMachine(job) }) else { return }
-        revise { $0.watch(job.id) }
-        ImageGenQueue.shared.move(job.id, to: endpoint, as: onMachine(job.ask))
-    }
-
     /// The acts under a refusal, as this studio can do them.
     func acts(for refusal: CloudRefusal, of ask: ImageGenAsk?) -> [CloudAct] {
-        refusal.acts(hasMachine: hasMachine && ask?.isFinishing != true)
+        refusal.acts(hasMachine: hand.home(for: ask) != nil)
     }
 }
 
@@ -335,20 +364,20 @@ extension ImageStudio {
         maxTitle(of: exhibit) != nil && CloudDesk.shared.maxIsFree
     }
 
-    /// Reads the shelf's page again: one landed, or was taken away.
-    func readCloudShelf() {
+    /// Reads what only this device has again: one landed, or was taken away.
+    func readVault() {
         guard !isStaged else { return }
-        cloudPictures = CloudShelf.shared.pictures
+        ownPictures = PictureVault.everything
     }
 
     /// Deletes one for good, here and in every other studio. The question was asked before.
     func delete(_ exhibit: ImageGenExhibit) {
-        guard case .made(let picture) = exhibit, picture.cloud != nil, !isStaged else { return }
+        guard case .made(let picture) = exhibit, let vault = PictureVault.of(picture.source), !isStaged else { return }
         let wasOnStage = desk.exhibit?.id == exhibit.id
         let beside = StudioShelf.neighbour(of: exhibit.id, in: entries)
-        CloudShelf.shared.delete(picture)
+        vault.delete(picture)
         for studio in Self.everyone {
-            studio.readCloudShelf()
+            studio.readVault()
             studio.forget(exhibit)
             studio.revise {
                 $0.slot.discard(picture.path)
@@ -356,7 +385,7 @@ extension ImageStudio {
             }
         }
         if wasOnStage, let beside { show(beside) }
-        MidgarLog.info("studio: a cloud picture was deleted", category: .ui)
+        MidgarLog.info("studio: a picture of \(picture.source.rawValue) was deleted", category: .ui)
         say(CloudWords.deleted)
     }
 }

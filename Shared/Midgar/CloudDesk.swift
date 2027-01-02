@@ -349,7 +349,7 @@ extension CloudDesk {
         guard isPosed else { return }
         isPosed = false
         CloudWords.pose(false)
-        let shelf = CloudShelf.shared
+        let shelf = PictureVault.cloud
         shelf.pictures.filter { $0.cloud?.model == CloudDemo.modelID }.forEach(shelf.delete)
         catalog = client == nil ? .none : ImageGenStore.cloudCatalog()
         standing = client == nil ? nil : ImageGenStore.cloudStanding()

@@ -85,7 +85,7 @@ struct CloudBench: Sendable {
 
     let folder: URL
     let ledger: ImageGenLedger
-    let shelf: CloudShelf
+    let shelf: PictureVault
     let queue: ImageGenQueue
     let cloud: PretendCloud
     private let heard = Heard()
@@ -97,7 +97,7 @@ struct CloudBench: Sendable {
         let folder =
             folder ?? FileManager.default.temporaryDirectory.appendingPathComponent("cloud-\(UUID().uuidString)")
         let ledger = ImageGenLedger(folder: folder.appendingPathComponent("ledger", isDirectory: true))
-        let shelf = CloudShelf(folder: folder.appendingPathComponent("cloud", isDirectory: true), ledger: ledger)
+        let shelf = PictureVault(.cloud, folder: folder.appendingPathComponent("cloud", isDirectory: true), ledger: ledger)
         self.folder = folder
         self.ledger = ledger
         self.shelf = shelf
@@ -107,7 +107,7 @@ struct CloudBench: Sendable {
         tempo.silent = 0.03
         tempo.waking = 0.5
         tempo.refused = refused
-        queue = ImageGenQueue(ledger: ledger, tempo: tempo, clouds: { shelf })
+        queue = ImageGenQueue(ledger: ledger, tempo: tempo, vault: { $0 == .cloud ? shelf : nil })
         let heard = self.heard
         queue.listen(ImageGenQueue.mainOwner) { heard.add($0) }
         queue.paint(with: cloud, catalog: catalog)

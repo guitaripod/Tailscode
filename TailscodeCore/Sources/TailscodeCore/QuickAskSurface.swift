@@ -258,7 +258,7 @@ public enum QuickAskLane: String, Sendable, CaseIterable {
             )
         case .image:
             return Localized.text(
-                "Image lane. Sending paints a picture on the machine with the card, with the settings named over this box."
+                "Image lane. Sending paints a picture with the settings named over this box."
             )
         case .video:
             return Localized.text(

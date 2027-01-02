@@ -33,7 +33,10 @@ public struct ImageGenEndpoint: Sendable, Equatable, Codable {
 
     public var port: Int { components?.port ?? Self.defaultPort }
 
-    public var displayHost: String { isCloud ? "cloud" : "\(host):\(port)" }
+    /// Whether the picture is painted by the device itself (``DeviceImageGen``) and no machine.
+    public var isDevice: Bool { components?.scheme == DeviceImageGen.scheme }
+
+    public var displayHost: String { isCloud ? "cloud" : isDevice ? "on-device" : "\(host):\(port)" }
 
     public var forgeEndpoint: ForgeEndpoint { ForgeEndpoint(host: host, port: port) }
 
@@ -61,6 +64,7 @@ public struct ImageGenEndpoint: Sendable, Equatable, Codable {
     /// and the first label is what the tailnet calls the box.
     public var shortName: String {
         if isCloud { return CloudWords.name }
+        if isDevice { return DeviceImageGen.name }
         if host.hasSuffix(".ts.net") || host.hasSuffix(".tailscale.net"),
             let first = host.split(separator: ".").first
         {
@@ -274,6 +278,9 @@ public struct ImageGenSlot: Sendable, Equatable {
     public var cloud: CloudSize?
     /// What the cloud paints with, as its catalog last said.
     public var cloudModel: CloudCatalog.Model?
+    /// Whether the next picture is painted by the device itself. The machine the slot points at stays what it
+    /// is, so choosing the device never forgets the computer.
+    public var onDevice = false
     /// The pictures the next render works from, in the order the words address them. Empty is a
     /// painting from words; one or more is an edit, and nobody is ever asked which.
     public var references: [ImageGenReference]
@@ -316,6 +323,7 @@ public struct ImageGenSlot: Sendable, Equatable {
 
     /// The same for wherever the next one is painted.
     public var referenceLimit: Int {
+        if paintsOnDevice { return DeviceImageGen.referenceLimit }
         guard paintsInCloud, let cloudModel else { return Self.referenceLimit }
         return min(Self.referenceLimit, cloudModel.references)
     }
@@ -325,6 +333,7 @@ public struct ImageGenSlot: Sendable, Equatable {
 
     /// The shapes on offer.
     public var aspects: [ImageGenAspect] {
+        if paintsOnDevice { return [.square] }
         guard paintsInCloud, let aspects = cloudModel?.aspects, !aspects.isEmpty else {
             return ImageGenAspect.allCases
         }
@@ -337,8 +346,9 @@ public struct ImageGenSlot: Sendable, Equatable {
 
     /// Whether the aspect chip means anything right now. An edit takes its size from the picture
     /// it starts from — both editors scale the reference and paint at that size — so while one is
-    /// held the chip is a setting with no effect, and a chip with no effect is not shown as one.
-    public var aspectApplies: Bool { references.isEmpty }
+    /// held the chip is a setting with no effect, and a chip with no effect is not shown as one. The device
+    /// paints one shape.
+    public var aspectApplies: Bool { references.isEmpty && !paintsOnDevice }
 
     /// Whether a decision means anything given what else is chosen, so a surface can offer only
     /// the chips that would change the next picture and never a dead one.
@@ -347,20 +357,21 @@ public struct ImageGenSlot: Sendable, Equatable {
         case .engine: return true
         case .aspect: return aspectApplies
         case .size: return aspectApplies || paintsInCloud
-        case .detail: return engine == .quality && !paintsInCloud
+        case .detail: return engine == .quality && source == .machine
         }
     }
 
     /// Whether painting on transparency is on the table: the Qwen engines share a VAE that keeps
     /// an alpha channel, and the fast engine's does not.
     public var cutoutApplies: Bool {
+        if paintsOnDevice { return false }
         guard paintsInCloud, let cloud else { return engine != .fast }
         return cloudModel?.size(cloud)?.takesCutout == true
     }
 
     /// Whether an avoid list would be read. Guidance rises to make it count, which the fast and
     /// turbo engines' distilled steps cannot afford.
-    public var negativeApplies: Bool { engine == .quality && !paintsInCloud }
+    public var negativeApplies: Bool { engine == .quality && source == .machine }
 
     /// Whether a number can be held, so that a changed word changes only that. The cloud takes none.
     public var seedApplies: Bool { !paintsInCloud }
@@ -372,7 +383,8 @@ public struct ImageGenSlot: Sendable, Equatable {
         aspectChosen: Bool, instruction: String? = nil, previous: String? = nil
     ) -> ImageGenRewriteContext {
         ImageGenRewriteContext(
-            engine: engine, aspect: aspectChosen && aspectApplies ? aspect : nil,
+            engine: paintsOnDevice ? .fast : engine,
+            aspect: paintsOnDevice ? .square : aspectChosen && aspectApplies ? aspect : nil,
             referenceCount: references.count, negative: negativeApplies ? negative : "",
             instruction: instruction, previous: previous)
     }
@@ -393,7 +405,7 @@ public struct ImageGenSlot: Sendable, Equatable {
     /// Whether the machine, as last seen, can run the engine chosen. Nil when nobody has looked:
     /// a machine nobody has asked is not refused, it is tried.
     public func engineAvailable(given sighting: ImageGenSighting?) -> Bool? {
-        guard !paintsInCloud, let sighting, sighting.reachable else { return nil }
+        guard source == .machine, let sighting, sighting.reachable else { return nil }
         return sighting.available(engine)
     }
 
@@ -401,7 +413,12 @@ public struct ImageGenSlot: Sendable, Equatable {
     /// from three separate readings a client keeps in step by hand.
     public func value(of field: ImageGenField) -> String {
         switch field {
-        case .engine: return paintsInCloud ? CloudWords.name : engine.short
+        case .engine:
+            switch source {
+            case .machine: return engine.short
+            case .device: return DeviceImageGen.title
+            case .cloud: return CloudWords.name
+            }
         case .aspect: return aspect.short
         case .size: return paintsInCloud ? cloud?.name ?? size.short : size.short
         case .detail: return detail.short
@@ -410,12 +427,12 @@ public struct ImageGenSlot: Sendable, Equatable {
 
     /// Walks one decision to its next value. Three short lists, so a press is the whole gesture.
     ///
-    /// Walking the engines leaves the cloud and never enters it: a picture only leaves the network from a
-    /// row that says so.
+    /// Walking the engines goes back to the computer and never away from it: a picture only leaves the
+    /// network from a row that says so.
     public mutating func advance(_ field: ImageGenField) {
         switch field {
         case .engine:
-            if paintsInCloud { cloud = nil } else { engine = Self.next(engine) }
+            setEngine(source == .machine ? Self.next(engine) : engine)
         case .aspect: aspect = Self.next(aspect, among: aspects)
         case .size:
             if paintsInCloud, let cloud, let sizes = cloudModel?.sizes.map(\.size) {
@@ -436,15 +453,17 @@ public struct ImageGenSlot: Sendable, Equatable {
         return all[(index + 1) % all.count]
     }
 
-    /// Chooses one of the machine's engines, which is also how the cloud is left.
+    /// Chooses one of the machine's engines, which is also how the cloud and the device are left.
     public mutating func setEngine(_ engine: ImageGenEngine) {
         self.engine = engine
         cloud = nil
+        onDevice = false
     }
 
     /// Chooses the cloud. A shape or a size it does not have gives way to one it does.
     public mutating func setCloud(_ size: CloudSize, model: CloudCatalog.Model) {
         cloudModel = model
+        onDevice = false
         cloud = model.size(size) == nil ? model.sizes.first?.size ?? size : size
         if let nearest = nearestAspect { aspect = nearest }
         if !cutoutApplies { cutout = false }

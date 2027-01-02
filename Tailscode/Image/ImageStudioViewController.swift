@@ -59,7 +59,7 @@ final class ImageStudioViewController: StudioScreen {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        pill.addAction(UIAction { [weak self] _ in self?.presentPainter() }, for: .touchUpInside)
+        pill.list = { [weak self] in self?.painterMenu }
         intake = ImageReferenceIntake(presenter: self, studio: studio) { [weak self] in
             self?.presentLibraryPicker()
         }
@@ -73,6 +73,8 @@ final class ImageStudioViewController: StudioScreen {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(doorDidChange), name: name, object: nil)
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(deviceSetupMoved), name: DeviceSetupDesk.changed, object: nil)
         studio.watch(self) { [weak self] change in self?.studioChanged(change) }
         setPrompt(slot.promptDraft)
         rewriting = studio.draft?.original
@@ -102,6 +104,7 @@ final class ImageStudioViewController: StudioScreen {
         guard !studio.isStaged else { return }
         lookForComputer()
         studio.adoptDoor()
+        studio.followDevice()
         studio.checkMachine()
         studio.refreshLibrary()
         CloudDesk.shared.look()
@@ -161,7 +164,7 @@ final class ImageStudioViewController: StudioScreen {
     override func title(of key: StudioKey) -> String {
         guard key == .remove else { return super.title(of: key) }
         guard let job = desk.watched else {
-            return stood?.cloud == nil ? super.title(of: key) : CloudWords.deleteTitle
+            return stood?.isOnlyHere == true ? CloudWords.deleteTitle : super.title(of: key)
         }
         return job.isOut ? ImageGenWords.stopTitle : ImageGenJobWords.putAway
     }
@@ -276,13 +279,12 @@ extension ImageStudioViewController {
         }
     }
 
-    /// The machine in the bar, and the menu behind the circle beside it: start over, what was hidden,
-    /// ask the shelf again, and the machine's own sheet. Starting over says beforehand what else goes
-    /// with the stage (the words), and that every picture stays on the shelf.
+    /// Who paints in the bar, and the menu behind the circle beside it: start over, what was hidden and ask the
+    /// shelf again. Starting over says beforehand what else goes with the stage (the words), and that every
+    /// picture stays on the shelf.
     func updateChrome() {
-        let machine = studio.reading
         pill.apply(
-            machine, working: studio.isPainting, symbol: slot.paintsInCloud ? CloudWords.symbol : nil)
+            studio.reading, working: studio.isPainting, symbol: slot.source == .machine ? nil : slot.source.symbol)
         var items: [UIMenuElement] = []
         if desk.canStartOver || !(promptView.text ?? "").trimmed().isEmpty {
             items.append(
@@ -302,17 +304,8 @@ extension ImageStudioViewController {
                     self?.studio.refreshLibrary()
                 })
         }
-        items.append(painterRow(machine))
         items.append(UIAction.explain(.studio, from: self))
         menuItem.menu = UIMenu(title: studio.shelfTitle, children: items)
-    }
-
-    /// Who paints, as the menu's row: the computer and how it stands, or the cloud and what is left there.
-    private func painterRow(_ reading: StudioMachineReading?) -> UIAction {
-        guard slot.paintsInCloud else { return machineRow(reading) { [weak self] in self?.presentMachine() } }
-        return UIAction(
-            title: CloudWords.balanceTitle, subtitle: reading?.fact, image: UIImage(systemName: CloudWords.symbol)
-        ) { [weak self] _ in self?.presentPainter() }
     }
 
     /// Back to blank. The words in the box go with it, so a person who only wanted the stage gone

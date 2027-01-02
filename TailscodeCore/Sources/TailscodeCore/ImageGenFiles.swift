@@ -62,6 +62,9 @@ public enum ImageGenFiles {
     /// so nothing clears this folder but whoever made them.
     static var cloud: URL { root.appendingPathComponent("cloud", isDirectory: true) }
 
+    /// Where pictures the device painted itself are kept, which nobody else has a copy of either.
+    static var device: URL { root.appendingPathComponent("device", isDirectory: true) }
+
     private static let handedIn = "references"
 
     static var references: URL { folder(handedIn) }

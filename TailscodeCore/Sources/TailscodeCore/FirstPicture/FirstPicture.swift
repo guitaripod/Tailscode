@@ -31,6 +31,12 @@ public struct FirstPicture: Sendable, Equatable {
         case openServer(String)
         /// Has the picture painted in the cloud, now.
         case cloud
+        /// Has the device itself paint it.
+        case device
+        /// Opens the device's own setup, where it can have the model and has not.
+        case setUpDevice
+        /// Takes the model off the device again.
+        case removeDevice
         /// Shows what it takes to make them on a computer, to somebody the cloud was shown first.
         case computer
     }
@@ -57,6 +63,9 @@ public struct FirstPicture: Sendable, Equatable {
     public var second: Button?
     /// One line under the title of the second.
     public var secondNote: String?
+    /// One more, where both the device and the cloud stand beside a computer, and the line under its title.
+    public var third: Button?
+    public var thirdNote: String?
     /// The way back to a computer, on a page the cloud leads. It stands where the way to one's own ComfyUI does.
     public var aside: Button?
     /// Why the computer never will, in a few words, for a page the cloud leads.
@@ -69,6 +78,8 @@ public struct FirstPicture: Sendable, Equatable {
     public var measure: String?
     public var choices: [Choice] = []
     public var canStop = false
+    /// Whether the page is about the device itself, which nobody has a renderer of their own for.
+    public internal(set) var isDevice = false
     /// The server the page is about, by its name in the saved ones.
     public var home: String?
     /// The renderer to open the Studio on, once there is one.

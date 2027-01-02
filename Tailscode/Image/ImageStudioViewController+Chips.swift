@@ -3,24 +3,30 @@ import UIKit
 
 extension ImageStudioViewController {
     func updateChips() {
-        let sighting = studio.sighting
+        let painter = PaintChip(studio.hand)
         let identity = ImageGenField.allCases.map { "\($0.rawValue)=\(slot.value(of: $0))" }
             .joined(separator: "|")
-            + "|\(slot.aspectApplies)|\(sighting?.readyEngines.map(\.rawValue).joined() ?? "?")"
+            + "|\(slot.aspectApplies)|\(painter.source)|\(painter.isLacking)|\(painter.isAway)|\(painter.named)"
             + "|\(slot.cutout)|\(slot.seed.chip)|\(slot.negative)|\(studio.canHoldSeed)"
-            + "|\(traitCollection.preferredContentSizeCategory.rawValue)"
-            + "|\(slot.cutoutApplies)|\(slot.negativeApplies)|\(slot.paintsInCloud)|\(studio.offersCloud)"
-            + "|\(studio.hasMachine)|\(studio.isMachineAway)|\(CloudDesk.shared.told.map(CloudWords.left) ?? "")"
+            + "|\(traitCollection.preferredContentSizeCategory.rawValue)|\(traitCollection.horizontalSizeClass.rawValue)"
+            + "|\(slot.cutoutApplies)|\(slot.negativeApplies)"
         updateStartFrom()
         guard identity != appliedChips else { return }
         appliedChips = identity
-        var chips: [UIView] = [engineChip(sighting: sighting), aspectChip()]
-        if slot.applies(.size) { chips.append(sizeChip()) }
-        if slot.applies(.detail) { chips.append(detailChip()) }
+        var decisions: [UIView] = []
+        if slot.shows(.aspect) { decisions.append(aspectChip()) }
+        if slot.applies(.size) { decisions.append(sizeChip()) }
+        if slot.applies(.detail), !tucksDetail { decisions.append(detailChip()) }
         let more = moreChip()
-        chips.append(hasMore ? more : StudioChip.mark(of: more))
-        dock.chips.set(chips)
+        decisions.append(hasMore ? more : StudioChip.mark(of: more))
+        dock.chips.set(
+            [painterChip(painter)] + decisions,
+            fuller: tucksDetail && painter.named != painter.value ? painterChip(painter, named: true) : nil)
     }
+
+    /// Whether the steps wait behind the last chip: on a narrow screen who paints, the shape and the size are the
+    /// whole row, whoever paints.
+    private var tucksDetail: Bool { traitCollection.horizontalSizeClass == .compact }
 
     private func chip(
         _ field: ImageGenField, value: String, accessibility: String? = nil, tint: UIColor? = nil,
@@ -31,51 +37,31 @@ extension ImageStudioViewController {
         return button
     }
 
-    /// What paints. Where the cloud is offered a press opens the list, because one press must never be what
-    /// takes a picture out of the network.
-    private func engineChip(sighting: ImageGenSighting?) -> UIButton {
-        guard !studio.offersCloud, !slot.paintsInCloud else { return painterChip(sighting: sighting) }
-        let unavailable = slot.engineAvailable(given: sighting) == false
-        let button = chip(
-            .engine, value: slot.value(of: .engine), tint: unavailable ? Theme.Color.warning : nil)
-        button.accessibilityLabel = "\(ImageGenField.engine.label), \(slot.value(of: .engine))"
-        if unavailable, let sighting {
-            button.accessibilityValue = ImageGenWords.engineUnavailable(
-                slot.engine, missing: sighting.missing(for: slot.engine).count)
-        }
-        button.addAction(
-            UIAction { [weak self] _ in
-                Theme.Haptics.selection()
-                self?.studio.advance(.engine)
-            }, for: .touchUpInside)
-        button.menu = ImageChip.engineMenu(slot: slot, sighting: sighting) { [weak self] engine in
-            Theme.Haptics.selection()
-            self?.studio.choose(engine: engine)
-        }
-        return button
-    }
-
-    private func painterChip(sighting: ImageGenSighting?) -> UIButton {
-        let isCloud = slot.paintsInCloud
-        let isMissing = slot.engineAvailable(given: sighting) == false
-        let button = chip(
-            .engine, value: slot.value(of: .engine),
-            tint: isCloud ? Theme.Color.accent : isMissing ? Theme.Color.warning : nil,
-            mark: isCloud ? StudioChip.symbol(CloudWords.symbol) : nil)
-        if isCloud {
+    /// Who paints. A press opens the list, because one press must never be what takes a picture out of the
+    /// network, or to another machine.
+    ///
+    /// - Parameter named: whether it says which computer, which a wide screen's pill does in its place.
+    private func painterChip(_ painter: PaintChip, named: Bool = false) -> UIButton {
+        let isTroubled = painter.isLacking || painter.isAway
+        let button = StudioChip.button(
+            label: PaintWords.title, value: named ? painter.named : painter.value,
+            tint: isTroubled ? Theme.Color.warning : painter.source == .cloud ? Theme.Color.accent : nil,
+            mark: StudioChip.symbol(isTroubled ? "exclamationmark.triangle" : painter.symbol))
+        if painter.source == .cloud {
             button.configuration?.background.backgroundColor = Theme.Color.accent.withAlphaComponent(0.18)
             button.configuration?.background.strokeColor = Theme.Color.accent.withAlphaComponent(0.7)
             button.configuration?.background.strokeWidth = 1
-            button.accessibilityValue = CloudWords.leaves
-        } else if isMissing, let sighting {
-            button.accessibilityValue = ImageGenWords.engineUnavailable(
-                slot.engine, missing: sighting.missing(for: slot.engine).count)
         }
-        button.menu = ImageChip.painterMenu(for: studio)
+        button.accessibilityLabel = painter.label
+        button.accessibilityValue = painter.note
+        button.menu = painterMenu
         button.preferredMenuElementOrder = .fixed
         button.showsMenuAsPrimaryAction = true
         return button
     }
+
+    /// The list behind the chip, and behind the pill of a bar that has room for one.
+    var painterMenu: UIMenu { ImageChip.painterMenu(for: studio) }
 
     /// The aspect chip stands down while a reference is held: both editors take the size from the
     /// picture they start from, and a chip that changes nothing must not look like one that does.
@@ -142,15 +128,19 @@ extension ImageStudioViewController {
 
     /// Whether anything behind the last chip was decided.
     private var hasMore: Bool {
-        slot.seedApplies && slot.seed.isHeld || slot.cutout && slot.cutoutApplies
+        showsTuckedDetail || slot.seedApplies && slot.seed.isHeld || slot.cutout && slot.cutoutApplies
             || slot.negativeApplies && !slot.negative.trimmed().isEmpty
     }
 
-    /// Everything the four decisions do not cover — the seed, painting on transparency, what to
-    /// keep out, and the craft — in one chip that says which of them are in force, so a decision
-    /// that is made is never hidden and a value is never cut to make room for it.
+    /// Whether steps other than the ordinary ones were chosen, on a screen that has no chip of theirs.
+    private var showsTuckedDetail: Bool { tucksDetail && slot.applies(.detail) && slot.detail != .standard }
+
+    /// Everything the chips before it do not cover — the steps on a narrow screen, the seed, painting on
+    /// transparency, what to keep out, and the craft — in one chip that says which of them are in force, so a
+    /// decision that is made is never hidden and a value is never cut to make room for it.
     private func moreChip() -> UIButton {
         var active: [String] = []
+        if showsTuckedDetail { active.append(slot.value(of: .detail)) }
         if slot.seedApplies, slot.seed.isHeld { active.append(slot.seed.chip) }
         if slot.cutoutApplies, slot.cutout { active.append(ImageGenWords.cutoutTitle) }
         if slot.negativeApplies, !slot.negative.trimmed().isEmpty { active.append(ImageGenWords.avoidTitle) }
@@ -159,6 +149,14 @@ extension ImageStudioViewController {
             label: ImageGenWords.moreTitle, value: value,
             tint: active.isEmpty ? nil : Theme.Color.accent)
         var children: [UIMenuElement] = []
+        if tucksDetail, slot.applies(.detail) {
+            let steps = ImageChip.detailMenu(slot: slot) { [weak self] detail in
+                Theme.Haptics.selection()
+                self?.studio.choose(detail: detail)
+            }
+            steps.subtitle = slot.detail.detail
+            children.append(steps)
+        }
         if slot.cutoutApplies {
             children.append(
                 UIAction(

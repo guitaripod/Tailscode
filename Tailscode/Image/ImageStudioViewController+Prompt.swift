@@ -69,7 +69,7 @@ extension ImageStudioViewController {
         guard canRender else { return }
         view.endEditing(true)
         studio.rememberDraft(promptView.text ?? "")
-        studio.submitToBoth(prompt: words)
+        studio.submitToEach(prompt: words)
         shelf.rack.setOpen(false)
         holdFocus()
     }
@@ -127,12 +127,12 @@ extension ImageStudioViewController {
             image: UIImage(systemName: "wand.and.stars")
         ) { [weak self] _ in self?.enhancePressed() }
         let both = UIAction(
-            title: CloudWords.oneFromEach, subtitle: studio.bothDetail,
+            title: CloudWords.oneFromEach, subtitle: studio.eachDetail,
             image: UIImage(systemName: CloudWords.oneFromEachSymbol)
         ) { [weak self] _ in self?.renderOnBoth() }
         return [
             UIMenu(title: studio.estimateLine, options: .displayInline, children: several),
-            UIMenu(options: .displayInline, children: studio.offersBoth ? [both] : []),
+            UIMenu(options: .displayInline, children: studio.offersEach ? [both] : []),
             UIMenu(options: .displayInline, children: [enhance]),
         ]
     }

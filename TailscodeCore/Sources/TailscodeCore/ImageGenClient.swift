@@ -67,6 +67,10 @@ public struct ImageGenClient: Sendable {
     /// files it holds. The doctor asks; this only reshapes the answer and adds what the queue is
     /// doing right now.
     public func health(force: Bool = false) async -> ImageGenHealth {
+        guard !endpoint.isDevice else {
+            return ImageGenHealth(
+                reachable: ImageGenQueue.shared.readyDeviceEngine != nil, missingModels: [], version: nil)
+        }
         let verdict = await MediaReadiness.shared.verdict(for: endpoint.forgeEndpoint, force: force)
         guard verdict.isAnswering else { return verdict.health() }
         return verdict.health(running: await queuedCount())
@@ -144,6 +148,7 @@ public struct ImageGenClient: Sendable {
     /// output directory; a server without it answers 404, which is *this machine cannot say* and
     /// must read as that rather than as an empty shelf.
     public func listOutputs() async -> Result<[ImageGenLibraryItem], ImageGenLibraryFailure> {
+        guard !endpoint.isDevice else { return .success([]) }
         guard let url = endpoint.url("/internal/files/output") else { return .failure(.unreachable) }
         guard let (data, response) = await tolerantGet(url),
             let http = response as? HTTPURLResponse

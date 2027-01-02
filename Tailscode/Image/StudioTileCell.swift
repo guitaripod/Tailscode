@@ -21,8 +21,8 @@ final class StudioTileCell: UICollectionViewCell {
         var line: String?
         var isSelected = false
         var isUnseen = false
-        /// The cloud painted it, on a shelf that has a computer's beside it.
-        var isCloud = false
+        /// Who painted it, on a shelf that has somebody else's beside it.
+        var painter: PaintSource?
     }
 
     private let picture = UIImageView()
@@ -30,7 +30,7 @@ final class StudioTileCell: UICollectionViewCell {
     private let badge = ActivityBadgeView(pointSize: 18)
     private let ring = UIView()
     private let dot = UIView()
-    private let cloud = UIImageView()
+    private let maker = UIImageView()
     private let step = UILabel()
     private let track = UIView()
     private let fill = UIView()
@@ -44,10 +44,17 @@ final class StudioTileCell: UICollectionViewCell {
     var telling: Int?
 
     private static let dotSide: CGFloat = 11
-    private static let cloudSide: CGFloat = 18
+    private static let makerSide: CGFloat = 18
     private static let emptyMark = mark("photo")
     private static let failedMark = mark("exclamationmark.triangle")
     private static let restingMark = mark("clock")
+
+    /// Who painted it, as the corner of a tile wears it.
+    private static func makerMark(_ painter: PaintSource) -> UIImage? {
+        UIImage(
+            systemName: painter == .cloud ? painter.symbol + ".fill" : painter.symbol,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 9, weight: .semibold))
+    }
 
     private static func mark(_ name: String) -> UIImage? {
         UIImage(
@@ -83,14 +90,12 @@ final class StudioTileCell: UICollectionViewCell {
         step.isAccessibilityElement = false
         track.backgroundColor = Theme.Color.separator
         fill.backgroundColor = Theme.Color.accent
-        cloud.image = UIImage(
-            systemName: CloudWords.symbol + ".fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 9, weight: .semibold))
-        cloud.tintColor = .white
-        cloud.contentMode = .center
-        cloud.backgroundColor = UIColor.black.withAlphaComponent(0.55)
-        cloud.layer.cornerRadius = Self.cloudSide / 2
-        cloud.isHidden = true
-        [placeholder, picture, badge, step, track, fill, ring, dot, cloud].forEach(contentView.addSubview)
+        maker.tintColor = .white
+        maker.contentMode = .center
+        maker.backgroundColor = UIColor.black.withAlphaComponent(0.55)
+        maker.layer.cornerRadius = Self.makerSide / 2
+        maker.isHidden = true
+        [placeholder, picture, badge, step, track, fill, ring, dot, maker].forEach(contentView.addSubview)
         isAccessibilityElement = true
         accessibilityTraits = [.image, .button]
         answersPointer(cornerRadius: 7)
@@ -134,9 +139,9 @@ final class StudioTileCell: UICollectionViewCell {
             dot.frame = CGRect(
                 x: bounds.maxX - Self.dotSide - 4, y: 4, width: Self.dotSide, height: Self.dotSide)
         }
-        if !cloud.isHidden {
-            cloud.frame = CGRect(
-                x: 4, y: bounds.maxY - Self.cloudSide - 4, width: Self.cloudSide, height: Self.cloudSide)
+        if !maker.isHidden {
+            maker.frame = CGRect(
+                x: 4, y: bounds.maxY - Self.makerSide - 4, width: Self.makerSide, height: Self.makerSide)
         }
         if !badge.isHidden {
             badge.frame = CGRect(x: 0, y: 0, width: 28, height: 28)
@@ -163,7 +168,8 @@ final class StudioTileCell: UICollectionViewCell {
         content = next
         ring.isHidden = !next.isSelected
         dot.isHidden = !next.isUnseen
-        cloud.isHidden = !next.isCloud
+        if let painter = next.painter { maker.image = Self.makerMark(painter) }
+        maker.isHidden = next.painter == nil
         speak(next)
         wear(next.face)
         if next.face == nil { load(next, from: library) }
@@ -278,8 +284,8 @@ extension StudioTileCell.Content {
             line = now.endpoint.isCloud ? now.waitingLine() : now.line()
         } else if let exhibit = entry.exhibit {
             words = studio.caption(of: exhibit).words
-            isCloud = exhibit.cloud != nil && studio.hasMachine
-            line = isCloud ? CloudWords.name : nil
+            painter = studio.mark(of: exhibit)
+            line = painter?.title
         }
     }
 }

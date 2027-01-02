@@ -32,11 +32,21 @@ public enum ImageGenDemo {
         case away
         /// One picture from the computer and one from the cloud, of the same words.
         case both
+        /// The device paints the next one, with a computer and the cloud beside it.
+        case device
+        case deviceDone = "device-done"
+        /// The device is all there is to paint with.
+        case deviceAlone = "device-alone"
+        /// One picture from each of the three, of the same words.
+        case each
     }
 
     public struct Scene: Sendable {
         public var desk: ImageGenDesk
         public var sighting: ImageGenSighting
+        /// Whether there is a computer in it, and whether the device can paint.
+        public var hasMachine = true
+        public var hasDevice = false
         /// What was asked for and could not be sent, where something was.
         public var refused: ImageGenAsk?
         public var rewrite: ImageGenRewriteDraft?
@@ -147,6 +157,10 @@ public enum ImageGenDemo {
         case .cloudWaiting: scene.postponeInCloud(until: now.addingTimeInterval(5 * 3_600), now: now)
         case .away: scene.loseMachine(now: now)
         case .both: scene.landFromBoth(now: now, file: file)
+        case .device: scene.chooseDevice()
+        case .deviceDone: scene.landFromDevice(now: now, file: file)
+        case .deviceAlone: scene.leaveOnlyDevice()
+        case .each: scene.landFromEach(now: now, file: file)
         }
         return scene
     }

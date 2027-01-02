@@ -223,10 +223,6 @@ extension HomeViewController {
             Theme.Haptics.selection()
             ImageStudio.shared.advance(field)
         }
-        imageChips.onEngine = { engine in
-            Theme.Haptics.selection()
-            ImageStudio.shared.choose(engine: engine)
-        }
         imageChips.onAspect = { aspect in
             Theme.Haptics.selection()
             ImageStudio.shared.choose(aspect: aspect)

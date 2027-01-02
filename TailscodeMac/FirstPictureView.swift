@@ -142,7 +142,8 @@ final class FirstPictureView: NSView {
     var onUnfinished: ((String) -> Void)?
     var onServers: (() -> Void)?
     /// Has the first picture painted in the cloud, now.
-    var onCloud: (() -> Void)?
+    /// Has somebody else paint it than a computer.
+    var onPainter: ((PaintSource) -> Void)?
     /// Shows what it takes to paint on a computer, on a page the cloud led.
     var onComputer: (() -> Void)?
     /// Whether a computer was asked for by name, so the page does not lead with the cloud.
@@ -387,8 +388,10 @@ final class FirstPictureView: NSView {
         switch act {
         case .setUp, .lookAgain: Task { await FirstPictureGate.desk.act(act) }
         case .addServer, .openServer: onServers?()
-        case .cloud: onCloud?()
+        case .cloud: onPainter?(.cloud)
+        case .device: onPainter?(.device)
         case .computer: onComputer?()
+        case .setUpDevice, .removeDevice: break
         }
     }
 

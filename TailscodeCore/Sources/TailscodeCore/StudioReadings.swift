@@ -127,6 +127,12 @@ public struct StudioMachineReading: Sendable, Equatable {
             cannotPaint: isShut)
     }
 
+    /// The same while the device paints. It is offered only once it has everything, so it is ready.
+    public static var device: StudioMachineReading {
+        StudioMachineReading(
+            name: DeviceImageGen.title, fact: Localized.text("Ready"), tone: .live, cannotPaint: false)
+    }
+
     /// The video forge's machine, from the renderer row the board already writes. A machine that lacks
     /// nothing is ready, as it is for a picture: which port it answers on is for its own page.
     public static func forge(_ board: ForgeBoard) -> StudioMachineReading? {

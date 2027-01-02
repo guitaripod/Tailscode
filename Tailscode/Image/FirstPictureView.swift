@@ -184,6 +184,10 @@ final class FirstPictureView: UIView {
     var onAsk: ((FirstPictureAsk?) -> Void)?
     /// What the machine is asked for first.
     var asked: FirstPictureAsk?
+    /// Whether what is asked for first is painted by itself once it can be.
+    var paintsFirst = !SteerGate.showsLock
+    /// Whether the ideas for a first picture are held back, for somebody who has one of their own written.
+    var hidesStarters = false
 
     private let art = PictureBirthView()
     private let scroll = UIScrollView()
@@ -201,6 +205,7 @@ final class FirstPictureView: UIView {
     private var startersHeight: NSLayoutConstraint!
     private let button = PrimaryButton(title: "")
     private let second = SecondaryButton(title: "")
+    private let third = SecondaryButton(title: "")
     private let machines = UIButton(type: .system)
     private let note = UILabel()
     private let quiet = UIButton(type: .system)
@@ -208,7 +213,7 @@ final class FirstPictureView: UIView {
     private let quietRow = UIStackView()
     /// How much of the page the keyboard covers.
     private var covered: CGFloat = 0
-    private var face: FirstPicture?
+    private(set) var face: FirstPicture?
 
     private static let margin = Theme.Spacing.l
     private static let artLeast: CGFloat = 150
@@ -257,7 +262,7 @@ final class FirstPictureView: UIView {
             }, for: .touchUpInside)
         machines.showsMenuAsPrimaryAction = true
         machines.contentHorizontalAlignment = .leading
-        [title, body, machines, facts, bar, measure, starters, button, second, note, quietRow].forEach(words.addArrangedSubview)
+        [title, body, machines, facts, bar, measure, starters, button, second, third, note, quietRow].forEach(words.addArrangedSubview)
         words.setCustomSpacing(Theme.Spacing.m, after: body)
         words.setCustomSpacing(Theme.Spacing.m, after: machines)
         words.setCustomSpacing(Theme.Spacing.l, after: facts)
@@ -269,12 +274,14 @@ final class FirstPictureView: UIView {
                 Theme.Haptics.tap()
                 self?.onAct?(act)
             }, for: .touchUpInside)
-        second.addAction(
-            UIAction { [weak self] _ in
-                guard let act = self?.face?.second?.act else { return }
-                Theme.Haptics.tap()
-                self?.onAct?(act)
-            }, for: .touchUpInside)
+        for (button, act) in [(second, \FirstPicture.second), (third, \FirstPicture.third)] {
+            button.addAction(
+                UIAction { [weak self] _ in
+                    guard let act = self?.face?[keyPath: act]?.act else { return }
+                    Theme.Haptics.tap()
+                    self?.onAct?(act)
+                }, for: .touchUpInside)
+        }
         quiet.addAction(
             UIAction { [weak self] _ in
                 guard let self else { return }
@@ -328,28 +335,29 @@ final class FirstPictureView: UIView {
         writeStarters(face)
         button.isHidden = face.button == nil
         face.button.map { button.setTitle($0.title) }
-        writeSecond(face)
+        write(face.second, note: face.secondNote, on: second)
+        write(face.third, note: face.thirdNote, on: third)
         set(note, face.note, .panelFootnote, Theme.Color.secondaryLabel)
         writeQuiet(face)
         setNeedsLayout()
     }
 
-    /// The other way to a picture, with what it costs inside the button.
-    private func writeSecond(_ face: FirstPicture) {
-        second.isHidden = face.second == nil
-        guard let other = face.second else { return }
-        second.setTitle(other.title)
-        second.configuration?.subtitle = face.secondNote
-        second.configuration?.titleAlignment = .center
-        second.configuration?.titlePadding = 2
-        second.configuration?.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+    /// Another way to a picture, with what it costs inside the button.
+    private func write(_ other: FirstPicture.Button?, note: String?, on button: SecondaryButton) {
+        button.isHidden = other == nil
+        guard let other else { return }
+        button.setTitle(other.title)
+        button.configuration?.subtitle = note
+        button.configuration?.titleAlignment = .center
+        button.configuration?.titlePadding = 2
+        button.configuration?.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var next = attributes
             next.font = Theme.Ramp.font(.panelFootnote)
             next.foregroundColor = Theme.Color.secondaryLabel
             return next
         }
-        second.accessibilityLabel = other.title
-        second.accessibilityValue = face.secondNote
+        button.accessibilityLabel = other.title
+        button.accessibilityValue = note
     }
 
     private static var titleFont: UIFont {
@@ -414,8 +422,8 @@ final class FirstPictureView: UIView {
 
     /// While the computer works there is one thing worth doing: choosing what to ask it for.
     private func writeStarters(_ face: FirstPicture) {
-        starters.isHidden = face.phase != .working
-        guard face.phase == .working else { return }
+        starters.isHidden = face.phase != .working || hidesStarters
+        guard !starters.isHidden else { return }
         set(startersTitle, startersLine, .panelFootnote, Theme.Color.secondaryLabel)
         startersGrid.show(
             FirstPictureIdea.all.map { idea in
@@ -426,7 +434,7 @@ final class FirstPictureView: UIView {
     }
 
     private var startersLine: String {
-        asked == nil ? FirstPictureWords.chooseFirst : FirstPictureWords.chosenFirst(paints: !SteerGate.showsLock)
+        asked == nil ? FirstPictureWords.chooseFirst : FirstPictureWords.chosenFirst(paints: paintsFirst)
     }
 
     /// Asks for an idea, or takes it back when it is the one already asked for.
@@ -453,8 +461,8 @@ final class FirstPictureView: UIView {
 
     private func writeQuiet(_ face: FirstPicture) {
         let isWorking = face.phase == .working
-        quietRow.isHidden = face.phase == .ready || face.phase == .looking
-        quiet.isHidden = isWorking && !face.canStop
+        quietRow.isHidden = (face.phase == .ready && face.aside == nil) || face.phase == .looking
+        quiet.isHidden = isWorking ? !face.canStop : face.isDevice && face.aside == nil
         quiet.configuration = Self.quietLook(
             isWorking ? FirstPictureWords.stop : face.aside?.title ?? FirstPictureWords.ownRenderer)
         explain.configuration = Self.quietLook(FirstPictureWords.howItWorks)

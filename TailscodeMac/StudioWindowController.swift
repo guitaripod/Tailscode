@@ -283,7 +283,6 @@ final class StudioMachinePill: NSView {
         dot.isHidden = next.symbol != nil
         mark.isHidden = next.symbol == nil
         mark.image = next.symbol.flatMap { StudioTheme.symbol($0, size: 13, weight: .semibold) }
-        toolTip = next.symbol == nil ? ImageGenMachineWords.title : CloudWords.balanceTitle
         pulse.apply(next.isWorking ? ActivityKind.working.icon : nil)
         restyle()
         invalidateIntrinsicContentSize()

@@ -388,7 +388,7 @@ extension StudioStageView {
         }
         drawDash()
         invitation.isHidden = state != .empty
-        if !invitation.isHidden { invitation.show(StudioInvitationView.examples) }
+        if !invitation.isHidden { invitation.show(ImageGenBrief.starters(for: studio.slot)) }
         drawWait()
         drawTrouble()
         updateProgress()
@@ -482,7 +482,7 @@ extension StudioStageView {
         switch state {
         case .empty:
             guard held == nil else { return backdropParts }
-            return [studio.slot.paintsInCloud ? CloudWords.emptyBody : ImageGenWords.emptyBody]
+            return [studio.emptyBody]
         case .drafting:
             return [studio.slot.references.first.map(ImageGenWords.referenceHint) ?? studio.slot.hint]
         case .waiting, .painting, .finishing:
@@ -509,13 +509,13 @@ extension StudioStageView {
     private func arrivalNote(for exhibit: ImageGenExhibit) -> String? {
         guard studio.bitmap(for: exhibit) == nil else { return nil }
         guard studio.isUnreadable(exhibit) else { return ImageGenJobWords.collecting }
-        return exhibit.cloud == nil
-            ? ImageGenJobWords.notAnswering(machine: studio.endpoint.shortName) : CloudWords.gone
+        return exhibit.isOnlyHere
+            ? CloudWords.gone : ImageGenJobWords.notAnswering(machine: studio.endpoint.shortName)
     }
 
     private var backdropParts: [String] {
         guard let newest = studio.newest else { return [] }
-        var parts = newest.cloud == nil ? [StudioWords.heldFromShelf(machine: studio.endpoint.shortName)] : []
+        var parts = newest.isOnlyHere ? [] : [StudioWords.heldFromShelf(machine: studio.endpoint.shortName)]
         let words = studio.caption(of: newest).words
         if !words.isEmpty { parts.append(words.ellipsized(to: 48)) }
         if let date = studio.facts(of: newest)?.modifiedAt { parts.append(ImageGenLibraryWords.ago(date)) }
@@ -526,7 +526,7 @@ extension StudioStageView {
     /// or the free picture in Max.
     private func leadingVerb(on exhibit: ImageGenExhibit) -> StudioStageVerb? {
         if let change = studio.firstChange(of: exhibit) { return .change(change) }
-        if let other = studio.pair(of: exhibit) { return .compare(other, machine: studio.endpoint.shortName) }
+        if let other = studio.pair(of: exhibit) { return .compare(studio.compareHint(other)) }
         return studio.offersFreeMax(of: exhibit) ? .freeMax : nil
     }
 

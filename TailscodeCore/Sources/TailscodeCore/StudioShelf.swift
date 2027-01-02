@@ -73,12 +73,12 @@ public enum StudioShelf {
     /// already listed is the machine's tile wearing the session's own copy; one it has not listed
     /// yet is newer than anything it knows.
     ///
-    /// What the cloud made stands among the machine's by when each was asked for, which is in the name of
-    /// both, and before those at the end whose names do not say.
+    /// What the cloud and the device made stands among the machine's by when each was asked for, which is in
+    /// the name of all of them, and before those at the end whose names do not say.
     ///
-    /// - Parameter cloud: what this device keeps of the cloud's, whenever it was made.
+    /// - Parameter own: what only this device has, whenever it was made.
     public static func merge(
-        desk: ImageGenDesk, machine: [ImageGenLibraryItem], cloud: [ImageGenPicture] = []
+        desk: ImageGenDesk, machine: [ImageGenLibraryItem], own: [ImageGenPicture] = []
     ) -> [StudioShelfEntry] {
         let hidden = desk.hidden.ids(on: desk.slot.endpoint)
         let showsHidden = desk.showsHidden && !hidden.isEmpty
@@ -100,27 +100,27 @@ public enum StudioShelf {
             madeHere[id] = picture
         }
         let listed = Set(machine.map(\.id))
-        for picture in desk.slot.pictures where picture.cloud == nil {
+        for picture in desk.slot.pictures where !picture.isOnlyHere {
             let id = ImageGenExhibit.made(picture).id
             if !listed.contains(id) { add(id, .session(picture)) }
         }
-        var clouds = Self.newestFirst(desk.slot.pictures.filter { $0.cloud != nil } + cloud)[...]
+        var owned = Self.newestFirst(desk.slot.pictures.filter(\.isOnlyHere) + own)[...]
         let moments = machine.map { askedAt($0.filename) }
         let undated = (moments.lastIndex { $0 != nil } ?? -1) + 1
         for (index, item) in machine.enumerated() {
             if index == undated {
-                for rest in clouds { add(rest.id, .session(rest.picture)) }
-                clouds = []
+                for rest in owned { add(rest.id, .session(rest.picture)) }
+                owned = []
             }
             if let moment = moments[index] {
-                while let next = clouds.first, next.at >= moment {
+                while let next = owned.first, next.at >= moment {
                     add(next.id, .session(next.picture))
-                    clouds.removeFirst()
+                    owned.removeFirst()
                 }
             }
             add(item.id, .machine(item, madeHere: madeHere[item.id]))
         }
-        for rest in clouds { add(rest.id, .session(rest.picture)) }
+        for rest in owned { add(rest.id, .session(rest.picture)) }
         return entries
     }
 

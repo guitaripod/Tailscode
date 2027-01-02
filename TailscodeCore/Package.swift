@@ -55,6 +55,12 @@ let package = Package(
             dependencies: ["TailscodeCore", "CRaidArt", "CCastArt", "CRaidMix", "CHeapCount"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
+        .testTarget(
+            name: "TailscodeOnDeviceTests",
+            dependencies: ["TailscodeOnDevice"],
+            resources: [.copy("Painter")],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
     ]
 )
 

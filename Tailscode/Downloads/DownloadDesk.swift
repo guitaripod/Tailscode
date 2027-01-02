@@ -269,7 +269,8 @@ extension DownloadDesk {
         front?.present(alert, animated: true)
     }
 
-    private static func wantsOverCellular(_ name: String, _ size: Int) async -> Bool {
+    /// Asks whether that much may come over a network that is paid for by the byte.
+    static func wantsOverCellular(_ name: String, _ size: Int) async -> Bool {
         await withCheckedContinuation { answer in
             let alert = UIAlertController(
                 title: Localized.text("Download %@ without Wi-Fi?", DownloadWords.size(size)), message: name,

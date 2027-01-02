@@ -20,10 +20,11 @@ enum FirstPictureGate {
 
 /// The Studio before there is anything to paint with.
 extension ImageStudioViewController {
-    /// Puts the first setup over the Studio while there is nothing to paint with, and takes it away once there
-    /// is a machine or the cloud was chosen.
+    /// Puts the first setup over the Studio while there is nothing to paint with, or somebody asked for a
+    /// computer, and takes it away once there is one or something else was chosen.
     func arrangeFirstPicture() {
-        let isNeeded = isPosed || (!studio.door.isOpen && !slot.paintsInCloud && !studio.isStaged)
+        let isNeeded =
+            isPosed || (!studio.isStaged && !studio.door.isOpen && (wantsComputer || slot.source == .machine))
         guard isNeeded != (firstPicture != nil) else { return }
         isNeeded ? raiseFirstPicture() : putFirstPictureAway()
     }
@@ -70,6 +71,7 @@ extension ImageStudioViewController {
         guard let page = firstPicture else { return }
         firstPictureLife.cancelAll()
         firstPicture = nil
+        wantsComputer = false
         page.onAsk = nil
         coverStudio(false)
         UIView.animate(withDuration: 0.4, delay: 0, options: .curveEaseInOut) {
@@ -112,8 +114,10 @@ extension ImageStudioViewController {
         }
     }
 
-    private func adopt(_ endpoint: ForgeEndpoint) {
+    /// - Parameter isChosen: whether the next picture is its own, which it is for somebody who set it up.
+    private func adopt(_ endpoint: ForgeEndpoint, isChosen: Bool = true) {
         ForgeRunner.shared.use(ForgeRenderer(endpoint: endpoint))
+        guard !isChosen else { return studio.adoptNamedMachine() }
         studio.adoptDoor()
         studio.recheckMachine()
     }
@@ -121,55 +125,69 @@ extension ImageStudioViewController {
     private func reader(of face: FirstPicture) -> FirstPicture.Reader {
         .here(
             isTold: isToldOfReady && face.home.map(PushRegistrar.covers(profileID:)) == true,
-            asks: FirstPictureAsk.standing(in: slot.promptDraft), wantsComputer: wantsComputer)
+            asks: FirstPictureAsk.standing(in: slot.promptDraft), device: studio.device,
+            wantsComputer: wantsComputer)
     }
 
     /// Draws the page again as it now stands: the cloud was heard of, or it was asked for without it.
     func readFirstPictureAgain() {
-        guard let face = heardFace else { return }
-        firstPicture?.show(face.read(by: reader(of: face)))
+        guard let page = firstPicture, let face = heardFace else { return }
+        page.asked = FirstPictureAsk.standing(in: slot.promptDraft)
+        page.show(face.read(by: reader(of: face)))
     }
 
-    /// Makes the first picture in the cloud. What was asked for goes there now; without that the box waits for
-    /// words with the pen in it.
-    private func paintFirstInCloud() {
-        let ask = FirstPictureAsk.standing(in: slot.promptDraft)
+    /// The model came further, which the first page says of the device on it.
+    @objc func deviceSetupMoved() { readFirstPictureAgain() }
+
+    /// Opens what it takes to paint on the device itself, and paints there what was asked for once it can.
+    func presentDeviceSetup() {
+        DeviceSetupViewController.present(over: self) { [weak self] words in
+            self?.paintFirst(by: .device, hasWords: !words.isEmpty)
+        }
+    }
+
+    /// Makes the first picture in the cloud or on the device. What was asked for goes there now; without that the
+    /// box waits for words with the pen in it.
+    ///
+    /// - Parameter hasWords: whether the words in the box were asked for with it, whatever they are.
+    private func paintFirst(by source: PaintSource, hasWords: Bool = false) {
+        let hasAsked = hasWords || FirstPictureAsk.standing(in: slot.promptDraft) != nil
         let isSettingUp = heardFace?.phase == .working
         wantsComputer = false
         FirstPictureSteps.begin()
-        studio.choose(cloud: nil)
-        if isSettingUp { followComputer() }
-        guard ask == nil else { return render(1) }
+        source == .cloud ? studio.choose(cloud: nil) : studio.chooseDevice()
+        if isSettingUp { followComputer(takesOver: true) }
+        guard !hasAsked else { return render(1) }
         promptView.becomeFirstResponder()
     }
 
-    /// Looks once for a computer that became ready while the cloud painted, and stays with one that is at it.
+    /// Looks once for a computer that became ready while something else painted, and stays with one that is at it.
+    /// Somebody who chose the device keeps it, with the computer beside it in the list.
     func lookForComputer() {
-        guard slot.paintsInCloud, !studio.door.isOpen, meanwhile == nil else { return }
-        followComputer()
+        guard slot.source != .machine, !studio.door.isOpen, meanwhile == nil else { return }
+        followComputer(takesOver: !ImageGenStore.choseDevice())
     }
 
     /// A computer somebody has been setting up is what they wanted: once it is ready the next picture is its own.
-    private func followComputer() {
+    private func followComputer(takesOver: Bool) {
         let life = PaneLifetime()
         meanwhile = life
         FirstPictureGate.desk.follow(lifetime: life) { [weak self] face in
             DispatchQueue.main.async { [weak self] in
-                MainThread.call { self?.heardMeanwhile(face) }
+                MainThread.call { self?.heardMeanwhile(face, takesOver: takesOver) }
             }
         }
     }
 
-    private func heardMeanwhile(_ face: FirstPicture) {
+    private func heardMeanwhile(_ face: FirstPicture, takesOver: Bool) {
         guard let meanwhile else { return }
         switch face.phase {
         case .looking, .working: return
         case .ready:
             guard let endpoint = face.endpoint else { return }
-            MidgarLog.info("first picture: the computer is ready, and paints from now on", category: .ui)
-            adopt(endpoint)
-            studio.leaveCloud()
-            notice(FirstPictureWords.computerPaints(endpoint.shortName))
+            MidgarLog.info("first picture: the computer is ready, and \(takesOver ? "paints from now on" : "is in the list")", category: .ui)
+            adopt(endpoint, isChosen: takesOver)
+            if takesOver { notice(FirstPictureWords.computerPaints(endpoint.shortName)) }
         case .offer, .trouble, .impossible: break
         }
         meanwhile.cancelAll()
@@ -216,7 +234,10 @@ extension ImageStudioViewController {
             Task { await FirstPictureGate.desk.act(act) }
             offerToTell()
         case .lookAgain: Task { await FirstPictureGate.desk.act(act) }
-        case .cloud: paintFirstInCloud()
+        case .cloud: paintFirst(by: .cloud)
+        case .device: paintFirst(by: .device)
+        case .setUpDevice: presentDeviceSetup()
+        case .removeDevice: break
         case .computer:
             wantsComputer = true
             readFirstPictureAgain()

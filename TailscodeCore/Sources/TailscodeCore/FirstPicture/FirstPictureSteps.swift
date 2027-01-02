@@ -72,4 +72,9 @@ extension ImageGenBrief {
     public static var starters: [Example] {
         FirstPictureSteps.awaitsFirst ? FirstPictureIdea.all.map(\.example) : Array(examples.prefix(4))
     }
+
+    /// Those of them that whoever is to paint can make.
+    public static func starters(for slot: ImageGenSlot) -> [Example] {
+        starters.filter { $0.id != "cutout" || slot.cutoutApplies }
+    }
 }

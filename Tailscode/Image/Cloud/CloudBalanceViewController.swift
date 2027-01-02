@@ -140,9 +140,9 @@ final class CloudBalanceViewController: CloudPageViewController {
         return group
     }
 
-    /// The computer instead, which is never counted.
+    /// The computer or the device instead, which is never counted.
     private func wayHome(_ home: CloudWayHome) -> UIView {
-        let button = SecondaryButton(title: CloudAct.onMachine.title(machine: home.machine))
+        let button = SecondaryButton(title: CloudAct.onMachine.title(machine: home.name))
         button.accessibilityIdentifier = "cloud.home"
         button.addAction(
             UIAction { [weak self] _ in

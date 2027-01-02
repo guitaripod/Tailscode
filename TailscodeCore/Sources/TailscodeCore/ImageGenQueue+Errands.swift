@@ -21,6 +21,7 @@ extension ImageGenQueue {
 
     private func sendAll(on endpoint: ImageGenEndpoint, _ token: UUID) async {
         guard !endpoint.isCloud else { return await paintAll(token) }
+        guard !endpoint.isDevice else { return await paintOnDevice(endpoint, token) }
         while !Task.isCancelled {
             let next = locked { state -> ImageGenJob? in
                 guard state.senders[endpoint.address]?.token == token else { return nil }
@@ -32,6 +33,73 @@ extension ImageGenQueue {
             }
             guard let next else { return }
             await send(next)
+        }
+    }
+
+    /// The device paints its own, one at a time and in the order they were asked for. It stops when the
+    /// engine puts its brush down, and goes on from there with the next send.
+    private func paintOnDevice(_ endpoint: ImageGenEndpoint, _ token: UUID) async {
+        var goesOn = true
+        while true {
+            let next = locked { state -> ImageGenJob? in
+                guard state.senders[endpoint.address]?.token == token else { return nil }
+                let waiting =
+                    goesOn && !Task.isCancelled
+                    ? state.jobs.first { $0.endpoint.address == endpoint.address && $0.isOut } : nil
+                if waiting == nil { state.senders[endpoint.address] = nil }
+                return waiting
+            }
+            guard let next else { return }
+            goesOn = await paintOnDevice(next)
+        }
+    }
+
+    /// Paints one here, where a stop ends it between two strokes. False when it still waits: it was put
+    /// back, to be painted once the app is in front again.
+    private func paintOnDevice(_ job: ImageGenJob) async -> Bool {
+        guard let engine = locked({ $0.deviceEngine }) else {
+            fail(job, Localized.text("This device cannot paint on its own yet"))
+            return true
+        }
+        let painting = locked { state -> Task<Void, Never>? in
+            guard !state.resting, state.jobs.contains(where: { $0.id == job.id && $0.remoteID == job.remoteID })
+            else { return nil }
+            var loop = Loop()
+            let task = Task.detached(priority: .userInitiated) { [weak self, token = loop.token] () -> Void in
+                await self?.paint(job, with: engine, token)
+            }
+            loop.task = task
+            state.collectors[job.id] = loop
+            return task
+        }
+        await painting?.value
+        return locked { state in !state.jobs.contains { $0.id == job.id && $0.isOut } }
+    }
+
+    private func paint(_ job: ImageGenJob, with engine: any DeviceImageEngine, _ token: UUID) async {
+        let began = Date()
+        change(job) {
+            $0.phase = .painting
+            $0.startedAt = began
+            $0.progress = nil
+        }
+        do {
+            let data = try await engine.paint(job) { progress in
+                self.change(job) { $0.progress = progress }
+            }
+            land(job, data: data, item: nil, seconds: Date().timeIntervalSince(began))
+        } catch let error as DeviceImageError {
+            fail(job, error.sentence)
+        } catch {
+            guard locked({ $0.collectors[job.id]?.token == token }) else { return }
+            change(job) {
+                $0.phase = .sending
+                $0.startedAt = nil
+                $0.progress = nil
+            }
+        }
+        locked { state in
+            if state.collectors[job.id]?.token == token { state.collectors[job.id] = nil }
         }
     }
 

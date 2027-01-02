@@ -423,8 +423,6 @@ final class StudioNotice: NSView {
 /// sentence — it lands in the words box and the person finishes it; nothing is sent by touching one.
 @MainActor
 final class StudioInvitationView: NSView {
-    static var examples: [ImageGenBrief.Example] { ImageGenBrief.starters }
-
     var onPick: ((ImageGenBrief.Example) -> Void)?
     private let title = StudioTheme.label(.headline, color: MacTheme.Color.label, lines: 2, alignment: .center)
     private let subtitle = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel, alignment: .center)

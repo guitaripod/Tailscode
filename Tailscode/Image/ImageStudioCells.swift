@@ -143,26 +143,6 @@ final class ImageStripNoteCell: UICollectionViewCell {
 /// short list is a press and a hold away, because a phone has no tooltip to say what the other
 /// shapes are called.
 enum ImageChip {
-    /// The engine list says what each engine is for and which the machine, as last seen, cannot
-    /// run — greyed with the count of files it lacks, rather than offered and refused at send.
-    @MainActor
-    static func engineMenu(
-        slot: ImageGenSlot, sighting: ImageGenSighting?, onEngine: @escaping (ImageGenEngine) -> Void
-    ) -> UIMenu {
-        UIMenu(
-            title: ImageGenField.engine.label,
-            children: ImageGenEngine.allCases.map { engine in
-                let missing = sighting?.reachable == true ? sighting?.missing(for: engine).count ?? 0 : 0
-                let subtitle = missing > 0
-                    ? ImageGenWords.engineUnavailable(engine, missing: missing) : engine.detail
-                return UIAction(
-                    title: engine.short, subtitle: subtitle,
-                    image: missing > 0 ? UIImage(systemName: "exclamationmark.triangle") : nil,
-                    state: engine == slot.engine && !slot.paintsInCloud ? .on : .off
-                ) { _ in onEngine(engine) }
-            })
-    }
-
     @MainActor
     static func aspectMenu(slot: ImageGenSlot, onAspect: @escaping (ImageGenAspect) -> Void) -> UIMenu {
         let size = slot.size
@@ -195,7 +175,7 @@ enum ImageChip {
     @MainActor
     static func detailMenu(slot: ImageGenSlot, onDetail: @escaping (ImageGenDetail) -> Void) -> UIMenu {
         UIMenu(
-            title: ImageGenField.detail.label,
+            title: ImageGenField.detail.label, image: UIImage(systemName: ImageGenField.detail.symbol),
             children: ImageGenDetail.allCases.map { detail in
                 UIAction(
                     title: detail.short, subtitle: detail.detail,

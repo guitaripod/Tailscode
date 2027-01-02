@@ -135,10 +135,10 @@ extension HomeViewController {
         view.setNeedsLayout()
     }
 
-    /// The image lane's chrome: the destination chip names the machine that will paint — and what
+    /// The image lane's chrome: the destination chip names whoever will paint, and of a machine what
     /// it last said about itself, since a renderer that was asleep or missing model files is worth
-    /// knowing before the send rather than after — the model chip has nothing to say, the paperclip
-    /// is not offered, and the two decisions ride as pills beside it.
+    /// knowing before the send rather than after. The model chip has nothing to say, the paperclip
+    /// is not offered, and the decisions ride as pills beside it.
     private func updateImageComposer() {
         let studio = ImageStudio.shared
         let door = studio.door
@@ -146,21 +146,25 @@ extension HomeViewController {
         composerBar.setDial(nil)
         composerBar.showsAttach = false
         composerBar.ultracodeEffort = nil
-        let isCloud = studio.slot.paintsInCloud
-        let title = isCloud ? [studio.reading?.name, studio.reading?.fact].compactMap { $0 }.joined(separator: " · ")
-            : door.machine ?? ImageGenSurface.title
-        let tone = isCloud ? nil : door.tone
-        let state = ["image", title, "\(tone?.rawValue ?? "-")"].joined(separator: "|")
+        let painter = PaintChip(studio.hand)
+        let title: String
+        switch painter.source {
+        case .machine: title = studio.hasMachine ? painter.named : ImageGenSurface.title
+        case .device: title = painter.named
+        case .cloud: title = [studio.reading?.name, studio.reading?.fact].compactMap { $0 }.joined(separator: " · ")
+        }
+        let tone = painter.source != .machine ? nil : painter.isLacking ? .attention : door.tone
+        let state = ["image", painter.source.rawValue, title, "\(tone?.rawValue ?? "-")"].joined(separator: "|")
         if state != appliedComposerState {
             appliedComposerState = state
             let icon = UIImage(
-                systemName: isCloud ? CloudWords.symbol : tone == nil
-                    ? "desktopcomputer" : "exclamationmark.triangle.fill",
+                systemName: tone == nil ? painter.symbol : "exclamationmark.triangle.fill",
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))?
                 .withTintColor(
-                    tone == .attention ? Theme.Color.warning : Theme.Color.accent,
+                    tone == nil ? Theme.Color.accent : Theme.Color.warning,
                     renderingMode: .alwaysOriginal)
-            composerBar.setContext(icon: icon, title: title, menu: imageTargetMenu())
+            composerBar.setContext(
+                icon: icon, title: title, menu: imageTargetMenu(), spoken: "\(PaintWords.title), \(title)")
         }
         composerBar.pills.image.update(
             studio: studio,
@@ -169,40 +173,39 @@ extension HomeViewController {
         view.setNeedsLayout()
     }
 
+    /// The Studio, and the same list of who paints it has.
     private func imageTargetMenu() -> UIMenu {
-        guard ImageGenDoor.current().isOpen else {
-            return UIMenu(children: [
+        let studio = UIMenu(
+            options: .displayInline,
+            children: [
                 UIAction(title: StudioEntryPoint.title, image: UIImage(systemName: StudioEntryPoint.symbol)) {
                     [weak self] _ in self?.presentImage()
-                },
-                UIAction(title: CloudWords.balanceTitle, image: UIImage(systemName: CloudWords.symbol)) { [weak self] _ in
-                    guard let self else { return }
-                    CloudBalanceViewController.present(over: self)
-                },
+                }
             ])
+        let painters = ImageChip.painterMenu(for: .shared) { [weak self] act in self?.openPainterPage(act) }
+        return UIMenu(children: [studio] + painters.children)
+    }
+
+    /// The page behind one of those who paint. What it takes to have a computer stands in the Studio itself.
+    func openPainterPage(_ act: PaintMenu.Act) {
+        switch act {
+        case .computer: presentImageMachine()
+        case .balance: CloudBalanceViewController.present(over: self)
+        case .findComputer: presentStudio(.image) { ImageStudio.shared.take(.findComputer) }
+        case .deviceSetup:
+            DeviceSetupViewController.present(over: self) { [weak self] words in
+                ImageStudio.shared.chooseDevice()
+                self?.paintSend(words)
+            }
+        case .engine, .device, .cloud: break
         }
-        return UIMenu(
-            subtitle: ImageGenDoor.current().line,
-            children: [
-                UIAction(
-                    title: StudioEntryPoint.title,
-                    image: UIImage(systemName: StudioEntryPoint.symbol)
-                ) { [weak self] _ in self?.presentImage() },
-                UIAction(
-                    title: Localized.text("See what is missing"),
-                    image: UIImage(systemName: "info.circle")
-                ) { [weak self] _ in self?.presentImageMachine() },
-                UIAction(
-                    title: ForgeSetup.title, image: UIImage(systemName: "desktopcomputer")
-                ) { [weak self] _ in self?.presentRendererSetup() },
-            ])
     }
 
     private func presentImageMachine() {
         Theme.Haptics.tap()
         let held = ImageStudio.shared
         MediaSetupGate.present(
-            endpoint: held.endpoint.forgeEndpoint, focus: .pictures, from: self, onChanged: { held.adoptDoor() })
+            endpoint: held.endpoint.forgeEndpoint, focus: .pictures, from: self, onChanged: held.adoptNamedMachine)
     }
 
     /// Sending from the image lane starts the render and opens the studio over it, so the first

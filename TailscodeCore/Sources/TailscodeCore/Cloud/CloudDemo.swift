@@ -32,7 +32,7 @@ public enum CloudDemo {
     /// The standing that goes with a staged state of the Studio, or nil for a state the cloud has no part in.
     public static func standing(behind state: ImageGenDemo.State) -> CloudStanding? {
         switch state.rawValue {
-        case "cloud", "cloud-done", "cloud-painting", "away", "both": return standing
+        case "cloud", "cloud-done", "cloud-painting", "away", "both", "device", "device-done", "each": return standing
         case "cloud-refused", "cloud-unclear", "cloud-waiting": return newcomer.agreed(to: CloudConsent.version)
         case let name where name.hasPrefix("cloud-"): return standing(named: name == "cloud-short" ? "none" : String(name.dropFirst(6)))
         default: return nil

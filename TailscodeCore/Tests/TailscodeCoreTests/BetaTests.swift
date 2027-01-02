@@ -40,9 +40,11 @@ struct BetaTests {
         }
     }
 
-    @Test("The catalog holds delegate, the call, masters, model peers and picture stories")
+    @Test("The catalog holds delegate, the call, masters, model peers, picture stories and on-device images")
     func catalogCases() {
-        #expect(BetaFeature.allCases == [.delegate, .voiceCall, .masters, .device, .peers, .pictureStory])
+        #expect(BetaFeature.allCases == [.delegate, .voiceCall, .masters, .device, .peers, .pictureStory, .deviceImages])
+        #expect(BetaFeature.deviceImages.stage == .beta)
+        #expect(BetaFeature.deviceImages.card.title == "On-Device Images is in beta")
         #expect(BetaFeature.peers.stage == .beta)
         #expect(BetaFeature.peers.card.title == "Model peers are in beta")
         #expect(BetaFeature.pictureStory.stage == .beta)

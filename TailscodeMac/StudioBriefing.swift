@@ -112,9 +112,7 @@ extension ImageStudio: StudioBriefing {
 
     var footLine: String { cloudEstimate ?? estimateLine }
 
-    var oneFromEachDetail: String? { offersBoth ? bothDetail : nil }
-
-    func submitToEach(prompt: String) { submitToBoth(prompt: prompt) }
+    var oneFromEachDetail: String? { offersEach ? eachDetail : nil }
 
     /// The box asks for what will be done with what is held.
     var wordsPlaceholder: String {

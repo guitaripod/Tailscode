@@ -9,6 +9,7 @@ public enum BetaFeature: String, Sendable, CaseIterable {
     case device
     case peers
     case pictureStory
+    case deviceImages
 
     /// Alpha is the stage before beta: the mark says the feature is here to be looked at, not
     /// relied on. One catalog, two capsules.
@@ -36,6 +37,7 @@ public enum BetaFeature: String, Sendable, CaseIterable {
         case .device: return Self.deviceCard
         case .peers: return Self.peersCard
         case .pictureStory: return Self.pictureStoryCard
+        case .deviceImages: return Self.deviceImagesCard
         }
     }
 
@@ -78,6 +80,32 @@ public enum BetaFeature: String, Sendable, CaseIterable {
                 Localized.text("Without Apple Intelligence, scenes use the agent's own words")
             )
         #endif
+    }
+
+    private static var deviceImagesCard: BetaCard {
+        BetaCard(
+            name: Localized.text("On-Device Images"), symbol: "camera.aperture", glyph: "◉",
+            title: Localized.text("On-Device Images is in beta"),
+            lead: Localized.text("The device paints the picture itself with FLUX.2 [klein], with no computer, no cloud and no network."),
+            paragraphs: [
+                Localized.text(
+                    "The model runs on the device's own graphics chip. It is opened while you write, so a picture starts as soon as you press, and it is closed again a minute and a half after the last one."),
+                Localized.text(
+                    "It is in beta because a phone is a small place for a model this size: pictures are square and 512 pixels wide, they are painted one at a time, and only while the app is in front."),
+            ],
+            works: [
+                Localized.text("Pictures from words, and edits of a picture you already have"),
+                Localized.text("The Studio's own queue, shelf and notices"),
+                Localized.text("Prompts and pictures never leave the device"),
+            ],
+            rough: [
+                Localized.text("Square only, 512 by 512 pixels"),
+                Localized.text("An edit reads one picture, at half that size"),
+                Localized.text("Painting stops when you leave the app and starts again when you are back"),
+                Localized.text("It needs iOS 27, 12 GB of memory, an A19 Pro or M5 chip or newer, and 4 GB of storage"),
+            ],
+            changes: [],
+            reportName: Localized.text("Tailscode's log on this device"))
     }
 
     private static var peersCard: BetaCard {

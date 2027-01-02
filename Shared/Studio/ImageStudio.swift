@@ -44,14 +44,23 @@ final class ImageStudio {
     private var looking: ImageGenEndpoint?
     private(set) var isStaged = false
     private(set) var stagedSighting: ImageGenSighting?
+    /// Whether the scene put on by hand has a computer in it.
+    private(set) var stagesMachine = true
 
     /// What was asked for when the machine could not have painted it, for the remedy that sends it
     /// after all.
     var refused: StudioRefused?
     /// The cloud being asked whether a press may go, while it is.
     var asking: Task<Void, Never>?
-    /// The pictures the cloud made, which are on this device and nowhere else.
-    var cloudPictures: [ImageGenPicture] = []
+    /// The pictures the cloud or the device itself made, which are on this device and nowhere else.
+    var ownPictures: [ImageGenPicture] = [] {
+        didSet { ownSources = Set(ownPictures.map(\.source)) }
+    }
+    private(set) var ownSources: Set<PaintSource> = []
+    /// Where the device stands as a painter, as of the last time the studio was opened or the device said so.
+    var device = ImageStudio.deviceStanding
+    /// Whether it has everything it paints with.
+    var hasDevice: Bool { device == .ready }
 
     private(set) var draft: ImageGenRewriteDraft?
     /// Whether a paragraph is being written, from the press rather than from its first word: finding
@@ -135,7 +144,7 @@ final class ImageStudio {
         desk.slot.cloud = ImageGenStore.cloud()
         desk.slot.cloudModel = CloudDesk.shared.model
         library = ImageLibrary(endpoint: resolved)
-        cloudPictures = CloudShelf.shared.pictures
+        ownPictures = PictureVault.everything
         bitmaps.countLimit = 10
         bitmaps.totalCostLimit = StudioPlatform.stageBytes
         wireLibrary()
@@ -149,6 +158,7 @@ final class ImageStudio {
             desk.readHidden()
         }
         desk.join(ImageGenQueue.shared.jobs(of: owner))
+        standOnDevice()
     }
 
     /// Goes on with whatever was being painted when the app was last closed. The sheet's studio is
@@ -196,7 +206,7 @@ final class ImageStudio {
             let id = ImageGenExhibit.made(picture).id
             if let image { keep(image, as: id) }
             sketches[event.job.id] = nil
-            if picture.cloud != nil { readCloudShelf() }
+            if picture.isOnlyHere { readVault() }
             if onStage { arriving = id }
             if isShared, FirstPictureSteps.landed(id) { say(FirstPictureWords.firstLanded) }
             MidgarLog.info(
@@ -305,7 +315,7 @@ extension ImageStudio {
     /// The shelf, worked out once for each change rather than by every surface that asks.
     var entries: [StudioShelfEntry] {
         if let merged { return merged }
-        let fresh = StudioShelf.merge(desk: desk, machine: library.items, cloud: cloudPictures)
+        let fresh = StudioShelf.merge(desk: desk, machine: library.items, own: ownPictures)
         merged = fresh
         return fresh
     }
@@ -339,26 +349,29 @@ extension ImageStudio {
 
     /// Whether the chosen engine's files are known to be missing. Unknown is not a refusal.
     var engineBlocked: Bool {
-        guard !slot.paintsInCloud, let sighting, sighting.reachable else { return false }
+        guard slot.source == .machine, let sighting, sighting.reachable else { return false }
         return !sighting.available(slot.engine)
     }
 
     /// Who would write the brief out: the model inside this device, or the person's own.
     var helper: ImageGenHelper? { BriefWriters.shown(inCloud: slot.paintsInCloud) }
 
+    /// How long each painter has been taking.
+    var clock: ImageGenClock { isStaged ? .posed(for: slot) : ImageGenQueue.shared.clock }
+
     /// What the next press should cost, going by what pictures like it have taken here. Nil until one
     /// has been timed.
     func estimate(count: Int) -> String? {
         let ask = desk.ask(slot.promptDraft)
         guard let cost = cost(count: count) else {
-            return ImageGenQueue.shared.clock.line(ask, on: endpoint, count: count)
+            return clock.line(ask, on: painter, count: count)
         }
         return CloudWords.cost(cost.uses, of: cost.left, seconds: cloudSeconds(ask).map { $0 * Double(max(1, count)) })
     }
 
     /// How long the cloud takes over one like it, as it has been here or else as the server says.
     private func cloudSeconds(_ ask: ImageGenAsk) -> TimeInterval? {
-        ImageGenQueue.shared.clock.measured(ask, on: .cloud) ?? slot.cloud.flatMap { slot.cloudModel?.size($0)?.seconds }
+        clock.measured(ask, on: .cloud) ?? slot.cloud.flatMap { slot.cloudModel?.size($0)?.seconds }
     }
 
     /// The time alone, for a place beside a button that says what the press takes.
@@ -369,7 +382,9 @@ extension ImageStudio {
 
     /// The same for a place that is never empty: until one has been timed, the plain fact of where the
     /// work happens.
-    var estimateLine: String { estimate(count: 1) ?? ImageGenNotice.costLine }
+    var estimateLine: String {
+        estimate(count: 1) ?? (slot.paintsOnDevice ? PaintWords.deviceCostLine : ImageGenNotice.costLine)
+    }
 }
 
 /// The machine.
@@ -397,6 +412,16 @@ extension ImageStudio {
         library.refresh()
         keepDraftSoon()
         changed()
+    }
+
+    /// Has the device paint while nobody chose anybody else, and lets go of one that cannot.
+    func standOnDevice() {
+        let paints =
+            !slot.paintsInCloud
+            && ImageGenSlot.startsOnDevice(
+                chosen: ImageGenStore.choseDevice(), isReady: hasDevice, hasMachine: hasMachine)
+        guard paints != slot.onDevice else { return }
+        if paints { desk.slot.standOnDevice() } else { desk.slot.onDevice = false }
     }
 
     /// Asks the machine whether it is there and whether it holds the model files, and files the
@@ -450,6 +475,7 @@ extension ImageStudio {
         guard words != desk.slot.promptDraft else { return }
         desk.slot.promptDraft = words
         BriefWriters.expect(inCloud: slot.paintsInCloud)
+        ImageGenQueue.shared.expect(on: painter)
         keepDraftSoon()
     }
 
@@ -529,14 +555,14 @@ extension ImageStudio {
     /// The picture a tile or a drag names, whether this session made it or the machine kept it.
     func exhibit(named id: String) -> ImageGenExhibit? {
         slot.pictures.map(ImageGenExhibit.made).first { $0.id == id }
-            ?? cloudPictures.lazy.map(ImageGenExhibit.made).first { $0.id == id }
+            ?? ownPictures.lazy.map(ImageGenExhibit.made).first { $0.id == id }
             ?? library.item(named: id).map(ImageGenExhibit.kept)
     }
 
     /// The picture at a path this studio knows, so one handed back from its own folder is started
     /// from where the machine keeps it rather than sent there again.
     func exhibit(atPath path: String) -> ImageGenExhibit? {
-        (slot.pictures + cloudPictures).first { $0.path == path }.map(ImageGenExhibit.made)
+        (slot.pictures + ownPictures).first { $0.path == path }.map(ImageGenExhibit.made)
     }
 
     /// Where this device holds a picture's own bytes, or nil until they have been brought.
@@ -554,7 +580,7 @@ extension ImageStudio {
         if let path = localPath(of: exhibit) { return URL(fileURLWithPath: path) }
         let machine = endpoint.shortName
         guard let item = exhibit.item else {
-            say(exhibit.cloud == nil ? ImageGenJobWords.fileGone(machine: machine) : CloudWords.gone)
+            say(exhibit.isOnlyHere ? CloudWords.gone : ImageGenJobWords.fileGone(machine: machine))
             return nil
         }
         say(ImageGenJobWords.collecting)
@@ -744,10 +770,13 @@ extension ImageStudio {
     func stage(
         desk staged: ImageGenDesk, sighting: ImageGenSighting?, sketches drawn: [String: CGImage] = [:],
         bitmaps pictures: [String: CGImage] = [:], library items: ImageLibrary? = nil,
-        refused asked: StudioRefused? = nil, rewrite: ImageGenRewriteDraft? = nil
+        refused asked: StudioRefused? = nil, rewrite: ImageGenRewriteDraft? = nil, hasMachine: Bool = true,
+        device: DeviceStanding? = nil
     ) {
         isStaged = true
-        cloudPictures = []
+        stagesMachine = hasMachine
+        self.device = device
+        ownPictures = []
         desk = staged
         stagedSighting = sighting
         sketches = drawn

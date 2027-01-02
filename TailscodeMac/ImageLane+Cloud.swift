@@ -28,14 +28,24 @@ extension ImageLane {
             takeWords()
         case .mistake(let ask, let refusal): askToSend(ask, refusal)
         case .look: MidgarBugBoard.open(writing: CloudReport.look)
-        case .computer: useComputer()
+        case .page(let act): open(act)
         }
     }
 
-    /// Leaves the cloud for a computer. Without one the first page stands again, with what it takes to have one.
-    func useComputer() {
+    /// The page behind one of those who paint.
+    private func open(_ act: PaintMenu.Act) {
+        switch act {
+        case .computer: presentComputer(from: imageStage)
+        case .findComputer: useComputer()
+        case .balance: CloudBalanceSheet.present(over: window)
+        case .engine, .device, .cloud, .deviceSetup: break
+        }
+    }
+
+    /// Shows what it takes to have a computer, on the first page.
+    private func useComputer() {
         wantsComputer = true
-        studio.leaveCloud()
+        studio.slot.paintsInCloud ? studio.chooseMachine() : studio.changed()
     }
 
     /// Sends me the words that were turned down, once the person said I may see them.
@@ -50,12 +60,12 @@ extension ImageLane {
         }
     }
 
-    /// The rows a picture of the cloud has where one of a computer's is hidden: it can be reported, and as it is on
-    /// this Mac and nowhere else it is deleted, never put out of sight.
-    func cloudRows(for exhibit: ImageGenExhibit) -> [StudioMenuRow] {
-        guard case .made(let picture) = exhibit, picture.cloud != nil else { return [] }
+    /// The rows a picture that is on this Mac and nowhere else has where one of a computer's is hidden: it is
+    /// deleted, never put out of sight, and one the cloud made can be reported.
+    func ownRows(for exhibit: ImageGenExhibit) -> [StudioMenuRow] {
+        guard case .made(let picture) = exhibit, picture.isOnlyHere else { return [] }
         var rows: [StudioMenuRow] = []
-        if CloudReportSheet.isPossible {
+        if picture.source == .cloud, CloudReportSheet.isPossible {
             rows.append(
                 StudioMenuRow(id: "report", title: CloudWords.reportTitle + "…", symbol: "exclamationmark.bubble") {
                     [weak self] in
@@ -80,13 +90,13 @@ extension ImageLane {
 
 /// The first page with the cloud on it, and the computer that may be setting itself up meanwhile.
 extension ImageLane {
-    /// Makes the first picture in the cloud. What was asked for goes there now; without that the box waits for
-    /// words with the caret in it.
-    func paintFirstInCloud(whileSettingUp: Bool) {
+    /// Makes the first picture in the cloud, or on the Mac itself where that paints. What was asked for goes there
+    /// now; without that the box waits for words with the caret in it.
+    func paintFirst(by painter: PaintSource, whileSettingUp: Bool) {
         let isAsked = FirstPictureAsk.standing(in: imageDock.text) != nil
         wantsComputer = false
         FirstPictureSteps.begin()
-        studio.choose(cloud: nil)
+        painter == .cloud ? studio.choose(cloud: nil) : studio.chooseDevice()
         if whileSettingUp { followComputer() }
         if isAsked { imageDock.submit() } else { imageDock.focusWords() }
     }
@@ -116,7 +126,6 @@ extension ImageLane {
             guard let endpoint = face.endpoint else { return }
             MidgarLog.info("first picture: the computer is ready, and paints from now on", category: .ui)
             point(at: endpoint)
-            studio.leaveCloud()
             say(FirstPictureWords.computerPaints(endpoint.shortName))
         case .offer, .trouble, .impossible: break
         }

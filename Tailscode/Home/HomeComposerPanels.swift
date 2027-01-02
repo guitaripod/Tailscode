@@ -356,8 +356,8 @@ final class HomeVideoChips: UIStackView {
                 })
             addArrangedSubview(chip)
         }
-        let open = ChatChip.choice(symbol: "slider.horizontal.3", title: ForgeSurface.title)
-        open.accessibilityLabel = ForgeSurface.title
+        let open = ChatChip.choice(symbol: StudioEntryPoint.symbol, title: StudioEntryPoint.title)
+        open.accessibilityLabel = StudioEntryPoint.title
         open.addAction(UIAction { [weak self] _ in self?.onOpen?() }, for: .touchUpInside)
         addArrangedSubview(open)
     }
@@ -365,13 +365,13 @@ final class HomeVideoChips: UIStackView {
 
 /// The image lane's own furniture: the decisions a picture is made from, worn as chips in the row
 /// over the box so a render is composed without leaving the keyboard, what is attached, when
-/// something is, and the road into the studio at the end of the row. The values are the slot's own,
+/// something is, and the road into the studio at the end of the row. Who paints is the chip before
+/// them, which says where a send goes. The values are the slot's own,
 /// and a press is the same walk the studio answers, so the composer and the surface can never
 /// disagree about what the next picture is made from.
 @MainActor
 final class HomeImageChips: UIStackView {
     var onWalk: ((ImageGenField) -> Void)?
-    var onEngine: ((ImageGenEngine) -> Void)?
     var onAspect: ((ImageGenAspect) -> Void)?
     var onSize: ((ImageGenSize) -> Void)?
     var onDetail: ((ImageGenDetail) -> Void)?
@@ -392,18 +392,16 @@ final class HomeImageChips: UIStackView {
     /// stands down while a reference is held, because an edit takes its size from the picture; the
     /// reference chip opens the same sources and the same replace-or-remove the studio's does.
     func update(studio: ImageStudio, referenceMenu: UIMenu) {
-        let slot = studio.slot, sighting = studio.sighting
+        let slot = studio.slot
         let identity = QuickAskLane.imageChips.map { "\($0.rawValue)=\(slot.value(of: $0))" }
             .joined(separator: "|")
             + "|\(slot.references.map(\.chip).joined(separator: ","))"
-            + "|\(slot.aspectApplies)|\(sighting?.readyEngines.map(\.rawValue).joined() ?? "?")"
-            + "|\(referenceMenu.children.count)|\(studio.offersCloud)|\(slot.paintsInCloud)|\(studio.hasMachine)"
-            + "|\(CloudDesk.shared.told.map(CloudWords.left) ?? "")"
+            + "|\(slot.aspectApplies)|\(slot.source)|\(referenceMenu.children.count)"
         guard identity != applied else { return }
         applied = identity
         arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for field in QuickAskLane.imageChips {
-            guard slot.applies(field) || field == .aspect else { continue }
+        for field in QuickAskLane.imageChips where field != .engine {
+            guard slot.shows(field) else { continue }
             if field == .aspect, !slot.aspectApplies {
                 let resting = ChatChip.choice(symbol: field.symbol, title: ImageGenWords.aspectOriginal)
                 resting.isEnabled = false
@@ -411,14 +409,10 @@ final class HomeImageChips: UIStackView {
                 addArrangedSubview(resting)
                 continue
             }
-            let unavailable = field == .engine && slot.engineAvailable(given: sighting) == false
-            let isCloud = field == .engine && slot.paintsInCloud
-            let chip = ChatChip.choice(
-                symbol: isCloud ? CloudWords.symbol : unavailable ? "exclamationmark.triangle" : field.symbol,
-                title: slot.value(of: field), tone: unavailable ? .attention : .quiet)
+            let chip = ChatChip.choice(symbol: field.symbol, title: slot.value(of: field))
             chip.accessibilityLabel = "\(field.label), \(slot.value(of: field))"
-            if let menu = cloudMenu(field, of: studio) {
-                chip.menu = menu
+            if field == .size, slot.paintsInCloud {
+                chip.menu = ImageChip.cloudSizeMenu(for: studio)
                 chip.showsMenuAsPrimaryAction = true
                 addArrangedSubview(chip)
                 continue
@@ -426,10 +420,7 @@ final class HomeImageChips: UIStackView {
             chip.addAction(
                 UIAction { [weak self] _ in self?.onWalk?(field) }, for: .touchUpInside)
             switch field {
-            case .engine:
-                chip.menu = ImageChip.engineMenu(slot: slot, sighting: sighting) { [weak self] engine in
-                    self?.onEngine?(engine)
-                }
+            case .engine: break
             case .aspect:
                 chip.menu = ImageChip.aspectMenu(slot: slot) { [weak self] aspect in
                     self?.onAspect?(aspect)
@@ -459,19 +450,9 @@ final class HomeImageChips: UIStackView {
         held.menu = referenceMenu
         held.showsMenuAsPrimaryAction = true
         addArrangedSubview(held)
-        let open = ChatChip.choice(symbol: "slider.horizontal.3", title: ImageGenSurface.title)
+        let open = ChatChip.choice(symbol: StudioEntryPoint.symbol, title: StudioEntryPoint.title)
         open.addAction(UIAction { [weak self] _ in self?.onOpen?() }, for: .touchUpInside)
-        open.accessibilityLabel = ImageGenSurface.title
+        open.accessibilityLabel = StudioEntryPoint.title
         addArrangedSubview(open)
-    }
-
-    /// The list a press opens where the cloud is one of the choices, or has sizes of its own.
-    private func cloudMenu(_ field: ImageGenField, of studio: ImageStudio) -> UIMenu? {
-        switch field {
-        case .engine where studio.offersCloud || studio.slot.paintsInCloud:
-            return ImageChip.painterMenu(for: studio) { [weak self] in self?.onOpen?() }
-        case .size where studio.slot.paintsInCloud: return ImageChip.cloudSizeMenu(for: studio)
-        default: return nil
-        }
     }
 }

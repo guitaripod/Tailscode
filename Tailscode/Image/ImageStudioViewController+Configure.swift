@@ -5,9 +5,10 @@ extension ImageStudioViewController {
     func configureStage() {
         stage.onOpen = { [weak self] in self?.openStage() }
         column.onStarter = { [weak self] index in
-            let starters = ImageGenBrief.starters
+            guard let self else { return }
+            let starters = ImageGenBrief.starters(for: slot)
             guard starters.indices.contains(index) else { return }
-            self?.use(starters[index])
+            use(starters[index])
         }
         column.onRemedy = { [weak self] index in self?.remedyTapped(index) }
         stage.canStep = { [weak self] step in self?.canWalk(step) ?? false }

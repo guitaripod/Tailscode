@@ -62,7 +62,7 @@ extension ImageStudioViewController {
         }
         if let other = studio.pair(of: exhibit) {
             return StudioVerb(
-                title: CloudWords.compare, hint: CloudWords.compareHint(other, machine: studio.endpoint.shortName),
+                title: CloudWords.compare, hint: studio.compareHint(other),
                 symbol: CloudWords.compareSymbol, leads: true
             ) { [weak self] in
                 Theme.Haptics.selection()
@@ -85,7 +85,7 @@ extension ImageStudioViewController {
         ]
     }
 
-    /// What the other painter can do with it: finish this very picture in the cloud, or paint its words afresh.
+    /// What the other painters can do with it: finish this very picture in the cloud, or paint its words afresh.
     ///
     /// - Parameter leaving: takes the person back to the studio first, from a viewer that stands over it.
     func otherPainterRows(
@@ -104,25 +104,21 @@ extension ImageStudioViewController {
             menu.subtitle = CloudWords.leaves
             rows.append(menu)
         }
-        if let title = studio.otherPainterTitle(for: exhibit) {
-            let symbol = exhibit.cloud == nil ? CloudWords.symbol : "desktopcomputer"
-            rows.append(
-                UIAction(title: title, image: UIImage(systemName: symbol)) { [weak self] _ in
-                    leaving { self?.studio.paintOnTheOther(exhibit) }
-                })
-        }
         return rows
+            + studio.otherPainters(for: exhibit).map { other in
+                UIAction(title: other.title, image: UIImage(systemName: other.symbol)) { [weak self] _ in
+                    leaving { self?.studio.paint(exhibit, by: other.source) }
+                }
+            }
     }
 
-    /// The other painter for one that waits its turn or did not come.
-    private func moveRow(_ job: ImageGenJob) -> [UIMenuElement] {
-        guard let move = studio.moveTitle(for: job) else { return [] }
-        let symbol = job.endpoint.isCloud ? "desktopcomputer" : CloudWords.symbol
-        return [
-            UIAction(title: move.title, subtitle: move.detail, image: UIImage(systemName: symbol)) { [weak self] _ in
-                self?.studio.moveToOther(job)
+    /// The other painters for one that waits its turn or did not come.
+    private func moveRows(_ job: ImageGenJob) -> [UIMenuElement] {
+        studio.others(for: job).map { other in
+            UIAction(title: other.title, subtitle: other.detail, image: UIImage(systemName: other.symbol)) {
+                [weak self] _ in self?.studio.move(job, to: other.source)
             }
-        ]
+        }
     }
 
     /// What a render can be asked while it is out.
@@ -170,7 +166,7 @@ extension ImageStudioViewController {
 
     /// The ways off the shelf.
     private func leavingRows(_ exhibit: ImageGenExhibit) -> [UIMenuElement] {
-        exhibit.cloud == nil ? rows([desk.isHidden(exhibit) ? .unhide : .hide], on: exhibit) : cloudRows(for: exhibit)
+        exhibit.isOnlyHere ? ownRows(for: exhibit) : rows([desk.isHidden(exhibit) ? .unhide : .hide], on: exhibit)
     }
 
     func rows(_ actions: [ImageGenAction], on exhibit: ImageGenExhibit) -> [UIMenuElement] {
@@ -319,7 +315,7 @@ extension ImageStudioViewController: UIContextMenuInteractionDelegate {
                     [weak self] _ in self?.studio.putAway(job)
                 })
         }
-        rows += moveRow(job)
+        rows += moveRows(job)
         rows.append(
             UIAction(
                 title: ImageGenAction.recall.title, image: UIImage(systemName: ImageGenAction.recall.symbol)
@@ -489,16 +485,12 @@ extension ImageStudioViewController {
 
     /// What the machine can paint with, as the shared checklist for images and video led by pictures:
     /// the same one the video screen and the server screen open. Changing the machine goes through the
-    /// renderer picker and returns to the checklist, and the studio follows the door.
+    /// renderer picker and returns to the checklist, and the studio paints on the one that was named.
     func presentMachine() {
         Theme.Haptics.tap()
-        let held = studio
         MediaSetupGate.present(
             endpoint: studio.endpoint.forgeEndpoint, focus: .pictures, from: self,
-            onChanged: {
-                held.adoptDoor()
-                held.recheckMachine()
-            })
+            onChanged: studio.adoptNamedMachine)
     }
 
     func presentLibraryPicker() {

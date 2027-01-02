@@ -20,7 +20,7 @@ extension ImageStudioViewController {
         if let job = desk.watched {
             if !job.isOut { studio.putAway(job) } else if job.canStop { studio.stop(job) }
         } else if let exhibit = stood {
-            exhibit.cloud == nil ? hide(exhibit) : askToDelete(exhibit)
+            exhibit.isOnlyHere ? askToDelete(exhibit) : hide(exhibit)
         }
     }
 

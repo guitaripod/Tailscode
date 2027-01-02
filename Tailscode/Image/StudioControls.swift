@@ -13,17 +13,30 @@ final class StudioChipFlow: UIView {
     private static let give: CGFloat = 4
 
     private var chips: [UIView] = []
+    private var fuller: UIView?
     private var measuredWidth: CGFloat = 0
     private var isTight = false
 
-    func set(_ next: [UIView]) {
-        chips.forEach { $0.removeFromSuperview() }
+    /// - Parameter fuller: the first of them with more to say, which stands in its place wherever all of them still
+    ///   make one row.
+    func set(_ next: [UIView], fuller: UIView? = nil) {
+        (chips + [self.fuller].compactMap { $0 }).forEach { $0.removeFromSuperview() }
         chips = next
-        chips.forEach(addSubview)
+        self.fuller = fuller
+        ([fuller].compactMap { $0 } + chips).forEach(addSubview)
         measuredWidth = 0
         isTight = false
         invalidateIntrinsicContentSize()
         setNeedsLayout()
+    }
+
+    /// The chips that stand in a row this wide, and how large each is.
+    private func standing(within width: CGFloat) -> (chips: [UIView], sizes: [CGSize]) {
+        let sizes = chips.map { size(of: $0, within: width, tight: isTight) }
+        guard let fuller else { return (chips, sizes) }
+        let longer = [size(of: fuller, within: width, tight: false)] + sizes.dropFirst()
+        guard rows(of: longer, within: width).height <= (longer.map(\.height).max() ?? 0) else { return (chips, sizes) }
+        return ([fuller] + chips.dropFirst(), longer)
     }
 
     override var intrinsicContentSize: CGSize {
@@ -46,7 +59,7 @@ final class StudioChipFlow: UIView {
 
     private func place(width: CGFloat, apply: Bool) -> CGFloat {
         guard width > 0, !chips.isEmpty else { return Self.minimumHeight }
-        let sizes = chips.map { size(of: $0, within: width) }
+        let (standing, sizes) = standing(within: width)
         var taken = rows(of: sizes, within: width)
         let tighter = sizes.map { CGSize(width: max($0.width - 2 * Self.give, Self.minimumWidth), height: $0.height) }
         let closer = rows(of: tighter, within: width)
@@ -55,7 +68,9 @@ final class StudioChipFlow: UIView {
         guard apply else { return taken.height }
         tighten(isTighter)
         let isMirrored = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        for (chip, frame) in zip(chips, taken.frames) {
+        fuller?.isHidden = standing.first !== fuller
+        chips[0].isHidden = fuller != nil && standing.first === fuller
+        for (chip, frame) in zip(standing, taken.frames) {
             chip.frame = isMirrored ? frame.offsetBy(dx: width - frame.maxX - frame.minX, dy: 0) : frame
         }
         return taken.height
@@ -71,9 +86,9 @@ final class StudioChipFlow: UIView {
     }
 
     /// How large a chip is with all the room beside its words it is meant to have.
-    private func size(of chip: UIView, within width: CGFloat) -> CGSize {
+    private func size(of chip: UIView, within width: CGFloat, tight: Bool) -> CGSize {
         var size = chip.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
-        if isTight { size.width += 2 * Self.give }
+        if tight { size.width += 2 * Self.give }
         if size.width > width {
             size = chip.systemLayoutSizeFitting(
                 CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
@@ -218,8 +233,9 @@ enum StudioChip {
 }
 
 /// The machine in the bar: a status dot that breathes only while a job runs, whose machine it is,
-/// and the one fact worth knowing before pressing Render. It opens the machine sheet, and wears
-/// the failure tone when the machine cannot paint at all. Words are Core's.
+/// and the one fact worth knowing before pressing Render. It opens the machine sheet, or the list of who
+/// paints where it was given one, and wears the failure tone when the machine cannot paint at all. Words are
+/// Core's.
 final class StudioMachinePill: UIControl {
     private let glass = Theme.Glass.view()
     private let dot = UIView()
@@ -227,6 +243,13 @@ final class StudioMachinePill: UIControl {
     private let mark = UIImageView()
     private let label = UILabel()
     private var isRefused = false
+    /// What a press opens in the place of its action.
+    var list: (() -> UIMenu?)? {
+        didSet {
+            isContextMenuInteractionEnabled = list != nil
+            showsMenuAsPrimaryAction = list != nil
+        }
+    }
     private var told: (reading: StudioMachineReading?, working: Bool, symbol: String?)?
 
     override init(frame: CGRect) {
@@ -277,6 +300,15 @@ final class StudioMachinePill: UIControl {
 
     override var isHighlighted: Bool {
         didSet { showsPress(isHighlighted) }
+    }
+
+    override func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard let menu = list?() else { return nil }
+        let configuration = UIContextMenuConfiguration(actionProvider: { _ in menu })
+        configuration.preferredMenuElementOrder = .fixed
+        return configuration
     }
 
     override func layoutSubviews() {
@@ -344,7 +376,7 @@ final class StudioMachinePill: UIControl {
                 ]))
         label.attributedText = text
         accessibilityLabel = reading.spoken
-        accessibilityHint = symbol == nil ? ImageGenMachineWords.title : CloudWords.balanceTitle
+        accessibilityHint = list == nil ? ImageGenMachineWords.title : PaintWords.title
         setNeedsLayout()
     }
 }

@@ -28,22 +28,31 @@ extension ImageStudioViewController {
             promptView.becomeFirstResponder()
         case .mistake(let ask, let refusal): askToSend(ask, refusal)
         case .look: MidgarBugBoard.open(from: self, writing: CloudReport.look)
-        case .computer: useComputer()
+        case .page(let act): open(act)
         }
     }
 
-    /// What is left, or the computer: whichever paints the next picture.
-    func presentPainter() {
-        guard slot.paintsInCloud else { return presentMachine() }
-        Theme.Haptics.tap()
-        CloudBalanceViewController.present(over: self)
+    /// The page behind one of those who paint.
+    private func open(_ act: PaintMenu.Act) {
+        switch act {
+        case .computer: presentMachine()
+        case .findComputer: useComputer()
+        case .balance:
+            Theme.Haptics.tap()
+            CloudBalanceViewController.present(over: self)
+        case .deviceSetup:
+            view.endEditing(true)
+            presentDeviceSetup()
+        case .engine, .device, .cloud: break
+        }
     }
 
-    /// Leaves the cloud for a computer. Without one the first page stands again, with what it takes to have one.
+    /// Shows what it takes to have a computer, on the first page, which has the way back to the device where that
+    /// paints.
     func useComputer() {
         Theme.Haptics.tap()
         wantsComputer = true
-        studio.leaveCloud()
+        slot.paintsInCloud ? studio.chooseMachine() : render(animated: true)
     }
 
     /// Sends me the words that were turned down, once the person said I may see them.
@@ -62,21 +71,25 @@ extension ImageStudioViewController {
         raise(question)
     }
 
-    /// The rows a picture of the cloud has where one of a computer's is hidden: it can be reported, and as it is on
-    /// this device and nowhere else it is deleted, never put out of sight.
-    func cloudRows(for exhibit: ImageGenExhibit) -> [UIMenuElement] {
-        guard case .made(let picture) = exhibit, picture.cloud != nil else { return [] }
+    /// The rows a picture that is on this device and nowhere else has where one of a computer's is hidden: it is
+    /// deleted, never put out of sight, and one the cloud made can be reported.
+    ///
+    /// - Parameter leaving: takes the person back to the studio first, from a viewer that stands over it.
+    func ownRows(
+        for exhibit: ImageGenExhibit, leaving: @escaping (@escaping () -> Void) -> Void = { $0() }
+    ) -> [UIMenuElement] {
+        guard case .made(let picture) = exhibit, picture.isOnlyHere else { return [] }
         var rows: [UIMenuElement] = []
-        if CloudReportViewController.isPossible {
+        if picture.source == .cloud, CloudReportViewController.isPossible {
             rows.append(
                 UIAction(title: CloudWords.reportTitle, image: UIImage(systemName: "exclamationmark.bubble")) {
-                    [weak self] _ in self?.report(picture)
+                    [weak self] _ in leaving { self?.report(picture) }
                 })
         }
         rows.append(
             UIAction(
                 title: CloudWords.deleteTitle, image: UIImage(systemName: "trash"), attributes: .destructive
-            ) { [weak self] _ in self?.askToDelete(exhibit) })
+            ) { [weak self] _ in leaving { self?.askToDelete(exhibit) } })
         return rows
     }
 
@@ -110,6 +123,7 @@ extension ImageStudioViewController {
                 report(picture)
             case "delete": studio.desk.exhibit.map(askToDelete)
             case "menu": menus(in: dock.chips).first?.performPrimaryAction()
+            case "pill": pill.contextMenuInteraction.map { _ in pill.performPrimaryAction() }
             case "sizes": menus(in: dock.chips).dropFirst().first?.performPrimaryAction()
             case "writer":
                 studio.rememberDraft("a lighthouse")
@@ -121,7 +135,7 @@ extension ImageStudioViewController {
 
         private func menus(in view: UIView) -> [UIButton] {
             if let button = view as? UIButton, button.showsMenuAsPrimaryAction { return [button] }
-            return view.subviews.flatMap(menus(in:))
+            return view.subviews.filter { !$0.isHidden }.flatMap(menus(in:))
         }
     }
 #endif

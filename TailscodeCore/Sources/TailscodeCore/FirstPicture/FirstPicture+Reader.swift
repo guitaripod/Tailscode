@@ -17,6 +17,8 @@ extension FirstPicture {
         public var paintsFirst: Bool
         /// The cloud, where it is offered to them.
         public var cloud: CloudTeaser?
+        /// Where the device stands. One that paints by itself has this page only ever be one they asked for.
+        public var device: DeviceStanding?
         /// They asked to see what it takes on a computer, on a page the cloud would lead.
         public var wantsComputer: Bool
         /// Something to paint is asked for already.
@@ -24,12 +26,13 @@ extension FirstPicture {
 
         public init(
             price: Price = .free, isTold: Bool = false, paintsFirst: Bool = false, cloud: CloudTeaser? = nil,
-            wantsComputer: Bool = false, hasAsked: Bool = false
+            device: DeviceStanding? = nil, wantsComputer: Bool = false, hasAsked: Bool = false
         ) {
             self.price = price
             self.isTold = isTold
             self.paintsFirst = paintsFirst
             self.cloud = cloud
+            self.device = device
             self.wantsComputer = wantsComputer
             self.hasAsked = hasAsked
         }
@@ -45,8 +48,49 @@ extension FirstPicture {
         case .ready where reader.paintsFirst: next.body = FirstPictureWords.readyAsked
         default: break
         }
-        guard let cloud = reader.cloud else { return next }
-        return next.beside(cloud, wantsComputer: reader.wantsComputer, hasAsked: reader.hasAsked)
+        if reader.device == .ready { return next.besideDevice() }
+        if let cloud = reader.cloud {
+            next = next.beside(cloud, wantsComputer: reader.wantsComputer, hasAsked: reader.hasAsked)
+        }
+        guard let device = reader.device, device.canBeSetUp else { return next }
+        return next.offeringDevice(device, wantsComputer: reader.wantsComputer)
+    }
+
+    /// The same page with the device's own setup on it, before the cloud and after a computer, as they stand in
+    /// every list. Where no computer ever will and there is no cloud, it leads.
+    private func offeringDevice(_ standing: DeviceStanding, wantsComputer: Bool) -> FirstPicture {
+        guard phase == .offer || phase == .trouble || phase == .impossible else { return self }
+        var next = self
+        var setup = Button(title: DeviceSetupWords.row, act: .setUpDevice)
+        var note = DeviceSetupWords.rowDetail
+        if case .arriving(let fraction) = standing {
+            setup = Button(title: DeviceSetupWords.show, act: .setUpDevice)
+            note = DeviceSetupWords.arriving(fraction)
+        }
+        if phase == .impossible, second == nil, button?.act != .cloud, let obstacle, !wantsComputer {
+            next.title = FirstPictureWords.cloudTitle
+            next.body = DeviceSetupWords.body
+            next.facts = [
+                Fact(symbol: "lock", words: DeviceSetupWords.stays),
+                Fact(symbol: "arrow.down.circle", words: note),
+                Fact(symbol: "desktopcomputer", words: obstacle),
+            ]
+            next.button = setup
+            next.aside = Button(title: FirstPictureWords.useComputer, act: .computer)
+            return next
+        }
+        (next.third, next.thirdNote) = (second, secondNote)
+        (next.second, next.secondNote) = (setup, note)
+        return next
+    }
+
+    /// The same page with the way back to the device, which paints while a computer is looked for or set up.
+    private func besideDevice() -> FirstPicture {
+        guard phase != .looking, phase != .ready else { return self }
+        var next = self
+        next.second = Button(title: PaintWords.instead(on: DeviceImageGen.name), act: .device)
+        next.secondNote = PaintWords.offline
+        return next
     }
 
     /// The same page with the cloud on it: ahead of a computer that never will paint, and behind every other.

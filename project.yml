@@ -245,6 +245,8 @@ targets:
         embed: true
       - target: TailscodeShare
         embed: true
+      - target: TailscodeModels
+        embed: true
       - sdk: WidgetKit.framework
         weak: true
       - sdk: FoundationModels.framework
@@ -341,7 +343,10 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         UIBackgroundModes: [fetch, remote-notification]
-        BGTaskSchedulerPermittedIdentifiers: [com.guitaripod.tailscode.usage-refresh]
+        BGTaskSchedulerPermittedIdentifiers: [com.guitaripod.tailscode.usage-refresh, com.guitaripod.tailscode.device-setup]
+        BAAppGroupID: group.com.guitaripod.tailscode
+        BAHasManagedAssetPacks: true
+        BAUsesAppleHosting: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.guitaripod.tailscode
@@ -361,6 +366,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Tailscode/Tailscode-Debug.entitlements
           CODE_SIGN_IDENTITY[sdk=iphoneos*]: "Apple Development: Marcus Ziadé (AUJJ76QHS7)"
           PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]: Tailscode Dev 2026-11 XS
+          EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]: TailscodeModels.appex
         Release:
           EXCLUDED_SOURCE_FILE_NAMES: NotificationViewController.swift
           CODE_SIGN_ENTITLEMENTS: Tailscode/Tailscode-Release.entitlements
@@ -653,6 +659,43 @@ targets:
         Release:
           CODE_SIGN_IDENTITY[sdk=iphoneos*]: "Apple Distribution"
           PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]: Tailscode Share App Store 2026
+
+  TailscodeModels:
+    type: extensionkit-extension
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: TailscodeModels
+    info:
+      path: TailscodeModels/Info.plist
+      properties:
+        CFBundleDisplayName: Tailscode
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        EXAppExtensionAttributes:
+          EXExtensionPointIdentifier: com.apple.background-asset-downloader-extension
+    dependencies:
+      - sdk: BackgroundAssets.framework
+      - sdk: StoreKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.guitaripod.tailscode.models
+        MARKETING_VERSION: "2.3"
+        CURRENT_PROJECT_VERSION: "300"
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        TARGETED_DEVICE_FAMILY: "1,2"
+        DEVELOPMENT_TEAM: P4DQK6SRKR
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]: NO
+        CODE_SIGN_ENTITLEMENTS: TailscodeModels/TailscodeModels.entitlements
+      configs:
+        Debug:
+          CODE_SIGNING_ALLOWED[sdk=iphoneos*]: NO
+        Release:
+          CODE_SIGN_IDENTITY[sdk=iphoneos*]: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]: Tailscode Models App Store 2026
 
   TailscodeNotificationUI:
     type: app-extension

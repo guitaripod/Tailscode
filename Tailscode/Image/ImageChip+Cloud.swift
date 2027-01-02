@@ -1,43 +1,39 @@
 import TailscodeCore
 import UIKit
 
-/// The chips' menus where the cloud is one more thing to paint with. Each heading says what is true of
-/// everything under it: that it costs nothing, or that it leaves the network.
+/// The chips' menus where more than one can paint.
 extension ImageChip {
-    /// Everything there is to paint with, the computer's own first.
+    /// Everybody there is to paint with, as Core lists them, read afresh each time it is opened.
     ///
-    /// - Parameter open: shows the Studio, for somebody who has no computer to paint with and asks for one from
-    ///   where the Studio is not on the screen.
+    /// - Parameter open: shows the page behind a row that is not a painter, where the Studio is not on the screen.
     @MainActor
-    static func painterMenu(for studio: ImageStudio, open: @escaping () -> Void = {}) -> UIMenu {
-        let slot = studio.slot
-        let machine: UIMenuElement
-        if studio.hasMachine {
-            let engines = engineMenu(slot: slot, sighting: studio.sighting) { engine in
-                Theme.Haptics.selection()
-                studio.choose(engine: engine)
+    static func painterMenu(for studio: ImageStudio, open: @escaping (PaintMenu.Act) -> Void = { _ in }) -> UIMenu {
+        UIMenu(children: [
+            UIDeferredMenuElement.uncached { [weak studio] complete in
+                complete(studio.map { painterSections(for: $0, open: open) } ?? [])
             }
-            machine = UIMenu(
-                title: CloudWords.onMachine(studio.endpoint.shortName, isAway: studio.isMachineAway), options: .displayInline, children: engines.children)
-        } else {
-            machine = UIMenu(
-                options: .displayInline,
-                children: [
-                    UIAction(title: CloudWords.useComputer, image: UIImage(systemName: "desktopcomputer")) { _ in
-                        if studio.stepHandler?(.computer) != true { open() }
-                    }
-                ])
-        }
-        let cloud = UIAction(
-            title: CloudWords.name, subtitle: CloudWords.modelLine(CloudDesk.shared.told),
-            image: UIImage(systemName: CloudWords.symbol), state: slot.paintsInCloud ? .on : .off
-        ) { _ in
-            Theme.Haptics.selection()
-            studio.choose(cloud: slot.cloud)
-        }
-        return UIMenu(children: [
-            machine, UIMenu(title: CloudWords.leaves, options: .displayInline, children: [cloud]),
         ])
+    }
+
+    @MainActor
+    private static func painterSections(
+        for studio: ImageStudio, open: @escaping (PaintMenu.Act) -> Void
+    ) -> [UIMenuElement] {
+        PaintMenu(studio.hand).sections.map { section in
+            UIMenu(
+                title: section.title ?? "", options: .displayInline,
+                preferredElementSize: section.isPages ? .medium : .large,
+                children: section.rows.map { row in
+                    UIAction(
+                        title: row.title, subtitle: section.isPages ? nil : row.detail,
+                        image: row.symbol.flatMap { UIImage(systemName: $0) },
+                        attributes: row.isDimmed ? .disabled : [], state: row.isOn ? .on : .off
+                    ) { _ in
+                        Theme.Haptics.selection()
+                        if !studio.take(row.act) { open(row.act) }
+                    }
+                })
+        }
     }
 
     /// The sizes the cloud paints at, each with what it counts as.

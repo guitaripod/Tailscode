@@ -12,7 +12,8 @@ public enum ImageGenFacts {
             picture.seconds < 10
             ? String(format: "%.1f s", picture.seconds)
             : "\(Int(picture.seconds.rounded())) s"
-        var parts = [picture.engine.short, picture.dimensions, seconds]
+        let painter = picture.source == .device ? DeviceImageGen.title : picture.engine.short
+        var parts = [painter, picture.dimensions, seconds]
         if let steps = picture.steps { parts.append(Localized.text("%@ steps", "\(steps)")) }
         parts.append(seedMark(picture.seed))
         return parts.joined(separator: " · ")

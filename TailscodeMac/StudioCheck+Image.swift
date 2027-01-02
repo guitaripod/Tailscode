@@ -64,13 +64,15 @@ extension StudioCheck {
         expect(
             StudioRemedy.refused(engine: .quality, sighting: nil) == [.missing, .wake],
             "and with nothing known about it, what is missing and another look")
-        let cloud = StudioRemedy.inCloud(uses: 1, left: 5)
+        let other = StudioOtherPainter(source: .cloud, title: CloudWords.thisOne)
+        let cloud = StudioRemedy.instead(other)
         expect(
-            StudioRemedy.refused(engine: .quality, sighting: nil, cloud: cloud) == [.missing, cloud, .wake]
-                && StudioRemedy.refused(engine: .quality, sighting: scene.sighting, cloud: cloud)[1] == cloud
-                && StudioRemedy.failed(cloud: cloud) == [.retry, cloud, .putAway],
-            "the cloud is the second thing to do about a computer that could not, and never the first")
-        expect(StudioRemedy.failed.first == .retry, "a render that failed is tried again before anything else")
+            StudioRemedy.refused(engine: .quality, sighting: nil, others: [other]) == [.missing, cloud, .wake]
+                && StudioRemedy.refused(engine: .quality, sighting: scene.sighting, others: [other])[1] == cloud
+                && StudioRemedy.failed(others: [other]) == [.retry, cloud, .putAway]
+                && !StudioRemedy.failed(by: .device).contains(.machine),
+            "another painter is the second thing to do about one that could not, and never the first")
+        expect(StudioRemedy.failed().first == .retry, "a render that failed is tried again before anything else")
     }
 
     static func verbs(_ expect: (Bool, String) -> Void) {
@@ -170,8 +172,11 @@ extension StudioCheck {
         let resting = scene(.cloudWaiting).desk.watched.map { StudioTileFace($0, sketch: nil) }
         expect(resting?.rests == true && resting?.isFailed == false, "one that waits for tomorrow only waits")
         expect(
-            StudioRemedy.inCloud(uses: 1, left: 5).detail == CloudWords.thisOneDetail(1, left: 5)
-                && StudioRemedy.failed.allSatisfy { $0.detail == nil },
+            StudioRemedy.instead(
+                StudioOtherPainter(
+                    source: .cloud, title: CloudWords.thisOne, detail: CloudWords.thisOneDetail(1, left: 5))
+            ).detail == CloudWords.thisOneDetail(1, left: 5)
+                && StudioRemedy.failed().allSatisfy { $0.detail == nil },
             "the one way on that takes a picture says so before it is pressed")
         press(expect)
     }
@@ -211,7 +216,7 @@ extension StudioCheck {
     /// An empty stage offers whole rows of ideas, as many as it has room for.
     private static func invitation(_ expect: (Bool, String) -> Void) {
         let view = StudioInvitationView()
-        view.show(StudioInvitationView.examples)
+        view.show(ImageGenBrief.starters)
         func shown(_ width: CGFloat, _ height: CGFloat) -> (cards: Int, fits: Bool) {
             view.frame = NSRect(origin: .zero, size: view.fitting(NSSize(width: width, height: height)))
             view.layoutSubtreeIfNeeded()

@@ -81,9 +81,11 @@ public struct ImageGenClock: Sendable, Equatable, Codable {
     }
 
     /// An edit is painted at the size of what it starts from, so the size asked for says nothing
-    /// about it, and one with four pictures reads four pictures first.
+    /// about it, and one with four pictures reads four pictures first. The device has one size and one
+    /// number of steps, so only what it starts from counts.
     private static func key(_ ask: ImageGenAsk, _ machine: ImageGenEndpoint) -> String {
         if let size = ask.cloud { return machine.displayHost + "|\(size.rawValue)|\(ask.references.count)" }
+        if machine.isDevice { return machine.displayHost + "|\(ask.references.count)" }
         let recipe = ask.recipe(seed: 0)
         let frame =
             ask.mode == .edit ? "edit\(ask.references.count)" : ask.size.rawValue

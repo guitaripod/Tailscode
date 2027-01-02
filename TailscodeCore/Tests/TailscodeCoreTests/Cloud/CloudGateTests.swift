@@ -146,7 +146,7 @@ struct CloudSlotTests {
 }
 
 @Suite("Where cloud pictures are kept")
-struct CloudShelfTests {
+struct PictureVaultTests {
     @Test("They stand among the machine's by when each was asked for")
     func order() {
         let desk = ImageGenDesk(slot: ImageGenSlot(endpoint: ImageGenEndpoint(host: "studio-pc")))
@@ -157,7 +157,7 @@ struct CloudShelfTests {
         }
         let listed = [machine(300), machine(100)]
         let clouds = [CloudBench.picture(named: "a", at: now.addingTimeInterval(200)), CloudBench.picture(named: "b", at: now.addingTimeInterval(400))]
-        let shelf = StudioShelf.merge(desk: desk, machine: listed, cloud: clouds)
+        let shelf = StudioShelf.merge(desk: desk, machine: listed, own: clouds)
         #expect(shelf.map(\.id) == [clouds[1], clouds[0]].map { ImageGenExhibit.made($0).id }.enumerated().flatMap { [$1, listed[$0].id] })
     }
 
@@ -166,7 +166,7 @@ struct CloudShelfTests {
         let desk = ImageGenDesk(slot: ImageGenSlot(endpoint: ImageGenEndpoint(host: "studio-pc")))
         let undated = ["ComfyUI_00012_.png", "ComfyUI_00011_.png"].map { ImageGenLibraryItem(filename: $0) }
         let cloud = CloudBench.picture(named: "a", at: now)
-        let shelf = StudioShelf.merge(desk: desk, machine: undated, cloud: [cloud])
+        let shelf = StudioShelf.merge(desk: desk, machine: undated, own: [cloud])
         #expect(shelf.map(\.id) == [ImageGenExhibit.made(cloud).id] + undated.map(\.id))
     }
 
@@ -176,7 +176,7 @@ struct CloudShelfTests {
         defer { bench.clear() }
         let path = try #require(bench.shelf.write(PretendCloud.jpeg(width: 4, height: 3), prefix: "lost"))
         let found = try #require(bench.shelf.pictures.first)
-        #expect(found.path == path && found.cloud?.tile == CloudShelf.tile("lost"))
+        #expect(found.path == path && found.cloud?.tile == PictureVault.tile("lost"))
         #expect(!ImageGenFacts.line(for: found).isEmpty)
         bench.shelf.delete(found)
         #expect(bench.shelf.pictures.isEmpty && !FileManager.default.fileExists(atPath: path))

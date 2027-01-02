@@ -23,13 +23,13 @@ struct StudioShelfItem: Equatable, Sendable, Identifiable {
     let isMissing: Bool
     /// It arrived while something else was on the stage, and nobody has looked at it yet.
     let isUnseen: Bool
-    /// The cloud painted it, on a shelf that has a computer's beside it.
-    let isCloud: Bool
+    /// Who painted it, on a shelf that has somebody else's beside it.
+    let painter: PaintSource?
 
     init(
         id: String, words: String, kind: Kind = .picture, isJob: Bool = false, madeAt: Date? = nil,
         bytes: Int? = nil, badge: String? = nil, isMissing: Bool = false, isUnseen: Bool = false,
-        isCloud: Bool = false
+        painter: PaintSource? = nil
     ) {
         self.id = id
         self.words = words
@@ -40,14 +40,14 @@ struct StudioShelfItem: Equatable, Sendable, Identifiable {
         self.badge = badge
         self.isMissing = isMissing
         self.isUnseen = isUnseen
-        self.isCloud = isCloud
+        self.painter = painter
     }
 
     /// A tile of Core's shelf, wearing what this Mac knows about the picture.
     ///
-    /// - Parameter marksCloud: whether there is anything to tell a cloud picture from.
+    /// - Parameter painter: who made it, where the shelf says that.
     init(
-        _ entry: StudioShelfEntry, marksCloud: Bool = false, facts: (ImageGenLibraryItem) -> ImageGenLibraryFacts?
+        _ entry: StudioShelfEntry, painter: PaintSource? = nil, facts: (ImageGenLibraryItem) -> ImageGenLibraryFacts?
     ) {
         switch entry.source {
         case .job(let job):
@@ -56,7 +56,7 @@ struct StudioShelfItem: Equatable, Sendable, Identifiable {
             self.init(
                 id: entry.id, words: picture.prompt, madeAt: picture.madeAt,
                 bytes: entry.item.flatMap(facts)?.bytes, isUnseen: entry.isUnseen,
-                isCloud: marksCloud && picture.cloud != nil)
+                painter: painter)
         case .machine(let item, madeHere: nil):
             let known = facts(item)
             self.init(
@@ -165,11 +165,11 @@ struct StudioStageVerb: Equatable, Sendable {
 
     static let compareID = "compare"
 
-    /// The same picture by the other painter.
-    static func compare(_ other: ImageGenExhibit, machine: String) -> StudioStageVerb {
-        StudioStageVerb(
-            id: compareID, title: CloudWords.compare, hint: CloudWords.compareHint(other, machine: machine),
-            symbol: CloudWords.compareSymbol)
+    /// The same picture by another painter.
+    ///
+    /// - Parameter hint: whose it is.
+    static func compare(_ hint: String) -> StudioStageVerb {
+        StudioStageVerb(id: compareID, title: CloudWords.compare, hint: hint, symbol: CloudWords.compareSymbol)
     }
 
     static let maxID = "freemax"
@@ -343,13 +343,13 @@ enum StudioChips {
         var chips: [StudioChip] = []
         for field in ImageGenField.allCases {
             let applies = slot.applies(field)
-            guard applies || field == .aspect || field == .size else { continue }
+            guard applies || !slot.paintsOnDevice && (field == .aspect || field == .size) else { continue }
             chips.append(
                 StudioChip(
                     kind: .field(field), label: field.label,
                     value: field == .aspect && !applies
                         ? ImageGenWords.aspectOriginal : slot.value(of: field),
-                    symbol: field == .engine && slot.paintsInCloud ? CloudWords.symbol : field.symbol,
+                    symbol: field == .engine ? slot.source.symbol : field.symbol,
                     isOn: field == .engine && slot.paintsInCloud,
                     isWarning: field == .engine && engineBlocked, isEnabled: applies))
         }

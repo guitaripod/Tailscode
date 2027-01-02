@@ -17,6 +17,7 @@ public enum ImageGenStore {
     static let detailKey = "tailscode.image.detail"
     static let healthKey = "tailscode.image.health"
     static let cloudKey = "tailscode.image.cloud"
+    static let deviceKey = "tailscode.image.device"
     static let cloudCatalogKey = "tailscode.image.cloud.catalog"
     static let writerKey = "tailscode.image.writer"
     static let cloudStandingKey = "tailscode.image.cloud.standing"
@@ -26,8 +27,10 @@ public enum ImageGenStore {
     /// the one ``ImageGenDoor`` answers: a machine inherited from the video renderer is never
     /// filed here, so pointing the renderer somewhere else moves the pictures with it.
     public static func filedEndpoint() -> ImageGenEndpoint? {
-        guard let data = defaults.data(forKey: endpointKey) else { return nil }
-        return try? JSONDecoder().decode(ImageGenEndpoint.self, from: data)
+        guard let data = defaults.data(forKey: endpointKey),
+            let endpoint = try? JSONDecoder().decode(ImageGenEndpoint.self, from: data), !endpoint.isDevice
+        else { return nil }
+        return endpoint
     }
 
     public static func remember(_ endpoint: ImageGenEndpoint?) {
@@ -126,6 +129,16 @@ public enum ImageGenStore {
     public static func remember(cloud size: CloudSize?) {
         guard cloud() != size else { return }
         defaults.set(size?.rawValue ?? "", forKey: cloudKey)
+        StoreNotice.post(didChange)
+    }
+
+    /// Whether the device itself was the last painter chosen. It is beside the computer's address and never in
+    /// the place of it. Whether the device can paint is for whoever reads this to ask.
+    public static func choseDevice() -> Bool { defaults.bool(forKey: deviceKey) }
+
+    public static func remember(device isChosen: Bool) {
+        guard choseDevice() != isChosen else { return }
+        defaults.set(isChosen, forKey: deviceKey)
         StoreNotice.post(didChange)
     }
 

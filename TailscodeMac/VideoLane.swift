@@ -715,7 +715,7 @@ final class VideoLane: StudioLane {
             if let entry = exhibit { reuse(entry) }
         case .putAway:
             runner.settle()
-        case .useEngine, .missing, .cloud, .inCloud:
+        case .useEngine, .missing, .cloud, .instead:
             break
         }
     }

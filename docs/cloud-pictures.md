@@ -64,9 +64,9 @@ Read on 2026-12-29: Google's API terms ("Google doesn't use your prompts … or 
 
 ### 4. Cloud is one more model
 
-- The model menu is told in two parts: the computer's own under "On studio-pc, unlimited", and Cloud under "Leaves your network". Without a computer there is only the second.
+- Cloud stands in the one list of who paints, last, under "Leaves your network". The list is `docs/studio-design.md` §5.2's, *Who paints*.
 - With Cloud chosen the chips are what the server's catalog says the model has (`GET /v1/images/models`): shape, size, how many. Steps, seed and detail go.
-- The pill in the bar says what is left in place of the machine's name, and opens the balance. It stands only where the bar is wide enough for it; on an iPhone the Generate button and the menu say it.
+- The pill in the bar says what is left in place of the machine's name. It and the chip open the list, and *Cloud pictures* at the foot of that is the balance. The pill stands only where the bar is wide enough for it; on an iPhone the Generate button and the menu say it.
 - Generate says "uses 1", or "uses 2 of 34" where there is width. With too few left it reads the same and opens the balance with what is missing; the words stay.
 - **Max** is the last of the sizes, *best quality*, and counts as 5. On the wire it is a model of its own (`max`, as PixiePocket has it) with one size; the app shows it as a size because that is one choice less and every price is already told beside a size.
 - **The first picture is in Max and free** (`CloudStanding.maxFree`), and it is all that somebody new has. Choosing Cloud starts at Max for as long as that one is there (`CloudDesk.firstSize`), with Pro as without, so the first picture anybody sees of the cloud is the best it can make. The size goes back to 1K once it is on its way, so nobody spends five without having chosen to, and the next press asks for a pack or for Pro.
@@ -83,22 +83,22 @@ The details of a finished one say *Cloud · Google · 2K · counted as 2*, in pl
 
 The failed card has Try Again, as today, and *Paint This One in the Cloud*, with what it uses and that it leaves the network. The job moves to the cloud and is taken back from the computer first if it may have arrived (`takeBack`), so one press never makes two pictures. The same row stands in the menu of a picture waiting its turn behind others.
 
-### 6b. Both at hand
+### 6b. More than one at hand
 
-Somebody with a computer and the cloud never has to choose one of them for good. Which paints the next picture stays as it was chosen; everything below is one press for one picture, with what it takes said on it. Nothing switches by itself in either direction. The code is `ImageStudio+Both`, and `CloudPair` in Core.
+Somebody with a computer and the cloud, or a device that paints and either of them, never has to choose one for good. The table is told for a computer and the cloud; the device stands beside them in every row by the same rules, as `PaintHand` has it, where a picture is one it can paint (`ImageGenAsk.fitsDevice`). Which paints the next picture stays as it was chosen; everything below is one press for one picture, with what it takes said on it. Nothing switches by itself in either direction. The code is `ImageStudio+Both`, and `CloudPair` in Core.
 
 | Where they stand | What is there |
 | --- | --- |
-| About to paint | The menu of models has the computer's first and says when it is not answering. Holding Generate (the arrow beside it on the Mac) has *One from Each*: one picture from the computer and one from the cloud. |
-| A computer's picture they like | *Finish in the Cloud*: that very picture larger and cleaner, at 2K, 4K or Max. *Same Words in the Cloud*: another, painted afresh. |
+| About to paint | The list of who paints has the computer's first and says when it is not answering. Holding Generate (the arrow beside it on the Mac) has *One from Each*: one picture from each painter there is. |
+| A picture made at home they like | *Finish in the Cloud*: that very picture larger and cleaner, at 2K, 4K or Max. *Same Words in the Cloud*: another, painted afresh. |
 | A cloud picture | *Same Words on arch*, which is never counted, and *Finish* at any size over its own. |
-| Two that belong together | *Compare* leads the row under the picture and goes to the other in the same place, and back. A draft and what was finished from it come first, then the newest of the same words and starting pictures. |
+| Two that belong together | *Compare* leads the row under the picture and goes to the other in the same place, and back; with three of them it goes round. A draft and what was finished from it come first, then the newest of the same words and starting pictures. |
 | Waiting its turn, or failed at home | *Paint This One in the Cloud*, second after Try Again. Not where this device has no room, which the cloud cannot help with. |
 | Lacks an engine's files | The engine that is there, or what is missing; then the cloud. |
 | Too few pictures left | The page of packs has *Paint on arch Instead*. |
-| On the shelf | A cloud on the tiles the cloud painted, where a computer has some too. |
+| On the shelf | The mark of who painted it on a tile that no computer did, where another painter has some too. |
 
-- *One from Each* asks the cloud first: consent and what is left can stand in the way, and then the words are still in the box and the computer was not asked. It is not there for a copy that may not steer, or while the computer is away.
+- *One from Each* asks the cloud first: consent and what is left can stand in the way, and then the words are still in the box and nobody else was asked. It is not there for a copy that may not steer, and a computer that is away is left out of it.
 - A picture is finished from itself and its own words. The instruction that goes with them (`CloudWords.finishing`) is added as it leaves (`ImageGenAsk.cloudWords`), so the caption, the details and *Use its words* keep what the person wrote. `ImageGenAsk.finishes` is written down with the picture, added and never renamed. What the draft itself started from stays at home.
 - One that is being finished is never offered to the computer, which has it already; one against the rules is not either.
 - None of it stands over a picture that is still being painted at home, and nothing about the cloud leads the row under a computer's picture but Compare, which only goes to one that was asked for.

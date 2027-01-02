@@ -254,7 +254,7 @@ extension ImageGenDesk {
             return ImageGenEntryPoint.title
         case .making(let job, _):
             return Localized.text(
-                "%@ · %@", job.endpoint.isCloud ? CloudWords.name : job.ask.engine.short,
+                "%@ · %@", job.ask.painterName,
                 job.ask.prompt.ellipsized(to: 38))
         case .failed(let job, _):
             return job.ask.prompt.ellipsized(to: 46)
@@ -357,6 +357,7 @@ extension ImageGenDesk {
         fresh.cutout = slot.cutout
         fresh.cloud = slot.cloud
         fresh.cloudModel = slot.cloudModel
+        fresh.onDevice = slot.onDevice
         fresh.seed.held = slot.seed.held
         fresh.promptDraft = slot.promptDraft
         fresh.references = slot.references.compactMap(\.leavingMachine)
@@ -371,11 +372,12 @@ extension ImageGenDesk {
 extension ImageGenDesk {
     /// The brief as it stands, with these words in it.
     public func ask(_ words: String) -> ImageGenAsk {
-        ImageGenAsk(
+        let ask = ImageGenAsk(
             prompt: words.trimmingCharacters(in: .whitespacesAndNewlines),
             negative: slot.paintsInCloud ? "" : slot.negative, engine: slot.engine, aspect: slot.aspect,
             size: slot.size, detail: slot.detail, cutout: slot.cutout && slot.cutoutApplies,
             references: slot.references, cloud: slot.paintsInCloud ? slot.cloud : nil)
+        return slot.paintsOnDevice ? ask.onThisDevice : ask
     }
 
     /// What a picture was asked for with, to be asked for again: its own words, shape, size and
@@ -430,18 +432,21 @@ extension ImageGenDesk {
         slot.seed.held = slot.seed.isHeld ? nil : seedToHold(facts: facts)
     }
 
-    /// Puts what a picture was asked for with back in the brief, to be changed and asked for again.
+    /// Puts what a picture was asked for with back in the brief, to be changed and asked for again. One the
+    /// device painted says nothing about the shape and the engine of the next one on a computer.
     public mutating func recall(_ ask: ImageGenAsk) {
         slot.promptDraft = ask.prompt
+        slot.references = ask.references
+        slot.cloud = ask.cloud
+        slot.onDevice = ask.source == .device
+        refusal = nil
+        guard !slot.onDevice else { return }
         slot.negative = ask.negative
         slot.engine = ask.engine
         slot.aspect = ask.aspect
         slot.size = ask.size
         slot.detail = ask.detail
         slot.cutout = ask.cutout
-        slot.references = ask.references
-        slot.cloud = ask.cloud
-        refusal = nil
     }
 
     public enum Start: Sendable, Equatable {

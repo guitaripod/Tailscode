@@ -43,10 +43,11 @@ final class StudioAway: NSObject {
         restate()
     }
 
-    /// The app is awake for as long as anything is out, whether it was sent from here or from a button on
-    /// a notice in an app that never came to the front.
+    /// The app is awake for as long as a machine owes it anything, whether it was sent from here or from a
+    /// button on a notice in an app that never came to the front. What the device paints itself waits for
+    /// the app to be in front, and nothing is heard of it before.
     private func restate() {
-        let isOut = !ImageGenQueue.shared.out.isEmpty
+        let isOut = ImageGenQueue.shared.out.contains { !$0.endpoint.isDevice }
         if isOut, hold == .invalid, !isResting { take() }
         if !isOut { release() }
     }

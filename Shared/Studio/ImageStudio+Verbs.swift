@@ -48,6 +48,7 @@ extension ImageStudio {
     func rememberChoices() {
         guard !isStaged else { return }
         ImageGenStore.remember(cloud: slot.cloud)
+        ImageGenStore.remember(device: slot.paintsOnDevice)
         ImageGenStore.remember(engine: slot.engine, aspect: slot.aspect)
         ImageGenStore.remember(size: slot.size, detail: slot.detail)
     }
@@ -161,10 +162,11 @@ extension ImageStudio {
         }
     }
 
-    /// Words of a computer's picture stay with the cloud where there is no computer to paint them.
+    /// Words of a painter that is not there any more stay with the one that is chosen.
     func recall(_ ask: ImageGenAsk) {
-        let staysInCloud = slot.paintsInCloud && ask.cloud == nil && !hasMachine
-        revise(brief: true) { $0.recall(staysInCloud ? ask.inCloud($0.slot.cloud ?? .oneK) : ask) }
+        let isThere = ask.source == .machine ? hasMachine : ask.source != .device || hasDevice
+        let brief = isThere ? ask : self.ask(ask, of: slot.source)
+        revise(brief: true) { $0.recall(brief) }
         aspectChosen = true
         rememberChoices()
     }
@@ -201,6 +203,7 @@ extension ImageStudio {
         guard
             SteerGate.steer({ [weak self] in self?.send(ask, seeds: seeds, fromBrief: fromBrief) })
         else { return }
+        guard ask.source == .machine else { return sendToDevice(ask, seeds: seeds, fromBrief: fromBrief) }
         if let seen = sighting, seen.reachable, !seen.available(ask.engine) {
             MidgarLog.info("studio: \(ask.engine.rawValue) is not all there, nothing sent", category: .ui)
             refused = StudioRefused(ask: ask, seeds: seeds)
@@ -227,7 +230,7 @@ extension ImageStudio {
         let ahead = desk.out.count
         let jobs = ImageGenQueue.shared.ask(ask, seeds: seeds, on: endpoint, owner: owner, notBefore: notBefore)
         MidgarLog.info(
-            "studio: asked for \(jobs.count) \(ask.mode.rawValue) \(ask.cloud.map { "in the cloud at \($0.rawValue)" } ?? "with \(ask.engine.rawValue)"), \(ahead) ahead",
+            "studio: asked for \(jobs.count) \(ask.mode.rawValue) \(ask.cloud.map { "in the cloud at \($0.rawValue)" } ?? (ask.source == .device ? "on this device" : "with \(ask.engine.rawValue)")), \(ahead) ahead",
             category: .ui)
         StudioPlatform.feel(.send)
         let empties = fromBrief && StudioPlatform.emptiesSentBrief
@@ -273,7 +276,7 @@ extension ImageStudio {
 
     /// Puts a picture on the stage. One of the machine's own is read and brought as it goes up.
     func show(_ exhibit: ImageGenExhibit) {
-        if case .made(let picture) = exhibit, picture.cloud != nil { return show(remembered: picture) }
+        if case .made(let picture) = exhibit, picture.isOnlyHere { return show(remembered: picture) }
         forgive(exhibit)
         if case .kept(let item) = exhibit { library.describe(item) }
         revise { $0.show(exhibit) }

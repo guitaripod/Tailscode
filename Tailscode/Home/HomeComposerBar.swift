@@ -407,11 +407,14 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
 
     /// - Parameter opensChooserOnTap: a tap asks the host where the chat should start, and the menu
     ///   of recent folders stays behind a long press; the other lanes keep their menu as the tap.
-    func setContext(icon: UIImage?, title: String, menu: UIMenu, opensChooserOnTap: Bool = false) {
+    /// - Parameter spoken: what a screen reader says it is, where that is not where a chat goes.
+    func setContext(
+        icon: UIImage?, title: String, menu: UIMenu, opensChooserOnTap: Bool = false, spoken: String? = nil
+    ) {
         pills.setDestination(
             icon: icon, title: title,
-            spoken: lane == .ask
-                ? String(localized: "Asking: \(title)") : String(localized: "Chat destination: \(title)"),
+            spoken: spoken ?? (lane == .ask
+                ? String(localized: "Asking: \(title)") : String(localized: "Chat destination: \(title)")),
             menu: menu, opensChooser: opensChooserOnTap)
     }
 

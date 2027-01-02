@@ -1,7 +1,7 @@
 import Foundation
 
-/// The same picture by the other painter: a draft made at home and the one the cloud finished from it, or one
-/// brief painted on both. The stage goes from one to the other in one press, in the same place, which is how two
+/// The same picture by another painter: a draft made at home and the one the cloud finished from it, or one
+/// brief painted by two of them. The stage goes from one to the other in one press, in the same place, which is how two
 /// pictures are compared on a screen that has room for one.
 public enum CloudPair {
     /// A picture and what it was asked for with, where that is known.
@@ -18,7 +18,8 @@ public enum CloudPair {
     /// The other half of a pair, or nil for a picture that has none.
     ///
     /// A finished picture and its draft belong together before anything else does. Otherwise it is the newest one
-    /// asked for with the same words and the same starting pictures where the other painter made it.
+    /// asked for with the same words and the same starting pictures where another painter made it: the next painter
+    /// in their order, so that pressing again goes round all of them.
     ///
     /// - Parameter shelf: where to look, the newest first.
     public static func other(of side: Side, on shelf: [Side]) -> ImageGenExhibit? {
@@ -26,7 +27,9 @@ public enum CloudPair {
             return shelf.first { $0.exhibit.id != side.exhibit.id && $0.isPicture(draft) }?.exhibit
         }
         if let finished = shelf.first(where: { $0.draft.map(side.isPicture) == true }) { return finished.exhibit }
-        return shelf.first { $0.exhibit.id != side.exhibit.id && side.isAskedAlike($0) }?.exhibit
+        let alike = shelf.filter { $0.exhibit.id != side.exhibit.id && side.isAskedAlike($0) }
+        return side.exhibit.source.others.lazy.compactMap { source in alike.first { $0.exhibit.source == source } }
+            .first?.exhibit
     }
 }
 
@@ -44,7 +47,7 @@ extension CloudPair.Side {
     }
 
     fileprivate func isAskedAlike(_ other: Self) -> Bool {
-        guard (exhibit.cloud == nil) != (other.exhibit.cloud == nil), let ask, let theirs = other.ask, ask.hasWords,
+        guard exhibit.source != other.exhibit.source, let ask, let theirs = other.ask, ask.hasWords,
             !ask.isFinishing, !theirs.isFinishing
         else { return false }
         return ask.prompt == theirs.prompt && ask.references.count == theirs.references.count
@@ -76,7 +79,10 @@ extension ImageGenAsk {
 
 extension ImageGenJob {
     /// Whether it was painted and this device had no room to keep it, which no other painter can help with.
-    public var lacksRoomHere: Bool { failure == ImageGenJobWords.noRoom(machine: endpoint.shortName) }
+    public var lacksRoomHere: Bool {
+        failure == ImageGenJobWords.noRoom(machine: endpoint.shortName)
+            || failure == DeviceImageError.noStorage.sentence
+    }
 }
 
 extension CloudCatalog.Model {
