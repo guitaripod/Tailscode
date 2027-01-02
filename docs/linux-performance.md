@@ -383,3 +383,20 @@ pick. Warm GTK's pipeline cache with a run first, or the first frames are shader
 ```
 2500:openid=demo-c4;4000:level=low;6500:shed=0;9990:brain=meter=0.62;10000:level=max
 ```
+
+## The picture story
+
+`picturesdemo=<folder>` and then `feed=bench:<seconds>` open a turn's story under the frame meter, measure it
+while its pictures land and the model's words arrive, and then scroll it at 1600 points a second. Measured on
+2027-01-02 with the installed release build on a hidden 144 Hz display (`gamescope --backend headless
+--expose-wayland -r 144`, `ENABLE_GAMESCOPE_WSI=0 GDK_BACKEND=wayland GSK_RENDERER=ngl`; without the first the
+window never gets a second frame), on a machine with 20 to 80 other jobs in its queue:
+
+| | |
+| --- | --- |
+| first frame, a second turn opened in the same launch | 21 ms |
+| longest frame while 17 pictures land and six names arrive | 12.5 ms |
+| first frame, the first picture sheet of a launch | 110 ms |
+| 420 pictures scrolled end to end | 132 frames a second, half of them under 1.1 ms of work |
+| pictures drawn four seconds after that scroll, on the next turn opened | 17 of 17, was 1 of 17 |
+| stretches asked about during that scroll | none |
