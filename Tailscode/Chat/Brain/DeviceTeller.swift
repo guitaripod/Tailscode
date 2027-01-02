@@ -23,9 +23,17 @@ enum DeviceTeller {
         ChatIntentHost.open = { chat in
             SceneRouting.sessionURL(chat.sessionID).map(PendingRoute.deliver)
         }
-        guard #available(iOS 26.0, *) else { return }
         let place =
             UIDevice.current.userInterfaceIdiom == .pad ? NeuralGistDeviceWords.thisIPad : NeuralGistDeviceWords.thisIPhone
+        #if DEBUG
+            if let told = ChatPictureStaging.told {
+                PictureDirector.shared.stage(
+                    PictureStoryStage(
+                        told, name: NeuralGistDeviceWords.appleIntelligence, place: place,
+                        thinking: MidgarFilmPace.stretched(.milliseconds(2_600))))
+            }
+        #endif
+        guard #available(iOS 26.0, *) else { return }
         let model = AppleGistModel(name: NeuralGistDeviceWords.appleIntelligence, place: place)
         model.setInFront(UIApplication.shared.applicationState == .active)
         NeuralGistDesk.shared.useDevice(model)

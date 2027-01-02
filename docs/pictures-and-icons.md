@@ -157,7 +157,10 @@ other and only share a phone.
 ## 5. Looking at it without an agent
 
 `PictureWorkDemo` stages a turn from a folder: `home@3.png` is the third version of `home.png`, and
-`ref-*.png` were only looked at.
+`ref-*.png` were only looked at. A `turn.json` beside them holds what the agent says between the pictures
+(`PictureWorkScript`), and under `told` what Apple Intelligence on an iPad made of it. With that, the story's page
+on the iPhone and the iPad is written by a stand-in (`PictureStoryStage`), anew at every launch: a simulator runs on
+the model of the Mac under it, and where that one is missing the page never leaves the agent's own words.
 
 - iPhone and iPad (DEBUG, `--demo`): `TAILSCODE_OPEN_SESSION=demo-c3 TAILSCODE_STAGE_WORK=[open:]<folder>`,
   with `TAILSCODE_OPEN_PICTURE=feed[:<n>]` or `versions[:<tile>]`; the avatars with

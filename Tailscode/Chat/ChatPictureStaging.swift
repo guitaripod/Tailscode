@@ -41,13 +41,23 @@
                 content: .videos(names.map { ServerFile.reference(path: folder + "/" + $0, mime: "video/mp4", revision: nil) }))
         }
 
+        private static var plan: (folder: String, isOpen: Bool)? {
+            guard let plan = ProcessInfo.processInfo.environment["TAILSCODE_STAGE_WORK"] else { return nil }
+            let isOpen = plan.hasPrefix("open:")
+            return (isOpen ? String(plan.dropFirst(5)) : plan, isOpen)
+        }
+
+        /// What Apple Intelligence made of the staged turn, where its folder holds that: the story's page then has it
+        /// written by a stand-in (`PictureStoryStage`), since a simulator has a model only where its Mac has one.
+        static var told: PictureWorkScript.Told? {
+            plan.flatMap { PictureWorkScript.read(in: $0.folder)?.told }
+        }
+
         /// `TAILSCODE_STAGE_WORK=[open:]<folder>` appends a turn that drew the folder's pictures over and
         /// over (`PictureWorkDemo`), their pixels handed to the store, so the line under a strip, the feed
         /// and the versions are seen with no server behind them.
         private static let work: [ChatMessage] = {
-            guard let plan = ProcessInfo.processInfo.environment["TAILSCODE_STAGE_WORK"] else { return [] }
-            let isOpen = plan.hasPrefix("open:")
-            let folder = isOpen ? String(plan.dropFirst(5)) : plan
+            guard let (folder, isOpen) = plan else { return [] }
             let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { $0.hasSuffix(".png") }
             let made = PictureWorkDemo.conversation(names: names, in: folder, isOpen: isOpen)
             for staged in made.staged {
@@ -66,7 +76,7 @@
             staged.pendingPermissions = []
             staged.pendingQuestions = []
             staged.status =
-                ProcessInfo.processInfo.environment["TAILSCODE_STAGE_WORK"]?.hasPrefix("open:") == true ? .running : .idle
+                plan?.isOpen == true ? .running : .idle
             return staged
         }
 

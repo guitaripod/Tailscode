@@ -304,4 +304,46 @@ struct PictureDirectorTests {
         #expect(director(nil, shelf: shelf).show(feed(12))?.title == "Told")
         #expect(director(nil, shelf: shelf).show(feed(9))?.title == nil)
     }
+
+    #if DEBUG
+        private static let script = """
+            {"asked": "Make a robot.", "ended": "Done.", "goesOn": "One more.", "steps": [
+            {"says": "I will build the shape in clay first.", "does": "Render the clay", "pictures": ["robot@1.png", "robot@2.png"]},
+            {"says": "The head is far too small for it.", "does": "Render a bigger head", "pictures": ["robot@3.png", "robot@4.png"]},
+            {"says": "Now it needs a face that is alive.", "does": "Render the face", "pictures": ["robot@5.png"]}],
+            "told": {"title": "A robot", "now": "It waves.", "stages": ["Built it in clay", "Gave it a face"]}}
+            """
+
+        @Test("A staged turn says what its folder holds, and its stand-in writes the story anew at every launch", arguments: [true, false])
+        func staged(isOpen: Bool) async throws {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("turn-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(Self.script.utf8).write(to: folder.appendingPathComponent("turn.json"))
+            let made = PictureWorkDemo.conversation(names: [], in: folder.path, isOpen: isOpen)
+            #expect(made.staged.count == (isOpen ? 5 : 6))
+            let feed = try #require(TurnPictures.feed(turn: PictureWorkDemo.prompt, in: made.messages, turnOpen: isOpen))
+            #expect(feed.count == 5)
+
+            let told = try #require(PictureWorkScript.read(in: folder.path)?.told)
+            let shelf = PictureStoryShelf(folder: folder.appendingPathComponent("shelf"))
+            for _ in 0..<2 {
+                let director = director(nil, shelf: shelf)
+                director.stage(PictureStoryStage(told, name: "Apple Intelligence", place: "on this iPad", thinking: .milliseconds(20)))
+                #expect(director.show(feed)?.title == nil)
+                let story = try await settled(director, feed)
+                #expect(story?.title == "A robot" && story?.scenes.map(\.says) == told.stages)
+            }
+            #expect(shelf.pages(for: PictureWorkDemo.prompt).isEmpty)
+        }
+
+        @Test("A stand-in says nothing about a turn that is not the one it was given for")
+        func standInKnowsItsTurn() async throws {
+            let told = try JSONDecoder().decode(
+                PictureWorkScript.Told.self, from: Data(#"{"title": "A", "now": "B", "stages": ["C"]}"#.utf8))
+            let director = director(nil)
+            director.stage(PictureStoryStage(told, name: "A", place: "here", thinking: .zero))
+            #expect(try await shown(director, feed(12))?.title == nil)
+        }
+    #endif
 }

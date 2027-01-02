@@ -6,7 +6,7 @@ import Foundation
 /// of them fold into) cannot be seen on a chat with two pictures in it.
 ///
 /// A file named `home@3.png` is the third version of `home.png`; one named `ref-tile.png` was only
-/// looked at.
+/// looked at. A folder with a `turn.json` is staged with the words in it (`PictureWorkScript`).
 public enum PictureWorkDemo {
     /// One staged picture: the file its pixels are in, and the address the chat asks for it by.
     public struct Staged: Sendable {
@@ -15,6 +15,7 @@ public enum PictureWorkDemo {
     }
 
     public static let prompt = "demo-pictures-prompt"
+    static let answer = "demo-pictures-answer"
     private static let words = [
         "I'll look at what Home shows today, then draw the first pass.",
         "The headline runs into the figure. I'll give it room and draw it again.",
@@ -27,6 +28,9 @@ public enum PictureWorkDemo {
     public static func conversation(
         names: [String], in source: String, isOpen: Bool, now: Date = Date()
     ) -> (messages: [ChatMessage], staged: [Staged]) {
+        if let script = PictureWorkScript.read(in: source) {
+            return script.conversation(in: source, isOpen: isOpen, now: now)
+        }
         var staged: [Staged] = []
         var parts: [MessagePart] = []
         var round = 0
@@ -71,7 +75,7 @@ public enum PictureWorkDemo {
                 staged.append(
                     Staged(
                         source: "\(source)/\(last)",
-                        file: ServerFile.reference(path: path, mime: "image/png", revision: "demo-pictures-answer")))
+                        file: ServerFile.reference(path: path, mime: "image/png", revision: answer)))
             }
         }
         var messages = [
@@ -80,7 +84,7 @@ public enum PictureWorkDemo {
                 parts: [MessagePart(id: "t", kind: .text("Draw the empty Home and its icon. Keep going until they are right."))],
                 createdAt: now.addingTimeInterval(-1_800)),
             ChatMessage(
-                id: "demo-pictures-answer", role: .assistant, agentType: .claudeCode, parts: parts, createdAt: now),
+                id: answer, role: .assistant, agentType: .claudeCode, parts: parts, createdAt: now),
         ]
         if isOpen {
             messages.append(
@@ -110,7 +114,7 @@ public enum PictureWorkDemo {
         return Int(name[name.index(after: at)...].prefix { $0.isNumber }) ?? 0
     }
 
-    private static func logical(_ name: String) -> String {
+    static func logical(_ name: String) -> String {
         guard let at = name.lastIndex(of: "@"), let dot = name.lastIndex(of: ".") else { return "/work/\(name)" }
         return "/work/\(name[..<at])\(name[dot...])"
     }

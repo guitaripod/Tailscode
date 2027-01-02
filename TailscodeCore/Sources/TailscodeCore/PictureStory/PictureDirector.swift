@@ -67,6 +67,7 @@ public final class PictureDirector: @unchecked Sendable {
     private var wake: Task<Void, Never>?
     private var outcome: (@Sendable (String) -> Void)?
     private var observer: (any NSObjectProtocol)?
+    private var understudy: (any PictureSceneModel)?
 
     init(
         desk: NeuralGistDesk = .shared, clock: @escaping @Sendable () -> Date = { Date() }, duty: DeviceModelDuty = .shared,
@@ -89,6 +90,21 @@ public final class PictureDirector: @unchecked Sendable {
         set { lock.withLock { outcome = newValue } }
     }
 
+    #if DEBUG
+        /// Has a stand-in write instead of the device's own model, for a staged screen. Nothing it writes is filed, and
+        /// nothing on file is shown, so each launch sees the story being written.
+        public func stage(_ model: any PictureSceneModel) {
+            lock.withLock { understudy = model }
+        }
+    #endif
+
+    /// Who writes: the model inside this device, where there is one that names scenes.
+    private var device: (any PictureSceneModel)? {
+        lock.withLock { understudy } ?? desk.standIn as? any PictureSceneModel
+    }
+
+    private var isFiled: Bool { lock.withLock { understudy == nil } && !desk.isPinned }
+
     /// The story of the pictures a page is showing, as far as it is told, with what is not told yet
     /// standing on the agent's own words. Asks for the rest when a model may be asked.
     /// What is read never leaves the device.
@@ -96,7 +112,7 @@ public final class PictureDirector: @unchecked Sendable {
         guard PictureStory.isWorthTelling(feed) else { return nil }
         let now = clock()
         let isNew = lock.withLock { entries[feed.turn] == nil }
-        let filed = isNew && !desk.isMuted && !desk.isPinned ? shelf?.pages(for: feed.turn) ?? [] : []
+        let filed = isNew && !desk.isMuted && isFiled ? shelf?.pages(for: feed.turn) ?? [] : []
         lock.withLock {
             if entries[feed.turn] == nil {
                 entries[feed.turn] = Entry(
@@ -191,7 +207,7 @@ public final class PictureDirector: @unchecked Sendable {
 
     /// Starts the stretch that is owed next, or wakes itself when it is due.
     private func consider() {
-        guard (desk.standIn as? any PictureSceneModel)?.mayTell == true else { return }
+        guard device?.mayTell == true else { return }
         let now = clock()
         enum Next {
             case tell(String, ClosedRange<Int>)
@@ -269,7 +285,7 @@ public final class PictureDirector: @unchecked Sendable {
             if let wait { wake(after: wait) }
             return
         }
-        if let pages, !desk.isPinned { shelf?.keep(pages, for: key) }
+        if let pages, isFiled { shelf?.keep(pages, for: key) }
         StoreNotice.post(Self.didChange, object: Change(key))
         consider()
     }
@@ -293,7 +309,7 @@ public final class PictureDirector: @unchecked Sendable {
 
     /// The device's model names the scenes the code cut, and rests afterwards as it does after a telling.
     private func name(_ key: String, _ entry: Entry, _ chapter: ClosedRange<Int>) async -> Written {
-        guard let device = desk.standIn as? any PictureSceneModel, device.mayTell else { return .held(nil) }
+        guard let device, device.mayTell else { return .held(nil) }
         if let wait = duty.wait(clock(), needsRest: device.needsRest) { return .held(wait) }
         guard !desk.isBusy, duty.begin() else { return .held(1) }
         reads(key, device.name, device.place)
